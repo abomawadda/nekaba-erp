@@ -2589,7 +2589,8 @@ function benefitsReportView() {
   const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : numAr(i + 1);
   return `<div class="card"><form id="byf" class="row" style="flex-wrap:wrap;gap:8px"><select class="input" style="flex:1;min-width:180px" name="year"><option value="">كل السنوات</option>
       ${years.map(y => `<option ${String(y) === String(r.year) ? 'selected' : ''}>${y}</option>`).join('')}</select><button class="btn">عرض</button>
-      <button class="btn sec" type="button" data-act="benRepPrint">🖨️ طباعة تقرير المزايا</button></form></div>
+      <button class="btn sec" type="button" data-act="benRepPrint">🖨️ طباعة تقرير المزايا</button>
+      <button class="btn sec" type="button" data-act="benRepXls">⬇️ Excel</button></form></div>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">
       <div class="tile"><i>🎁</i><b>${money(r.total)}</b><small>إجمالي المزايا (ج.م)</small></div>
       <div class="tile"><i>👥</i><b>${numAr(r.beneficiaries)}</b><small>عدد المستفيدين</small></div>
@@ -2692,16 +2693,54 @@ function gridReportHTML(id) {
     body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th>${cols.map(c => `<th class="${c.num ? 'n' : ''}">${esc(c.t)}</th>`).join('')}</tr></thead><tbody>${bodyRows}</tbody>${foot}</table>`
   });
 }
+// ───────── تصدير Excel حقيقي (.xlsx) بدون مكتبات: ZIP غير مضغوط + SpreadsheetML ─────────
+const _crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const _crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = _crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function _zip(files) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const u16 = v => [v & 255, v >>> 8 & 255], u32 = v => [v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24 & 255];
+  files.forEach(([name, text]) => {
+    const n = enc.encode(name), d = enc.encode(text), crc = _crc(d);
+    const lh = Uint8Array.from([0x50, 0x4B, 3, 4, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(n.length), 0, 0]);
+    parts.push(lh, n, d);
+    cd.push(Uint8Array.from([0x50, 0x4B, 1, 2, 20, 0, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(d.length), ...u32(d.length), ...u16(n.length), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(off)]), n);
+    off += lh.length + n.length + d.length;
+  });
+  const cdLen = cd.reduce((a, x) => a + x.length, 0);
+  parts.push(...cd, Uint8Array.from([0x50, 0x4B, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cdLen), ...u32(off), 0, 0]));
+  return new Blob(parts, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function xlsxDownload(fileBase, sheetName, header, rows, title) {
+  const X = v => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const col = i => { let s = '', n = i + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const cell = (v, i, r, st) => (typeof v === 'number' && isFinite(v))
+    ? `<c r="${col(i)}${r}" s="${st || 3}"><v>${v}</v></c>`
+    : `<c r="${col(i)}${r}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`;
+  let r = 1, body = '';
+  if (title) { body += `<row r="${r}">${cell(title, 0, r, 4)}</row>`; r += 2; }
+  const hr = r;
+  body += `<row r="${r}">${header.map((h, i) => cell(h, i, r, 1)).join('')}</row>`; r++;
+  rows.forEach(row => { body += `<row r="${r}">${row.map((v, i) => cell(v, i, r, 0)).join('')}</row>`; r++; });
+  const widths = header.map((h, i) => Math.min(60, Math.max(10, String(h).length + 4, ...rows.slice(0, 200).map(x => String(x[i] ?? '').length + 2))));
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="${hr}" topLeftCell="A${hr + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><autoFilter ref="A${hr}:${col(header.length - 1)}${r - 1}"/></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A5F"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf fontId="0" borderId="1" applyBorder="1"><alignment horizontal="right" vertical="center"/></xf><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf fontId="0" borderId="1" applyBorder="1"/><xf numFmtId="164" fontId="0" borderId="1" applyNumberFormat="1" applyBorder="1"><alignment horizontal="right"/></xf><xf fontId="2" applyFont="1"/></cellXfs></styleSheet>`;
+  const blob = _zip([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${X(String(sheetName || 'تقرير').replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = fileBase + '-' + new Date().toISOString().slice(0, 10) + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 function bindGrids() {
   document.querySelectorAll('[data-gq]').forEach(i => i.oninput = () => { const id = i.dataset.gq; S.grid[id].q = i.value;
     document.querySelector(`[data-gb="${id}"]`).innerHTML = gridRows(id); bindPage(true); });
   document.querySelectorAll('[data-gs]').forEach(th => th.onclick = () => { const [id, i] = th.dataset.gs.split(':'), st = S.grid[id];
     if (st.sort === +i) st.dir = -st.dir; else { st.sort = +i; st.dir = 1; } render(); });
   document.querySelectorAll('[data-gx]').forEach(b => b.onclick = () => { const id = b.dataset.gx, g = G[id];
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const csv = [g.cols.map(c => q(c.t)).join(','), ...gridView(id).map(r => g.cols.map(c => q(cellRaw(c, r))).join(','))].join('\r\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = (g.o.file || id) + '-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+    xlsxDownload(g.o.file || id, String(g.o.title || id).replace(/^[^\p{L}\p{N}]+/u, ''), ['م', ...g.cols.map(c => c.t)],
+      gridView(id).map((r, i) => [i + 1, ...g.cols.map(c => { const v = cellRaw(c, r); return c.num ? (+v || 0) : v; })]), String(g.o.title || '').replace(/^[^\p{L}\p{N}]+/u, '')); });
   document.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => printDoc(gridReportHTML(b.dataset.gp)));
 }
 
@@ -5466,12 +5505,8 @@ function bindPage(gridOnly) {
   on('ledgerExcel', () => {
     const { l, rows } = ledgerPrepared();
     const acc = (l.account && l.account.code) || 'ledger';
-    const csv = ['\uFEFFالتاريخ,رقم الشيك,المستفيد / الجهة,البيان,وارد (+),منصرف (-),الرصيد']
-      .concat(rows.map(x => [x.date, x.docNo, x.who, x.desc, +x.debit || 0, +x.credit || 0, (+x._bal || 0).toFixed(2)].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')))
-      .join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `statement-${acc}.csv`; a.click();
+    xlsxDownload('statement-' + acc, 'كشف حساب ' + acc, ['التاريخ', 'رقم الشيك', 'المستفيد / الجهة', 'البيان', 'وارد (+)', 'منصرف (-)', 'الرصيد'],
+      rows.map(x => [x.date, x.docNo, x.who, x.desc, +x.debit || 0, +x.credit || 0, +(+x._bal || 0).toFixed(2)]), 'كشف حساب ' + acc);
   });
   const lyr = $('#ldgYear'); if (lyr) lyr.onchange = () => { S.ldgYear = lyr.value; render(); };
   const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; render(); const nq = $('#ldgQ'); if (nq) { nq.focus(); nq.setSelectionRange(pos, pos); } }, 180); }; }
@@ -6594,6 +6629,9 @@ function bindPage(gridOnly) {
   const byf = $('#byf');
   if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; render(); };
   on('benRepPrint', () => printDoc(benefitsSummaryReportHTML()));
+  on('benRepXls', () => { const r = S.benRep || {};
+    xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي (ج.م)'],
+      (r.byCategory || []).map(c => [c.category, c.kind, +c.people || 0, +c.total || 0]), 'تقرير مزايا النقابة' + (r.year ? ' — ' + r.year : '')); });
 
   // ── المالية ──
   app.querySelectorAll('[data-chq]').forEach(li => li.onclick = () => { location.hash = '#/cheque/' + li.dataset.chq; });
