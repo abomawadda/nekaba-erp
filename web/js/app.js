@@ -1043,6 +1043,77 @@ function memberBenefitsPrintHTML(pr, ben) {
   });
 }
 
+function boardMemberReportHTML(rep) {
+  if (!rep || !rep.person) return '';
+  const p = rep.person, st = rep.stats || {}, seats = rep.seats || [], mts = rep.meetings || [], ben = rep.benefits || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const curSeat = seats.find(s => !s.to_date) || seats[seats.length - 1] || {};
+  const byKind = Object.entries(ben.byKind || {});
+  const items = ben.items || [];
+  const seatRows = seats.map((s, i) => `<tr>
+    <td class="c">${numAr(i + 1)}</td>
+    <td><b>${esc(s.role)}</b></td>
+    <td>${esc(s.term_title || '—')}</td>
+    <td class="c" style="white-space:nowrap">${dt(s.from_date)}</td>
+    <td class="c" style="white-space:nowrap">${s.to_date ? dt(s.to_date) : 'حتى تاريخه'}</td>
+    <td class="c">${esc(s.join_method || '—')}${s.end_reason ? ' / ' + esc(s.end_reason) : ''}</td>
+  </tr>`).join('') || '<tr><td colspan="6" class="c">—</td></tr>';
+  const mtRows = mts.map((m, i) => `<tr>
+    <td class="c">${numAr(i + 1)}</td>
+    <td class="c"><b>#${numAr(m.meeting_no)}</b></td>
+    <td class="c" style="white-space:nowrap">${dt(m.meeting_date)}</td>
+    <td>${esc(m.title || 'اجتماع مجلس إدارة')}</td>
+    <td class="c" style="white-space:nowrap"><span class="ed-type ${m.status === 'حاضر' ? 'in' : m.status === 'غائب' ? 'out' : ''}">${esc(m.status)}</span></td>
+    <td>${esc(m.notes || '—')}</td>
+  </tr>`).join('') || '<tr><td colspan="6" class="c">لا توجد جلسات مسجّلة في فترة العضوية</td></tr>';
+  const benRows = items.map((x, i) => `<tr>
+    <td class="c">${numAr(i + 1)}</td>
+    <td class="c" style="white-space:nowrap">${dt(x.date)}</td>
+    <td class="c">${esc(x.kind)}</td>
+    <td><b>${esc(x.category)}</b></td>
+    <td>${esc([x.basis, x.notes].filter(Boolean).join(' — ') || '—')}</td>
+    <td class="n" style="white-space:nowrap"><b>${money(x.amount)}</b></td>
+  </tr>`).join('') || '<tr><td colspan="6" class="c">لا توجد مبالغ أو مزايا مسجّلة</td></tr>';
+  return erpDoc({
+    dept: 'أمانة سر مجلس الإدارة · الإدارة المالية',
+    kind: 'تقرير عضو مجلس إدارة شامل', code: 'BRD-MEM',
+    refLbl: 'الرقم الوظيفي', refNo: p.job_id || '—', date: today,
+    ctrl: [['الصفة', curSeat.role || 'عضو مجلس إدارة'], ['نسبة الحضور', `${st.attendance_pct || 0}%`]],
+    title: `تقرير جلسات ومستحقات عضو مجلس الإدارة — ${esc(p.full_name)}`,
+    sub: `${esc(curSeat.role || 'عضو مجلس إدارة')} · ${esc(p.workplace || '—')}`,
+    status: curSeat.to_date ? `انتهت العضوية (${curSeat.end_reason || ''})` : 'عضو مجلس حالي',
+    statusCls: curSeat.to_date ? 'warn' : 'ok',
+    body: `<div class="ed-kpi4">
+        <div class="ed-kpi"><small>إجمالي الجلسات بفترة العضوية</small><b>${numAr(st.total_meetings || 0)} جلسة</b></div>
+        <div class="ed-kpi green"><small>جلسات الحضور (${st.attendance_pct || 0}%)</small><b>${numAr(st.present_count || 0)} جلسة</b></div>
+        <div class="ed-kpi rose"><small>غياب (${numAr(st.absent_count || 0)}) · اعتذار (${numAr(st.excused_count || 0)})</small><b>${numAr((+st.absent_count || 0) + (+st.excused_count || 0))} جلسة</b></div>
+        <div class="ed-kpi amber"><small>إجمالي المبالغ والمزايا</small><b>${money(ben.total || 0)} ج.م</b></div>
+      </div>`
+    + edGrid([
+      [5, 'الاسم الرباعي', `<b>${esc(p.full_name)}</b>`],
+      [3, 'الرقم الوظيفي', `<span class="dt">${esc(p.job_id || '—')}</span>`],
+      [4, 'جهة العمل', esc(p.workplace || '—')],
+      [4, 'الصفة النقابية', esc(curSeat.role || '—')],
+      [4, 'الحالة الوظيفية', esc(p.member_state || '—')],
+      [4, 'التبعية النقابية', esc(p.union_org || '—')],
+    ])
+    + `<div class="ed-sec">أولاً: فترات العضوية والمقاعد بمجلس الإدارة</div>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:28px">م</th><th>الصفة</th><th>الدورة</th><th class="c" style="width:84px">من تاريخ</th><th class="c" style="width:84px">إلى تاريخ</th><th class="c">الانضمام / الانتهاء</th></tr></thead>
+      <tbody>${seatRows}</tbody></table>`
+    + (byKind.length ? `<div class="ed-sec">ثانياً: ملخص المبالغ والمزايا حسب النوع</div>
+      <table class="ed-tbl"><thead><tr><th>نوع البدل / الميزة</th><th class="n" style="width:140px">الإجمالي (ج.م)</th></tr></thead>
+      <tbody>${byKind.map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="n"><b>${money(v)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr><th>الإجمالي العام لكافة المبالغ والمزايا</th><th class="n">${money(ben.total || 0)}</th></tr></tfoot></table>` : '')
+    + `<div class="ed-sec">ثالثاً: سجل حضور اجتماعات مجلس الإدارة (${numAr(mts.length)} جلسة)</div>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:26px">م</th><th class="c" style="width:52px">الجلسة</th><th class="c" style="width:78px">التاريخ</th><th>عنوان الاجتماع</th><th class="c" style="width:68px">الحضور</th><th>ملاحظات</th></tr></thead>
+      <tbody>${mtRows}</tbody></table>`
+    + `<div class="ed-sec">رابعاً: كشف تفصيلي بكافة المبالغ والبدلات والمزايا المنصرفة (${numAr(items.length)} بند)</div>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:26px">م</th><th class="c" style="width:76px">التاريخ</th><th class="c" style="width:64px">النوع</th><th style="width:120px">البند</th><th>السند والبيان</th><th class="n" style="width:82px">المبلغ (ج.م)</th></tr></thead>
+      <tbody>${benRows}</tbody>
+      <tfoot><tr><th colspan="5">إجمالي المبالغ والمزايا المنصرفة للعضو</th><th class="n">${money(ben.total || 0)}</th></tr></tfoot></table>`
+  });
+}
+
 function ticketsView() {
   const data = S.tickets || { staff: false, items: [] }, items = data.items || [], staff = !!data.staff;
   const stCls = s => s === 'تم الرد' ? 'replied' : s === 'مغلق' ? 'closed' : '';
@@ -1296,7 +1367,10 @@ function personView() {
         <div class="row" style="margin-top:6px"><span class="pill ${pr.eligibleToday ? 'ok' : 'warn'}">${pr.eligibleToday ? 'مستحق الدعم' : 'غير مستحق الدعم'}</span>
           ${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}${p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(p.member_state)}</span>` : ''}
           ${board ? `<span class="pill ok">🏛️ ${esc(board.role)}</span>` : ''}</div></div>
-      <div class="pacts">${can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button>' : ''}${can('profile.edit') ? '<button class="btn sm sec" data-act="editAdmin">تعديل</button>' : ''}</div></div>
+      <div class="pacts">
+        ${b ? '<button class="btn sm gold" data-act="prtPersonBen">🖨️ تقرير المزايا</button>' : ''}
+        ${(pr.board || []).length ? `<button class="btn sm gold" data-bmrep="${p.id}">🏛️ تقرير عضو المجلس</button>` : ''}
+        ${can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button>' : ''}${can('profile.edit') ? '<button class="btn sm sec" data-act="editAdmin">تعديل</button>' : ''}</div></div>
     <div class="kpis">${b ? kpi('🏅', money(b.total), 'إجمالي ما استفاد به', 'ben') : ''}${kpi('👨‍👩‍👧', numAr(fam.length), 'أفراد الأسرة', 'family')}
       ${kpi('📋', c.percent + '%', 'اكتمال الملف' + (c.missing.length ? ' — ناقص ' + c.missing.length : ''), 'data')}${kpi('🕓', numAr((pr.movements || []).length), 'حركة مسجّلة', 'career')}</div>
     ${c.missing.length ? `<div class="alert warn">بيانات ناقصة: ${c.missing.map(esc).join('، ')}</div>` : ''}
@@ -1375,7 +1449,7 @@ function boardView() {
   const seat = s => `<div class="fam"><div class="av">${s.role === 'رئيس المجلس' ? '⭐' : s.role === 'أمين الصندوق' ? '💰' : s.role === 'الأمين العام' ? '📜' : '👤'}</div>
     <div class="nm"><b>${esc(s.full_name)}</b><span class="muted">${esc(s.role)} · من ${dt(s.from_date)}${s.to_date ? ' إلى ' + dt(s.to_date) : ''}
       · ${esc(s.join_method)}${s.workplace ? ' · ' + esc(s.workplace) : ''}${s.end_reason ? ' · ' + esc(s.end_reason) : ''}</span></div>
-    ${g.canManage && !s.to_date ? `<button class="btn sm sec" data-act="seatEnd" data-id="${s.id}">إنهاء/تغيير</button>` : ''}</div>`;
+    <div class="row" style="gap:6px"><button class="btn sm gold" type="button" data-bmrep="${s.person_id}">🖨️ تقرير العضو</button>${g.canManage && !s.to_date ? `<button class="btn sm sec" data-act="seatEnd" data-id="${s.id}">إنهاء/تغيير</button>` : ''}</div></div>`;
   return govTabs('#/board') + `<div class="card"><h2>🏛️ ${esc(t.title)}<span class="sp"></span>
       ${g.canManage ? '<button class="btn sm sec" data-act="termEdit">تعديل</button>' : ''}</h2>
     ${kv('المدة', `${t.start_date} ← ${t.end_date || '—'}`)}${kv('قرار الاعتماد', t.approval_ref)}${kv('المقاعد المستهدفة', t.target_seats)}
@@ -7049,6 +7123,14 @@ function bindPage(gridOnly) {
     const r = await call('BEN_MY');
     if (!r.success) return toast(r.message, true);
     printDoc(memberBenefitsPrintHTML(S.me.profile, r.benefits));
+  });
+  on('prtPersonBen', () => {
+    if (S.person && S.personBen) printDoc(memberBenefitsPrintHTML(S.person, S.personBen));
+  });
+  app.querySelectorAll('[data-bmrep]').forEach(b => b.onclick = async () => {
+    const r = await busy(b, () => call('GOV_BOARD_MEMBER_REPORT', { personId: b.dataset.bmrep }));
+    if (!r.success || !r.report) return toast(r.message || 'تعذر تحميل التقرير', true);
+    printDoc(boardMemberReportHTML(r.report));
   });
   const tktf = $('#tktf');
   if (tktf) tktf.onsubmit = async e => {
