@@ -456,7 +456,7 @@ function shell(title, body) {
     <div class="main"><div class="top">
       <button type="button" class="menu-btn" data-act="drawerToggle" title="القائمة الكاملة">☰</button>
       <button type="button" class="rail-btn" data-act="sideMini" title="طي / توسيع الشريط الجانبي">☰</button>
-      <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb">${grp ? esc(grp[0]) + ' ‹ ' : ''}</small><b>${esc(title)}</b><small class="nm">${esc(name)}</small></div>
+      <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"><a href="#/dash" style="color:inherit;text-decoration:none">الرئيسية</a> ‹ ${grp ? esc(grp[0]) + ' ‹ ' : ''}</small><b>${esc(title)}</b><small class="nm">${esc(name)}</small></div>
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
       <button data-act="logout">خروج</button></div>
@@ -508,6 +508,7 @@ function dashView() {
     ['#/meetings', '🗓️', 'الاجتماعات والقرارات', can('governance.view') || can('governance.manage')],
     ['#/trips', '🚌', 'الأنشطة والرحلات', can('activities.manage')],
     ['#/reports', '📈', 'التقارير الشاملة', can('reports.view') || can('finance.view')],
+    ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')],
   ].filter(x => x[3]);
   const surplus = +rf.revenue - +rf.expense;
   return `<div class="hello"><div><h1>أهلاً${S.me.username ? '، ' + esc(S.me.username) : ''} 👋</h1><div class="muted">ملخص المنظومة لسنة ${y} — ${dt(new Date().toISOString().slice(0, 10))}</div></div></div>
@@ -2756,10 +2757,10 @@ function bmRows() {
   return rows;
 }
 function bmTable(rows) {
-  const st = bmState(), th = (key, t, cls = '') => `<th class="${cls}" data-bms="${key}">${esc(t)}${st.sort === key ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  const st = bmState(), th = (key, t, cls = '', rs = '') => `<th class="${cls}" ${rs ? 'rowspan="2"' : ''} data-bms="${key}">${esc(t)}${st.sort === key ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
   const tot = BM_FLAT.map(c => rows.reduce((a, r) => a + bmVal(r, c), 0)), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
   const gh = BM_GROUPS.map(g => `<th colspan="${g.cols.length}" class="bm-g">${esc(g.g)}</th>`).join('') + `<th class="bm-g">أخرى</th>`;
-  return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم')}${th('name', 'الاسم', 'bm-name')}<th rowspan="2">الرقم القومي</th><th rowspan="2">الموبايل</th>${th('wp', 'الجهة / السنترال')}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
+  return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم', '', 1)}${th('name', 'الاسم', 'bm-name', 1)}<th rowspan="2">الرقم القومي</th><th rowspan="2">الموبايل</th>${th('wp', 'الجهة / السنترال', '', 1)}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
     <tr>${BM_FLAT.map((c, i) => th('c' + i, c.t, 'n')).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td class="dt">${esc(r.national_id || '')}</td><td class="dt">${esc(r.phone || '')}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c))}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${8 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
     <tfoot><tr><td colspan="7"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map(v => `<td class="n"><b>${bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
@@ -2773,13 +2774,13 @@ function benMatrixView() {
     <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px"><h2 style="margin:0;flex:1">📊 كشف الدعم والخدمات المقدمة للعاملين</h2>
       <button class="btn sm sec" data-act="bmXls">⬇️ Excel</button><button class="btn sm gold" data-act="bmPrint">🖨️ طباعة (أفقي A4)</button></div>
     <div class="bm-tabs">${BM_SEGS.map(([k, t]) => `<button type="button" class="bm-tab ${st.seg === k ? 'on' : ''}" data-bmseg="${k}">${t} <small>${numAr(segCount(k))}</small></button>`).join('')}</div>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin:10px 0">
-      <input class="input" id="bmq" style="flex:2;min-width:200px" placeholder="🔎 بحث بالاسم / الرقم / القومي / الموبايل" value="${esc(st.q)}">
-      <select class="input" id="bmwp" style="flex:1;min-width:150px"><option value="">كل الجهات</option>${wps.map(w => `<option ${w === st.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>
-      <input class="input" id="bmmin" type="number" min="0" style="width:130px" placeholder="حد أدنى للإجمالي" value="${esc(st.min)}">
-      <label class="row" style="gap:4px"><span class="muted">من</span><input class="input" id="bmfrom" type="date" value="${esc(st.from)}"></label>
-      <label class="row" style="gap:4px"><span class="muted">إلى</span><input class="input" id="bmto" type="date" value="${esc(st.to)}"></label>
-      <button class="btn sm" data-act="bmApply">تطبيق الفترة</button></div>
+    <div class="bm-filters">
+      <label class="bm-f bm-f2"><span>بحث</span><input class="input" id="bmq" placeholder="الاسم / الرقم / القومي / الموبايل" value="${esc(st.q)}"></label>
+      <label class="bm-f"><span>الجهة</span><select class="input" id="bmwp"><option value="">كل الجهات</option>${wps.map(w => `<option ${w === st.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
+      <label class="bm-f"><span>حد أدنى للإجمالي</span><input class="input" id="bmmin" type="number" min="0" placeholder="0" value="${esc(st.min)}"></label>
+      <label class="bm-f"><span>من تاريخ</span><input class="input" id="bmfrom" type="date" value="${esc(st.from)}"></label>
+      <label class="bm-f"><span>إلى تاريخ</span><input class="input" id="bmto" type="date" value="${esc(st.to)}"></label>
+      <div class="bm-f"><span>&nbsp;</span><button class="btn" data-act="bmApply" type="button">تطبيق الفترة</button></div></div>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px"><div class="tile"><i>👥</i><b id="bmN">${numAr(rows.length)}</b><small>عدد الأعضاء</small></div>
       <div class="tile"><i>💰</i><b id="bmT">${money(grand)}</b><small>إجمالي الدعم (ج.م)</small></div>
       <div class="tile"><i>📈</i><b id="bmA">${rows.length ? money(grand / rows.length) : '٠٫٠٠'}</b><small>متوسط نصيب العضو</small></div></div>
@@ -2793,9 +2794,10 @@ function benMatrixPrintHTML() {
     dept: 'إدارة المزايا والخدمات النقابية', kind: 'كشف الدعم المجمع', code: 'BEN-MTX', refLbl: 'الفئة', refNo: seg || 'الكل',
     title: 'كشف الدعم والخدمات المقدمة للعاملين', sub: `${seg || ''} — ${numAr(rows.length)} عضو${st.from || st.to ? ` — الفترة ${st.from || '…'} إلى ${st.to || '…'}` : ''}`,
     status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
-    body: `<table class="ed-tbl" style="font-size:9.5px"><thead><tr><th rowspan="2">م</th><th rowspan="2">الرقم</th><th rowspan="2">الاسم</th><th rowspan="2">الجهة</th>${BM_GROUPS.map(g => `<th colspan="${g.cols.length}">${esc(g.g)}</th>`).join('')}<th rowspan="2">أخرى</th><th rowspan="2">الإجمالي</th></tr><tr>${BM_GROUPS.flatMap(g => g.cols.map(c => `<th>${esc(c[0])}</th>`)).join('')}</tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id)}</td><td>${esc(r.name)}</td><td>${esc(r.workplace || '')}</td>${BM_FLAT.map(c => `<td class="n">${f(bmVal(r, c))}</td>`).join('')}<td class="n"><b>${f(r.total)}</b></td></tr>`).join('')}</tbody>
-      <tfoot><tr><th colspan="4">الإجمالي</th>${tot.map(v => `<th class="n">${f(v)}</th>`).join('')}<th class="n">${f(grand)}</th></tr></tfoot></table>`
+    body: `<table class="ed-tbl bm-pt"><colgroup><col style="width:3%"><col style="width:5%"><col style="width:23%"><col style="width:9%">${BM_FLAT.map(() => '<col style="width:4.3%">').join('')}<col style="width:6.5%"></colgroup>
+      <thead><tr><th rowspan="2">م</th><th rowspan="2">الرقم</th><th rowspan="2">الاسم</th><th rowspan="2">الجهة</th>${BM_GROUPS.map(g => `<th colspan="${g.cols.length}">${esc(g.g)}</th>`).join('')}<th rowspan="2">أخرى</th><th rowspan="2">الإجمالي</th></tr><tr>${BM_GROUPS.flatMap(g => g.cols.map(c => `<th>${esc(c[0])}</th>`)).join('')}</tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td>${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-pn">${esc(r.name)}</td><td class="bm-pn">${esc(r.workplace || '')}</td>${BM_FLAT.map(c => `<td>${f(bmVal(r, c))}</td>`).join('')}<td><b>${f(r.total)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="4">الإجمالي</th>${tot.map(v => `<th>${f(v)}</th>`).join('')}<th>${f(grand)}</th></tr></tfoot></table>`
   });
 }
 function bindBM() {
