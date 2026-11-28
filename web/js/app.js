@@ -1021,7 +1021,7 @@ function memberBenefitsPrintHTML(pr, ben) {
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(x.benefit_date || x.date)}</td>
     <td><b>${esc(x.category || x.kind || '—')}</b></td>
-    <td>${esc(x.description || x.notes || '—')}</td>
+    <td>${esc([x.basis, x.description, x.notes].filter(Boolean).join(' — ') || '—')}</td>
     <td class="n"><b>${money(x.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد استفادات مسجّلة حتى تاريخه</td></tr>';
   return erpDoc({
