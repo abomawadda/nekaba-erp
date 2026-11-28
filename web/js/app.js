@@ -1990,13 +1990,77 @@ function actAdminView() {
         ${['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
         ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء</button>` : ''}</div></div>`).join('') || '<div class="empty">لا حجوزات بعد — يمكنك تسجيل كشف الأعضاء ومزاياهم من الزر بالأعلى</div>'}</div>`;
 }
-const actPriceRowHTML = (p = {}) => `<tr data-pr>
+const ACT_KIND_CFG = {
+  'رحلة يوم واحد': {
+    icon: '🚌', sec1: 'بيانات الرحلة والموعد', startLbl: 'تاريخ الرحلة', hasEnd: false, locLbl: 'وجهة الرحلة',
+    capLbl: 'عدد مقاعد الأتوبيس', showComp: true, showSeat: true, seatLbl: 'مقعد', showCancel: true,
+    prTitle: 'جدول أسعار الرحلة (ج.م)', descLbl: 'الوصف', progLbl: 'خط السير والبرنامج',
+    prices: [
+      { label: 'العضو', applies_to: 'العضو', takes_seat: true },
+      { label: 'فرد من الأسرة', applies_to: 'الأسرة', takes_seat: true },
+      { label: 'طفل حتى 6 سنوات', applies_to: 'الأسرة', max_age: 6, takes_seat: false },
+      { label: 'مرافق', applies_to: 'المرافق', takes_seat: true },
+    ]
+  },
+  'رحلة بإقامة': {
+    icon: '🏨', sec1: 'بيانات رحلة الإقامة', startLbl: 'تاريخ التحرك', hasEnd: true, endLbl: 'تاريخ العودة', locLbl: 'المدينة / الفندق',
+    capLbl: 'عدد الأفراد', showComp: true, showSeat: true, seatLbl: 'مقعد/سرير', showCancel: true,
+    prTitle: 'جدول أسعار الإقامة والانتقال (ج.م)', descLbl: 'تفاصيل الفندق والوجبات', progLbl: 'برنامج الرحلة اليومي',
+    prices: [
+      { label: 'العضو (غرفة مزدوجة)', applies_to: 'العضو', takes_seat: true },
+      { label: 'فرد من الأسرة', applies_to: 'الأسرة', takes_seat: true },
+      { label: 'طفل حتى 6 سنوات', applies_to: 'الأسرة', max_age: 6, takes_seat: false },
+      { label: 'مرافق', applies_to: 'المرافق', takes_seat: true },
+    ]
+  },
+  'إفطار': {
+    icon: '🍽️', sec1: 'بيانات حفل الإفطار', startLbl: 'تاريخ الإفطار', hasEnd: false, locLbl: 'القاعة / النادي / المطعم',
+    capLbl: 'عدد الوجبات / الكراسي', showComp: true, showSeat: true, seatLbl: 'وجبة', showCancel: true,
+    prTitle: 'جدول أسعار الوجبات (ج.م)', descLbl: 'قائمة الإفطار والضيافة', progLbl: 'فقرات الحفل',
+    prices: [
+      { label: 'وجبة العضو', applies_to: 'العضو', takes_seat: true },
+      { label: 'وجبة فرد أسرة', applies_to: 'الأسرة', takes_seat: true },
+      { label: 'وجبة طفل', applies_to: 'الأسرة', max_age: 8, takes_seat: true },
+      { label: 'وجبة مرافق', applies_to: 'المرافق', takes_seat: true },
+    ]
+  },
+  'مصيف': {
+    icon: '🏖️', sec1: 'بيانات المصيف والفوج', startLbl: 'بداية الفوج', hasEnd: true, endLbl: 'نهاية الفوج', locLbl: 'المصيف / القرية السياحية',
+    capLbl: 'عدد الوحدات / الشاليهات', showComp: false, showSeat: false, seatLbl: 'وحدة', showCancel: true,
+    prTitle: 'جدول أسعار الوحدات (ج.م)', descLbl: 'مواصفات الشاليهات والقرية', progLbl: 'مواعيد التسليم والاستلام',
+    prices: [
+      { label: 'وحدة / شاليه للعضو', applies_to: 'العضو', takes_seat: true },
+      { label: 'وحدة / شاليه (سعر كامل)', applies_to: 'المرافق', takes_seat: true },
+    ]
+  },
+  'فعالية': {
+    icon: '🎤', sec1: 'بيانات الفعالية / المناسبة', startLbl: 'تاريخ الفعالية', hasEnd: false, locLbl: 'مقر الانعقاد / القاعة',
+    capLbl: 'سعة الحضور', showComp: true, showSeat: false, seatLbl: 'مقعد', showCancel: false,
+    prTitle: 'رسوم الاشتراك (إن وجدت — 0 للمجاني)', descLbl: 'تفاصيل الفعالية', progLbl: 'جدول الفعالية',
+    prices: [
+      { label: 'العضو', applies_to: 'العضو', full_price: 0, member_price: 0, takes_seat: true },
+      { label: 'مرافق / ضيف', applies_to: 'المرافق', full_price: 0, member_price: 0, takes_seat: true },
+    ]
+  },
+  'عمرة/حج': {
+    icon: '🕋', sec1: 'بيانات برنامج العمرة / الحج', startLbl: 'تاريخ السفر', hasEnd: true, endLbl: 'تاريخ العودة', locLbl: 'شركة السياحة / الفنادق',
+    capLbl: 'عدد المعتمرين / الحجاج', showComp: true, showSeat: true, seatLbl: 'مقعد', showCancel: true,
+    prTitle: 'جدول مستويات الغرف والأسعار (ج.م)', descLbl: 'فنادق مكة والمدينة والانتقالات', progLbl: 'برنامج الرحلة والمزارات',
+    prices: [
+      { label: 'غرفة ثنائية (عضو)', applies_to: 'العضو', takes_seat: true },
+      { label: 'غرفة ثلاثية (عضو)', applies_to: 'العضو', takes_seat: true },
+      { label: 'غرفة رباعية (عضو)', applies_to: 'العضو', takes_seat: true },
+      { label: 'مرافق', applies_to: 'المرافق', takes_seat: true },
+    ]
+  }
+};
+const actPriceRowHTML = (p = {}, showSeat = true) => `<tr data-pr>
   <td><input class="input" name="label" value="${esc(p.label || '')}" placeholder="اسم الفئة"></td>
   <td><select class="input" name="applies_to">${options(['العضو', 'الأسرة', 'المرافق'], p.applies_to || 'العضو', false)}</select></td>
   <td><input class="input" name="max_age" inputmode="numeric" value="${esc(p.max_age ?? '')}" placeholder="—"></td>
   <td><input class="input" name="full_price" inputmode="decimal" value="${esc(p.full_price ?? '')}" placeholder="0"></td>
   <td><input class="input" name="member_price" inputmode="decimal" value="${esc(p.member_price ?? '')}" placeholder="0"></td>
-  <td class="c"><input type="checkbox" name="takes_seat" ${p.takes_seat === false ? '' : 'checked'} style="width:17px;height:17px;cursor:pointer"></td>
+  <td class="c" data-seatcol ${showSeat ? '' : 'hidden'}><input type="checkbox" name="takes_seat" ${p.takes_seat === false ? '' : 'checked'} style="width:17px;height:17px;cursor:pointer"></td>
   <td class="c"><button type="button" class="act-del-btn" data-prdel title="حذف الفئة">✕</button></td>
 </tr>`;
 const actPolRowHTML = (x = {}) => `<tr data-pol>
@@ -2006,30 +2070,30 @@ const actPolRowHTML = (x = {}) => `<tr data-pol>
 </tr>`;
 function activityForm(a) {
   a = a || {};
+  const kind = a.kind || 'رحلة يوم واحد';
+  const cfg = ACT_KIND_CFG[kind] || ACT_KIND_CFG['رحلة يوم واحد'];
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}" ${d.id === a.decision_id ? 'selected' : ''}>${esc(d.decision_no)} — ${esc(d.text.slice(0, 50))}</option>`).join('');
-  const pr = (a.prices && a.prices.length) ? a.prices : [
-    { label: 'العضو', applies_to: 'العضو', takes_seat: true },
-    { label: 'فرد من الأسرة', applies_to: 'الأسرة', takes_seat: true },
-    { label: 'طفل حتى 6 سنوات', applies_to: 'الأسرة', max_age: 6, takes_seat: false },
-    { label: 'مرافق', applies_to: 'المرافق', takes_seat: true },
-  ];
+  const pr = (a.prices && a.prices.length) ? a.prices : cfg.prices;
   const pol = (a.cancel_policy && a.cancel_policy.length) ? a.cancel_policy : [
     { days_before: 7, refund_pct: 100 },
     { days_before: 3, refund_pct: 50 },
     { days_before: 0, refund_pct: 0 },
   ];
-  return `<h3>${a.id ? '✏️ تعديل النشاط / الرحلة' : '🚌 نشاط أو رحلة جديدة'}</h3><form id="acf">
+  return `<h3 id="acfTitle">${a.id ? '✏️ تعديل النشاط / الفعالية' : `${cfg.icon} إنشاء ${esc(kind)}`}</h3><form id="acf">
     <div class="form-sec">
-      <div class="form-sec-hd"><span>📌 ١. البيانات الأساسية والموعد</span></div>
-      <label class="f"><span>عنوان النشاط / الرحلة</span><input class="input" name="title" value="${esc(a.title)}" required></label>
-      <div class="act-grid3">
-        <label class="f"><span>النوع</span><select class="input" name="kind">${options(['رحلة يوم واحد', 'رحلة بإقامة', 'مصيف', 'إفطار', 'فعالية', 'عمرة/حج'], a.kind || 'رحلة يوم واحد', false)}</select></label>
-        <label class="f"><span>تاريخ التنفيذ</span><input class="input" type="date" name="start_date" value="${esc(a.start_date)}" required></label>
-        <label class="f"><span>المكان / الوجهة</span><input class="input" name="location" value="${esc(a.location)}"></label>
+      <div class="form-sec-hd"><span id="acfSec1">📌 ١. ${cfg.sec1}</span></div>
+      <div class="grid2">
+        <label class="f"><span>نوع النشاط / الفعالية</span><select class="input" name="kind" id="acfKind">${options(Object.keys(ACT_KIND_CFG), kind, false)}</select></label>
+        <label class="f"><span>العنوان</span><input class="input" name="title" value="${esc(a.title)}" required></label>
       </div>
       <div class="act-grid3" style="margin-top:6px">
-        <label class="f"><span>عدد المقاعد</span><input class="input" name="capacity" inputmode="numeric" value="${esc(a.capacity || 50)}" required></label>
-        <label class="f"><span>حد المرافقين للعضو</span><input class="input" name="max_companions" inputmode="numeric" value="${esc(a.max_companions ?? 4)}"></label>
+        <label class="f"><span id="acfStartLbl">${cfg.startLbl}</span><input class="input" type="date" name="start_date" value="${esc(a.start_date)}" required></label>
+        <label class="f" id="acfEndWrap" ${cfg.hasEnd ? '' : 'hidden'}><span id="acfEndLbl">${cfg.endLbl || 'تاريخ العودة'}</span><input class="input" type="date" name="end_date" value="${esc(a.end_date || '')}"></label>
+        <label class="f"><span id="acfLocLbl">${cfg.locLbl}</span><input class="input" name="location" value="${esc(a.location)}"></label>
+      </div>
+      <div class="act-grid3" style="margin-top:6px">
+        <label class="f"><span id="acfCapLbl">${cfg.capLbl}</span><input class="input" name="capacity" inputmode="numeric" value="${esc(a.capacity || 50)}" required></label>
+        <label class="f" id="acfCompWrap" ${cfg.showComp ? '' : 'hidden'}><span>حد المرافقين للعضو</span><input class="input" name="max_companions" inputmode="numeric" value="${esc(a.max_companions ?? 4)}"></label>
         <label class="f"><span>مهلة السداد (ساعة)</span><input class="input" name="hold_hours" inputmode="numeric" value="${esc(a.hold_hours || 48)}"></label>
       </div>
       <div class="grid2" style="margin-top:6px">
@@ -2050,7 +2114,7 @@ function activityForm(a) {
     </div>
 
     <div class="form-sec">
-      <div class="form-sec-hd"><span>🎫 ٣. جدول فئات الأسعار (ج.م)</span><button type="button" class="btn sm sec" id="acfAddPr">+ إضافة فئة</button></div>
+      <div class="form-sec-hd"><span id="acfPrTitle">🎫 ٣. ${cfg.prTitle}</span><button type="button" class="btn sm sec" id="acfAddPr">+ إضافة فئة</button></div>
       <div class="act-tbl-wrap">
         <table class="act-tbl">
           <thead><tr>
@@ -2059,15 +2123,15 @@ function activityForm(a) {
             <th style="width:12%">حتى سن</th>
             <th style="width:16%">السعر الكامل</th>
             <th style="width:16%">سعر العضو</th>
-            <th class="c" style="width:7%">مقعد</th>
+            <th class="c" style="width:7%" id="acfSeatTh" data-seatcol ${cfg.showSeat ? '' : 'hidden'}>${cfg.seatLbl}</th>
             <th class="c" style="width:6%">حذف</th>
           </tr></thead>
-          <tbody id="acfPrBody">${pr.map(actPriceRowHTML).join('')}</tbody>
+          <tbody id="acfPrBody">${pr.map(p => actPriceRowHTML(p, cfg.showSeat)).join('')}</tbody>
         </table>
       </div>
     </div>
 
-    <div class="form-sec">
+    <div class="form-sec" id="acfCancelSec" ${cfg.showCancel ? '' : 'hidden'}>
       <div class="form-sec-hd"><span>↩️ ٤. لائحة الاسترداد عند الإلغاء</span><button type="button" class="btn sm sec" id="acfAddPol">+ إضافة شريحة</button></div>
       <div class="act-tbl-wrap">
         <table class="act-tbl" style="min-width:340px">
@@ -2082,10 +2146,10 @@ function activityForm(a) {
     </div>
 
     <div class="form-sec">
-      <div class="form-sec-hd"><span>📝 ٥. الوصف والبرنامج</span></div>
+      <div class="form-sec-hd"><span>📝 التفاصيل والبرنامج</span></div>
       <div class="grid2">
-        <label class="f"><span>الوصف</span><textarea class="input" name="description" rows="3">${esc(a.description)}</textarea></label>
-        <label class="f"><span>البرنامج (الوقت - النشاط)</span><textarea class="input" name="program" rows="3">${esc((a.program || []).map(x => (x.time ? x.time + ' - ' : '') + (x.text || '')).join('\n'))}</textarea></label>
+        <label class="f"><span id="acfDescLbl">${cfg.descLbl}</span><textarea class="input" name="description" rows="3">${esc(a.description)}</textarea></label>
+        <label class="f"><span id="acfProgLbl">${cfg.progLbl}</span><textarea class="input" name="program" rows="3">${esc((a.program || []).map(x => (x.time ? x.time + ' - ' : '') + (x.text || '')).join('\n'))}</textarea></label>
       </div>
     </div>
 
@@ -5438,21 +5502,52 @@ function bindPage(gridOnly) {
   const actFormOpen = async a => { await loadDecs();
     openModal(activityForm(a), m => {
       m.querySelector('[data-close]').onclick = closeModal;
-      const nf = m.querySelector('#acfNoFund'), sa = m.querySelector('#acfSupAmt');
+      const nf = m.querySelector('#acfNoFund'), sa = m.querySelector('#acfSupAmt'), kindSel = m.querySelector('#acfKind');
+      let pricesDirty = !!(a && a.id);
       if (nf && sa) nf.onchange = () => { sa.disabled = nf.checked; if (nf.checked) sa.value = ''; };
       const bindDel = () => {
-        m.querySelectorAll('[data-prdel]').forEach(b => b.onclick = () => { if (m.querySelectorAll('[data-pr]').length > 1) b.closest('tr').remove(); });
+        m.querySelectorAll('[data-prdel]').forEach(b => b.onclick = () => { if (m.querySelectorAll('[data-pr]').length > 1) { b.closest('tr').remove(); pricesDirty = true; } });
         m.querySelectorAll('[data-poldel]').forEach(b => b.onclick = () => { if (m.querySelectorAll('[data-pol]').length > 1) b.closest('tr').remove(); });
+        m.querySelectorAll('#acfPrBody input, #acfPrBody select').forEach(el => { el.oninput = () => { pricesDirty = true; }; });
+      };
+      const syncKindUI = (resetPrices) => {
+        const k = kindSel ? kindSel.value : 'رحلة يوم واحد';
+        const cfg = ACT_KIND_CFG[k] || ACT_KIND_CFG['رحلة يوم واحد'];
+        const setTxt = (sel, txt) => { const el = m.querySelector(sel); if (el) el.textContent = txt; };
+        if (!a || !a.id) setTxt('#acfTitle', `${cfg.icon} إنشاء ${k}`);
+        setTxt('#acfSec1', `📌 ١. ${cfg.sec1}`);
+        setTxt('#acfStartLbl', cfg.startLbl);
+        setTxt('#acfEndLbl', cfg.endLbl || 'تاريخ العودة');
+        setTxt('#acfLocLbl', cfg.locLbl);
+        setTxt('#acfCapLbl', cfg.capLbl);
+        setTxt('#acfPrTitle', `🎫 ٣. ${cfg.prTitle}`);
+        setTxt('#acfSeatTh', cfg.seatLbl);
+        setTxt('#acfDescLbl', cfg.descLbl);
+        setTxt('#acfProgLbl', cfg.progLbl);
+        const ew = m.querySelector('#acfEndWrap'); if (ew) { ew.hidden = !cfg.hasEnd; if (!cfg.hasEnd) { const ei = ew.querySelector('input'); if (ei) ei.value = ''; } }
+        const cw = m.querySelector('#acfCompWrap'); if (cw) cw.hidden = !cfg.showComp;
+        const cs = m.querySelector('#acfCancelSec'); if (cs) cs.hidden = !cfg.showCancel;
+        if (resetPrices && !pricesDirty) {
+          m.querySelector('#acfPrBody').innerHTML = cfg.prices.map(p => actPriceRowHTML(p, cfg.showSeat)).join('');
+          bindDel();
+        }
+        m.querySelectorAll('[data-seatcol]').forEach(el => { el.hidden = !cfg.showSeat; });
       };
       bindDel();
+      if (kindSel) kindSel.onchange = () => syncKindUI(true);
       const addPr = m.querySelector('#acfAddPr');
-      if (addPr) addPr.onclick = () => { m.querySelector('#acfPrBody').insertAdjacentHTML('beforeend', actPriceRowHTML({ applies_to: 'المرافق', takes_seat: true })); bindDel(); };
+      if (addPr) addPr.onclick = () => {
+        const cfg = ACT_KIND_CFG[kindSel ? kindSel.value : 'رحلة يوم واحد'] || ACT_KIND_CFG['رحلة يوم واحد'];
+        m.querySelector('#acfPrBody').insertAdjacentHTML('beforeend', actPriceRowHTML({ applies_to: 'المرافق', takes_seat: true }, cfg.showSeat));
+        pricesDirty = true; bindDel();
+      };
       const addPol = m.querySelector('#acfAddPol');
       if (addPol) addPol.onclick = () => { m.querySelector('#acfPolBody').insertAdjacentHTML('beforeend', actPolRowHTML({ days_before: 0, refund_pct: 0 })); bindDel(); };
       m.querySelector('#acf').onsubmit = async e => { e.preventDefault(); const f = e.target, d = formData(f);
-        const act = { ...d, id: a && a.id, no_fund: !!(f.no_fund && f.no_fund.checked), support_amount: (f.no_fund && f.no_fund.checked) ? 0 : (d.support_amount || 0),
+        const cfg = ACT_KIND_CFG[d.kind] || ACT_KIND_CFG['رحلة يوم واحد'];
+        const act = { ...d, id: a && a.id, end_date: cfg.hasEnd ? (d.end_date || null) : null, no_fund: !!(f.no_fund && f.no_fund.checked), support_amount: (f.no_fund && f.no_fund.checked) ? 0 : (d.support_amount || 0),
           program: f.program.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m2 = x.split(' - '); return m2.length > 1 ? { time: m2[0], text: m2.slice(1).join(' - ') } : { text: x }; }),
-          cancel_policy: [...f.querySelectorAll('[data-pol]')].map(r => ({ days_before: +r.querySelector('[name=days]').value || 0, refund_pct: +r.querySelector('[name=pct]').value || 0 })) };
+          cancel_policy: cfg.showCancel ? [...f.querySelectorAll('[data-pol]')].map(r => ({ days_before: +r.querySelector('[name=days]').value || 0, refund_pct: +r.querySelector('[name=pct]').value || 0 })) : [] };
         delete act.label; delete act.applies_to; delete act.max_age; delete act.full_price; delete act.member_price; delete act.takes_seat; delete act.days; delete act.pct;
         if (!a || !(S.actBk || []).some(b => b.status !== 'ملغى')) act.prices = [...f.querySelectorAll('[data-pr]')].map(r => ({ label: r.querySelector('[name=label]').value,
           applies_to: r.querySelector('[name=applies_to]').value, max_age: r.querySelector('[name=max_age]').value, full_price: r.querySelector('[name=full_price]').value,
