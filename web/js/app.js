@@ -2375,20 +2375,62 @@ function benefitsBody(b, title, admin) {
 function benefitsReportView() {
   const r = S.benRep; if (!r) return '<div class="spin"></div>';
   const years = (r.byYear || []).map(y => y.year);
-  return `<div class="card"><form id="byf" class="row"><select class="input" style="flex:1" name="year"><option value="">كل السنوات</option>
+  const cats = r.byCategory || [];
+  const maxCat = Math.max(1, ...cats.map(c => +c.total || 0));
+  const yrs = r.byYear || [];
+  const maxYr = Math.max(1, ...yrs.map(y => +y.total || 0));
+  const brd = sortBoard(r.board || []);
+  const top = r.top || [];
+  const maxTop = Math.max(1, ...top.map(t => +t.total || 0));
+  const medal = i => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : numAr(i + 1);
+  return `<div class="card"><form id="byf" class="row" style="flex-wrap:wrap;gap:8px"><select class="input" style="flex:1;min-width:180px" name="year"><option value="">كل السنوات</option>
       ${years.map(y => `<option ${String(y) === String(r.year) ? 'selected' : ''}>${y}</option>`).join('')}</select><button class="btn">عرض</button>
       <button class="btn sec" type="button" data-act="benRepPrint">🖨️ طباعة تقرير المزايا</button></form></div>
-    <div class="tiles" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px">
-      <div class="tile"><i>🎁</i><b>${money(r.total)}</b><small>إجمالي المزايا</small></div>
-      <div class="tile"><i>👥</i><b>${r.beneficiaries}</b><small>مستفيد</small></div></div>
-    <div class="card"><h2>📊 حسب البند</h2>${(r.byCategory || []).map(c => kvh(`${KIND_ICON[c.kind] || ''} ${esc(c.category)} <small class="muted">(${c.people} مستفيد)</small>`, money(c.total))).join('')}</div>
-    ${!r.year ? `<div class="card"><h2>📅 حسب السنة</h2>${(r.byYear || []).map(y => kvh(`${y.year} <small class="muted">(${y.people} مستفيد)</small>`, money(y.total))).join('')}</div>` : ''}
-    <div class="card"><h2>🏛️ مزايا أعضاء المجلس <small class="muted">(ما استفادوا به وهم في المجلس)</small></h2>
-      ${(r.board || []).map(b => `<div class="li" data-person="${b.person_id}" style="cursor:pointer"><div class="nm"><b>${esc(b.full_name)}</b>
-        <span class="muted">${esc(b.role || 'غادر المجلس')} · ${Object.entries(b.byKind || {}).map(([k, v]) => esc(k) + ' ' + Number(v).toLocaleString('ar-EG')).join(' · ')}</span></div>
-        <b>${money(b.total)}</b></div>`).join('') || '<div class="empty">لا شيء</div>'}</div>
-    <div class="card"><h2>🔝 أعلى 20 مستفيداً</h2>${(r.top || []).map(t => `<div class="li" data-person="${t.person_id}" style="cursor:pointer">
-      <div class="nm"><b>${esc(t.full_name)}</b><span class="muted">${esc(t.job_id || '')}</span></div><b>${money(t.total)}</b></div>`).join('')}</div>`;
+    <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">
+      <div class="tile"><i>🎁</i><b>${money(r.total)}</b><small>إجمالي المزايا (ج.م)</small></div>
+      <div class="tile"><i>👥</i><b>${numAr(r.beneficiaries)}</b><small>عدد المستفيدين</small></div>
+      <div class="tile"><i>📊</i><b>${r.beneficiaries ? money((+r.total || 0) / r.beneficiaries) : '٠٫٠٠'}</b><small>متوسط نصيب المستفيد</small></div>
+    </div>
+    <div class="ben-rep-grid">
+      <div class="card" style="margin:0"><h2>📊 التوزيع حسب البند</h2>${cats.map(c => {
+        const pct = Math.max(3, Math.round(((+c.total || 0) / maxCat) * 100));
+        return `<div class="ben-cat-row"><div style="flex:1;min-width:0">
+          <div class="row" style="justify-content:space-between;gap:8px"><b>${KIND_ICON[c.kind] || '•'} ${esc(c.category)} <small class="muted">(${numAr(c.people)} مستفيد)</small></b><b style="white-space:nowrap">${money(c.total)}</b></div>
+          <div class="ben-cat-bar"><i style="width:${pct}%"></i></div></div></div>`;
+      }).join('') || '<div class="empty">لا بيانات</div>'}</div>
+      ${!r.year ? `<div class="card" style="margin:0"><h2>📅 التوزيع حسب السنة</h2>${yrs.map(y => {
+        const pct = Math.max(3, Math.round(((+y.total || 0) / maxYr) * 100));
+        return `<div class="ben-cat-row"><div style="flex:1;min-width:0">
+          <div class="row" style="justify-content:space-between;gap:8px"><b>سنة ${esc(y.year)} <small class="muted">(${numAr(y.people)} مستفيد)</small></b><b style="white-space:nowrap">${money(y.total)}</b></div>
+          <div class="ben-cat-bar"><i style="width:${pct}%"></i></div></div></div>`;
+      }).join('') || '<div class="empty">لا بيانات</div>'}</div>` : ''}
+    </div>
+    <div class="card"><h2>🏛️ مزايا أعضاء مجلس الإدارة <small class="muted">(${numAr(brd.length)} عضو · بالترتيب المؤسسي)</small></h2>
+      <div class="brd-ben-list">${brd.map(b => `<div class="brd-ben-card" data-person="${b.person_id}">
+        <div class="brd-ben-hd">
+          <div><b>${esc(b.full_name)}</b><div class="muted" style="font-size:12px">${esc(b.role || 'غادر المجلس')}</div></div>
+          <div class="top-ben-amt">${money(b.total)}<small>ج.م</small></div>
+        </div>
+        <div class="brd-ben-chips">${Object.entries(b.byKind || {}).map(([k, v]) => `<span>${KIND_ICON[k] || '•'} ${esc(k)}: <b>${Number(v).toLocaleString('ar-EG')}</b></span>`).join('')}</div>
+      </div>`).join('') || '<div class="empty">لا شيء</div>'}</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">🏆 أعلى 20 مستفيداً من مزايا النقابة</h2>
+        <span class="pill">اضغط على أي عضو لفتح ملفه الكامل</span>
+      </div>
+      <div class="top-ben-grid">${top.map((t, i) => {
+        const pct = Math.max(4, Math.round(((+t.total || 0) / maxTop) * 100));
+        return `<div class="top-ben-card ${i < 3 ? 'top3' : ''}" data-person="${t.person_id}">
+          <div class="top-rank ${i < 3 ? 'r' + (i + 1) : ''}">${medal(i)}</div>
+          <div class="top-ben-info">
+            <div class="top-ben-name"><b>${esc(t.full_name)}</b>${t.job_id ? `<span class="m-job-pill">${esc(t.job_id)}</span>` : ''}</div>
+            <div class="ben-cat-bar" style="margin-top:6px"><i style="width:${pct}%"></i></div>
+          </div>
+          <div class="top-ben-amt">${money(t.total)}<small>ج.م</small></div>
+        </div>`;
+      }).join('') || '<div class="empty">لا بيانات</div>'}</div>
+    </div>`;
 }
 
 
@@ -3402,23 +3444,36 @@ function settlementReportHTML(st) {
 function operationsAndChequesReportHTML(rep) {
   if (!rep) return '';
   let runBal = +rep.opening || 0;
+  const cleanOpDesc = o => {
+    let raw = String(o.description || '').trim();
+    if (o.doc_ref) raw = raw.replace(new RegExp('^شيك\\s*' + String(o.doc_ref).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[—–-]\\s*'), '');
+    const parts = raw.split(/\s*[—–]\s*/).map(s => s.trim()).filter(Boolean);
+    const uniq = [];
+    parts.forEach(p => { if (!uniq.some(u => u === p || u.includes(p))) uniq.push(p); });
+    if (o.party) {
+      const rest = uniq.filter(u => u !== o.party.trim()).join(' — ');
+      return `<b>${esc(o.party)}</b>${rest ? `<div style="font-size:10.5px;color:#475569;margin-top:1px">${esc(rest)}</div>` : ''}`;
+    }
+    if (uniq.length > 1) return `<b>${esc(uniq[0])}</b><div style="font-size:10.5px;color:#475569;margin-top:1px">${esc(uniq.slice(1).join(' — '))}</div>`;
+    return `<b>${esc(uniq[0] || raw)}</b>`;
+  };
   const ops = (rep.operations || []).map((o, i) => {
     const db = +o.debit || 0, cr = +o.credit || 0;
     runBal += db - cr;
     const isIn = db > 0 && cr === 0;
-    const kindLbl = o.status === 'معكوس' ? 'معكوس' : isIn ? 'وارد / إيداع' : 'صرف / شيك';
+    const kindLbl = o.status === 'معكوس' ? 'معكوس' : isIn ? 'وارد' : 'صرف';
     const refCell = o.doc_ref
-      ? `<span class="dt ed-chqno">${esc(o.doc_ref)}</span><div class="dt" style="font-size:9.5px;color:#64748b">${esc(o.entry_no || '')}</div>`
+      ? `<span class="dt ed-chqno">${esc(o.doc_ref)}</span><div class="dt" style="font-size:9px;color:#64748b">${esc(o.entry_no || '')}</div>`
       : `<span class="dt"><b>${esc(o.entry_no || '')}</b></span>`;
     return `<tr>
       <td class="c">${numAr(i + 1)}</td>
       <td class="c" style="white-space:nowrap">${dt(o.date)}</td>
-      <td class="c"><span class="ed-type ${isIn ? 'in' : 'out'}">${kindLbl}</span></td>
-      <td class="c">${refCell}</td>
-      <td>${o.party ? `<b>${esc(o.party)}</b><div style="font-size:11px;color:#475569">${esc(o.description || '')}</div>` : `<b>${esc(o.description || '')}</b>`}${o.status === 'معكوس' ? ' <span style="color:#b91c1c;font-weight:700">[معكوس]</span>' : ''}</td>
-      <td class="n ${db ? 'ed-in' : ''}">${db ? money(db) : '—'}</td>
-      <td class="n ${cr ? 'ed-out' : ''}">${cr ? money(cr) : '—'}</td>
-      <td class="n ed-bal">${money(runBal)}</td>
+      <td class="c" style="white-space:nowrap"><span class="ed-type ${isIn ? 'in' : 'out'}">${kindLbl}</span></td>
+      <td class="c" style="white-space:nowrap">${refCell}</td>
+      <td style="line-height:1.45">${cleanOpDesc(o)}${o.status === 'معكوس' ? ' <span style="color:#b91c1c;font-weight:700">[معكوس]</span>' : ''}</td>
+      <td class="n ${db ? 'ed-in' : ''}" style="white-space:nowrap">${db ? money(db) : '—'}</td>
+      <td class="n ${cr ? 'ed-out' : ''}" style="white-space:nowrap">${cr ? money(cr) : '—'}</td>
+      <td class="n ed-bal" style="white-space:nowrap">${money(runBal)}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="8" class="c">لا توجد عمليات مالية مسجّلة خلال هذه الفترة</td></tr>';
 
@@ -3426,11 +3481,11 @@ function operationsAndChequesReportHTML(rep) {
   const chqRows = chqs.map((c, i) => `<tr>
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
-    <td class="c"><span class="dt ed-chqno">${esc(c.cheque_no || 'بدون رقم')}</span></td>
+    <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no || 'بدون رقم')}</span></td>
     <td><b>${esc(c.payee_name || '')}</b></td>
     <td>${esc(c.purpose || '')} <small class="muted">(${esc(c.expense_account || '')})</small></td>
-    <td class="c">${c.status === 'ملغى' ? '<span class="ed-type out">ملغى</span>' : c.cleared_date ? '<span class="ed-type in">صُرف ' + dt(c.cleared_date) + '</span>' : '<span class="ed-type">' + esc(c.status || 'صادر') + ' (معلّق)</span>'}</td>
-    <td class="n"><b>${money(c.amount)}</b></td>
+    <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? '<span class="ed-type out">ملغى</span>' : c.cleared_date ? '<span class="ed-type in">صُرف ' + dt(c.cleared_date) + '</span>' : '<span class="ed-type">' + esc(c.status || 'صادر') + ' (معلّق)</span>'}</td>
+    <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد شيكات صادرة خلال هذه الفترة</td></tr>';
 
   return erpDoc({
@@ -3457,17 +3512,17 @@ function operationsAndChequesReportHTML(rep) {
       [4, 'الرصيد المتوقع بكشف البنك', `<b>${money(rep.expected_bank_balance)} ج.م</b>`],
     ])
     + `<div class="ed-sec">أولاً: كشف حساب العمليات المالية التفصيلي بالرصيد المتحرك (${numAr((rep.operations || []).length)} حركة)</div>
-      <table class="ed-tbl">
+      <table class="ed-tbl" style="table-layout:fixed;width:100%">
         <thead>
           <tr>
-            <th class="c" style="width:24px">م</th>
-            <th class="c" style="width:68px">التاريخ</th>
-            <th class="c" style="width:66px">النوع</th>
-            <th class="c" style="width:82px">رقم الشيك / القيد</th>
-            <th>الجهة / البيان</th>
-            <th class="n" style="width:74px">وارد (+)</th>
-            <th class="n" style="width:74px">منصرف (−)</th>
-            <th class="n" style="width:82px">الرصيد</th>
+            <th class="c" style="width:4%">م</th>
+            <th class="c" style="width:11%">التاريخ</th>
+            <th class="c" style="width:7.5%">النوع</th>
+            <th class="c" style="width:13%">الشيك / القيد</th>
+            <th style="width:37.5%">الجهة / البيان</th>
+            <th class="n" style="width:9%">وارد (+)</th>
+            <th class="n" style="width:9%">منصرف (−)</th>
+            <th class="n" style="width:9%">الرصيد</th>
           </tr>
         </thead>
         <tbody>

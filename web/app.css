@@ -834,3 +834,33 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .ben-amt{font-size:16px;font-weight:900;color:var(--brand);white-space:nowrap;font-variant-numeric:tabular-nums}
 .ben-acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:600px){.ben-card{flex-direction:column}.ben-side{width:100%;flex-direction:row;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px dashed #e2eaf2}}
+
+/* ───────── المرحلة 45: تقرير المزايا وأعلى 20 مستفيداً والتوافق مع الأجهزة اللوحية ───────── */
+.ben-rep-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.ben-cat-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #e6edf5}
+.ben-cat-row:last-child{border-bottom:0}
+.ben-cat-bar{height:6px;border-radius:99px;background:#e6eef6;overflow:hidden;margin-top:4px}
+.ben-cat-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.top-ben-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.top-ben-card{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #d9e4ee;border-radius:12px;padding:10px 13px;cursor:pointer;transition:transform .12s,border-color .15s,box-shadow .15s}
+.top-ben-card:hover{border-color:var(--brand2);box-shadow:0 5px 14px rgba(15,61,94,.09);transform:translateY(-1px)}
+.top-ben-card.top3{background:linear-gradient(180deg,#fffdf7,#fff);border-color:#ebd197}
+.top-rank{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:13.5px;background:#eef4fa;color:var(--brand);border:1px solid #d4e2f0;flex:none;font-variant-numeric:tabular-nums}
+.top-rank.r1{background:#fef3c7;color:#92400e;border-color:#f59e0b;font-size:16px}
+.top-rank.r2{background:#f1f5f9;color:#334155;border-color:#94a3b8;font-size:16px}
+.top-rank.r3{background:#ffedd5;color:#9a3412;border-color:#f97316;font-size:16px}
+.top-ben-info{flex:1;min-width:0}
+.top-ben-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.top-ben-name b{font-size:14px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.top-ben-amt{font-size:15px;font-weight:900;color:var(--brand);white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}
+.top-ben-amt small{display:block;font-size:10.5px;font-weight:700;color:#64748b}
+.brd-ben-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.brd-ben-card{background:#f8fbfe;border:1px solid #d9e4ee;border-inline-start:4px solid var(--brand);border-radius:11px;padding:10px 12px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.brd-ben-card:hover{border-color:var(--brand2);box-shadow:0 4px 12px rgba(15,61,94,.08);background:#fff}
+.brd-ben-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brd-ben-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.brd-ben-chips span{font-size:11.5px;padding:2px 7px;border-radius:6px;background:#fff;border:1px solid #e2eaf2;color:#334155}
+@media(max-width:960px){.top-ben-grid,.brd-ben-list{grid-template-columns:1fr}}
+@media(max-width:768px){.ben-rep-grid{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(min-width:769px) and (max-width:1100px){.app{max-width:100%;padding:12px 16px}.card{padding:14px 16px}.top-ben-grid,.brd-ben-list{grid-template-columns:repeat(2,minmax(0,1fr))}.gtw{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+
