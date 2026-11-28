@@ -4466,20 +4466,189 @@ function trialView() {
     <div class="kv"><span><b>مدين الفترة / دائن الفترة</b></span><span>${money(sum('debit'))} / ${money(sum('credit'))}</span></div>
     <div class="alert ${Math.abs(sum('debit') - sum('credit')) < 0.005 ? 'ok' : 'bad'}" style="margin-top:8px">${Math.abs(sum('debit') - sum('credit')) < 0.005 ? 'الميزان متوازن ✓' : 'الميزان غير متوازن!'}</div></div>`;
 }
+function parseLedgerRow(x) {
+  const raw = String(x.description || '').trim();
+  let docNo = '—', who = String(x.party || '').trim(), desc = raw;
+  const cm = raw.match(/شيك\s*(\d+)/);
+  if (cm) docNo = cm[1];
+  else {
+    const rm = raw.match(/(قبض|رسوم|إيصال)-\d{4}-\d+/);
+    if (rm) docNo = rm[0];
+  }
+  const parts = raw.replace(/^شيك\s*\d+\s*[—–-]\s*/, '').split(/\s*[—–]\s*/).map(s => s.trim()).filter(Boolean);
+  const purposes = ['منحة', 'عهدة', 'مصروف', 'دعم نشاط', 'أخرى'];
+  if (cm && parts.length) {
+    let idx = 0;
+    const purp = purposes.includes(parts[0]) ? parts[idx++] : '';
+    if (!who && parts[idx]) who = parts[idx++];
+    const rest = parts.slice(idx).join(' — ');
+    desc = rest || purp || 'شيك بنكي';
+  } else if (/رصيد افتتاحي/.test(raw)) {
+    who = who || 'رصيد افتتاحي';
+    desc = 'رصيد افتتاحي منقول';
+  } else if (/تحويل النقابة العامة|النقابة العامة للاتصالات/.test(raw)) {
+    who = who || 'النقابة العامة للاتصالات';
+    desc = /اشتراكات/.test(raw) ? 'حصة الاشتراكات' : 'تحويل / إيداع بنكي';
+  } else if (/مصاريف بنكية|عمولة بنكية|رسوم بنكية/.test(raw)) {
+    who = who || 'البنك';
+    desc = 'مصاريف بنكية';
+  } else if (/توريد فائض|رد فائض|توريد متبقي/.test(raw)) {
+    who = who || 'توريد للبنك';
+    desc = 'توريد فائض عهدة';
+  } else if (!who && parts.length > 1) {
+    who = parts[0];
+    desc = parts.slice(1).join(' — ');
+  }
+  // اختصار البيان بوضوح (رعاية وفاة / رعاية زواج / سلفة مؤقتة...)
+  if (/رعاية\s*وفاة|منحة\s*وفاة/.test(raw)) desc = 'رعاية وفاة';
+  else if (/رعاية\s*زواج|منحة\s*زواج/.test(raw)) desc = 'رعاية زواج';
+  else if (/سلفة\s*مؤقتة/.test(desc) || (/عهدة/.test(raw) && !desc)) desc = 'سلفة مؤقتة';
+  else if (/مسابقة\s*رمضان/.test(raw)) {
+    const ym = raw.match(/20\d{2}/);
+    desc = 'جائزة مسابقة رمضان' + (ym ? ' ' + ym[0] : '');
+  } else {
+    const uniq = [];
+    desc.split(/\s*[—–]\s*/).forEach(p => { p = p.trim(); if (p && !uniq.some(u => u === p || u.includes(p))) uniq.push(p); });
+    desc = uniq.join(' — ');
+    if (desc.length > 52) desc = desc.slice(0, 50) + '…';
+  }
+  return { docNo, who: who || '—', desc: desc || '—' };
+}
+function ledgerPrepared() {
+  const l = S.ledger || {};
+  let bal = Number(l.opening || 0);
+  const all = (l.items || []).map(x => {
+    const p = parseLedgerRow(x);
+    bal += Number(x.debit || 0) - Number(x.credit || 0);
+    return { ...x, ...p, _bal: bal, _yr: String(x.date || '').slice(0, 4) };
+  });
+  const yr = S.ldgYear || '';
+  const q = String(S.ldgQ || '').trim().toLowerCase();
+  const years = [...new Set(all.map(x => x._yr).filter(Boolean))].sort().reverse();
+  let openBal = Number(l.opening || 0);
+  if (yr) {
+    const prev = all.filter(x => x._yr < yr);
+    openBal = prev.length ? prev[prev.length - 1]._bal : openBal;
+  }
+  const rows = all.filter(x => (!yr || x._yr === yr) && (!q || `${x.date} ${x.docNo} ${x.who} ${x.desc}`.toLowerCase().includes(q)));
+  const totIn = rows.reduce((s, x) => s + (+x.debit || 0), 0);
+  const totOut = rows.reduce((s, x) => s + (+x.credit || 0), 0);
+  const closeBal = rows.length ? rows[rows.length - 1]._bal : openBal;
+  return { l, years, yr, q, openBal, rows, totIn, totOut, closeBal };
+}
 function ledgerView() {
-  const l = S.ledger || {}; let bal = Number(l.opening || 0);
-  return `<div class="row" style="margin-bottom:10px"><a href="#/trial" class="btn sm sec" style="text-decoration:none">→ الميزان</a>
-    <button class="btn sm sec" type="button" data-act="opsRepOpen">🖨️ كشف حساب العمليات والشيكات</button></div>
-  <div class="card"><h2>📒 ${esc(l.account ? l.account.code + ' — ' + l.account.name : '')}</h2>${kvh('رصيد أول المدة', money(l.opening))}</div>
-  ${grid('ledger', [
-    { t: 'التاريخ', v: x => dt(x.date), raw: x => x.date },
-    { t: 'رقم القيد', v: x => esc(x.entry_no), raw: x => x.entry_no },
-    { t: 'البيان', v: x => `<b>${esc(x.description)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}`, raw: x => x.description },
-    { t: 'الطرف', v: x => esc(x.party || '—'), raw: x => x.party || '' },
-    { t: 'مدين', v: x => +x.debit ? money(x.debit) : '', raw: x => +x.debit || 0, num: true },
-    { t: 'دائن', v: x => +x.credit ? money(x.credit) : '', raw: x => +x.credit || 0, num: true },
-    { t: 'الرصيد', v: x => money(x._bal), raw: x => x._bal, num: true },
-  ], (l.items || []).map(x => ({ ...x, _bal: (bal += Number(x.debit) - Number(x.credit)) })), { file: 'ledger-' + (l.account ? l.account.code : ''), attr: x => `data-entry="${x.entry_id}"`, empty: 'لا حركة' })}`;
+  const { l, years, yr, q, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
+  const accTitle = l.account ? `${l.account.code} — ${l.account.name}` : 'كشف الحساب';
+  return `<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:6px">
+    <a href="#/trial" class="btn sm sec" style="text-decoration:none">→ الميزان</a>
+    <span class="sp"></span>
+    <button class="btn sm gold" type="button" data-act="ledgerPrint">🖨️ طباعة كشف الحساب (A4)</button>
+    <button class="btn sm sec" type="button" data-act="ledgerExcel">⬇️ Excel</button>
+    <button class="btn sm sec" type="button" data-act="opsRepOpen">📑 كشف العمليات والشيكات</button>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <h2 style="margin:0">🏦 كشف حساب: ${esc(accTitle)}</h2>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <select class="input" id="ldgYear" style="width:auto;min-width:125px;padding:6px 10px">
+          <option value="">كل السنوات</option>
+          ${years.map(y => `<option value="${y}" ${y === yr ? 'selected' : ''}>سنة ${y}</option>`).join('')}
+        </select>
+        <input class="input" id="ldgQ" value="${esc(q)}" placeholder="🔎 بحث بالشيك أو المستفيد أو البيان…" style="width:220px;padding:6px 10px">
+        <span class="pill">${numAr(rows.length)} حركة</span>
+      </div>
+    </div>
+    <div class="tiles" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px">
+      <div class="tile"><i>🏦</i><b>${money(openBal)}</b><small>رصيد أول المدة</small></div>
+      <div class="tile"><i style="color:var(--ok)">⬆️</i><b style="color:var(--ok)">${money(totIn)}</b><small>إجمالي الوارد (+)</small></div>
+      <div class="tile"><i style="color:var(--bad)">⬇️</i><b style="color:var(--bad)">${money(totOut)}</b><small>إجمالي المنصرف (−)</small></div>
+      <div class="tile"><i>⚖️</i><b>${money(closeBal)}</b><small>الرصيد الختامي</small></div>
+    </div>
+    <div class="bnk-stmt-wrap">
+      <table class="bnk-stmt-tbl">
+        <thead><tr>
+          <th class="c" style="width:38px">م</th>
+          <th class="c" style="width:96px">التاريخ</th>
+          <th class="c" style="width:112px">رقم الشيك</th>
+          <th>المستفيد / الجهة</th>
+          <th style="width:20%">البيان</th>
+          <th class="n" style="width:96px">وارد (+)</th>
+          <th class="n" style="width:96px">منصرف (−)</th>
+          <th class="n" style="width:104px">الرصيد</th>
+        </tr></thead>
+        <tbody>
+          <tr class="open-row"><td colspan="7">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n">${money(openBal)}</td></tr>
+          ${rows.map((x, i) => `<tr data-entry="${x.entry_id}" class="${x.status === 'معكوس' ? 'rev-row' : ''}">
+            <td class="c">${numAr(i + 1)}</td>
+            <td class="c" style="white-space:nowrap">${dt(x.date)}</td>
+            <td class="c" style="white-space:nowrap">${x.docNo !== '—' ? `<span class="bnk-chq">${esc(x.docNo)}</span>` : '—'}</td>
+            <td><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
+            <td>${esc(x.desc)}</td>
+            <td class="n bnk-in" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
+            <td class="n bnk-out" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
+            <td class="n bnk-bal" style="white-space:nowrap">${money(x._bal)}</td>
+          </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد حركات مطابقة</td></tr>'}
+        </tbody>
+        <tfoot><tr>
+          <th colspan="5">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
+          <th class="n bnk-in">${money(totIn)}</th>
+          <th class="n bnk-out">${money(totOut)}</th>
+          <th class="n bnk-bal">${money(closeBal)}</th>
+        </tr></tfoot>
+      </table>
+    </div>
+  </div>`;
+}
+function ledgerStatementHTML() {
+  const { l, yr, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
+  const acc = l.account || {};
+  const today = new Date().toISOString().slice(0, 10);
+  return erpDoc({
+    dept: 'الإدارة المالية والخزينة · حسابات البنوك والخزينة',
+    kind: 'كشف حساب بنكي مؤسسي', code: 'STMT-' + (acc.code || 'ACC'),
+    refLbl: 'رقم الحساب', refNo: acc.code || '1102', date: today,
+    ctrl: [['الفترة', yr ? `عام ${yr}` : 'كامل الدورة'], ['عدد الحركات', `${numAr(rows.length)} حركة`]],
+    title: `كشف حساب — ${esc(acc.name || '')} (${esc(acc.code || '')})`,
+    sub: yr ? `كشف الحركة التفصيلي بالرصيد المتحرك عن عام ${yr}` : 'كشف الحركة التفصيلي بالرصيد المتحرك عن كامل الفترة',
+    status: `${numAr(rows.length)} حركة`, statusCls: 'ok',
+    body: `<div class="ed-kpi4">
+        <div class="ed-kpi"><small>رصيد أول المدة</small><b>${money(openBal)} ج.م</b></div>
+        <div class="ed-kpi green"><small>إجمالي الوارد (+)</small><b>${money(totIn)} ج.م</b></div>
+        <div class="ed-kpi rose"><small>إجمالي المنصرف (−)</small><b>${money(totOut)} ج.م</b></div>
+        <div class="ed-kpi amber"><small>الرصيد الختامي</small><b>${money(closeBal)} ج.م</b></div>
+      </div>
+      <table class="ed-tbl bnk-a4">
+        <thead><tr>
+          <th class="c" style="width:4%">م</th>
+          <th class="c" style="width:11%">التاريخ</th>
+          <th class="c" style="width:12%">رقم الشيك</th>
+          <th style="width:26%">المستفيد / الجهة</th>
+          <th style="width:18%">البيان</th>
+          <th class="n" style="width:9.5%">وارد (+)</th>
+          <th class="n" style="width:9.5%">منصرف (−)</th>
+          <th class="n" style="width:10%">الرصيد</th>
+        </tr></thead>
+        <tbody>
+          <tr style="background:#ecfdf5;font-weight:800"><td colspan="7" style="color:#065f46">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n ed-in">${money(openBal)}</td></tr>
+          ${rows.map((x, i) => `<tr${x.status === 'معكوس' ? ' style="background:#fef2f2;color:#991b1b"' : ''}>
+            <td class="c">${numAr(i + 1)}</td>
+            <td class="c" style="white-space:nowrap">${dt(x.date)}</td>
+            <td class="c" style="white-space:nowrap"><span class="dt">${esc(x.docNo)}</span></td>
+            <td><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' [معكوس]' : ''}</td>
+            <td>${esc(x.desc)}</td>
+            <td class="n ${+x.debit ? 'ed-in' : ''}" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
+            <td class="n ${+x.credit ? 'ed-out' : ''}" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
+            <td class="n ed-bal" style="white-space:nowrap">${money(x._bal)}</td>
+          </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد حركات</td></tr>'}
+        </tbody>
+        <tfoot><tr>
+          <th colspan="5">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
+          <th class="n ed-in">${money(totIn)}</th>
+          <th class="n ed-out">${money(totOut)}</th>
+          <th class="n ed-bal">${money(closeBal)}</th>
+        </tr></tfoot>
+      </table>`
+  });
 }
 function entriesView() {
   return finTabs('#/entries') + `<div class="card"><form id="ef" class="row"><input class="input" style="flex:1" name="q" value="${esc((S.entF || {}).q || '')}" placeholder="بحث في البيان أو رقم القيد"><button class="btn">بحث</button>
@@ -5123,6 +5292,19 @@ function bindPage(gridOnly) {
     S.bud = r.report; toast(`اتحفظ ${r.saved} بند ✓`); render(); });
   app.querySelectorAll('[data-act=stPrint]').forEach(b => b.onclick = () => printDoc(financialStatementsReportHTML()));
   app.querySelectorAll('[data-act=tbPrint]').forEach(b => b.onclick = () => printDoc(trialBalanceReportHTML()));
+  on('ledgerPrint', () => printDoc(ledgerStatementHTML()));
+  on('ledgerExcel', () => {
+    const { l, rows } = ledgerPrepared();
+    const acc = (l.account && l.account.code) || 'ledger';
+    const csv = ['\uFEFFالتاريخ,رقم الشيك,المستفيد / الجهة,البيان,وارد (+),منصرف (-),الرصيد']
+      .concat(rows.map(x => [x.date, x.docNo, x.who, x.desc, +x.debit || 0, +x.credit || 0, (+x._bal || 0).toFixed(2)].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')))
+      .join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `statement-${acc}.csv`; a.click();
+  });
+  const lyr = $('#ldgYear'); if (lyr) lyr.onchange = () => { S.ldgYear = lyr.value; render(); };
+  const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; render(); const nq = $('#ldgQ'); if (nq) { nq.focus(); nq.setSelectionRange(pos, pos); } }, 180); }; }
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));
   app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openModal(userForm(u), () => bindUserForm(u)); });
