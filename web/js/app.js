@@ -6031,6 +6031,11 @@ function bindPage(gridOnly) {
         if (!a || !(S.actBk || []).some(b => b.status !== 'ملغى')) act.prices = [...f.querySelectorAll('[data-pr]')].map(r => ({ label: r.querySelector('[name=label]').value,
           applies_to: r.querySelector('[name=applies_to]').value, max_age: r.querySelector('[name=max_age]').value, full_price: r.querySelector('[name=full_price]').value,
           member_price: r.querySelector('[name=member_price]').value, takes_seat: r.querySelector('[name=takes_seat]').checked })).filter(p => p.label && p.full_price !== '');
+        if (act.prices) {
+          act.prices.forEach(x => { if (String(x.member_price).trim() === '') x.member_price = x.full_price; });
+          const bad = act.prices.find(x => +x.member_price > +x.full_price);
+          if (bad) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">في بند «${esc(bad.label)}»: سعر العضو (${esc(bad.member_price)}) أكبر من السعر الكامل (${esc(bad.full_price)}). اجعل سعر العضو أقل من أو يساوي السعر الكامل.</div>`; return; }
+        }
         const r = await busy(f.querySelector('[type=submit]'), () => call('ACT_SAVE', { activity: act }));
         if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
         closeModal(); toast('اتحفظ ✓'); location.hash = '#/actadmin/' + r.activity.id; render(); };
