@@ -1994,10 +1994,12 @@ function activityForm(a) {
       <label class="f"><span>حد المرافقين للعضو</span><input class="input" name="max_companions" inputmode="numeric" value="${esc(a.max_companions ?? 4)}"></label></div>
     <div class="grid2"><label class="f"><span>مهلة السداد (ساعة)</span><input class="input" name="hold_hours" inputmode="numeric" value="${esc(a.hold_hours || 48)}"></label>
       <label class="f"><span>رابط جروب واتساب</span><input class="input" name="whatsapp_link" value="${esc(a.whatsapp_link)}"></label></div>
-    <label class="f"><span>قرار المجلس</span><select class="input" name="decision_id"><option value="">— اختر —</option>${decs}</select></label>
+    <div class="grid2"><label class="f"><span>قرار المجلس</span><select class="input" name="decision_id"><option value="">— اختر —</option>${decs}</select></label>
+      <label class="f"><span>مبلغ شيك دعم النقابة للنشاط (ج.م)</span><input class="input" name="support_amount" inputmode="decimal" value="${esc(a.support_amount || '')}" placeholder="مثال: 1000"></label></div>
     <label class="f"><span>الوصف</span><textarea class="input" name="description" rows="2">${esc(a.description)}</textarea></label>
     <label class="f"><span>البرنامج (سطر لكل بند: الوقت - النشاط)</span><textarea class="input" name="program" rows="3">${esc((a.program || []).map(x => (x.time ? x.time + ' - ' : '') + (x.text || '')).join('\n'))}</textarea></label>
     <b>الأسعار للفرد (السعر الكامل / سعر المستحق للدعم)</b>
+    <div class="alert" style="margin:6px 0;font-size:12.5px">💡 <b>احتساب الدعم التلقائي عند الإقفال:</b> فرق سعر العضو عن المرافق (مثلاً: العضو 150 والمرافق 200 ⇐ 50 ج دعم للعضو) + تقسيم <b>شيك دعم النشاط</b> بالتساوي على الأعضاء المشاركين كميزة نقدية (مع استبعاد الإشراف والإعفاء تلقائياً).</div>
     ${pr.map((p, i) => `<div class="row" data-pr style="margin:4px 0"><input class="input" style="flex:2" name="label" value="${esc(p.label)}">
       <select class="input" style="flex:1" name="applies_to">${options(['العضو', 'الأسرة', 'المرافق'], p.applies_to, false)}</select>
       <input class="input" style="flex:1" name="max_age" placeholder="حتى سن" value="${esc(p.max_age ?? '')}">
@@ -5134,8 +5136,14 @@ function bindPage(gridOnly) {
   on('actStatus', b => actDo(b, 'ACT_SET_STATUS', { status: b.dataset.s }, () => 'اتغيرت الحالة ✓'));
   on('actSeats', b => actDo(b, 'ACT_ASSIGN_SEATS', {}, r => `اتوزعت ${r.seats} كرسي بالأسبقية ✓`));
   on('actClose', async b => {
-    const ok = await uiConfirm({ title: 'إقفال النشاط وترحيل المزايا', msg: 'سيتم إقفال النشاط وتسجيل دعم النقابة للحاضرين وإعفاءات المشرفين في سجل المزايا. هل تود المتابعة؟', tone: 'warn', okText: 'إقفال النشاط' });
-    if (ok) actDo(b, 'ACT_CLOSE', {}, r => `اتقفل ✓ — ${r.result.benefits} ميزة دعم و${r.result.supervisors} إعفاء مشرف`);
+    const ok = await uiConfirm({ title: 'إقفال النشاط وترحيل المزايا', msg: 'سيتم إقفال النشاط وتسجيل دعم فرق السعر وحصة كل عضو من شيك دعم النشاط (مع استبعاد الإشراف والإعفاء) وإعفاءات المشرفين في سجل المزايا. هل تود المتابعة؟', tone: 'warn', okText: 'إقفال النشاط' });
+    if (ok) actDo(b, 'ACT_CLOSE', {}, r => {
+      const res = r.result || {};
+      const parts = [`${res.benefits || 0} ميزة فرق سعر`];
+      if (res.pool_benefits) parts.push(`${res.pool_benefits} حصة من شيك الدعم (${res.pool_share} ج/عضو)`);
+      parts.push(`${res.supervisors || 0} إعفاء مشرف`);
+      return `اتقفل ✓ — ${parts.join(' · ')}`;
+    });
   });
   on('actCancelAll', async b => {
     const ok = await uiConfirm({ title: 'إلغاء النشاط بالكامل', msg: 'سيتم إلغاء النشاط ورد كامل المبالغ المسدّدة لجميع الحاجزين. هل أنت متأكد؟', tone: 'bad', okText: 'إلغاء النشاط ورد المدفوع' });
