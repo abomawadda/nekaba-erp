@@ -819,5 +819,18 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .stl-hnum.rose{background:#fef2f2;border-color:#fecaca}.stl-hnum.rose b{color:#b91c1c}
 .stl-hnum.amber{background:#fffbeb;border-color:#fde68a}.stl-hnum.amber b{color:#b45309}
 
-
-
+/* ───────── المرحلة 44: بطاقات سجل مزايا العضو الاحترافية ───────── */
+.ben-list{display:grid;gap:9px;margin-top:10px}
+.ben-card{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:#fff;border:1px solid #d9e4ee;border-inline-start:4px solid var(--brand);border-radius:12px;padding:11px 14px;box-shadow:0 2px 6px rgba(15,61,94,.04);transition:border-color .15s,box-shadow .15s}
+.ben-card:hover{border-color:var(--brand2);box-shadow:0 5px 14px rgba(15,61,94,.08)}
+.ben-card-main{display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0}
+.ben-ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#eef5fc;border:1px solid #d4e4f4;font-size:18px;flex:none}
+.ben-info{flex:1;min-width:0}
+.ben-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ben-title b{font-size:14.5px;color:#0f172a}
+.ben-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:#64748b}
+.ben-notes{margin-top:4px;font-size:12.5px;color:#334155;line-height:1.45;word-break:break-word}
+.ben-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.ben-amt{font-size:16px;font-weight:900;color:var(--brand);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ben-acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.ben-card{flex-direction:column}.ben-side{width:100%;flex-direction:row;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px dashed #e2eaf2}}

@@ -1962,17 +1962,20 @@ function actAdminView() {
   const a = S.trip, s = S.actSum || {}, items = S.actBk || []; if (!a) return '';
   const next = { 'مسودة': ['الحجز مفتوح'], 'الحجز مفتوح': ['الحجز مقفول'], 'الحجز مقفول': ['الحجز مفتوح'] }[a.status] || [];
   return `<a href="#/trip/${a.id}" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ صفحة النشاط</a>
-  <div class="card"><h2>⚙️ ${esc(a.title)} <small class="muted">${esc(a.code)}</small><span class="sp"></span><span class="pill">${esc(a.status)}</span></h2>
+  <div class="card"><h2>⚙️ ${esc(a.title)} <small class="muted">${esc(a.code)}</small><span class="sp"></span>${a.no_fund ? '<span class="pill warn" style="margin-inline-end:6px">🏷️ بدون دعم من الصندوق</span>' : ''}<span class="pill">${esc(a.status)}</span></h2>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
       <div class="tile"><b>${s.used}/${s.seats}</b><small>مقاعد</small></div><div class="tile"><b>${s.confirmed}</b><small>مؤكد</small></div>
       <div class="tile"><b>${s.pending}+${s.waitlist}</b><small>سداد/انتظار</small></div>
       <div class="tile"><b>${money(s.collected)}</b><small>محصّل</small></div><div class="tile"><b>${money(s.subsidy)}</b><small>دعم</small></div>
       <div class="tile"><b>${money(s.expenses)}</b><small>مصروفات</small></div></div>
-    <div class="row" style="margin-top:10px">${next.map(x => `<button class="btn sm" data-act="actStatus" data-s="${x}">${x === 'الحجز مفتوح' ? 'فتح الحجز' : 'قفل الحجز'}</button>`).join('')}
-      <button class="btn sm sec" data-act="actEdit">تعديل</button><button class="btn sm sec" data-act="actSeats">توزيع الكراسي</button>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">${next.map(x => `<button class="btn sm" data-act="actStatus" data-s="${x}">${x === 'الحجز مفتوح' ? 'فتح الحجز' : 'قفل الحجز'}</button>`).join('')}
+      <button class="btn sm sec" data-act="actEdit">✏️ تعديل</button>
+      <button class="btn sm gold" data-act="actBulkBen">📋 تسجيل كشف الأعضاء ومزاياهم</button>
+      <button class="btn sm sec" data-act="actSeats">توزيع الكراسي</button>
       <button class="btn sm sec" data-act="actSup">+ مشرف</button>
       ${['الحجز مفتوح', 'الحجز مقفول'].includes(a.status) ? '<button class="btn sm gold" data-act="actClose">إقفال بعد الرحلة</button>' : ''}
-      ${!['انتهى', 'مغلق', 'ملغى'].includes(a.status) ? '<button class="btn sm bad" data-act="actCancelAll">إلغاء النشاط</button>' : ''}</div>
+      ${!['انتهى', 'مغلق', 'ملغى'].includes(a.status) ? '<button class="btn sm sec" data-act="actCancelAll">إلغاء النشاط</button>' : ''}
+      <button class="btn sm bad" data-act="actDelete">🗑️ حذف النشاط</button></div>
     <div class="row" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)">
       <span class="muted" style="font-size:12.5px">🖨️ الكشوف الرسمية للرحلة:</span>
       <button class="btn sm gold" type="button" data-act="actRepFull">🎫 كشف الحجز والمشتركين والدفع</button>
@@ -1980,12 +1983,12 @@ function actAdminView() {
       <button class="btn sm sec" type="button" data-act="actRepUnpaid">⚠️ كشف متابعة المتأخرات</button>
     </div></div>
   ${(a.supervisors || []).length ? `<div class="card"><h2>🧑‍✈️ المشرفون</h2>${a.supervisors.map(x => kvh(esc(x.full_name) + ' <small class="muted">' + esc(x.task) + '</small>', 'إعفاء ' + x.self_exempt_pct + '%')).join('')}</div>` : ''}
-  <div class="card"><h2>🎫 الحجوزات (${items.length})</h2>${items.map(b => `<div class="kv" style="display:block">
+  <div class="card"><h2>🎫 الحجوزات والمشاركون (${items.length})</h2>${items.map(b => `<div class="kv" style="display:block">
       <div class="row"><b style="flex:1">${esc(b.person.full_name)} <small class="muted">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</small></b>${bkPill(b.status)}</div>
       <div class="muted">${b.people.map(p => esc(p.full_name) + (p.seat_no ? ' [' + p.seat_no + ']' : '')).join('، ')}</div>
       <div class="row" style="margin-top:4px"><span>المطلوب ${money(b.total)} · مدفوع ${money(b.paid)}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}${b.eligible ? '' : ' · <span class="pill warn">سعر كامل</span>'}</span><span class="sp" style="flex:1"></span>
         ${['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
-        ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء</button>` : ''}</div></div>`).join('') || '<div class="empty">لا حجوزات بعد</div>'}</div>`;
+        ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء</button>` : ''}</div></div>`).join('') || '<div class="empty">لا حجوزات بعد — يمكنك تسجيل كشف الأعضاء ومزاياهم من الزر بالأعلى</div>'}</div>`;
 }
 function activityForm(a) {
   a = a || {};
@@ -1993,15 +1996,20 @@ function activityForm(a) {
   const pr = (a.prices && a.prices.length) ? a.prices : [{ label: 'العضو', applies_to: 'العضو' }, { label: 'فرد من الأسرة', applies_to: 'الأسرة' },
     { label: 'طفل حتى 6 سنين', applies_to: 'الأسرة', max_age: 6, takes_seat: false }, { label: 'مرافق', applies_to: 'المرافق' }];
   const pol = (a.cancel_policy || [{ days_before: 7, refund_pct: 100 }, { days_before: 3, refund_pct: 50 }, { days_before: 0, refund_pct: 0 }]);
-  return `<h3>${a.id ? 'تعديل النشاط' : 'نشاط جديد'}</h3><form id="acf">
+  return `<h3>${a.id ? '✏️ تعديل النشاط / الرحلة' : '🚌 نشاط أو رحلة جديدة (حالية أو سابقة)'}</h3><form id="acf">
+    <div class="alert" style="margin-bottom:8px;font-size:12.5px">📅 يمكنك إدخال أنشطة ورحلات <b>سابقة خلال الدورة الحالية</b> بتواريخها الحقيقية، ثم تسجيل كشف الأعضاء ومبلغ الميزة الموحد لهم من صفحة إدارة النشاط.</div>
     <label class="f"><span>العنوان</span><input class="input" name="title" value="${esc(a.title)}" required></label>
     <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="kind">${options(['رحلة يوم واحد', 'رحلة بإقامة', 'مصيف', 'إفطار', 'فعالية', 'عمرة/حج'], a.kind || 'رحلة يوم واحد', false)}</select></label>
-      <label class="f"><span>الموعد</span><input class="input" type="date" name="start_date" value="${esc(a.start_date)}" required></label></div>
+      <label class="f"><span>الموعد (يدعم التواريخ السابقة والحالية)</span><input class="input" type="date" name="start_date" value="${esc(a.start_date)}" required></label></div>
     <label class="f"><span>المكان</span><input class="input" name="location" value="${esc(a.location)}"></label>
     <div class="grid2"><label class="f"><span>عدد المقاعد</span><input class="input" name="capacity" inputmode="numeric" value="${esc(a.capacity || 50)}" required></label>
       <label class="f"><span>حد المرافقين للعضو</span><input class="input" name="max_companions" inputmode="numeric" value="${esc(a.max_companions ?? 4)}"></label></div>
     <div class="grid2"><label class="f"><span>مهلة السداد (ساعة)</span><input class="input" name="hold_hours" inputmode="numeric" value="${esc(a.hold_hours || 48)}"></label>
       <label class="f"><span>رابط جروب واتساب</span><input class="input" name="whatsapp_link" value="${esc(a.whatsapp_link)}"></label></div>
+    <label class="f" style="display:flex;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer">
+      <input type="checkbox" name="no_fund" ${a.no_fund ? 'checked' : ''} style="width:18px;height:18px">
+      <span><b>🏷️ رحلة / نشاط بدون تدخل أو دعم من الصندوق (تمويل ذاتي)</b><br><small class="muted">لا يتطلب قرار صرف مالي ولا يُسجّل عنه دعم نقدي من الصندوق</small></span>
+    </label>
     <div class="grid2"><label class="f"><span>قرار المجلس</span><select class="input" name="decision_id"><option value="">— اختر —</option>${decs}</select></label>
       <label class="f"><span>مبلغ شيك دعم النقابة للنشاط (ج.م)</span><input class="input" name="support_amount" inputmode="decimal" value="${esc(a.support_amount || '')}" placeholder="مثال: 1000"></label></div>
     <label class="f"><span>الوصف</span><textarea class="input" name="description" rows="2">${esc(a.description)}</textarea></label>
@@ -2325,14 +2333,44 @@ function reportsView() {
 const KIND_ICON = { 'منحة': '🎁', 'بدل': '💼', 'جائزة': '🏆', 'دعم': '🤝', 'إعفاء': '🎟️', 'خصم': '📚', 'ميزة عينية': '📦' };
 function benefitsBody(b, title, admin) {
   if (!b) return '<div class="spin"></div>';
+  S._benItems = b.items || [];
+  const canEdit = !!(admin && can('benefits.manage'));
   const kinds = Object.entries(b.byKind || {});
   return `<div class="card"><h2>${title}</h2>${admin ? '<button class="btn sm" style="float:left" data-act="benAdd">+ ميزة مباشرة</button>' : ''}
       <div style="font-size:28px;font-weight:800;color:var(--brand)">${money(b.total)} <small style="font-size:14px">ج</small></div>
       <div class="chips" style="margin-top:8px">${kinds.map(([k, v]) => `<span class="pill">${KIND_ICON[k] || '•'} ${esc(k)}: ${money(v)}</span>`).join('')}</div>
       ${(b.byYear || []).length > 1 ? `<div style="margin-top:10px">${b.byYear.map(y => kvh('سنة ' + y.year, money(y.total))).join('')}</div>` : ''}</div>
-    <div class="card list">${(b.items || []).map(x => `<div class="li"><div class="av" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#eaf2f8;flex:none">${KIND_ICON[x.kind] || '•'}</div>
-      <div class="nm"><b>${esc(x.category)}</b><span class="muted">${dt(x.date)} · ${esc(x.source)}${x.basis ? ' · ' + esc(x.basis) : ''}${x.board_role ? ' · بصفته ' + esc(x.board_role) : ''}${x.notes ? ' · ' + esc(x.notes) : ''}</span></div>
-      <b>${money(x.amount)}</b>${admin && x.source === 'يدوي' ? `<button class="btn sm sec" data-act="benCancel" data-ref="${esc(x.ref)}" title="إلغاء بسبب">✕</button>` : ''}</div>`).join('') || '<div class="empty">لا توجد مزايا مسجّلة</div>'}</div>`;
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px">
+        <h2 style="margin:0">📋 سجل المزايا التفصيلي (${numAr(S._benItems.length)})</h2>
+      </div>
+      <div class="ben-list">${S._benItems.map((x, idx) => `<div class="ben-card">
+        <div class="ben-card-main">
+          <div class="ben-ic">${KIND_ICON[x.kind] || '•'}</div>
+          <div class="ben-info">
+            <div class="ben-title">
+              <b>${esc(x.category)}</b>
+              <span class="pill">${esc(x.kind)}</span>
+              <span class="pill" style="background:#f1f5f9;color:#475569">${esc(x.source === 'MyNekaba' ? 'سجل سابق' : x.source)}</span>
+            </div>
+            <div class="ben-meta">
+              <span>📅 ${dt(x.date)}</span>
+              ${x.basis ? `<span>📄 ${esc(x.basis)}</span>` : ''}
+              ${x.board_role ? `<span>🏛️ بصفته ${esc(x.board_role)}</span>` : ''}
+            </div>
+            ${x.notes ? `<div class="ben-notes">${esc(x.notes)}</div>` : ''}
+          </div>
+        </div>
+        <div class="ben-side">
+          <div class="ben-amt">${money(x.amount)} <small style="font-size:11px;font-weight:700;color:#64748b">ج.م</small></div>
+          <div class="ben-acts">
+            <button class="btn sm sec" data-act="benView" data-bidx="${idx}" title="عرض التفاصيل الكاملة">👁️ عرض</button>
+            ${canEdit && x.source !== 'الكتب' ? `<button class="btn sm gold" data-act="benEdit" data-bidx="${idx}" title="تعديل المبلغ أو البيانات">✏️ تعديل</button>
+            <button class="btn sm bad" data-act="benCancel" data-bidx="${idx}" title="حذف / إلغاء الميزة">🗑️ حذف</button>` : ''}
+          </div>
+        </div>
+      </div>`).join('') || '<div class="empty">لا توجد مزايا مسجّلة</div>'}</div>
+    </div>`;
 }
 function benefitsReportView() {
   const r = S.benRep; if (!r) return '<div class="spin"></div>';
@@ -5124,7 +5162,7 @@ function bindPage(gridOnly) {
     openModal(activityForm(a), () => {
       $('#modal [data-close]').onclick = closeModal;
       $('#acf').onsubmit = async e => { e.preventDefault(); const f = e.target, d = formData(f);
-        const act = { ...d, id: a && a.id, program: f.program.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.split(' - '); return m.length > 1 ? { time: m[0], text: m.slice(1).join(' - ') } : { text: x }; }),
+        const act = { ...d, id: a && a.id, no_fund: !!(f.no_fund && f.no_fund.checked), program: f.program.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.split(' - '); return m.length > 1 ? { time: m[0], text: m.slice(1).join(' - ') } : { text: x }; }),
           cancel_policy: [...f.querySelectorAll('[data-pol]')].map(r => ({ days_before: +r.querySelector('[name=days]').value || 0, refund_pct: +r.querySelector('[name=pct]').value || 0 })) };
         delete act.label; delete act.applies_to; delete act.max_age; delete act.full_price; delete act.member_price; delete act.takes_seat; delete act.days; delete act.pct;
         if (!a || !(S.actBk || []).some(b => b.status !== 'ملغى')) act.prices = [...f.querySelectorAll('[data-pr]')].map(r => ({ label: r.querySelector('[name=label]').value,
@@ -5136,6 +5174,41 @@ function bindPage(gridOnly) {
     }); };
   on('actNew', () => actFormOpen(null));
   on('actEdit', () => actFormOpen(S.trip));
+  on('actBulkBen', () => {
+    const a = S.trip; if (!a) return;
+    openModal(`<h3>📋 تسجيل كشف الأعضاء ومزاياهم — ${esc(a.title)}</h3><form id="abkf">
+      <div class="alert" style="margin-bottom:8px;font-size:12.5px">أدخل الأرقام الوظيفية للأعضاء المشاركين (كل رقم في سطر أو مفصول بمسافة أو فاصلة)، مع قيمة الميزة الموحّدة التي ستُسجّل في سجل كل عضو تلقائياً (مع استبعاد المشرفين).</div>
+      <label class="f"><span>الأرقام الوظيفية للأعضاء المشاركين</span><textarea class="input" name="jobs" rows="5" dir="ltr" required placeholder="مثال:\n97117\n103625\n68669"></textarea></label>
+      <div class="grid2">
+        <label class="f"><span>قيمة الميزة لكل عضو (ج.م)</span><input class="input" name="amount" inputmode="decimal" value="${a.no_fund ? '0' : ''}" ${a.no_fund ? 'readonly' : 'required'} placeholder="مثال: 100"></label>
+        <label class="f"><span>بند الميزة في سجل العضو</span><input class="input" name="category" value="دعم ${esc(a.kind)}"></label>
+      </div>
+      <label class="f"><span>ملاحظات إضافية (اختياري)</span><input class="input" name="notes" placeholder="مثلاً: كشف المشاركين في ${esc(a.title)}"></label>
+      <div id="ferr"></div>
+      <div class="acts"><button class="btn gold" type="submit">حفظ الكشف وتسجيل المزايا</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      m.querySelector('[data-close]').onclick = closeModal;
+      m.querySelector('#abkf').onsubmit = async e => {
+        e.preventDefault(); const f = e.target;
+        const job_ids = f.jobs.value.split(/[\s,،;]+/).map(s => s.trim()).filter(Boolean);
+        if (!job_ids.length) { m.querySelector('#ferr').innerHTML = '<div class="alert bad">أدخل رقماً وظيفياً واحداً على الأقل.</div>'; return; }
+        const r = await busy(f.querySelector('[type=submit]'), () => call('ACT_BULK_BENEFITS', {
+          activityId: a.id, job_ids, amount: f.amount.value || 0, category: f.category.value, notes: f.notes.value
+        }));
+        if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        const res = r.result || {};
+        const miss = (res.missing || []).length ? ` · أرقام غير موجودة: ${res.missing.join(', ')}` : '';
+        closeModal(); toast(`تم تسجيل ${res.added || 0} مشارك و${res.benefits || 0} ميزة ✓${miss}`); render();
+      };
+    });
+  });
+  on('actDelete', async b => {
+    const a = S.trip; if (!a) return;
+    const ok = await uiConfirm({ title: 'حذف النشاط / الرحلة نهائياً', msg: `سيتم حذف «${a.title}» وجميع حجوزاته ومزاياه المسجلة (لا يُحذف إذا كان مرتبطاً بشيكات أو قيود مالية معتمدة). هل تود المتابعة؟`, tone: 'bad', okText: 'حذف النشاط نهائياً' });
+    if (!ok) return;
+    const r = await busy(b, () => call('ACT_DELETE', { activityId: a.id }));
+    if (!r.success) return toast(r.message, true);
+    toast('تم حذف النشاط بنجاح ✓'); location.hash = '#/trips'; render();
+  });
   on('actRepFull', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'full')));
   on('actRepBus', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'bus')));
   on('actRepUnpaid', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'unpaid')));
@@ -5916,17 +5989,78 @@ function bindPage(gridOnly) {
     });
   });
 
+  const refreshMemberBen = async () => {
+    if (S.person && S.person.person) {
+      const b = await call('BEN_PERSON', { personId: S.person.person.id });
+      if (b.success) S.personBen = b.benefits;
+    } else {
+      const b = await call('BEN_MY');
+      if (b.success) S.myBen = b.benefits;
+    }
+    render();
+  };
   on('benAdd', async () => {
     if (!S.decAll) { const r = await call('GOV_LIST_DECISIONS'); S.decAll = r.success ? r.items : []; }
     const pid = S.person.person.id;
-    finForm(benForm(), '#bnf', f => ({ ...formData(f), person_id: pid }), 'BEN_ADD', 'اتسجّلت الميزة ✓', async () => {
-      const b = await call('BEN_PERSON', { personId: pid }); S.personBen = b.success ? b.benefits : S.personBen; render(); });
+    finForm(benForm(), '#bnf', f => ({ ...formData(f), person_id: pid }), 'BEN_ADD', 'اتسجّلت الميزة ✓', refreshMemberBen);
+  });
+  on('benView', b => {
+    const x = (S._benItems || [])[+b.dataset.bidx]; if (!x) return;
+    openModal(`<h3>${KIND_ICON[x.kind] || '🎁'} تفاصيل الميزة الكاملة</h3>
+      <div style="display:grid;gap:6px">
+        ${kvh('البند', `<b>${esc(x.category)}</b>`)}
+        ${kvh('نوع الميزة', `<span class="pill">${esc(x.kind)}</span>`)}
+        ${kvh('القيمة', `<b style="font-size:17px;color:var(--brand)">${money(x.amount)} ج.م</b>`)}
+        ${kvh('التاريخ', dt(x.date))}
+        ${kvh('المصدر', esc(x.source === 'MyNekaba' ? 'سجل سابق (مستورد في Supabase)' : x.source))}
+        ${x.basis ? kvh('السند / المرجع', esc(x.basis)) : ''}
+        ${x.ref ? kvh('الكود المرجعي', `<span class="dt">${esc(x.ref)}</span>`) : ''}
+        ${x.board_role ? kvh('الصفة وقت الصرف', esc(x.board_role)) : ''}
+        ${x.union_org ? kvh('التبعية النقابية', esc(x.union_org)) : ''}
+        ${x.notes ? kvh('الملاحظات والتفاصيل', esc(x.notes)) : ''}
+      </div>
+      <div class="acts"><button class="btn sec" type="button" data-close>إغلاق</button></div>`, m => {
+      m.querySelector('[data-close]').onclick = closeModal;
+    });
+  });
+  on('benEdit', b => {
+    const x = (S._benItems || [])[+b.dataset.bidx]; if (!x || !S.person?.person) return;
+    const pid = S.person.person.id;
+    openModal(`<h3>✏️ تعديل ميزة العضو</h3><form id="bnef">
+      <div class="grid2">
+        <label class="f"><span>القيمة (ج.م)</span><input class="input" name="amount" inputmode="decimal" value="${esc(x.amount)}" required></label>
+        <label class="f"><span>التاريخ</span><input class="input" type="date" name="date" value="${esc(String(x.date || '').slice(0, 10))}" required></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>نوع الميزة</span><select class="input" name="kind">${options(['منحة', 'دعم', 'إعفاء', 'خصم', 'بدل', 'جائزة', 'ميزة عينية'], x.kind, false)}</select></label>
+        <label class="f"><span>البند</span><input class="input" name="category" value="${esc(x.category)}" required></label>
+      </div>
+      <label class="f"><span>السند / رقم الشيك أو الكشف</span><input class="input" name="basis" value="${esc(x.basis || '')}"></label>
+      <label class="f"><span>الملاحظات</span><textarea class="input" name="notes" rows="2">${esc(x.notes || '')}</textarea></label>
+      <div id="ferr"></div>
+      <div class="acts"><button class="btn gold" type="submit">حفظ التعديل</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      m.querySelector('[data-close]').onclick = closeModal;
+      m.querySelector('#bnef').onsubmit = async e => {
+        e.preventDefault(); const f = e.target, d = formData(f);
+        const r = await busy(f.querySelector('[type=submit]'), () => call('BEN_UPDATE', {
+          person_id: pid, ref: x.ref, source: x.source,
+          amount: d.amount, date: d.date, kind: d.kind, category: d.category, basis: d.basis, notes: d.notes
+        }));
+        if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        closeModal(); toast('تم تعديل الميزة بنجاح ✓'); refreshMemberBen();
+      };
+    });
   });
   on('benCancel', async b => {
-    const reason = await uiPrompt({ title: 'إلغاء ميزة مسجّلة يدوياً', msg: 'أدخل سبب إلغاء هذه الميزة من سجل العضو:', label: 'سبب الإلغاء (إجباري)', tone: 'bad', okText: 'إلغاء الميزة' });
+    const x = (S._benItems || [])[+b.dataset.bidx];
+    const ref = x ? x.ref : b.dataset.ref;
+    const source = x ? x.source : undefined;
+    const pid = S.person && S.person.person ? S.person.person.id : undefined;
+    const reason = await uiPrompt({ title: 'حذف / إلغاء ميزة من سجل العضو', msg: `أدخل سبب حذف ميزة «${x ? x.category : ''}» (${x ? x.amount + ' ج' : ''}) من سجل العضو:`, label: 'سبب الحذف (إجباري للتوثيق)', tone: 'bad', okText: 'تأكيد الحذف' });
     if (!reason) return;
-    const r = await call('BEN_CANCEL', { ref: b.dataset.ref, reason }); if (!r.success) return toast(r.message);
-    const x = await call('BEN_PERSON', { personId: S.person.person.id }); S.personBen = x.success ? x.benefits : S.personBen; toast('اتلغت ✓'); render();
+    const r = await call('BEN_CANCEL', { person_id: pid, ref, source, reason });
+    if (!r.success) return toast(r.message, true);
+    toast('تم حذف الميزة من سجل العضو ✓'); refreshMemberBen();
   });
   on('duesRcpt', () => { finForm(receiptForm(), '#rcf', f => formData(f), 'FIN_RECEIPT', 'اتسجّل الوارد واترحّل القيد ✓', () => render());
     const k = $('#modal [name=kind]'); if (k) k.value = 'حصة الاشتراكات'; const pt = $('#modal [name=party]'); if (pt) pt.value = 'النقابة العامة'; });
