@@ -904,3 +904,23 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .ed-tbl.bnk-a4 th,.ed-tbl.bnk-a4 td{border:1px solid #cbd5e1;padding:4.5px 5px;font-size:10.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
 .ed-tbl.bnk-a4 thead th{border-color:#1e4f73;font-size:10.5px;padding:6px 4px}
 
+/* ───────── المرحلة 52: إعادة تصميم شاشة تسوية العهدة الاحترافية ───────── */
+.stl-row{background:#fff;border:1.5px solid #d5e2ee;border-inline-start:4px solid var(--brand);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(15,61,94,.04)}
+.stl-row-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #e2eaf2;font-weight:800;color:var(--brand);font-size:13.5px}
+.stl-row-grid{display:grid;grid-template-columns:1.5fr 1fr 1.1fr 1.8fr;gap:8px;align-items:end}
+@media(max-width:760px){.stl-row-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.stl-row-grid{grid-template-columns:1fr}}
+.stl-smart-box{margin-top:9px;padding:10px 12px;border-radius:10px;background:#f8fbfe;border:1px solid #d4e4f4}
+.stl-smart-box.hosp{background:#fffdf5;border-color:#f2d194}
+.stl-smart-box.trans{background:#f0fdf4;border-color:#bbf7d0}
+.stl-smart-ttl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:12.5px;color:#0f3d5e;margin-bottom:7px;flex-wrap:wrap}
+.stl-trans-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(max-width:640px){.stl-trans-grid{grid-template-columns:1fr}}
+.stl-trans-item{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #dce6f0;border-radius:8px;padding:5px 8px;transition:border-color .15s}
+.stl-trans-item.on{border-color:#15803d;background:#f0fdf4}
+.stl-trans-item label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer;font-size:12.5px}
+.stl-trans-item label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stl-trans-item input[type=checkbox]{width:16px;height:16px;flex:none}
+.stl-trans-amt{width:76px!important;padding:4px 6px!important;font-size:12.5px!important;text-align:center;min-height:28px!important}
+.stl-hosp-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:800;font-size:12px}
+

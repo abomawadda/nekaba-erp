@@ -4861,74 +4861,128 @@ function benForm() {
     <label class="f"><span>ملاحظات</span><input class="input" name="notes"></label>
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">تسجيل</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
-function settleRowHTML(l = {}, idx = 1, meetings = []) {
-  const cats = ['بدل جلسات', 'بدل ضيافة', 'بدل انتقال', 'هدايا', 'جوائز نقدية', 'مشروبات ومأكولات', 'مطبوعات ولافتات', 'إيجار سيارة', 'انتقالات بالباص', 'حجز تذاكر', 'رسوم', 'إقامة بالفندق', 'أدوات مكتبية', 'مشتريات أخرى'];
+function settleCatOptions(cats, selected) {
+  const list = (cats && cats.length ? cats.map(x => typeof x === 'string' ? x : x.category) : ['بدل جلسات', 'بدل ضيافة', 'بدل انتقال', 'هدايا', 'جوائز نقدية', 'مشروبات ومأكولات', 'مطبوعات ولافتات', 'إيجار سيارة', 'انتقالات بالباص', 'حجز تذاكر', 'رسوم', 'إقامة بالفندق', 'أدوات مكتبية', 'مشتريات أخرى']);
+  return list.map(c => `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c)}</option>`).join('')
+    + `<option value="__NEW__">➕ إضافة عنصر جديد للقائمة…</option>`;
+}
+function settleTransGridHTML(dateStr, existingBens) {
+  const board = boardOnDate(dateStr);
+  const byJob = {};
+  (existingBens || []).forEach(b => { if (b.job_id) byJob[String(b.job_id)] = b.amount || ''; });
+  return board.map(m => {
+    const j = String(m.job_id || '');
+    const on = j && (j in byJob);
+    const val = on ? byJob[j] : '';
+    return `<div class="stl-trans-item ${on ? 'on' : ''}" data-titem>
+      <label><input type="checkbox" data-tchk value="${esc(j)}" ${on ? 'checked' : ''}><span><b>${esc(m.full_name)}</b></span></label>
+      <input class="input stl-trans-amt" data-tamt inputmode="decimal" placeholder="ج.م" value="${esc(val)}" ${on ? '' : 'disabled'}>
+    </div>`;
+  }).join('') || '<div class="muted" style="font-size:12px">لا يوجد أعضاء مجلس إدارة</div>';
+}
+function settleRowHTML(l = {}, idx = 1, h = {}) {
+  const meetings = h.meetings || [], allMeetings = h.all_meetings || meetings, cats = h.categories || [];
   const v = x => esc(x == null ? '' : String(x));
   const bensTxt = b => (b || []).map(x => x.amount ? `${x.job_id}:${x.amount}` : x.job_id).join(', ');
   const selMids = new Set(l.meeting_ids || []);
   const catVal = l.category || 'بدل ضيافة';
-  const isAlw = catVal === 'بدل جلسات';
+  const isAlw = catVal === 'بدل جلسات', isHosp = catVal === 'بدل ضيافة', isTrans = catVal === 'بدل انتقال';
   const mtList = meetings.length
     ? meetings.map(m => `<label class="stl-alw-item">
         <input type="checkbox" data-rmalw value="${m.id}" ${selMids.has(m.id) ? 'checked' : ''}>
         <div style="flex:1"><b>جلسة #${numAr(m.meeting_no)} — ${esc(m.title)}</b> <small class="muted">(${dt(m.meeting_date)} · ${numAr(m.present)} حاضر × ${money(m.rate)} ج)</small></div>
         <b style="color:var(--brand)">${money(m.total)} ج</b>
       </label>`).join('')
-    : '<div class="muted" style="font-size:12px">لا توجد جلسات منعقدة بانتظار صرف بدل جلسات حالياً (يمكنك إدخال المبلغ يدوياً).</div>';
+    : '<div class="muted" style="font-size:12px">لا توجد جلسات غير مسوّاة حالياً</div>';
+  const hospOpts = `<option value="">— اختر الاجتماع المرتبط بالضيافة —</option>`
+    + allMeetings.map(m => `<option value="${m.id}">جلسة #${numAr(m.meeting_no)} — ${esc(m.title)} (${dt(m.meeting_date)} · ${numAr(m.present)} حاضراً)</option>`).join('');
   return `<div class="stl-row" data-sl ${selMids.size ? `data-mids="${esc([...selMids].join(','))}"` : ''}>
-    <div class="stl-row-hd"><span>🧾 بند مصروف #<i data-slnum style="font-style:normal">${numAr(idx)}</i></span>
-      <button type="button" class="btn sm bad" data-sldel title="حذف هذا البند" style="padding:2px 8px;font-size:11.5px">🗑️ حذف</button>
+    <div class="stl-row-hd">
+      <span>🧾 بند مصروف #<i data-slnum style="font-style:normal">${numAr(idx)}</i></span>
+      <button type="button" class="btn sm bad" data-sldel style="padding:2px 9px;font-size:11.5px">🗑️ حذف</button>
     </div>
-    <div class="row" style="gap:6px">
-      <select class="input" style="flex:1.6;min-width:135px" name="cat">${options(cats, catVal, false)}</select>
-      <input class="input" style="flex:1;min-width:95px" name="amt" inputmode="decimal" placeholder="المبلغ (ج.م)" value="${v(l.amount)}">
-      <input class="input" style="flex:1.15;min-width:125px" type="date" name="doc_date" title="تاريخ الفاتورة (اختياري)" value="${v(l.doc_date)}">
-      <input class="input" style="flex:2;min-width:140px" name="note" placeholder="بيان / رقم الفاتورة" value="${v(l.notes)}">
+    <div class="stl-row-grid">
+      <label class="f" style="margin:0"><span>البند المحاسبي</span><select class="input" name="cat" data-prev="${esc(catVal)}">${settleCatOptions(cats, catVal)}</select></label>
+      <label class="f" style="margin:0"><span>المبلغ (ج.م)</span><input class="input" name="amt" inputmode="decimal" placeholder="0" value="${v(l.amount)}"></label>
+      <label class="f" style="margin:0"><span>تاريخ الفاتورة</span><input class="input" type="date" name="doc_date" value="${v(l.doc_date)}"></label>
+      <label class="f" style="margin:0"><span>البيان / رقم الفاتورة</span><input class="input" name="note" placeholder="البيان" value="${v(l.notes)}"></label>
     </div>
-    <div class="stl-alw-panel" data-alwpanel ${isAlw ? '' : 'hidden'}>
-      <div class="stl-alw-ttl"><span>🏛️ اختر الجلسات غير المسوّاة (يحسب النظام تلقائياً: عدد الحاضرين × فئة البدل ويوزعها على الأعضاء):</span></div>
+
+    <div class="stl-smart-box" data-alwpanel ${isAlw ? '' : 'hidden'}>
+      <div class="stl-smart-ttl"><span>🏛️ الجلسات غير المسوّاة (بدل الجلسات)</span></div>
       ${mtList}
     </div>
-    <input class="input" style="margin-top:6px;font-size:12.5px" name="bens" placeholder="المستفيدون (اختياري — يُملأ تلقائياً في بدل الجلسات): أرقام وظيفية مفصولة بفاصلة، ولنصيب محدد 1234:200" value="${v(bensTxt(l.beneficiaries))}">
+
+    <div class="stl-smart-box hosp" data-hosppanel ${isHosp ? '' : 'hidden'}>
+      <div class="stl-smart-ttl"><span>☕ ربط الضيافة بالاجتماع وتقسيمها على الحاضرين</span><span data-hospinfo></span></div>
+      <select class="input" data-hospmt>${hospOpts}</select>
+    </div>
+
+    <div class="stl-smart-box trans" data-transpanel ${isTrans ? '' : 'hidden'}>
+      <div class="stl-smart-ttl"><span>🚗 مستحقو بدل الانتقال من مجلس الإدارة</span><span class="pill ok" data-transsum>٠٫٠٠ ج</span></div>
+      <div class="stl-trans-grid" data-transgrid>${settleTransGridHTML(l.doc_date, l.beneficiaries)}</div>
+    </div>
+
+    <label class="f" style="margin-top:8px;margin-bottom:0"><span>المستفيدون (أرقام وظيفية أو رقم:مبلغ)</span><input class="input" style="font-size:12.5px" name="bens" dir="ltr" value="${v(bensTxt(l.beneficiaries))}"></label>
   </div>`;
 }
-
 function settleForm(c, h = {}, dr = null) {
   const v = x => esc(x == null ? '' : String(x)), d = dr || {};
   const today = new Date().toISOString().slice(0, 10);
   const ids = d.cheque_ids || [];
-  const grp = (h.group || []).length ? `<div class="form-sec"><div class="form-sec-hd"><span>🧾 شيكات أخرى لنفس صاحب العهدة (تسوية مجمّعة)</span></div>
-    
-    ${h.group.map(g => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin:4px 0;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" name="grp" value="${g.id}" data-amt="${g.amount}" style="margin-top:5px" ${ids.includes(g.id) ? 'checked' : ''}>
-      <div style="flex:1"><b>شيك ${esc(g.cheque_no || 'بدون رقم')}</b> — ${dt(g.issue_date)}${g.notes ? '<div class="muted" style="font-size:12.5px">' + esc(g.notes) + '</div>' : ''}</div>
+  const grp = (h.group || []).length ? `<div class="form-sec"><div class="form-sec-hd"><span>🧾 شيكات مجمّعة لنفس صاحب العهدة</span></div>
+    ${h.group.map(g => `<label style="display:flex;gap:8px;align-items:center;padding:6px 10px;margin:4px 0;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" name="grp" value="${g.id}" data-amt="${g.amount}" ${ids.includes(g.id) ? 'checked' : ''}>
+      <div style="flex:1"><b>شيك ${esc(g.cheque_no || 'بدون رقم')}</b> — ${dt(g.issue_date)}${g.notes ? ' · <small class="muted">' + esc(g.notes) + '</small>' : ''}</div>
       <b style="color:var(--brand)">${money(g.amount)} ج</b></label>`).join('')}</div>` : '';
-  const car = (h.carry || []).length ? `<label class="f"><span>🔄 رصيد مرحّل من تسوية سابقة (يُجلب آلياً)</span><select class="input" name="carried_from"><option value="" data-amt="0">— لا يوجد —</option>
+  const car = (h.carry || []).length ? `<label class="f"><span>🔄 رصيد مرحّل من تسوية سابقة</span><select class="input" name="carried_from"><option value="" data-amt="0">— لا يوجد —</option>
     ${h.carry.map(x => `<option value="${x.id}" data-amt="${x.amount}" ${d.carried_from === x.id ? 'selected' : ''}>شيك ${esc(x.cheque_no || 'بدون رقم')} — تسوية ${dt(x.settle_date)} — متبقي ${money(x.amount)} ج</option>`).join('')}</select></label>` : '';
-  const acts = (h.activities || []).length ? `<label class="f"><span>🚌 ربط التسوية برحلة / فعالية (اختياري — لمراجعة الاشتراكات المسجّلة مسبقاً ومنع الازدواج)</span><select class="input" name="activity_id" id="stlActSel"><option value="">— بدون ربط بنشاط —</option>
-    ${h.activities.map(a => `<option value="${a.id}" data-paid="${a.paid_bookings || 0}" data-cnt="${a.bookings_count || 0}" ${d.activity_id === a.id ? 'selected' : ''}>${esc(a.title)} (${dt(a.start_date)} · محصّل بإيصالات: ${money(a.paid_bookings || 0)} ج)</option>`).join('')}</select><div id="stlActInfo"></div></label>` : '';
+  const acts = (h.activities || []).length ? `<label class="f"><span>🚌 ربط بنشاط / رحلة</span><select class="input" name="activity_id" id="stlActSel"><option value="">— بدون ربط —</option>
+    ${h.activities.map(a => `<option value="${a.id}" data-paid="${a.paid_bookings || 0}" data-cnt="${a.bookings_count || 0}" ${d.activity_id === a.id ? 'selected' : ''}>${esc(a.title)} (${dt(a.start_date)} · محصّل: ${money(a.paid_bookings || 0)} ج)</option>`).join('')}</select><div id="stlActInfo"></div></label>` : '';
   const initLines = (d.lines || []).length ? d.lines : [{}];
-  const linesHtml = initLines.map((l, i) => settleRowHTML(l, i + 1, h.meetings || [])).join('');
+  const linesHtml = initLines.map((l, i) => settleRowHTML(l, i + 1, h)).join('');
   return `<h3>🧮 تسوية عهدة مالية — ${esc(c.payee_name)} <small class="muted">(شيك ${esc(c.cheque_no || 'بدون رقم')})</small></h3>
-    ${dr ? '<div class="alert warn">📝 تستكمل حالياً مسودة تسوية محفوظة مسبقاً.</div>' : ''}
+    ${dr ? '<div class="alert warn">📝 مسودة محفوظة</div>' : ''}
     <div class="stl-kpis">
-      <div class="stl-kpi"><small>إجمالي الشيكات المختارة</small><b id="stKpiAdv">${money(c.amount)} ج</b></div>
+      <div class="stl-kpi"><small>إجمالي الشيكات</small><b id="stKpiAdv">${money(c.amount)} ج</b></div>
       <div class="stl-kpi amber"><small>مرحّل + اشتراكات</small><b id="stKpiPrev">٠٫٠٠ ج</b></div>
-      <div class="stl-kpi green"><small>إجمالي ميزانية التسوية</small><b id="stKpiAvail">${money(c.amount)} ج</b></div>
-      <div class="stl-kpi rose"><small>المنصرف بالفواتير</small><b id="stKpiSpent">٠٫٠٠ ج</b></div>
+      <div class="stl-kpi green"><small>إجمالي المتاح</small><b id="stKpiAvail">${money(c.amount)} ج</b></div>
+      <div class="stl-kpi rose"><small>إجمالي المصروفات</small><b id="stKpiSpent">٠٫٠٠ ج</b></div>
     </div>
     <form id="stf">
-      <div class="grid2">
-        <label class="f"><span>تاريخ إقفال التسوية</span><input class="input" type="date" name="date" value="${v(d.date || today)}" required></label>
-        <label class="f"><span>اشتراكات نقدية بيد صاحب العهدة (لم تُثبت بإيصال مسبق)</span><input class="input" name="subscriptions" inputmode="decimal" value="${v(d.subscriptions ?? 0)}"></label>
+      <div class="form-sec">
+        <div class="form-sec-hd"><span>📌 ١. بيانات التسوية والمصادر</span></div>
+        <div class="grid2">
+          <label class="f"><span>تاريخ التسوية</span><input class="input" type="date" name="date" value="${v(d.date || today)}" required></label>
+          <label class="f"><span>اشتراكات نقدية مضافة (ج.م)</span><input class="input" name="subscriptions" inputmode="decimal" value="${v(d.subscriptions ?? 0)}"></label>
+        </div>
+        ${car}${acts}
       </div>
-      ${grp}${car}${acts}
-      <div class="row" style="align-items:center;margin:10px 0 6px"><b style="font-size:14.5px;color:var(--brand)">📑 الفواتير وبنود المصروفات</b><span class="sp"></span>
-        <button class="btn sm gold" type="button" data-act="slAdd">+ إضافة بند مصروف</button></div>
-      <div id="sls">${linesHtml}</div>
-      <div class="form-sec" style="margin-top:10px"><div class="form-sec-hd"><span>⚖️ معالجة الفائض / المتبقي (أو اتركه ليقترح النظام تلقائياً عند الاعتماد)</span></div>
+      ${grp}
+      <div class="form-sec">
+        <div class="form-sec-hd">
+          <span>📑 ٢. بنود المصروفات والفواتير</span>
+          <div class="row" style="gap:6px">
+            <button class="btn sm sec" type="button" id="stlCatNewBtn">+ عنصر جديد للقائمة</button>
+            <button class="btn sm gold" type="button" data-act="slAdd">+ إضافة بند مصروف</button>
+          </div>
+        </div>
+        <div id="stlNewCatBox" hidden style="background:#fffdf5;border:1px solid #f2d194;border-radius:10px;padding:10px;margin-bottom:10px">
+          <div class="grid2" style="align-items:end">
+            <label class="f" style="margin:0"><span>اسم البند الجديد</span><input class="input" id="stlNewCatName" placeholder="مثال: صيانة أجهزة / إيجار قاعة"></label>
+            <label class="f" style="margin:0"><span>الحساب المحاسبي</span><select class="input" id="stlNewCatAcc">${(h.expense_accounts || []).map(a => `<option value="${esc(a.code)}" ${a.code === '5501' ? 'selected' : ''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}</select></label>
+          </div>
+          <div class="row" style="margin-top:8px;gap:6px">
+            <button class="btn sm gold" type="button" id="stlNewCatSave">💾 حفظ في السيرفر</button>
+            <button class="btn sm sec" type="button" id="stlNewCatCancel">إلغاء</button>
+          </div>
+        </div>
+        <div id="sls">${linesHtml}</div>
+      </div>
+      <div class="form-sec">
+        <div class="form-sec-hd"><span>⚖️ ٣. معالجة الفائض / المتبقي</span></div>
         <div class="grid2">
           <label class="f"><span>التصرف في المتبقي</span><select class="input" name="return_mode">${options(['لا يوجد', 'ترحيل', 'توريد للبنك', 'رد للخزينة'], d.return_mode || 'لا يوجد', false)}</select></label>
-          <label class="f"><span>المبلغ المردود / المورّد فعلياً (ج.م)</span><input class="input" name="returned" inputmode="decimal" value="${v(d.returned ?? 0)}"></label>
+          <label class="f"><span>المبلغ المردود / المورّد (ج.م)</span><input class="input" name="returned" inputmode="decimal" value="${v(d.returned ?? 0)}"></label>
         </div>
       </div>
       <div class="alert warn" id="stCalc"></div>
@@ -6694,7 +6748,11 @@ function bindPage(gridOnly) {
     let c = S.cheque && S.cheque.id === cid ? S.cheque : null;
     if (!c) { const x = await call('FIN_CHEQUE', { id: cid }); if (!x.success) return toast(x.message, true); c = x.cheque; }
     const st = c.settlement;
-    const [h, actsRes] = await Promise.all([call('FIN_SETTLE_HELP', { cheque_id: c.id }), call('FIN_SETTLE_ACTIVITIES')]);
+    const [h, actsRes] = await Promise.all([
+      call('FIN_SETTLE_HELP', { cheque_id: c.id }),
+      call('FIN_SETTLE_ACTIVITIES'),
+      !S.gov?.term?.seats?.length ? call('GOV_OVERVIEW').then(g => { if (g.success) S.gov = g; }) : null,
+    ]);
     if (!h.success) return toast(h.message, true);
     h.activities = actsRes && actsRes.success ? actsRes.items : [];
     const dr = st && st.status === 'مسودة' ? st.draft : null;
@@ -6712,6 +6770,34 @@ function bindPage(gridOnly) {
     openModal(settleForm(c, h, dr), m => {
       m.querySelector('[data-close]').onclick = closeModal;
       const f = m.querySelector('#stf');
+      let pendingCatSel = null;
+      const newCatBox = m.querySelector('#stlNewCatBox'), newCatName = m.querySelector('#stlNewCatName'), newCatAcc = m.querySelector('#stlNewCatAcc');
+      const openNewCat = sel => {
+        pendingCatSel = sel || null;
+        if (newCatBox) { newCatBox.hidden = false; if (newCatName) { newCatName.value = ''; newCatName.focus(); } }
+      };
+      const catNewBtn = m.querySelector('#stlCatNewBtn');
+      if (catNewBtn) catNewBtn.onclick = () => openNewCat(null);
+      const catCancelBtn = m.querySelector('#stlNewCatCancel');
+      if (catCancelBtn) catCancelBtn.onclick = () => { if (newCatBox) newCatBox.hidden = true; pendingCatSel = null; };
+      const catSaveBtn = m.querySelector('#stlNewCatSave');
+      if (catSaveBtn) catSaveBtn.onclick = async () => {
+        const nm = (newCatName && newCatName.value || '').trim();
+        if (!nm) return toast('أدخل اسم البند الجديد', true);
+        const r = await busy(catSaveBtn, () => call('FIN_CAT_ADD', { category: nm, account: newCatAcc ? newCatAcc.value : '5501' }));
+        if (!r.success) return toast(r.message, true);
+        h.categories = r.categories || h.categories;
+        f.querySelectorAll('[name=cat]').forEach(sel => {
+          const cur = sel === pendingCatSel ? r.category : sel.value;
+          sel.innerHTML = settleCatOptions(h.categories, cur);
+          sel.dataset.prev = cur;
+        });
+        if (pendingCatSel) pendingCatSel.dispatchEvent(new Event('change'));
+        if (newCatBox) newCatBox.hidden = true;
+        pendingCatSel = null;
+        toast(`تم حفظ «${r.category}» في القائمة ✓`);
+      };
+
       const getNums = () => {
         const spent = [...f.querySelectorAll('[name=amt]')].reduce((a, i) => a + (+i.value || 0), 0);
         const grp = [...f.querySelectorAll('[name=grp]:checked')].reduce((a, i) => a + (+i.dataset.amt || 0), 0);
@@ -6733,14 +6819,14 @@ function bindPage(gridOnly) {
         if (Math.abs(n.left) <= 0.005 || isCarry) {
           box.className = 'alert ok';
           box.innerHTML = isCarry
-            ? `✓ <b>التسوية متوازنة مع ترحيل فائض (${money(n.unspent)} ج):</b> سيُرحَّل المتبقي تلقائياً للعهدة التالية لنفس صاحب العهدة.`
-            : `✓ <b>التسوية متوازنة بالكامل:</b> الميزانية (${money(n.avail)} ج) = المصروفات (${money(n.spent)} ج)${n.ret > 0 ? ' + المردود (' + money(n.ret) + ' ج)' : ''}.`;
+            ? `✓ <b>متوازن مع ترحيل فائض (${money(n.unspent)} ج)</b>`
+            : `✓ <b>التسوية متوازنة بالكامل</b> (${money(n.avail)} ج)`;
         } else if (n.left > 0.005) {
           box.className = 'alert warn';
-          box.innerHTML = `💡 <b>يوجد فائض متبقي قدره (${money(n.left)} ج):</b> اختر التصرف فيه (ترحيل / توريد للبنك / رد للخزينة)، أو اضغط «اعتماد التسوية» لتظهر لك خيارات التصرف فوراً.`;
+          box.innerHTML = `⚖️ <b>فائض متبقي: ${money(n.left)} ج</b>`;
         } else {
           box.className = 'alert bad';
-          box.innerHTML = `⚠️ <b>زيادة منصرف (عجز) بمبلغ (${money(Math.abs(n.left))} ج):</b> المصروفات تتجاوز ميزانية العهدة — راجع الأرقام أو أرفق اعتماداً مالياً.`;
+          box.innerHTML = `⚠️ <b>زيادة منصرف (عجز): ${money(Math.abs(n.left))} ج</b>`;
         }
       };
       const renumber = () => {
@@ -6749,10 +6835,79 @@ function bindPage(gridOnly) {
         });
       };
       const bindRow = row => {
-        const cat = row.querySelector('[name=cat]'), panel = row.querySelector('[data-alwpanel]');
-        const syncCat = () => { if (panel) panel.hidden = cat.value !== 'بدل جلسات'; };
+        const cat = row.querySelector('[name=cat]'), amtIn = row.querySelector('[name=amt]'), dateIn = row.querySelector('[name=doc_date]');
+        const noteIn = row.querySelector('[name=note]'), bensIn = row.querySelector('[name=bens]');
+        const alwPanel = row.querySelector('[data-alwpanel]'), hospPanel = row.querySelector('[data-hosppanel]'), transPanel = row.querySelector('[data-transpanel]');
+        const hospSel = row.querySelector('[data-hospmt]'), hospInfo = row.querySelector('[data-hospinfo]');
+        const transGrid = row.querySelector('[data-transgrid]'), transSum = row.querySelector('[data-transsum]');
+
+        const syncHosp = () => {
+          if (!hospSel || !hospInfo) return;
+          const mt = (h.all_meetings || h.meetings || []).find(x => x.id === hospSel.value);
+          if (!mt) { hospInfo.innerHTML = ''; return; }
+          const atts = (mt.attendees || []).filter(a => a.job_id);
+          const tot = +amtIn.value || 0;
+          const share = atts.length && tot > 0 ? (tot / atts.length) : 0;
+          hospInfo.innerHTML = `<span class="stl-hosp-pill">👥 ${numAr(atts.length)} حاضراً${share > 0 ? ` × ${money(share)} ج/عضو` : ''}</span>`;
+          if (mt.meeting_date && dateIn) dateIn.value = mt.meeting_date;
+          if (!noteIn.value || noteIn.value.startsWith('بدل ضيافة اجتماع')) noteIn.value = `بدل ضيافة اجتماع ${mt.meeting_no}`;
+          bensIn.value = atts.map(a => a.job_id).join(', ');
+        };
+
+        const bindTransItems = () => {
+          if (!transGrid) return;
+          const syncTrans = () => {
+            const pairs = []; let sum = 0;
+            transGrid.querySelectorAll('[data-titem]').forEach(it => {
+              const ch = it.querySelector('[data-tchk]'), ai = it.querySelector('[data-tamt]');
+              it.classList.toggle('on', ch.checked);
+              ai.disabled = !ch.checked;
+              if (ch.checked) {
+                const v = +ai.value || 0;
+                sum += v;
+                if (v > 0) pairs.push(`${ch.value}:${v}`);
+              }
+            });
+            if (transSum) transSum.innerHTML = `${money(sum)} ج`;
+            if (cat.value === 'بدل انتقال' && sum > 0) {
+              amtIn.value = String(+sum.toFixed(2));
+              bensIn.value = pairs.join(', ');
+              calc();
+            }
+          };
+          transGrid.querySelectorAll('[data-tchk]').forEach(ch => ch.onchange = () => {
+            const ai = ch.closest('[data-titem]').querySelector('[data-tamt]');
+            if (ch.checked && !ai.value) ai.focus();
+            syncTrans();
+          });
+          transGrid.querySelectorAll('[data-tamt]').forEach(ai => ai.oninput = syncTrans);
+          syncTrans();
+        };
+        bindTransItems();
+
+        const syncCat = () => {
+          if (cat.value === '__NEW__') {
+            cat.value = cat.dataset.prev || 'بدل ضيافة';
+            openNewCat(cat);
+            return;
+          }
+          cat.dataset.prev = cat.value;
+          if (alwPanel) alwPanel.hidden = cat.value !== 'بدل جلسات';
+          if (hospPanel) hospPanel.hidden = cat.value !== 'بدل ضيافة';
+          if (transPanel) transPanel.hidden = cat.value !== 'بدل انتقال';
+        };
         cat.onchange = () => { syncCat(); calc(); };
         syncCat();
+
+        if (hospSel) hospSel.onchange = () => { syncHosp(); calc(); };
+        amtIn.addEventListener('input', () => { if (cat.value === 'بدل ضيافة' && hospSel && hospSel.value) syncHosp(); });
+        if (dateIn) dateIn.onchange = () => {
+          if (cat.value === 'بدل انتقال' && transGrid) {
+            transGrid.innerHTML = settleTransGridHTML(dateIn.value, parseBens(bensIn.value));
+            bindTransItems();
+          }
+        };
+
         row.querySelectorAll('[data-rmalw]').forEach(ch => ch.onchange = () => {
           const picked = [...row.querySelectorAll('[data-rmalw]:checked')]
             .map(x => (h.meetings || []).find(mt => mt.id === x.value)).filter(Boolean);
@@ -6763,10 +6918,10 @@ function bindPage(gridOnly) {
             (mt.attendees || []).forEach(a => { if (a.job_id) byJob[a.job_id] = +(+(byJob[a.job_id] || 0) + +mt.rate).toFixed(2); });
           });
           row.dataset.mids = picked.map(mt => mt.id).join(',');
-          row.querySelector('[name=amt]').value = String(tot);
-          if (picked.length === 1 && row.querySelector('[name=doc_date]')) row.querySelector('[name=doc_date]').value = picked[0].meeting_date || '';
-          row.querySelector('[name=note]').value = 'بدل جلسات اجتماع ' + picked.map(mt => mt.meeting_no).join(' + ');
-          row.querySelector('[name=bens]').value = Object.entries(byJob).map(([j, amt]) => `${j}:${amt}`).join(', ');
+          amtIn.value = String(tot);
+          if (picked.length === 1 && dateIn) dateIn.value = picked[0].meeting_date || '';
+          noteIn.value = 'بدل جلسات اجتماع ' + picked.map(mt => mt.meeting_no).join(' + ');
+          bensIn.value = Object.entries(byJob).map(([j, amt]) => `${j}:${amt}`).join(', ');
           calc();
         });
         const delBtn = row.querySelector('[data-sldel]');
@@ -6782,7 +6937,7 @@ function bindPage(gridOnly) {
 
       m.querySelector('[data-act=slAdd]').onclick = () => {
         const box = $('#sls'), t = document.createElement('div');
-        t.innerHTML = settleRowHTML({}, box.children.length + 1, h.meetings || []);
+        t.innerHTML = settleRowHTML({}, box.children.length + 1, h);
         const nr = t.firstElementChild;
         box.appendChild(nr); bindRow(nr); renumber(); calc();
       };
@@ -6794,7 +6949,7 @@ function bindPage(gridOnly) {
           if (!box) return;
           const pd = +(opt && opt.dataset.paid || 0), cnt = +(opt && opt.dataset.cnt || 0);
           box.innerHTML = actSel.value
-            ? `<div class="alert ${pd > 0 ? 'warn' : ''}" style="margin-top:6px;font-size:12.5px">🚌 <b>معلومة مطابقة للنشاط:</b> يوجد <b>${numAr(cnt)}</b> حجز مسجّل بإجمالي اشتراكات مثبّتة مسبقاً بإيصالات = <b>${money(pd)} ج</b> (في حـ/ 4201). <b>لا تُعد إدخال هذا المبلغ</b> في خانة الاشتراكات بالأسفل منعاً للازدواج؛ اكتب فقط أي مبالغ نقدية إضافية بيد صاحب العهدة لم يُصدر لها إيصال.</div>`
+            ? `<div class="alert ${pd > 0 ? 'warn' : ''}" style="margin-top:6px;font-size:12.5px">🚌 محصّل بإيصالات للنشاط: <b>${money(pd)} ج</b> (${numAr(cnt)} حجز)</div>`
             : '';
         };
         actSel.onchange = syncAct; syncAct();
