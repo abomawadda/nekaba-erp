@@ -4499,7 +4499,7 @@ function parseLedgerRow(x) {
     who = parts[0];
     desc = parts.slice(1).join(' — ');
   }
-  // اختصار البيان بوضوح (رعاية وفاة / رعاية زواج / سلفة مؤقتة...)
+  // اختصار البيان وإزالة التكرارات تماماً
   if (/رعاية\s*وفاة|منحة\s*وفاة/.test(raw)) desc = 'رعاية وفاة';
   else if (/رعاية\s*زواج|منحة\s*زواج/.test(raw)) desc = 'رعاية زواج';
   else if (/سلفة\s*مؤقتة/.test(desc) || (/عهدة/.test(raw) && !desc)) desc = 'سلفة مؤقتة';
@@ -4507,17 +4507,25 @@ function parseLedgerRow(x) {
     const ym = raw.match(/20\d{2}/);
     desc = 'جائزة مسابقة رمضان' + (ym ? ' ' + ym[0] : '');
   } else {
+    const segs = desc.split(/\s*[—–]\s*/).map(p => p.trim()).filter(Boolean);
     const uniq = [];
-    desc.split(/\s*[—–]\s*/).forEach(p => { p = p.trim(); if (p && !uniq.some(u => u === p || u.includes(p))) uniq.push(p); });
+    segs.forEach(p => {
+      const cleanP = p.replace(/^مصروفات\s*(فعالية|نشاط|رحلة)?\s*/, '').trim();
+      const dupIdx = uniq.findIndex(u => u === p || u.includes(p) || p.includes(u) || (cleanP && (u === cleanP || u.includes(cleanP) || cleanP.includes(u))));
+      if (dupIdx === -1) uniq.push(p);
+      else if (cleanP && cleanP.length < uniq[dupIdx].length && uniq[dupIdx].includes(cleanP)) uniq[dupIdx] = cleanP;
+    });
     desc = uniq.join(' — ');
-    if (desc.length > 52) desc = desc.slice(0, 50) + '…';
+    if (desc.length > 58) desc = desc.slice(0, 56) + '…';
   }
   return { docNo, who: who || '—', desc: desc || '—' };
 }
 function ledgerPrepared() {
   const l = S.ledger || {};
+  const showRev = !!S.ldgShowRev;
+  const rawItems = (l.items || []).filter(x => showRev || (x.status !== 'معكوس' && !/^عكس\s+قيد-/.test(String(x.description || '').trim())));
   let bal = Number(l.opening || 0);
-  const all = (l.items || []).map(x => {
+  const all = rawItems.map(x => {
     const p = parseLedgerRow(x);
     bal += Number(x.debit || 0) - Number(x.credit || 0);
     return { ...x, ...p, _bal: bal, _yr: String(x.date || '').slice(0, 4) };
@@ -4534,27 +4542,28 @@ function ledgerPrepared() {
   const totIn = rows.reduce((s, x) => s + (+x.debit || 0), 0);
   const totOut = rows.reduce((s, x) => s + (+x.credit || 0), 0);
   const closeBal = rows.length ? rows[rows.length - 1]._bal : openBal;
-  return { l, years, yr, q, openBal, rows, totIn, totOut, closeBal };
+  return { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal };
 }
 function ledgerView() {
-  const { l, years, yr, q, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
+  const { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
   const accTitle = l.account ? `${l.account.code} — ${l.account.name}` : 'كشف الحساب';
   return `<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:6px">
     <a href="#/trial" class="btn sm sec" style="text-decoration:none">→ الميزان</a>
     <span class="sp"></span>
-    <button class="btn sm gold" type="button" data-act="ledgerPrint">🖨️ طباعة كشف الحساب (A4)</button>
+    <button class="btn sm gold" type="button" data-act="ledgerPrint">🖨️ طباعة كشف الحساب (A4 عمودي)</button>
     <button class="btn sm sec" type="button" data-act="ledgerExcel">⬇️ Excel</button>
     <button class="btn sm sec" type="button" data-act="opsRepOpen">📑 كشف العمليات والشيكات</button>
   </div>
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <h2 style="margin:0">🏦 كشف حساب: ${esc(accTitle)}</h2>
-      <div class="row" style="gap:6px;flex-wrap:wrap">
-        <select class="input" id="ldgYear" style="width:auto;min-width:125px;padding:6px 10px">
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+        <select class="input" id="ldgYear" style="width:auto;min-width:120px;padding:6px 10px">
           <option value="">كل السنوات</option>
           ${years.map(y => `<option value="${y}" ${y === yr ? 'selected' : ''}>سنة ${y}</option>`).join('')}
         </select>
-        <input class="input" id="ldgQ" value="${esc(q)}" placeholder="🔎 بحث بالشيك أو المستفيد أو البيان…" style="width:220px;padding:6px 10px">
+        <input class="input" id="ldgQ" value="${esc(q)}" placeholder="🔎 بحث بالشيك أو المستفيد أو البيان…" style="width:210px;padding:6px 10px">
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="ldgShowRev" ${showRev ? 'checked' : ''}> إظهار المعكوس</label>
         <span class="pill">${numAr(rows.length)} حركة</span>
       </div>
     </div>
@@ -4567,14 +4576,14 @@ function ledgerView() {
     <div class="bnk-stmt-wrap">
       <table class="bnk-stmt-tbl">
         <thead><tr>
-          <th class="c" style="width:38px">م</th>
-          <th class="c" style="width:96px">التاريخ</th>
-          <th class="c" style="width:112px">رقم الشيك</th>
-          <th>المستفيد / الجهة</th>
-          <th style="width:20%">البيان</th>
-          <th class="n" style="width:96px">وارد (+)</th>
-          <th class="n" style="width:96px">منصرف (−)</th>
-          <th class="n" style="width:104px">الرصيد</th>
+          <th class="c" style="width:36px">م</th>
+          <th class="c" style="width:92px">التاريخ</th>
+          <th class="c" style="width:108px">رقم الشيك</th>
+          <th style="width:23%">المستفيد / الجهة</th>
+          <th style="width:31%">البيان</th>
+          <th class="n" style="width:88px">وارد (+)</th>
+          <th class="n" style="width:88px">منصرف (−)</th>
+          <th class="n" style="width:98px">الرصيد</th>
         </tr></thead>
         <tbody>
           <tr class="open-row"><td colspan="7">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n">${money(openBal)}</td></tr>
@@ -4619,13 +4628,13 @@ function ledgerStatementHTML() {
       </div>
       <table class="ed-tbl bnk-a4">
         <thead><tr>
-          <th class="c" style="width:4%">م</th>
+          <th class="c" style="width:3.5%">م</th>
           <th class="c" style="width:11%">التاريخ</th>
-          <th class="c" style="width:12%">رقم الشيك</th>
-          <th style="width:26%">المستفيد / الجهة</th>
-          <th style="width:18%">البيان</th>
-          <th class="n" style="width:9.5%">وارد (+)</th>
-          <th class="n" style="width:9.5%">منصرف (−)</th>
+          <th class="c" style="width:11.5%">الشيك</th>
+          <th style="width:21.5%">المستفيد / الجهة</th>
+          <th style="width:24.5%">البيان</th>
+          <th class="n" style="width:9%">وارد (+)</th>
+          <th class="n" style="width:9%">منصرف (−)</th>
           <th class="n" style="width:10%">الرصيد</th>
         </tr></thead>
         <tbody>
@@ -5359,6 +5368,7 @@ function bindPage(gridOnly) {
   });
   const lyr = $('#ldgYear'); if (lyr) lyr.onchange = () => { S.ldgYear = lyr.value; render(); };
   const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; render(); const nq = $('#ldgQ'); if (nq) { nq.focus(); nq.setSelectionRange(pos, pos); } }, 180); }; }
+  const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; render(); };
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));
   app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openModal(userForm(u), () => bindUserForm(u)); });

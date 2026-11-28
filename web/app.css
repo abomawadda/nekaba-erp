@@ -900,9 +900,10 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bnk-stmt-tbl tfoot th{background:#f1f5f9;color:#0f3d5e;font-weight:900;padding:10px 8px;border:1px solid #cbd5e1;border-top:2px solid #0f3d5e}
 .bnk-chq{display:inline-block;padding:2px 7px;border-radius:6px;background:#fffbeb;border:1px solid #f2d194;color:#92400e;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
 .bnk-in{color:#15803d;font-weight:800}.bnk-out{color:#b91c1c;font-weight:800}.bnk-bal{color:#0f3d5e;font-weight:900}
-.ed-tbl.bnk-a4{table-layout:fixed;width:100%;border:1.5px solid #0f3d5e}
-.ed-tbl.bnk-a4 th,.ed-tbl.bnk-a4 td{border:1px solid #cbd5e1;padding:4.5px 5px;font-size:10.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
-.ed-tbl.bnk-a4 thead th{border-color:#1e4f73;font-size:10.5px;padding:6px 4px}
+.ed-tbl.bnk-a4{table-layout:fixed;width:100%;border:1.5px solid #0f3d5e;border-collapse:collapse}
+.ed-tbl.bnk-a4 th,.ed-tbl.bnk-a4 td{border:1px solid #cbd5e1;padding:4px 4.5px;font-size:9.8px;line-height:1.35;word-wrap:break-word}
+.ed-tbl.bnk-a4 thead th{border-color:#1e4f73;font-size:9.8px;padding:5.5px 4px;white-space:nowrap}
+.ed-tbl.bnk-a4 tfoot th{font-size:10px;padding:5.5px 4.5px}
 
 /* ───────── المرحلة 52: إعادة تصميم شاشة تسوية العهدة الاحترافية ───────── */
 .stl-row{background:#fff;border:1.5px solid #d5e2ee;border-inline-start:4px solid var(--brand);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(15,61,94,.04)}
