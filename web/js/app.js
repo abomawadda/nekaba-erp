@@ -582,7 +582,7 @@ function usersView() {
       { t: 'الحالة', v: u => u.active ? '<span class="pill ok">نشط</span>' : '<span class="pill bad">موقوف</span>', raw: u => u.active ? 'نشط' : 'موقوف' },
       { t: 'آخر دخول', v: u => u.last_login ? dt(String(u.last_login).slice(0, 16).replace('T', ' ')) : '<span class="muted">لم يدخل</span>', raw: u => u.last_login || '' },
     ], users, { title: '🔐 المستخدمون', file: 'users', attr: u => `data-user="${esc(u.username)}"`, empty: 'لا مستخدمين' })}
-    <div class="card"><h2>🧩 مصفوفة الصلاحيات</h2><div class="muted" style="margin-bottom:8px">ما يملكه كل دور (المدير له كل الصلاحيات ضمناً). ⬤ = مسموح، والرقم = حد مالي.</div>
+    <div class="card"><h2>🧩 مصفوفة الصلاحيات</h2>
       <div class="gtw"><table class="pm"><thead><tr><th>الصلاحية</th>${roles.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>
       ${perms.map(pm => `<tr><td><span class="muted">${esc(pm.module)}</span> ${esc(pm.name)}</td>${roles.map(r => { const x = r.kind === 'admin' ? { max: null } : (r.perms || []).find(y => y.code === pm.code);
         return `<td class="c">${x ? (x.max != null ? `<span class="pill warn">${numAr(x.max)}</span>` : '<b class="dot">⬤</b>') : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
@@ -623,7 +623,7 @@ function auditView() {
       <select class="input" style="flex:1;min-width:100px" name="action"><option value="">كل العمليات</option>${Object.entries(ACT_LBL).map(([k, [t]]) => `<option value="${k}" ${f.action === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <input class="input" style="flex:1;min-width:100px" name="actor" value="${esc(f.actor || '')}" placeholder="المستخدم">
       <input class="input" style="flex:1" type="date" name="from" value="${esc(f.from || '')}"><input class="input" style="flex:1" type="date" name="to" value="${esc(f.to || '')}">
-      <button class="btn">عرض</button></form><div class="muted" style="margin-top:6px">سجل غير قابل للتعديل أو الحذف. الافتراضي آخر 30 يوماً، حتى 200 سجل.</div></div>
+      <button class="btn">عرض</button></form></div>
     ${grid('audit', [
       { t: 'الوقت', v: x => dt(String(x.at).slice(0, 19).replace('T', ' ')), raw: x => x.at },
       { t: 'المستخدم', v: x => `<b>${esc(x.actor || 'SYSTEM')}</b>`, raw: x => x.actor || '' },
@@ -845,7 +845,7 @@ function helpView() {
   const q = (S.helpQ || '').trim(), who = isStaff() ? 's' : 'm';
   const items = HELP.filter(h => (h.who === who || (who === 's' && h.who === 'm' && S.helpAll)) && (!h.p || can(h.p)))
     .filter(h => !q || (h.t + h.s.join(' ')).includes(q));
-  return `<div class="card"><h2>❓ مركز المساعدة</h2><div class="muted">شرح مختصر لكل شاشة حسب صلاحياتك. اضغط على العنوان عشان تروح للشاشة.</div>
+  return `<div class="card"><h2>❓ مركز المساعدة</h2>
       <div class="row" style="margin-top:10px"><input class="input" id="helpq" value="${esc(q)}" placeholder="🔎 ابحث: شيك، منحة، مطابقة، حجز…" style="flex:1">
       ${isStaff() ? `<label class="row" style="gap:6px"><input type="checkbox" id="helpall" ${S.helpAll ? 'checked' : ''}> عرض شرح العضو كمان</label>` : ''}</div></div>
     <div class="dgrid">${items.map(h => `<div class="card help"><h2><a href="${h.l}">${h.i} ${esc(h.t)}</a></h2><ol>${h.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') || '<div class="card empty">مفيش نتائج</div>'}</div>
@@ -897,7 +897,7 @@ function annualView() {
   const tbl = (head, rows) => `<table class="ed-tbl"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="muted">لا بيانات</td></tr>`}</tbody></table>`;
   return `<div class="card noprint row"><select class="input" id="annY" style="max-width:160px">${years.map(x => `<option ${String(x) === String(y) ? 'selected' : ''}>${x}</option>`).join('')}</select>
       <button class="btn" data-act="annGo">عرض</button><button class="btn gold" data-act="annPrint">🖨️ طباعة / PDF</button>
-      <span class="muted">تقرير مجمّع تلقائياً من المنظومة — راجعه قبل العرض على الجمعية العمومية.</span></div>
+      </div>
     <div class="annual">
     <div class="ann-cover"><img src="img/logo-union.png" alt=""><div style="font-size:12px;font-weight:700;color:#64748b;margin-top:6px">النقابة العامة للعاملين بالاتصالات</div><h1>${esc(C.ORG_NAME)}</h1><h2>التقرير السنوي لمجلس الإدارة عن عام ${esc(y)}</h2>
       <div class="muted">مقدَّم إلى الجمعية العمومية الموقرة — أُعد آلياً من منظومة النقابة في ${new Date().toISOString().slice(0, 10)}</div></div>
@@ -1083,7 +1083,7 @@ function activationsView() {
   const data = S.actvs || { items: [], pendingCount: 0 }, items = data.items || [];
   return `<div class="card row" style="align-items:center">
       <div><h2 style="margin:0">🔑 طلبات تفعيل حسابات الأعضاء (تحديث الرقم القومي)</h2>
-      <div class="muted">الأعضاء الذين لم يكن رقمهم القومي مسجّلاً بقاعدة البيانات وأرسلوا بياناتهم لتفعيل دخول بوابة العضو.</div></div>
+      </div>
       <span class="sp"></span><span class="pill ${data.pendingCount ? 'warn' : 'ok'}">${numAr(data.pendingCount || 0)} بانتظار المراجعة</span>
     </div>
     ${grid('actv', [
@@ -1193,7 +1193,7 @@ function bindSelfForm(personId) {
 
 function requestForm(p) {
   const fields = ['workplace', 'job_title', 'grade', 'union_org', 'member_state', 'full_name', 'national_id', 'insurance_no', 'hire_date'];
-  return `<h3>طلب تعديل بيان</h3><p class="muted">البيانات دي بتتعدّل بعد مراجعة المسؤول.</p><form id="rf">
+  return `<h3>طلب تعديل بيان</h3><form id="rf">
     <label class="f"><span>البيان</span><select class="input" name="field" required>${fields.map(f => `<option value="${f}">${FIELD_LBL[f]}</option>`).join('')}</select></label>
     <label class="f"><span>القيمة الجديدة</span><input class="input" name="newValue" required></label>
     <label class="f"><span>السبب / المستند</span><input class="input" name="reason" placeholder="مثلاً: قرار نقل رقم ..."></label>
@@ -1206,7 +1206,7 @@ function familyView(pr, admin) {
   const f = pr.family || [];
   return `<div class="card"><h2>👨‍👩‍👧 ${admin ? 'الأسرة' : 'أسرتي'}<span class="sp"></span>
       ${(!admin || can('profile.edit')) ? '<button class="btn sm" data-act="addFam">+ إضافة فرد</button>' : ''}</h2>
-    <p class="muted">${admin ? '' : 'الأبناء اللي تسجّلهم هنا هيظهروا لك في الكتب وكل الأنشطة — مش هتسجّلهم تاني.'}</p>
+    
     ${f.length ? f.map(m => `<div class="fam"><div class="av">${relIcon(m.relation)}</div>
       <div class="nm"><b>${esc(m.full_name)}</b><span class="muted">${esc(m.relation)}${m.birth_date ? ' · ' + ageOf(m.birth_date) : ''}
         ${m.edu_stage ? ' · ' + esc(m.edu_stage) + (m.edu_grade ? ' ' + esc(m.edu_grade) : '') : ''}${m.school_type ? ' · ' + esc(m.school_type) : ''}</span></div>
@@ -1262,7 +1262,7 @@ function accountView() {
       <form id="pw"><label class="f"><span>كلمة المرور الحالية</span><input class="input" type="password" name="oldPassword" required></label>
         <label class="f"><span>كلمة المرور الجديدة (8 أحرف على الأقل)</span><input class="input" type="password" name="newPassword" minlength="8" required></label>
         <div id="ferr"></div><button class="btn" type="submit">تغيير كلمة المرور</button></form>`
-      : '<p class="muted">بتدخل برقمك الوظيفي وآخر 4 أرقام من قوميك أو موبايلك المسجّل. الجلسة بتفضل محفوظة على موبايلك.</p>'}
+      : ''}
       <a class="btn sec block" href="#/help" style="margin-top:14px;display:block;text-align:center;text-decoration:none">❓ مركز المساعدة</a>
       <button class="btn bad block" style="margin-top:10px" data-act="logout">تسجيل الخروج</button></div>`;
 }
@@ -1326,7 +1326,7 @@ function toValueInput(field) {
                     : `<input class="input" name="toValue" required>`;
 }
 function adminFieldsForm(p) {
-  return `<h3>تعديل البيانات الإدارية</h3><p class="muted">الوظيفة وجهة العمل والتنظيم والحالة بتتغير بـ «+ حركة» علشان التاريخ يتسجل.</p><form id="af">
+  return `<h3>تعديل البيانات الإدارية</h3><form id="af">
     <label class="f"><span>الاسم</span><input class="input" name="full_name" value="${esc(p.full_name)}" required></label>
     <div class="grid2">
       <label class="f"><span>الرقم الوظيفي</span><input class="input" name="job_id" value="${esc(p.job_id)}"></label>
@@ -1997,7 +1997,7 @@ function activityForm(a) {
     { label: 'طفل حتى 6 سنين', applies_to: 'الأسرة', max_age: 6, takes_seat: false }, { label: 'مرافق', applies_to: 'المرافق' }];
   const pol = (a.cancel_policy || [{ days_before: 7, refund_pct: 100 }, { days_before: 3, refund_pct: 50 }, { days_before: 0, refund_pct: 0 }]);
   return `<h3>${a.id ? '✏️ تعديل النشاط / الرحلة' : '🚌 نشاط أو رحلة جديدة (حالية أو سابقة)'}</h3><form id="acf">
-    <div class="alert" style="margin-bottom:8px;font-size:12.5px">📅 يمكنك إدخال أنشطة ورحلات <b>سابقة خلال الدورة الحالية</b> بتواريخها الحقيقية، ثم تسجيل كشف الأعضاء ومبلغ الميزة الموحد لهم من صفحة إدارة النشاط.</div>
+    
     <label class="f"><span>العنوان</span><input class="input" name="title" value="${esc(a.title)}" required></label>
     <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="kind">${options(['رحلة يوم واحد', 'رحلة بإقامة', 'مصيف', 'إفطار', 'فعالية', 'عمرة/حج'], a.kind || 'رحلة يوم واحد', false)}</select></label>
       <label class="f"><span>الموعد (يدعم التواريخ السابقة والحالية)</span><input class="input" type="date" name="start_date" value="${esc(a.start_date)}" required></label></div>
@@ -2015,7 +2015,7 @@ function activityForm(a) {
     <label class="f"><span>الوصف</span><textarea class="input" name="description" rows="2">${esc(a.description)}</textarea></label>
     <label class="f"><span>البرنامج (سطر لكل بند: الوقت - النشاط)</span><textarea class="input" name="program" rows="3">${esc((a.program || []).map(x => (x.time ? x.time + ' - ' : '') + (x.text || '')).join('\n'))}</textarea></label>
     <b>الأسعار للفرد (السعر الكامل / سعر المستحق للدعم)</b>
-    <div class="alert" style="margin:6px 0;font-size:12.5px">💡 <b>احتساب الدعم التلقائي عند الإقفال:</b> فرق سعر العضو عن المرافق (مثلاً: العضو 150 والمرافق 200 ⇐ 50 ج دعم للعضو) + تقسيم <b>شيك دعم النشاط</b> بالتساوي على الأعضاء المشاركين كميزة نقدية (مع استبعاد الإشراف والإعفاء تلقائياً).</div>
+    
     ${pr.map((p, i) => `<div class="row" data-pr style="margin:4px 0"><input class="input" style="flex:2" name="label" value="${esc(p.label)}">
       <select class="input" style="flex:1" name="applies_to">${options(['العضو', 'الأسرة', 'المرافق'], p.applies_to, false)}</select>
       <input class="input" style="flex:1" name="max_age" placeholder="حتى سن" value="${esc(p.max_age ?? '')}">
@@ -2204,7 +2204,7 @@ function grantsAdminView() {
   return `<div class="subtabs">${[['', '📂 المفتوحة'], ['مقدَّم', '🆕 جديد'], ['ناقص مستندات', '⚠️ ناقص مستندات'], ['مستوفى', '📋 جاهز للاعتماد'], ['معتمد', '🧾 معتمد للصرف'], ['مصروف', '✅ مصروف'], ['مرفوض', '✕ مرفوض']]
       .map(([s, t]) => `<button data-gst="${s}" class="${(f.status || '') === s ? 'on' : ''}">${t}${s && c[s] ? `<span class="st-cnt">${numAr(c[s])}</span>` : ''}</button>`).join('')}</div>
     <div class="card row">
-      <div style="flex:1;min-width:200px"><b>🎁 إدارة طلبات واستخراج المنح الاجتماعية</b><div class="muted">تسجيل طلب منحة لعضو أو أسرته مع مطابقة المستندات وإحالتها للاعتماد ثم استخراج الشيك البنكي.</div></div>
+      <div style="flex:1;min-width:200px"><b>🎁 إدارة طلبات واستخراج المنح الاجتماعية</b></div>
       ${can('grants.review') ? '<button class="btn gold" data-act="grtStaffNew">+ إنشاء طلب استخراج منحة</button>' : ''}
       <button class="btn sec" type="button" data-act="grtRepPrint">🖨️ سجل المنح</button>
       ${can('treasury.cheque.issue') || can('finance.view') ? '<a class="btn sec" href="#/payreqs" style="text-decoration:none">🧾 طابور الشيكات</a>' : ''}
@@ -2213,7 +2213,7 @@ function grantsAdminView() {
     ${can('grants.approve') ? `<div class="card">
       <div class="row" style="align-items:center;margin-bottom:8px">
         <div><h2 style="margin:0">💰 فئات ومبالغ المنح المرنة (قابلة للتعديل في أي وقت)</h2>
-        <div class="muted">تشمل فئة الدرجة الأولى، الزوج/الزوجة/العضو، الزواج، وفئة أعضاء مجلس الإدارة (مع حرية تعديل المبلغ عند الاعتماد بموافقة/قرار).</div></div>
+        </div>
         <span class="sp"></span>
         <button class="btn sm gold" data-act="grtRate">⚙️ + إضافة / تعديل فئة منحة</button>
       </div>
@@ -2242,7 +2242,7 @@ function devOrderCard(o, admin) {
 function devicesView() {
   const trip = S.devPage === 'umrah', cats = trip ? ['عمرة', 'حج'] : ['أجهزة'];
   const offers = (S.devOffers || []).filter(f => cats.includes(f.category || 'أجهزة') && (f.status === 'الطلب مفتوح' || f.myOrders.length));
-  return `<div class="alert">خدمة إعلان وحجز: النقابة بتعلن العروض وتجمع الحجوزات، والتقسيط والسداد بيتم مع ${trip ? 'شركة السياحة' : 'المورد'} مباشرة.</div>
+  return `
   ${offers.map(f => `<div class="card"><h2>${f.category === 'عمرة' || f.category === 'حج' ? '🕋' : '🛒'} ${esc(f.title)}<span class="sp"></span><span class="pill">${esc(f.status)}</span></h2>
       <div class="muted">${esc(f.supplier)}${f.contact ? ' · ' + esc(f.contact) : ''}${f.order_close ? ' · آخر حجز ' + dt(f.order_close) : ''}</div>
       ${f.notes ? `<div style="margin-top:6px">${esc(f.notes)}</div>` : ''}
@@ -2303,7 +2303,7 @@ function reportsView() {
   ].filter(c => c[5]);
   return `<div class="card"><div class="row" style="margin-bottom:8px">
       <div style="flex:1;min-width:220px"><h2 style="margin:0">📑 مركز التقارير والكشوف المؤسسية المعتمدة</h2>
-        <div class="muted">جميع التقارير تصدر بتنسيق A4 مؤسسي موحّد وممهورة بتوقيع أمين الصندوق ورئيس اللجنة النقابية.</div></div>
+        </div>
       <form id="repf" class="row"><select class="input" name="year"><option value="">كل السنوات</option>
         ${(r.years || []).map(y => `<option ${String(y) === String(r.year) ? 'selected' : ''}>${y}</option>`).join('')}</select><button class="btn">تحديث السنة</button></form>
     </div></div>
@@ -2417,7 +2417,7 @@ function benefitsReportView() {
     <div class="card">
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
         <h2 style="margin:0">🏆 أعلى 20 مستفيداً من مزايا النقابة</h2>
-        <span class="pill">اضغط على أي عضو لفتح ملفه الكامل</span>
+        
       </div>
       <div class="top-ben-grid">${top.map((t, i) => {
         const pct = Math.max(4, Math.round(((+t.total || 0) / maxTop) * 100));
@@ -2616,7 +2616,7 @@ function payReqsView() {
       <div class="card row">
         <div style="flex:1;min-width:220px">
           <b>📝 دورة طلبات الصرف واستخراج الشيكات والمنح</b>
-          <div class="muted">الدورة الإدارية والمحاسبية السليمة: تقديم طلب الصرف بالمستندات ⇐ اعتماد الصرف (مع فصل المهام) ⇐ استخراج الشيك البنكي وترحيل القيد آلياً. قرار المجلس اختياري.</div>
+          
         </div>
         ${canReq ? '<button class="btn gold" data-act="payReqNew">+ طلب صرف واستخراج شيك</button>' : ''}
         ${can('grants.review') ? '<button class="btn sec" data-act="grtStaffNew">🎁 + طلب استخراج منحة</button>' : ''}
@@ -2793,18 +2793,18 @@ function bankView() {
       ${diff == null ? '<div class="alert warn" style="margin-top:10px">اكتب رصيد كشف البنك واحسب المطابقة.</div>'
         : `<div class="alert ${Math.abs(diff) < 0.01 ? 'ok' : 'bad'}" style="margin-top:10px;font-size:16px">${Math.abs(diff) < 0.01 ? '✓ مطابق — لا يوجد فرق' : `فرق غير مفسَّر: <b>${money(diff)}</b><br><small>علِّم الشيكات اللي ظهرت في كشف البنك كـ«منصرفة»، والإيداعات اللي ظهرت كـ«مودعة». الفرق الباقي غالباً مصاريف أو فوايد بنكية في الكشف ماتسجّلتش — سجّلها من «المقبوضات» (رسوم بنكية / إيرادات أخرى).</small>`}</div>`}
       ${ed && diff != null ? `<div class="row" style="margin-top:10px"><button class="btn sec" data-act="reconSave">💾 حفظ المطابقة</button>${Math.abs(diff) < 0.01 ? '<button class="btn gold" data-act="reconApprove">✓ اعتماد المطابقة</button>' : ''}</div>` : ''}</div>
-    ${ed ? `<div class="card"><details class="paste"><summary><b>📋 لصق كشف البنك</b> <span class="muted">— انسخ سطور الكشف من ملف البنك (Excel أو PDF) والصقها هنا</span></summary>
-      <div class="muted" style="margin-top:6px">المنظومة بتدوّر في كل سطر على رقم شيك من الشيكات المعلّقة (وتتأكد من المبلغ)، وعلى إيداعات بنفس المبلغ، وبتعلّمهم بتاريخ السطر. بعدها راجع واضغط «✓ المحدد ظهر في الكشف».</div>
+    ${ed ? `<div class="card"><details class="paste"><summary><b>📋 لصق كشف البنك</b> </summary>
+      
       <textarea class="input" id="stmtBox" rows="6" dir="ltr" style="margin-top:6px" placeholder="مثال: 15/11/2026  شيك 100006859333  300.00"></textarea>
       <button class="btn sm" data-act="stmtMatch" style="margin-top:6px">مطابقة</button><div id="stmtRes"></div></details></div>` : ''}
     <div class="card"><h2>🧾 شيكات صادرة لم تُصرف من البنك<span class="sp"></span>${ed ? '<input class="input" type="date" id="clrDate" style="max-width:160px" value="' + esc(f.date || today) + '"><button class="btn sm" data-act="clrSel" data-kind="cheque">✓ المحدد ظهر في الكشف</button>' : ''}</h2>
-      <div class="muted" style="margin-bottom:6px">حدّد الشيكات اللي ظهرت في كشف البنك (اتصرفت) واضغط التأكيد. اللي يفضل هنا هو الشيكات اللي مع المستفيدين ولسه ما صرفوهاش.</div>
+      
       <div class="gtw"><table class="bt"><thead><tr><th>${ed ? '<input type="checkbox" data-all="cheque">' : ''}</th><th>التاريخ</th><th>رقم الشيك</th><th>المستفيد</th><th class="n">المبلغ</th><th></th></tr></thead>
       <tbody>${rows(r.cheques || [], 'cheque') || '<tr><td colspan="6"><div class="empty">لا شيكات معلّقة 👌</div></td></tr>'}</tbody></table></div></div>
     <div class="card"><h2>📥 إيداعات لم تظهر في البنك<span class="sp"></span>${ed ? '<button class="btn sm" data-act="clrSel" data-kind="receipt">✓ المحدد ظهر في الكشف</button>' : ''}</h2>
       <div class="gtw"><table class="bt"><thead><tr><th>${ed ? '<input type="checkbox" data-all="receipt">' : ''}</th><th>التاريخ</th><th>الإيصال</th><th>البيان</th><th class="n">المبلغ</th><th></th></tr></thead>
       <tbody>${rows(r.deposits || [], 'receipt') || '<tr><td colspan="6"><div class="empty">لا إيداعات معلّقة</div></td></tr>'}</tbody></table></div></div>
-    ${ed ? `<div class="card"><h2>⚡ تأكيد جماعي للفترات القديمة</h2><div class="muted">لو متأكد إن كل الشيكات والإيداعات لحد تاريخ معيّن اتصرفت وظهرت في البنك، أكّدها مرة واحدة (بتاريخ إصدار كل شيك). تقدر تلغي تأكيد أي شيك بعدها من شاشته.</div>
+    ${ed ? `<div class="card"><h2>⚡ تأكيد جماعي للفترات القديمة</h2>
       <div class="row" style="margin-top:8px"><input class="input" type="date" id="uptoDate" style="max-width:180px"><button class="btn sec" data-act="clrUpto">تأكيد كل ما قبل هذا التاريخ</button></div></div>` : ''}
     <div class="card"><h2>📚 المطابقات السابقة</h2>${(r.history || []).map(x => kvh(`${dt(x.stmt_date)} <span class="pill ${x.status === 'معتمدة' ? 'ok' : ''}">${esc(x.status)}</span> <small class="muted">${esc(x.created_by || '')}${x.approved_by ? ' · اعتمد ' + esc(x.approved_by) : ''}</small>`,
       `${money(x.stmt_balance)} <small class="muted">فرق ${money(x.difference)}</small>`)).join('') || '<div class="empty">لا مطابقات محفوظة</div>'}</div>`;
@@ -2837,14 +2837,14 @@ function matchStatement() {
 function booksView() {
   const items = S.books || [], ed = can('treasury.cheque.issue');
   return finTabs('#/chqbooks') + `<div class="card row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <div class="muted">إدارة دفاتر الشيكات ومراقبة التسلسل والأوراق التالفة والتقارير الرسمية.</div>
+      
       ${items.length ? '<button class="btn sm gold" type="button" data-act="allBooksRep">🖨️ تقرير شامل لدفاتر الشيكات (A4 أفقي)</button>' : ''}
     </div>` + `${ed ? `<div class="card"><h2>➕ تسجيل دفتر شيكات</h2><form id="cbf" class="row">
       <input class="input" name="bookNo" placeholder="رقم الدفتر (اختياري)" style="flex:1;min-width:120px">
       <input class="input" name="firstNo" placeholder="أول رقم شيك" required inputmode="numeric" dir="ltr" style="flex:2;min-width:150px">
       <input class="input" name="lastNo" placeholder="آخر رقم شيك" required inputmode="numeric" dir="ltr" style="flex:2;min-width:150px">
       <input class="input" type="date" name="receivedDate" style="flex:1;min-width:130px"><button class="btn">تسجيل</button></form>
-      <div class="muted" style="margin-top:6px">بعد تسجيل أول دفتر، أي شيك جديد لازم رقمه يكون جوه دفتر نشط ومايكونش ورقة تالفة.</div><div id="cberr"></div></div>` : ''}
+      <div id="cberr"></div></div>` : ''}
     ${items.map(b => `<div class="card"><h2>📗 دفتر ${esc(b.book_no || '')} <span class="dt" style="font-size:13px">${esc(b.first_no)} ← ${esc(b.last_no)}</span><span class="sp"></span><button class="btn sm gold" type="button" data-bookrep="${b.id}" style="margin-inline-end:6px">🖨️ تقرير الدفتر</button><span class="pill ${b.status === 'نشط' ? 'ok' : ''}">${esc(b.status)}</span></h2>
       <div class="kpis" style="margin-bottom:8px">${[['📄', b.size, 'ورقة'], ['✅', b.issued - b.voided, 'شيك صحيح'], ['✗', b.voided, 'شيك ملغى'], ['🗑️', b.spoiled, 'ورقة تالفة/ملغاة'], ['⏳', b.outstanding, 'لم يُصرف (' + Number(b.outstanding_amount).toLocaleString('ar-EG') + ' ج)'], ['📦', b.remaining, 'متبقي']]
         .map(([i, v, l]) => `<div class="kpi"><i>${i}</i><div><b>${numAr(v)}</b><small>${l}</small></div></div>`).join('')}</div>
@@ -4049,7 +4049,7 @@ function settlementsView() {
         <div class="muted" style="font-size:13px">العهدة ${money(d.advance)}${+d.prev_balance ? ' + مرحّل ' + money(d.prev_balance) : ''} · مصروف مسجّل ${money(d.spent)}</div></div>
         <div class="row" style="gap:6px"><button class="btn sm sec" data-stlprt="${d.id}">🖨️ معاينة الكشف</button>${canStl ? `<button class="btn sm gold" data-stopen="${d.cheque_id}">✏️ استكمال</button><button class="btn sm bad" data-stddel="${d.id}">🗑️ حذف</button>` : ''}</div></div>`).join('')}</div>` : ''}
     ${carries.length ? `<div class="card"><h2>🔄 أرصدة مرحّلة جاهزة للترحيل الآلي (${numAr(carries.length)})</h2>
-      <div class="muted" style="margin-bottom:6px">تظهر تلقائياً عند تسوية العهدة التالية لنفس صاحب العهدة وتُستخدم مرة واحدة.</div>
+      
       ${carries.map(x => kvh(`<b>${esc(x.payee_name)}</b> — شيك <a href="#/cheque/${x.cheque_id}">${esc(x.cheque_no || 'بدون رقم')}</a> (${dt(x.settle_date)})`, `<b>${money(x.amount)}</b>`)).join('')}</div>` : ''}
     ${grid('adv', [
       { t: 'التاريخ', v: c => dt(c.issue_date), raw: c => c.issue_date },
@@ -4127,7 +4127,7 @@ function duesView() {
       <label style="flex:1;min-width:130px"><span class="muted" style="font-size:12px">عدد المستقطع منهم (اختياري)</span><input class="input" type="number" name="members" min="0" placeholder="${esc(d.membersNow)} محسوب"></label>
       <label style="flex:2;min-width:160px"><span class="muted" style="font-size:12px">مصدر العدد</span><input class="input" name="basis" placeholder="كشف الاستقطاع من النقابة العامة"></label>
       <button class="btn" style="align-self:flex-end">إثبات الاستحقاق</button></form>
-      <div class="muted" style="margin-top:6px">الأصح إدخال العدد الفعلي من كشف الاستقطاع؛ لو فاضي يُحسب من المنظومة (النقابة العامة + نشط في منتصف الفترة).</div><div id="duesErr"></div></div>
+      <div id="duesErr"></div></div>
     <div class="card row"><button class="btn sec" data-act="duesRcpt">📥 تسجيل وارد حصة الاشتراكات (تحويل النقابة العامة)</button></div>` : ''}
     ${grid('dues', [
       { t: 'الفترة', v: x => `${dt(x.from)} ← ${dt(x.to)}`, raw: x => x.from },
@@ -4183,7 +4183,7 @@ function periodsView() {
 function policyView() {
   const items = S.pol || [], ed = S.polEdit;
   return finTabs('#/policy') + `<div class="card"><h2>📜 اللائحة المالية — حدود بنود الصرف</h2>
-      <div class="muted">لكل بند مصروف: حد الصرف الواحد، والسقف السنوي، واشتراط قرار المجلس، وجهة الاعتماد، والمستندات، ورقم المادة. المنظومة تتحقق عند صرف الشيك وعند التسوية: «منع» يوقف العملية، و«تنبيه» يسمح مع التنبيه. أدخل القيم من اللائحة المعتمدة فقط.</div></div>
+      </div>
     ${grid('pol', [
       { t: 'البند', v: x => `<b>${esc(x.account)}</b> ${esc(x.name)}`, raw: x => x.account },
       { t: 'حد الصرف الواحد', v: x => x.policy && x.policy.max_per_txn ? money(x.policy.max_per_txn) : '<span class="muted">—</span>', raw: x => +(x.policy || {}).max_per_txn || 0, num: true },
@@ -4250,7 +4250,7 @@ function journalLines(f) {
 const PARTY_KINDS = ['مورد', 'شركة نقل', 'شركة سياحة', 'فندق/مصيف', 'جهة حكومية', 'بنك', 'فرد غير عضو', 'أخرى'];
 function partiesView() {
   const ed = S.partiesEdit;
-  return finTabs('#/parties') + `<div class="card row"><span class="muted" style="flex:1">الموردون والجهات والأفراد غير الأعضاء اللي بنصرف لهم شيكات أو نتعامل معهم. الاسم هنا يظهر اقتراحاً في نموذج الشيك والعمليات المالية، ويتجمّع له كشف بكل ما صُرف له.</span>
+  return finTabs('#/parties') + `<div class="card row">
       ${ed ? '<button class="btn" data-act="partyNew">+ طرف جديد</button>' : ''}</div>
     ${grid('parties', [
       { t: 'الاسم', v: x => `<b>${esc(x.name)}</b>${x.active ? '' : ' <span class="pill">موقوف</span>'}`, raw: x => x.name },
@@ -4377,7 +4377,7 @@ function chequeForm(nextNo = '') {
   const today = new Date().toISOString().slice(0, 10);
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}">${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 65))}</option>`).join('');
   return `<h3>⚡ إصدار شيك بنكي مباشر</h3>
-    <div class="alert warn" style="margin-bottom:10px;font-size:12.5px">💡 <b>تنبيه رقابي:</b> يُفضَّل استخدام «طلب صرف واستخراج شيك» لتوثيق دورة المراجعة وفصل المهام. يُستخدم الإصدار المباشر للحالات العاجلة المعتمدة فقط ويُرحِّل القيد فوراً.</div>
+    
     <form id="chf">
     <div class="form-sec"><div class="form-sec-hd"><span>🧾 بيانات الشيك والمستفيد</span>${nextNo ? `<small class="muted">الرقم المقترح من الدفتر النشط: <b class="dt">${esc(nextNo)}</b></small>` : ''}</div>
       <div class="grid3">
@@ -4488,7 +4488,7 @@ function staffGrantForm() {
   const types = S.grtTypes || [];
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}">${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 60))}</option>`).join('');
   return `<h3>🎁 إنشاء طلب استخراج منحة اجتماعية</h3>
-    <div class="alert" style="margin-bottom:10px;font-size:12.5px">📋 ابحث عن العضو للتحقق الآلي من عضوية النقابة العامة وأفراد أسرته المسجّلين، وطابق المستندات لإحالة الطلب مباشرة للاعتماد واستخراج الشيك.</div>
+    
     <form id="sgf">
       <div class="form-sec"><div class="form-sec-hd"><span>👤 ١. بيانات العضو والتحقق من الاستحقاق</span></div>
         <div class="f"><span>ابحث بالاسم أو الرقم الوظيفي أو رقم الموبايل</span>
@@ -4552,7 +4552,7 @@ function parseBens(v) {
   return a.length ? a : undefined;
 }
 function benForm() {
-  return `<h3>تسجيل ميزة مباشرة</h3><p class="muted">لما استفاد به العضو خارج الخزينة (خصم/دعم سابق على كتب أو مبادرات…) — بسند أو قرار، وتُلغى بسبب فقط.</p><form id="bnf">
+  return `<h3>تسجيل ميزة مباشرة</h3><form id="bnf">
     <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="kind">${options(Object.keys(KIND_ICON), 'دعم', false)}</select></label>
       <label class="f"><span>القيمة</span><input class="input" name="amount" inputmode="decimal" required></label></div>
     <label class="f"><span>البند</span><input class="input" name="category" placeholder="مثلاً: دعم مبادرة الكتب 2024" required></label>
@@ -4599,7 +4599,7 @@ function settleForm(c, h = {}, dr = null) {
   const today = new Date().toISOString().slice(0, 10);
   const ids = d.cheque_ids || [];
   const grp = (h.group || []).length ? `<div class="form-sec"><div class="form-sec-hd"><span>🧾 شيكات أخرى لنفس صاحب العهدة (تسوية مجمّعة)</span></div>
-    <div class="muted" style="font-size:12px;margin-bottom:6px">علّم الشيكات المجمّعة مع هذا الشيك لتُقفل معاً في تسوية واحدة وتقرير مجمّع واحد:</div>
+    
     ${h.group.map(g => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 8px;margin:4px 0;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" name="grp" value="${g.id}" data-amt="${g.amount}" style="margin-top:5px" ${ids.includes(g.id) ? 'checked' : ''}>
       <div style="flex:1"><b>شيك ${esc(g.cheque_no || 'بدون رقم')}</b> — ${dt(g.issue_date)}${g.notes ? '<div class="muted" style="font-size:12.5px">' + esc(g.notes) + '</div>' : ''}</div>
       <b style="color:var(--brand)">${money(g.amount)} ج</b></label>`).join('')}</div>` : '';
@@ -4975,6 +4975,7 @@ async function render() {
 // ───────── الأحداث ─────────
 function bindPage(gridOnly) {
   const app = $('#app');
+  const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   if (!gridOnly) bindGrids();
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
     if (b.dataset.fgrp === 'all') S.finAll = !S.finAll;
@@ -5167,7 +5168,6 @@ function bindPage(gridOnly) {
   const admin = location.hash.startsWith('#/person/');
   const pr = admin ? S.person : S.me.profile;
   const pid = admin ? S.person.person.id : null;
-  const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
 
   on('editSelf', () => openModal(selfForm(pr.person), () => bindSelfForm(pid)));
   on('addFam', () => openModal(famForm(), () => bindFamForm({}, pid)));
@@ -5388,7 +5388,7 @@ function bindPage(gridOnly) {
   on('actBulkBen', () => {
     const a = S.trip; if (!a) return;
     openModal(`<h3>📋 تسجيل كشف الأعضاء ومزاياهم — ${esc(a.title)}</h3><form id="abkf">
-      <div class="alert" style="margin-bottom:8px;font-size:12.5px">أدخل الأرقام الوظيفية للأعضاء المشاركين (كل رقم في سطر أو مفصول بمسافة أو فاصلة)، مع قيمة الميزة الموحّدة التي ستُسجّل في سجل كل عضو تلقائياً (مع استبعاد المشرفين).</div>
+      
       <label class="f"><span>الأرقام الوظيفية للأعضاء المشاركين</span><textarea class="input" name="jobs" rows="5" dir="ltr" required placeholder="مثال:\n97117\n103625\n68669"></textarea></label>
       <div class="grid2">
         <label class="f"><span>قيمة الميزة لكل عضو (ج.م)</span><input class="input" name="amount" inputmode="decimal" value="${a.no_fund ? '0' : ''}" ${a.no_fund ? 'readonly' : 'required'} placeholder="مثال: 100"></label>
@@ -5889,7 +5889,7 @@ function bindPage(gridOnly) {
     const list = r.items || [];
     if (!list.length) return uiAlert({ title: 'لا توجد تسويات مسجّلة', msg: 'لم تُسجّل أي تسوية سلفة أو عهدة حتى الآن. يمكنك إنشاء تسوية جديدة من شاشة التسويات والعُهد المفتوحة.', tone: 'warn' });
     openModal(`<h3>🧾 طباعة تقرير وكشف تسوية سلفة عهدة</h3>
-      <p class="muted">اختر التسوية المطلوبة (سواء كانت تسوية شيك مفرد أو تسوية سلفة مجمّعة لعدة شيكات) لعرض وطباعة الكشف الرسمي المعتمد بالبنود المسوّاة والمبالغ المتبقية:</p>
+      
       <form id="stlrpf">
         <label class="f"><span>سجل التسويات المسجّلة (${numAr(list.length)})</span>
           <select class="input" name="id">${list.map(s => `<option value="${s.id}">${dt(s.settle_date)} — ${esc(s.payee_name || '—')} — ${s.cheques_count > 1 ? `مجمّعة (${numAr(s.cheques_count)} شيكات: ${esc(s.cheques_nos)})` : `شيك ${esc(s.cheques_nos)}`} — مصروف ${money(s.spent)} [${esc(s.status)}]</option>`).join('')}</select>
@@ -5911,7 +5911,7 @@ function bindPage(gridOnly) {
     const defTo = (S.finP && S.finP.to) || new Date().toISOString().slice(0, 10);
     const defAcc = location.hash.startsWith('#/ledger/1101') ? '1101' : '1102';
     openModal(`<h3>🏦 استخراج كشف حساب العمليات والشيكات</h3>
-      <p class="muted">يستخرج حركة الإيداعات والمسحوبات مرتبة زمنياً مع الرصيد المتحرك بعد كل عملية، وموقف الشيكات الصادرة والمنصرفة والمعلّقة:</p>
+      
       <form id="opsrf">
         <label class="f"><span>نطاق الحساب المالي</span>
           <select class="input" name="account">
@@ -5942,7 +5942,7 @@ function bindPage(gridOnly) {
     await loadLists();
     const wps = (S.lists && S.lists.workplace) || [];
     openModal(`<h3>🏛️ تقرير وكشف الجمعية العمومية (النقابة العامة)</h3>
-      <p class="muted">يُصدر التقرير القانوني والإحصائي لأعضاء الجمعية العمومية المقيدين بالنقابة العامة وحساب نصاب الاجتماع الأول (٥٠٪+١) والثاني (٢٥٪) والكشف الاسمي للتوقيع:</p>
+      
       <form id="garf">
         <div class="grid2">
           <label class="f"><span>فئة الأعضاء بالكشف</span>
@@ -6003,7 +6003,7 @@ function bindPage(gridOnly) {
     const acts = r.items || [];
     if (!acts.length) return uiAlert({ title: 'لا توجد رحلات أو أنشطة مسجّلة', msg: 'لم يُسجّل أي نشاط أو رحلة بعد. يمكنك إضافة رحلة جديدة من قسم الأنشطة والرحلات.', tone: 'warn' });
     openModal(`<h3>🚌 استخراج كشوف حجز الرحلات والمشتركين والدفع</h3>
-      <p class="muted">اختر الرحلة أو النشاط ونوع الكشف المطلوب طباعته:</p>
+      
       <form id="trprpf">
         <label class="f"><span>الرحلة / النشاط (${numAr(acts.length)})</span>
           <select class="input" name="id">${acts.map(a => `<option value="${a.id}">${esc(a.title)} — ${dt(a.start_date)} (${esc(a.status)})</option>`).join('')}</select>
@@ -6505,7 +6505,7 @@ function bindPage(gridOnly) {
   on('stlPick', () => {
     const opts = (S.openAdv || []).filter(c => c.status === 'صادر');
     if (opts.length === 1) return openSettle(opts[0].id);
-    openModal(`<h3>اختر شيك العهدة الأساسي</h3><p class="muted">بعد الاختيار هتقدر تضيف معاه باقي شيكات نفس صاحب العهدة (تسوية مجمّعة) أو تجلب رصيد مرحّل سابق أو تحفظ مسودة.</p>
+    openModal(`<h3>اختر شيك العهدة الأساسي</h3>
       <form id="stpk"><label class="f"><span>شيك العهدة</span><select class="input" name="cid">${opts.map(c => `<option value="${c.id}">شيك ${esc(c.cheque_no || 'بدون رقم')} — ${esc(c.payee_name)} — ${money(c.amount)}${c.notes ? ' (' + esc(c.notes).slice(0, 40) + ')' : ''}</option>`).join('')}</select></label>
       <div class="acts"><button class="btn" type="submit">متابعة للتسوية</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
       $('#modal [data-close]').onclick = closeModal;
