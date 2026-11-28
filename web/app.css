@@ -925,3 +925,17 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .stl-trans-amt{width:76px!important;padding:4px 6px!important;font-size:12.5px!important;text-align:center;min-height:28px!important}
 .stl-hosp-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-weight:800;font-size:12px}
 
+
+/* كشف الدعم المجمع */
+.bm-tabs{display:flex;gap:6px;flex-wrap:wrap}.bm-tab{border:1px solid var(--line,#d5dbe3);background:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+.bm-tab small{background:#eef2f7;border-radius:8px;padding:1px 7px;margin-inline-start:4px}.bm-tab.on{background:var(--brand,#1f3a5f);color:#fff;border-color:var(--brand,#1f3a5f)}.bm-tab.on small{background:rgba(255,255,255,.2)}
+.bm-scroll{overflow:auto;max-height:68vh;border:1px solid #cfd6df;border-radius:10px}
+.bm-t{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:12.5px}
+.bm-t th,.bm-t td{padding:6px 9px;border-bottom:1px solid #e3e8ef;border-inline-start:1px solid #eef1f5;white-space:nowrap}
+.bm-t thead th{position:sticky;background:var(--brand,#1f3a5f);color:#fff;text-align:center;cursor:pointer;z-index:2;top:0}
+.bm-t thead tr:nth-child(2) th{top:31px;background:#2c4f7c}.bm-t thead th.bm-g{background:#b8892b;cursor:default}
+.bm-t tbody tr:nth-child(even){background:#f8fafc}.bm-t tbody tr:hover{background:#fff7e0}
+.bm-t .n{text-align:center;font-variant-numeric:tabular-nums}.bm-t .c{text-align:center}.bm-z{color:#c3cad4}
+.bm-t .bm-name{min-width:210px;font-weight:700;position:sticky;inset-inline-start:0;background:inherit}.bm-t thead th.bm-name{z-index:3}
+.bm-t td.bm-tot,.bm-t th.bm-tot{background:#fff3d6;font-weight:800}.bm-t thead th.bm-tot{background:#b8892b}
+.bm-t tfoot td{position:sticky;bottom:0;background:#e9eef5;font-weight:800;border-top:2px solid var(--brand,#1f3a5f)}

@@ -405,7 +405,7 @@ function navModel() {
     ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
-    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')]]],
+    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')]]],
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'الأرشيف الإلكتروني', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -2732,6 +2732,89 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
     ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = fileBase + '-' + new Date().toISOString().slice(0, 10) + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+// ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
+const BM_GROUPS = [
+  { g: 'مبالغ منصرفة من صندوق النقابة', cols: [['وفاة', ['منحة وفاة']], ['زواج', ['منحة زواج']], ['وجبة', ['دعم وجبات / إفطار']], ['مسابقة', ['جائزة مسابقة', 'جوائز مسابقات', 'جوائز نقدية']], ['رحلة', ['دعم رحلة']], ['تذاكر', ['دعم تذاكر']], ['زيارة', ['دعم زيارة']]] },
+  { g: 'خدمات خارج الصندوق', cols: [['كتب', ['خصم كتب دراسية']], ['فودافون', ['دعم فودافون']], ['إقرار', ['إقرار ذمة مالية']]] },
+  { g: 'مجلس الإدارة', cols: [['بدلات المجلس', ['بدل جلسات', 'بدل انتقال', 'بدل ضيافة']]] }
+];
+const BM_KNOWN = new Set(BM_GROUPS.flatMap(g => g.cols.flatMap(c => c[1])));
+const BM_FLAT = BM_GROUPS.flatMap(g => g.cols.map(c => ({ g: g.g, t: c[0], cats: c[1] }))).concat([{ g: 'أخرى', t: 'أخرى', cats: null }]);
+const bmVal = (r, c) => c.cats ? c.cats.reduce((a, k) => a + (+(r.cats || {})[k] || 0), 0) : Object.entries(r.cats || {}).reduce((a, [k, v]) => a + (BM_KNOWN.has(k) ? 0 : +v || 0), 0);
+const bmSeg = r => r.state === 'وفاة' ? 'death' : r.state === 'معاش' ? 'pension' : r.union_org === 'نقابة مستقلة' ? 'indep' : r.union_org === 'النقابة العامة' ? 'gen' : 'other';
+const BM_SEGS = [['all', 'الكل'], ['gen', 'النقابة العامة'], ['indep', 'النقابة المستقلة'], ['pension', 'المعاشات'], ['death', 'الوفاة']];
+const bmF = v => v ? Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) : '<span class="bm-z">·</span>';
+function bmState() { return S.bm = S.bm || { seg: 'all', q: '', wp: '', min: '', sort: 'total', dir: -1, from: '', to: '' }; }
+function bmRows() {
+  const st = bmState(), q = st.q.trim().toLowerCase(), data = (S.bmData || []);
+  let rows = data.filter(r => (st.seg === 'all' || bmSeg(r) === st.seg) && (!st.wp || r.workplace === st.wp) && (!st.min || r.total >= +st.min)
+    && (!q || [r.name, r.job_id, r.national_id, r.phone].some(v => String(v || '').toLowerCase().includes(q))));
+  const k = st.sort, d = st.dir;
+  const keyf = r => k === 'total' ? +r.total : k === 'name' ? r.name : k === 'job' ? +r.job_id || 0 : k === 'wp' ? r.workplace || '' : bmVal(r, BM_FLAT[+k.slice(1)]);
+  rows = rows.slice().sort((a, b) => { const x = keyf(a), y = keyf(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * d; });
+  return rows;
+}
+function bmTable(rows) {
+  const st = bmState(), th = (key, t, cls = '') => `<th class="${cls}" data-bms="${key}">${esc(t)}${st.sort === key ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  const tot = BM_FLAT.map(c => rows.reduce((a, r) => a + bmVal(r, c), 0)), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
+  const gh = BM_GROUPS.map(g => `<th colspan="${g.cols.length}" class="bm-g">${esc(g.g)}</th>`).join('') + `<th class="bm-g">أخرى</th>`;
+  return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم')}${th('name', 'الاسم', 'bm-name')}<th rowspan="2">الرقم القومي</th><th rowspan="2">الموبايل</th>${th('wp', 'الجهة / السنترال')}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
+    <tr>${BM_FLAT.map((c, i) => th('c' + i, c.t, 'n')).join('')}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td class="dt">${esc(r.national_id || '')}</td><td class="dt">${esc(r.phone || '')}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c))}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${8 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="7"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map(v => `<td class="n"><b>${bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
+}
+function benMatrixView() {
+  const st = bmState(), data = S.bmData || [];
+  const segCount = k => data.filter(r => k === 'all' || bmSeg(r) === k).length;
+  const wps = [...new Set(data.map(r => r.workplace).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const rows = bmRows(), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
+  return `<div class="card" id="bmwrap">
+    <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px"><h2 style="margin:0;flex:1">📊 كشف الدعم والخدمات المقدمة للعاملين</h2>
+      <button class="btn sm sec" data-act="bmXls">⬇️ Excel</button><button class="btn sm gold" data-act="bmPrint">🖨️ طباعة (أفقي A4)</button></div>
+    <div class="bm-tabs">${BM_SEGS.map(([k, t]) => `<button type="button" class="bm-tab ${st.seg === k ? 'on' : ''}" data-bmseg="${k}">${t} <small>${numAr(segCount(k))}</small></button>`).join('')}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin:10px 0">
+      <input class="input" id="bmq" style="flex:2;min-width:200px" placeholder="🔎 بحث بالاسم / الرقم / القومي / الموبايل" value="${esc(st.q)}">
+      <select class="input" id="bmwp" style="flex:1;min-width:150px"><option value="">كل الجهات</option>${wps.map(w => `<option ${w === st.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>
+      <input class="input" id="bmmin" type="number" min="0" style="width:130px" placeholder="حد أدنى للإجمالي" value="${esc(st.min)}">
+      <label class="row" style="gap:4px"><span class="muted">من</span><input class="input" id="bmfrom" type="date" value="${esc(st.from)}"></label>
+      <label class="row" style="gap:4px"><span class="muted">إلى</span><input class="input" id="bmto" type="date" value="${esc(st.to)}"></label>
+      <button class="btn sm" data-act="bmApply">تطبيق الفترة</button></div>
+    <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px"><div class="tile"><i>👥</i><b id="bmN">${numAr(rows.length)}</b><small>عدد الأعضاء</small></div>
+      <div class="tile"><i>💰</i><b id="bmT">${money(grand)}</b><small>إجمالي الدعم (ج.م)</small></div>
+      <div class="tile"><i>📈</i><b id="bmA">${rows.length ? money(grand / rows.length) : '٠٫٠٠'}</b><small>متوسط نصيب العضو</small></div></div>
+    <div class="bm-scroll" id="bmbody">${bmTable(rows)}</div></div>`;
+}
+function benMatrixPrintHTML() {
+  const rows = bmRows(), st = bmState(), seg = (BM_SEGS.find(x => x[0] === st.seg) || [])[1];
+  const tot = BM_FLAT.map(c => rows.reduce((a, r) => a + bmVal(r, c), 0)), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
+  const f = v => v ? Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) : '·';
+  return erpDoc({
+    dept: 'إدارة المزايا والخدمات النقابية', kind: 'كشف الدعم المجمع', code: 'BEN-MTX', refLbl: 'الفئة', refNo: seg || 'الكل',
+    title: 'كشف الدعم والخدمات المقدمة للعاملين', sub: `${seg || ''} — ${numAr(rows.length)} عضو${st.from || st.to ? ` — الفترة ${st.from || '…'} إلى ${st.to || '…'}` : ''}`,
+    status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
+    body: `<table class="ed-tbl" style="font-size:9.5px"><thead><tr><th rowspan="2">م</th><th rowspan="2">الرقم</th><th rowspan="2">الاسم</th><th rowspan="2">الجهة</th>${BM_GROUPS.map(g => `<th colspan="${g.cols.length}">${esc(g.g)}</th>`).join('')}<th rowspan="2">أخرى</th><th rowspan="2">الإجمالي</th></tr><tr>${BM_GROUPS.flatMap(g => g.cols.map(c => `<th>${esc(c[0])}</th>`)).join('')}</tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id)}</td><td>${esc(r.name)}</td><td>${esc(r.workplace || '')}</td>${BM_FLAT.map(c => `<td class="n">${f(bmVal(r, c))}</td>`).join('')}<td class="n"><b>${f(r.total)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="4">الإجمالي</th>${tot.map(v => `<th class="n">${f(v)}</th>`).join('')}<th class="n">${f(grand)}</th></tr></tfoot></table>`
+  });
+}
+function bindBM() {
+  const w = $('#bmwrap'); if (!w) return; const st = bmState();
+  const refresh = () => { const rows = bmRows(), g = rows.reduce((a, r) => a + (+r.total || 0), 0);
+    $('#bmbody').innerHTML = bmTable(rows); $('#bmN').textContent = numAr(rows.length); $('#bmT').innerHTML = money(g); $('#bmA').innerHTML = rows.length ? money(g / rows.length) : '٠٫٠٠'; bindHead(); };
+  const bindHead = () => { w.querySelectorAll('[data-bms]').forEach(h => h.onclick = () => { const k = h.dataset.bms; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = k === 'name' || k === 'wp' ? 1 : -1; } refresh(); });
+    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
+  w.querySelectorAll('[data-bmseg]').forEach(b => b.onclick = () => { st.seg = b.dataset.bmseg; w.querySelectorAll('[data-bmseg]').forEach(x => x.classList.toggle('on', x === b)); refresh(); });
+  $('#bmq').oninput = e => { st.q = e.target.value; refresh(); };
+  $('#bmwp').onchange = e => { st.wp = e.target.value; refresh(); };
+  $('#bmmin').oninput = e => { st.min = e.target.value; refresh(); };
+  $('#bmfrom').onchange = e => { st.from = e.target.value; }; $('#bmto').onchange = e => { st.to = e.target.value; };
+  w.querySelector('[data-act=bmApply]').onclick = async () => { const r = await call('BEN_MATRIX', { from: st.from, to: st.to }); if (!r.success) return toast(r.message, true); S.bmData = r.rows; render(); };
+  w.querySelector('[data-act=bmPrint]').onclick = () => printDoc(benMatrixPrintHTML(), { landscape: true });
+  w.querySelector('[data-act=bmXls]').onclick = () => { const rows = bmRows();
+    xlsxDownload('benefits-matrix', 'كشف الدعم المجمع', ['م', 'الرقم', 'الاسم', 'الرقم القومي', 'الموبايل', 'الجهة', 'الحالة', 'النقابة', ...BM_FLAT.map(c => c.g + ' - ' + c.t), 'الإجمالي'],
+      rows.map((r, i) => [i + 1, r.job_id, r.name, r.national_id || '', r.phone || '', r.workplace || '', r.state || '', r.union_org || '', ...BM_FLAT.map(c => bmVal(r, c)), +r.total || 0]), 'كشف الدعم والخدمات المقدمة للعاملين'); };
+  bindHead();
 }
 function bindGrids() {
   document.querySelectorAll('[data-gq]').forEach(i => i.oninput = () => { const id = i.dataset.gq; S.grid[id].q = i.value;
@@ -5400,6 +5483,11 @@ async function render() {
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true);
     body = benefitsBody(r.benefits, '🎁 كل ما استفدت به من النقابة');
   }
+  else if (h.startsWith('#/benmatrix')) {
+    title = 'كشف الدعم المجمع'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const r = await call('BEN_MATRIX', {}); if (!r.success) return toast(r.message, true);
+    S.bmData = r.rows; body = benMatrixView();
+  }
   else if (h.startsWith('#/benefits')) {
     title = 'سجل المزايا'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('BEN_REPORT', { year: S.benYear || '' }); if (!r.success) return toast(r.message, true);
@@ -5485,6 +5573,7 @@ function bindPage(gridOnly) {
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   if (!gridOnly) bindGrids();
+  if (!gridOnly) bindBM();
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
     if (b.dataset.fgrp === 'all') S.finAll = !S.finAll;
     else { S.finAll = false; S.finGrp = b.dataset.fgrp; }
