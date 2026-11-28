@@ -3224,22 +3224,42 @@ function settlementReportHTML(st) {
   };
   const chqRows = chqs.map((c, i) => `<tr>
     <td class="c">${numAr(i + 1)}</td>
-    <td class="c"><span class="dt ed-chqno">${esc(c.cheque_no || 'بدون رقم')}</span></td>
-    <td class="c">${dt(c.issue_date)}</td>
+    <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no || 'بدون رقم')}</span></td>
+    <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
     <td>${esc(cleanChqNote(c))}</td>
-    <td class="c">${c.cleared_date ? 'منصرف ' + dt(c.cleared_date) : esc(c.status || 'صادر')}</td>
-    <td class="n"><b>${money(c.amount)}</b></td>
+    <td class="c" style="white-space:nowrap">${c.cleared_date ? 'منصرف ' + dt(c.cleared_date) : esc(c.status || 'صادر')}</td>
+    <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="6" class="c">—</td></tr>';
 
+  const boardSeats = sortBoard(S.gov?.term?.seats || []);
+  const normNm = s => String(s || '').trim().replace(/\s+/g, ' ');
   const lineRows = lines.map((l, i) => {
     const rawBens = l.beneficiaries_list || [];
-    const sortedBens = /جلسات|مجلس/.test(String(l.category || '')) ? sortBoard(rawBens) : sortMembers(rawBens);
-    const bens = sortedBens.map(b => `${esc(b.full_name)}${b.job_id ? ' (' + esc(b.job_id) + ')' : ''}${b.amount ? ': ' + money(b.amount) : ''}`).join(' ، ');
+    const cat = String(l.category || '');
+    const isBoardAllow = /بدل\s*(جلسات|ضيافة|انتقال)/.test(cat);
+    const sortedBens = (isBoardAllow || /جلسات|مجلس/.test(cat)) ? sortBoard(rawBens) : sortMembers(rawBens);
+    let bensHtml = '';
+    if (sortedBens.length) {
+      if (isBoardAllow && boardSeats.length) {
+        const matchSeat = (b, s) => (b.job_id && s.job_id && String(b.job_id) === String(s.job_id)) || (b.person_id && s.person_id && String(b.person_id) === String(s.person_id)) || normNm(b.full_name) === normNm(s.full_name);
+        const nonBoard = sortedBens.filter(b => !boardSeats.some(s => matchSeat(b, s)));
+        const absent = boardSeats.filter(s => !sortedBens.some(b => matchSeat(b, s)));
+        if (nonBoard.length === 0 && absent.length === 0) {
+          bensHtml = `<div style="font-size:10.5px;color:#0f5132;margin-top:2px;font-weight:700">👥 تم الصرف لجميع أعضاء مجلس الإدارة (${numAr(boardSeats.length)} عضواً)</div>`;
+        } else if (nonBoard.length === 0 && absent.length < sortedBens.length) {
+          bensHtml = `<div style="font-size:10.5px;color:#475569;margin-top:2px">👥 تم الصرف لجميع أعضاء مجلس الإدارة ما عدا (${absent.map(a => esc(a.full_name)).join(' ، ')})</div>`;
+        }
+      }
+      if (!bensHtml) {
+        const bens = sortedBens.map(b => `${esc(b.full_name)}${b.job_id ? ' (' + esc(b.job_id) + ')' : ''}${b.amount ? ': ' + money(b.amount) : ''}`).join(' ، ');
+        bensHtml = `<div style="font-size:10.5px;color:#475569;margin-top:2px">👥 المستفيدون: ${bens}</div>`;
+      }
+    }
     return `<tr>
       <td class="c">${numAr(i + 1)}</td>
       <td class="c" style="white-space:nowrap">${dt(l.doc_date || st.settle_date)}</td>
       <td><b>${esc(l.category)}</b><div style="font-size:10px;color:#64748b"><span class="dt">${esc(l.account || '')}</span> ${esc(l.account_name || '')}</div></td>
-      <td>${esc(l.notes || '—')}${bens ? `<div style="font-size:10.5px;color:#475569;margin-top:2px">👥 المستفيدون: ${bens}</div>` : ''}</td>
+      <td>${esc(l.notes || '—')}${bensHtml}</td>
       <td class="n"><b>${money(l.amount)}</b></td>
     </tr>`;
   }).join('') || '<tr><td colspan="5" class="c">لا توجد بنود مصروفات مسجّلة في هذه التسوية</td></tr>';
@@ -3297,7 +3317,7 @@ function settlementReportHTML(st) {
     ])
     + `<div class="ed-sec">أولاً: تفاصيل الشيكات ${isGrp ? 'المجمّعة' : 'المسوّاة'} (${numAr(chqs.length)} شيك)</div>
       <table class="ed-tbl">
-        <thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:105px">رقم الشيك</th><th class="c" style="width:82px">تاريخ الإصدار</th><th>الغرض والبيان عند الصرف</th><th class="c" style="width:105px">حالة الشيك</th><th class="n" style="width:100px">المبلغ (ج.م)</th></tr></thead>
+        <thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:105px">رقم الشيك</th><th class="c" style="width:95px">تاريخ الإصدار</th><th>الغرض والبيان عند الصرف</th><th class="c" style="width:155px">حالة الشيك</th><th class="n" style="width:100px">المبلغ (ج.م)</th></tr></thead>
         <tbody>${chqRows}</tbody>
         <tfoot><tr><th colspan="5">إجمالي قيمة الشيكات المشمولة في التسوية (حـ/ 1103 عُهد تحت التسوية)</th><th class="n">${money(adv)}</th></tr></tfoot>
       </table>`
@@ -5496,7 +5516,10 @@ function bindPage(gridOnly) {
   on('repPrint', () => printDoc(comprehensiveReportHTML()));
 
   const printSettlementById = async id => {
-    const r = await call('REP_SETTLEMENT', { id });
+    const [r] = await Promise.all([
+      call('REP_SETTLEMENT', { id }),
+      !S.gov?.term?.seats?.length ? call('GOV_OVERVIEW').then(g => { if (g.success) S.gov = g; }) : null,
+    ]);
     if (!r.success || !r.settlement) return toast(r.message || 'تعذر تحميل بيانات التسوية', true);
     printDoc(settlementReportHTML(r.settlement));
   };
