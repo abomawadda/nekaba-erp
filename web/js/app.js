@@ -2836,13 +2836,16 @@ function matchStatement() {
 }
 function booksView() {
   const items = S.books || [], ed = can('treasury.cheque.issue');
-  return finTabs('#/chqbooks') + `${ed ? `<div class="card"><h2>➕ تسجيل دفتر شيكات</h2><form id="cbf" class="row">
+  return finTabs('#/chqbooks') + `<div class="card row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div class="muted">إدارة دفاتر الشيكات ومراقبة التسلسل والأوراق التالفة والتقارير الرسمية.</div>
+      ${items.length ? '<button class="btn sm gold" type="button" data-act="allBooksRep">🖨️ تقرير شامل لدفاتر الشيكات (A4 أفقي)</button>' : ''}
+    </div>` + `${ed ? `<div class="card"><h2>➕ تسجيل دفتر شيكات</h2><form id="cbf" class="row">
       <input class="input" name="bookNo" placeholder="رقم الدفتر (اختياري)" style="flex:1;min-width:120px">
       <input class="input" name="firstNo" placeholder="أول رقم شيك" required inputmode="numeric" dir="ltr" style="flex:2;min-width:150px">
       <input class="input" name="lastNo" placeholder="آخر رقم شيك" required inputmode="numeric" dir="ltr" style="flex:2;min-width:150px">
       <input class="input" type="date" name="receivedDate" style="flex:1;min-width:130px"><button class="btn">تسجيل</button></form>
       <div class="muted" style="margin-top:6px">بعد تسجيل أول دفتر، أي شيك جديد لازم رقمه يكون جوه دفتر نشط ومايكونش ورقة تالفة.</div><div id="cberr"></div></div>` : ''}
-    ${items.map(b => `<div class="card"><h2>📗 دفتر ${esc(b.book_no || '')} <span class="dt" style="font-size:13px">${esc(b.first_no)} ← ${esc(b.last_no)}</span><span class="sp"></span><span class="pill ${b.status === 'نشط' ? 'ok' : ''}">${esc(b.status)}</span></h2>
+    ${items.map(b => `<div class="card"><h2>📗 دفتر ${esc(b.book_no || '')} <span class="dt" style="font-size:13px">${esc(b.first_no)} ← ${esc(b.last_no)}</span><span class="sp"></span><button class="btn sm gold" type="button" data-bookrep="${b.id}" style="margin-inline-end:6px">🖨️ تقرير الدفتر</button><span class="pill ${b.status === 'نشط' ? 'ok' : ''}">${esc(b.status)}</span></h2>
       <div class="kpis" style="margin-bottom:8px">${[['📄', b.size, 'ورقة'], ['✅', b.issued - b.voided, 'شيك صحيح'], ['✗', b.voided, 'شيك ملغى'], ['🗑️', b.spoiled, 'ورقة تالفة/ملغاة'], ['⏳', b.outstanding, 'لم يُصرف (' + Number(b.outstanding_amount).toLocaleString('ar-EG') + ' ج)'], ['📦', b.remaining, 'متبقي']]
         .map(([i, v, l]) => `<div class="kpi"><i>${i}</i><div><b>${numAr(v)}</b><small>${l}</small></div></div>`).join('')}</div>
       ${kvh('الرقم التالي المتاح', b.next_no ? `<b class="dt">${esc(b.next_no)}</b>` : '<span class="muted">الدفتر خلص</span>')}${kvh('تاريخ الاستلام', dt(b.received_date))}
@@ -2853,29 +2856,46 @@ function booksView() {
       || '<div class="card empty">لا دفاتر مسجّلة بعد — سجّل الدفتر الحالي بأول وآخر رقم.</div>'}`;
 }
 // ───────── استوديو المستندات والسندات والتقارير الرسمية المعتمدة (A4 Document Studio) ─────────
-function printDoc(html) {
+function printDoc(html, opts = {}) {
   const m = $('#modal');
-  m.className = 'modal doc-studio';
+  let land = !!opts.landscape;
+  m.className = 'modal doc-studio' + (land ? ' ds-land' : '');
   m.innerHTML = `<div class="sheet"><div class="ds-bar noprint">
-      <div class="ds-ttl">📄 <b>مستند رسمي (A4)</b><small>معاينة الطباعة المعتمدة</small></div>
+      <div class="ds-ttl">📄 <b>مستند رسمي (A4)</b><small id="dsOriLbl">${land ? 'اتجاه أفقي (Landscape)' : 'معاينة الطباعة المعتمدة'}</small></div>
+      <button class="btn sm sec" type="button" data-dsori>${land ? '📄 تحويل لعمودي' : '🔄 تحويل لأفقي'}</button>
       <button class="btn sm sec" type="button" data-dszoom>🔍 ١٠٠٪</button>
       <button class="btn sm gold" type="button" data-vprint>🖨️ طباعة / PDF</button>
       <button class="btn sm sec" type="button" data-close>✕ إغلاق</button>
     </div>
     <div class="ds-stage"><div class="erp-paper">${html}</div></div></div>`;
   m.hidden = false;
-  const fitScale = window.innerWidth < 830 ? Math.min(1, Math.max(0.42, (window.innerWidth - 24) / 794)) : 0.8;
-  let fitted = window.innerWidth < 830;
+  const syncOriCss = () => {
+    let st = document.getElementById('ds-page-ori');
+    if (land) {
+      if (!st) { st = document.createElement('style'); st.id = 'ds-page-ori'; document.head.appendChild(st); }
+      st.textContent = '@page { size: A4 landscape; margin: 7mm; }';
+    } else if (st) { st.remove(); }
+  };
+  let fitted = window.innerWidth < (land ? 1150 : 830);
   const syncZoom = () => {
+    const baseW = land ? 1123 : 794;
+    const fitScale = Math.min(1, Math.max(0.42, (window.innerWidth - 28) / baseW));
+    m.classList.toggle('ds-land', land);
     m.style.setProperty('--ds-zoom', fitted ? fitScale.toFixed(3) : '1');
     m.classList.toggle('ds-fit', fitted);
     const zb = m.querySelector('[data-dszoom]');
     if (zb) zb.textContent = fitted ? '🔍 حجم ١٠٠٪' : '📐 ملاءمة الصفحة';
+    const ob = m.querySelector('[data-dsori]');
+    if (ob) ob.textContent = land ? '📄 تحويل لعمودي' : '🔄 تحويل لأفقي';
+    const ol = m.querySelector('#dsOriLbl');
+    if (ol) ol.textContent = land ? 'اتجاه أفقي (A4 Landscape)' : 'اتجاه عمودي (A4 Portrait)';
+    syncOriCss();
   };
   syncZoom();
+  m.querySelector('[data-dsori]').onclick = () => { land = !land; fitted = window.innerWidth < (land ? 1150 : 830); syncZoom(); };
   m.querySelector('[data-dszoom]').onclick = () => { fitted = !fitted; syncZoom(); };
-  m.querySelector('[data-close]').onclick = closeModal;
-  m.querySelector('[data-vprint]').onclick = () => { document.body.dataset.printVoucher = 1; window.print(); delete document.body.dataset.printVoucher; };
+  m.querySelector('[data-close]').onclick = () => { const st = document.getElementById('ds-page-ori'); if (st) st.remove(); closeModal(); };
+  m.querySelector('[data-vprint]').onclick = () => { syncOriCss(); document.body.dataset.printVoucher = 1; window.print(); delete document.body.dataset.printVoucher; };
   loadQR().then(Q => {
     m.querySelectorAll('[data-dqr]').forEach(el => {
       try { const q = Q(0, 'M'); q.addData(el.dataset.dqr); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 2, margin: 0, scalable: true }); } catch (_) {}
@@ -3551,6 +3571,110 @@ function operationsAndChequesReportHTML(rep) {
         <tfoot>
           <tr><th colspan="6">إجمالي الشيكات الصحيحة (منصرف بالبنك: ${money(cs.cleared_amount)} · معلّق: ${money(cs.uncleared_amount)}${+cs.voided_count ? ' · ملغى مستبعد: ' + numAr(cs.voided_count) : ''})</th><th class="n">${money(cs.valid_amount)}</th></tr>
         </tfoot>
+      </table>`
+  });
+}
+
+function chqBookReportHTML(b, allCheques) {
+  if (!b) return '';
+  const lo = BigInt(String(b.first_no || '0').replace(/\D/g, '') || '0');
+  const hi = BigInt(String(b.last_no || '0').replace(/\D/g, '') || '0');
+  const inBook = (allCheques || []).filter(c => {
+    const s = String(c.cheque_no || '').replace(/\D/g, '');
+    if (!s) return false;
+    try { const n = BigInt(s); return n >= lo && n <= hi; } catch (_) { return false; }
+  }).sort((a, x) => String(a.cheque_no || '').localeCompare(String(x.cheque_no || ''), 'en', { numeric: true }));
+  const validChqs = inBook.filter(c => c.status !== 'ملغى');
+  const validTot = validChqs.reduce((s, c) => s + (+c.amount || 0), 0);
+  const rows = inBook.map((c, i) => `<tr${c.status === 'ملغى' ? ' style="background:#fef2f2;color:#991b1b"' : ''}>
+    <td class="c">${numAr(i + 1)}</td>
+    <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no)}</span></td>
+    <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
+    <td><b>${esc(c.payee_name || '—')}</b></td>
+    <td>${esc(c.purpose || '')}${c.notes ? ' — ' + esc(String(c.notes).slice(0, 75)) : ''}</td>
+    <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? `<span class="ed-type out">ملغى</span>${c.void_reason ? '<div style="font-size:9.5px">' + esc(c.void_reason) + '</div>' : ''}` : c.cleared_date ? `<span class="ed-type in">منصرف ${dt(c.cleared_date)}</span>` : `<span class="ed-type">${esc(c.status || 'صادر')} (معلّق)</span>`}</td>
+    <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
+  </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد شيكات صادرة من هذا الدفتر بعد</td></tr>';
+  const spoiled = b.spoiled_list || [], gaps = b.gaps || [];
+  return erpDoc({
+    dept: 'الإدارة المالية والخزينة · الرقابة على دفاتر الشيكات',
+    kind: 'تقرير دفتر شيكات رسمي', code: 'CHQ-BK',
+    refLbl: 'رقم الدفتر', refNo: b.book_no || `${b.first_no}–${b.last_no}`,
+    date: new Date().toISOString().slice(0, 10),
+    ctrl: [['النطاق التسلسلي', `${b.first_no} ← ${b.last_no}`], ['عدد الأوراق', `${numAr(b.size)} ورقة`], ['الحالة', b.status]],
+    title: `تقرير جرد وحركة دفتر الشيكات (${esc(b.book_no || 'دفتر')})`,
+    sub: `النطاق من شيك رقم ${esc(b.first_no)} حتى شيك رقم ${esc(b.last_no)} · تاريخ الاستلام: ${dt(b.received_date)}`,
+    status: b.status, statusCls: b.status === 'نشط' ? 'ok' : 'warn',
+    body: `<div class="ed-kpi4">
+        <div class="ed-kpi"><small>إجمالي أوراق الدفتر</small><b>${numAr(b.size)} ورقة</b></div>
+        <div class="ed-kpi green"><small>شيكات صحيحة (${numAr(validChqs.length)})</small><b>${money(validTot)} ج.م</b></div>
+        <div class="ed-kpi rose"><small>ملغى (${numAr(b.voided)}) · تالف (${numAr(b.spoiled)})</small><b>${numAr((+b.voided || 0) + (+b.spoiled || 0))} ورقة</b></div>
+        <div class="ed-kpi amber"><small>أوراق متبقية بالدفتر</small><b>${numAr(b.remaining)} ورقة</b></div>
+      </div>`
+    + `<div class="ed-sec">أولاً: كشف الشيكات الصادرة من الدفتر بالتسلسل الرقمي (${numAr(inBook.length)} شيك)</div>
+      <table class="ed-tbl" style="table-layout:fixed;width:100%">
+        <thead><tr>
+          <th class="c" style="width:4%">م</th>
+          <th class="c" style="width:12%">رقم الشيك</th>
+          <th class="c" style="width:10%">تاريخ الإصدار</th>
+          <th style="width:20%">اسم المستفيد</th>
+          <th style="width:30%">الغرض والبيان</th>
+          <th class="c" style="width:14%">الحالة والصرف البنكي</th>
+          <th class="n" style="width:10%">المبلغ (ج.م)</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><th colspan="6">إجمالي الشيكات الصحيحة الصادرة من هذا الدفتر (${numAr(validChqs.length)} شيك)</th><th class="n">${money(validTot)}</th></tr></tfoot>
+      </table>`
+    + (spoiled.length ? `<div class="ed-sec">ثانياً: الأوراق التالفة / الملغاة قبل الصرف (${numAr(spoiled.length)} ورقة)</div>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:34px">م</th><th class="c" style="width:130px">رقم الورقة</th><th class="c" style="width:100px">التاريخ</th><th>السبب</th></tr></thead>
+      <tbody>${spoiled.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><span class="dt">${esc(x.cheque_no)}</span></td><td class="c">${dt(x.date)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table>` : '')
+    + (gaps.length ? `<div class="ed-box" style="border-color:#d97706;background:#fffbeb;color:#92400e"><b>⚠️ أرقام متخطّاة (لم يصدر بها شيك ولم تُسجّل تالفة):</b> ${gaps.map(g => `<span class="dt">${esc(g)}</span>`).join(' ، ')}</div>` : '')
+  });
+}
+
+function allChqBooksReportHTML(books, allCheques) {
+  const list = books || [];
+  let tSize = 0, tValid = 0, tVoid = 0, tSpoil = 0, tRem = 0, tOut = 0, tOutAmt = 0;
+  const rows = list.map((b, i) => {
+    const v = (+b.issued || 0) - (+b.voided || 0);
+    tSize += +b.size || 0; tValid += v; tVoid += +b.voided || 0; tSpoil += +b.spoiled || 0;
+    tRem += +b.remaining || 0; tOut += +b.outstanding || 0; tOutAmt += +b.outstanding_amount || 0;
+    return `<tr>
+      <td class="c">${numAr(i + 1)}</td>
+      <td><b>${esc(b.book_no || 'دفتر')}</b></td>
+      <td class="c" style="white-space:nowrap"><span class="dt">${esc(b.first_no)} ← ${esc(b.last_no)}</span></td>
+      <td class="c" style="white-space:nowrap">${dt(b.received_date)}</td>
+      <td class="c">${numAr(b.size)}</td>
+      <td class="c ed-in"><b>${numAr(v)}</b></td>
+      <td class="c ed-out">${numAr(b.voided)}</td>
+      <td class="c">${numAr(b.spoiled)}</td>
+      <td class="c">${numAr(b.outstanding)}</td>
+      <td class="c"><b>${numAr(b.remaining)}</b></td>
+      <td class="c"><span class="ed-type ${b.status === 'نشط' ? 'in' : ''}">${esc(b.status)}</span></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="11" class="c">لا توجد دفاتر مسجلة</td></tr>';
+  return erpDoc({
+    dept: 'الإدارة المالية والخزينة · الرقابة على دفاتر الشيكات',
+    kind: 'تقرير جرد دفاتر الشيكات', code: 'CHQ-BKS',
+    refLbl: 'عدد الدفاتر', refNo: String(list.length),
+    date: new Date().toISOString().slice(0, 10),
+    title: 'التقرير الشامل لجرد ومتابعة جميع دفاتر الشيكات البنكية',
+    sub: `حصر الأوراق المنصرفة والملغاة والتالفة والمعلّقة والمتبقية حتى ${dt(new Date().toISOString().slice(0, 10))}`,
+    status: `${numAr(list.length)} دفتر`, statusCls: 'ok',
+    body: `<div class="ed-kpi4">
+        <div class="ed-kpi"><small>إجمالي الأوراق المستلمة</small><b>${numAr(tSize)} ورقة</b></div>
+        <div class="ed-kpi green"><small>إجمالي الشيكات الصحيحة</small><b>${numAr(tValid)} شيك</b></div>
+        <div class="ed-kpi rose"><small>ملغى (${numAr(tVoid)}) · تالف (${numAr(tSpoil)})</small><b>${numAr(tVoid + tSpoil)} ورقة</b></div>
+        <div class="ed-kpi amber"><small>متبقي (${numAr(tRem)}) · معلّق (${numAr(tOut)})</small><b>${money(tOutAmt)} ج.م</b></div>
+      </div>
+      <div class="ed-sec">جدول جرد دفاتر الشيكات (${numAr(list.length)} دفتر)</div>
+      <table class="ed-tbl">
+        <thead><tr>
+          <th class="c" style="width:28px">م</th><th>رقم / اسم الدفتر</th><th class="c">النطاق التسلسلي</th><th class="c">تاريخ الاستلام</th>
+          <th class="c">الأوراق</th><th class="c">صحيح</th><th class="c">ملغى</th><th class="c">تالف</th><th class="c">معلّق</th><th class="c">متبقي</th><th class="c">الحالة</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><th colspan="4">الإجمالي العام لجميع الدفاتر</th><th class="c">${numAr(tSize)}</th><th class="c">${numAr(tValid)}</th><th class="c">${numAr(tVoid)}</th><th class="c">${numAr(tSpoil)}</th><th class="c">${numAr(tOut)}</th><th class="c">${numAr(tRem)}</th><th></th></tr></tfoot>
       </table>`
   });
 }
@@ -4891,6 +5015,17 @@ function bindPage(gridOnly) {
     const ok = await uiConfirm({ title: 'إقفال دفتر الشيكات', msg: `هل تريد إقفال الدفتر (${bk.first_no} ← ${bk.last_no}) واعتباره منتهياً؟`, tone: 'warn', okText: 'إقفال الدفتر' });
     if (!ok) return;
     const r = await call('BANK_BOOK_SAVE', { id: bk.id, bookNo: bk.book_no, firstNo: bk.first_no, lastNo: bk.last_no, status: 'منتهي', notes: bk.notes }); if (!r.success) return toast(r.message, true); render(); });
+  app.querySelectorAll('[data-bookrep]').forEach(b => b.onclick = async () => {
+    const bk = (S.books || []).find(x => x.id === b.dataset.bookrep); if (!bk) return;
+    const r = await busy(b, () => call('FIN_CHEQUES'));
+    if (!r.success) return toast(r.message, true);
+    printDoc(chqBookReportHTML(bk, r.items || []), { landscape: true });
+  });
+  on('allBooksRep', async b => {
+    const r = await busy(b, () => call('FIN_CHEQUES'));
+    if (!r.success) return toast(r.message, true);
+    printDoc(allChqBooksReportHTML(S.books || [], r.items || []), { landscape: true });
+  });
   app.querySelectorAll('[data-bookedit]').forEach(b => b.onclick = () => {
     const bk = S.books.find(x => x.id === b.dataset.bookedit); if (!bk) return;
     openModal(`<h3>✏️ تعديل بيانات دفتر الشيكات</h3><form id="bkef">
@@ -4928,9 +5063,13 @@ function bindPage(gridOnly) {
     const r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: d }); if (!r.success || !r.updated) return toast(r.message || 'التاريخ قبل تاريخ الإصدار', true);
     toast('اتحدّث ✓'); render(); });
   app.querySelectorAll('[data-act=chqVoid]').forEach(b => b.onclick = async () => {
-    const reason = await uiPrompt({ title: 'إلغاء الشيك البنكي بقيد عكسي', msg: 'سيتم إنشاء قيد محاسبي عكسي تلقائياً، وإذا كان الشيك مرتبطاً بطلب صرف أو منحة سيعود الطلب لحالة «معتمد» لإصدار شيك بديل.', label: 'سبب الإلغاء (إجباري للتدقيق)', placeholder: 'مثال: خطأ في بيانات المستفيد / تلف الورقة…', tone: 'bad', okText: 'تأكيد إلغاء الشيك' });
+    const reason = await uiPrompt({
+      title: 'إلغاء الشيك البنكي وأثره المالي والإداري',
+      msg: 'سيتم تنفيذ الآتي تلقائياً: (1) إنشاء قيد محاسبي عكسي يعيد المبلغ لرصيد البنك ويعكس المصروف/العهدة، (2) إلغاء أي ميزة مسجلة للعضو عن هذا الشيك، (3) إعادة طلب المنحة أو طلب الصرف المرتبط به لحالة «معتمد» لإصدار شيك بديل، (4) تسجيل الشيك كملغى في دفتر الشيكات.',
+      label: 'سبب الإلغاء (إجباري للتدقيق)', placeholder: 'مثال: خطأ في بيانات المستفيد / تلف الورقة…', tone: 'bad', okText: 'تأكيد إلغاء الشيك'
+    });
     if (!reason) return;
-    const r = await busy(b, () => call('BANK_VOID', { id: S.cheque.id, reason })); if (!r.success) return toast(r.message, true); toast('اتلغى الشيك بقيد عكسي ✓'); render(); });
+    const r = await busy(b, () => call('BANK_VOID', { id: S.cheque.id, reason })); if (!r.success) return toast(r.message, true); toast('تم إلغاء الشيك وتنفيذ القيد العكسي والآثار الإدارية ✓'); render(); });
   app.querySelectorAll('[data-rcptv]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const r = (S.receipts || []).find(x => x.id === b.dataset.rcptv); if (r) printDoc(receiptVoucherHTML(r)); });
   app.querySelectorAll('[data-grtprint]').forEach(b => b.onclick = () => {
     const g = [...(S.grtList || []), ...(S.grtMy || []), ...((S.payReqs && S.payReqs.approvedGrants) || [])].find(x => x.id === b.dataset.grtprint);
@@ -5719,7 +5858,7 @@ function bindPage(gridOnly) {
         const d = formData(e.target);
         const r = await busy(e.target.querySelector('[type=submit]'), () => call('REP_OPS_STATEMENT', d));
         if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-        printDoc(operationsAndChequesReportHTML(r.report));
+        printDoc(operationsAndChequesReportHTML(r.report), { landscape: true });
       };
     });
   });

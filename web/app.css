@@ -864,3 +864,8 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 @media(max-width:768px){.ben-rep-grid{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(min-width:769px) and (max-width:1100px){.app{max-width:100%;padding:12px 16px}.card{padding:14px 16px}.top-ben-grid,.brd-ben-list{grid-template-columns:repeat(2,minmax(0,1fr))}.gtw{overflow-x:auto;-webkit-overflow-scrolling:touch}}
 
+/* ───────── المرحلة 46: الطباعة الأفقية A4 Landscape في استوديو المستندات ───────── */
+.doc-studio.ds-land .erp-paper{width:297mm;max-width:297mm}
+.doc-studio.ds-land .erp-doc{min-height:195mm}
+@media print{.doc-studio.ds-land .erp-paper{width:100%!important;max-width:100%!important}}
+
