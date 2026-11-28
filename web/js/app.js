@@ -6949,7 +6949,7 @@ function bindPage(gridOnly) {
         const box = $('#sls'), t = document.createElement('div');
         t.innerHTML = settleRowHTML({}, box.children.length + 1, h);
         const nr = t.firstElementChild;
-        box.appendChild(nr); bindRow(nr); renumber(); calc();
+        box.appendChild(nr); enhanceUI(nr); bindRow(nr); renumber(); calc();
       };
 
       const actSel = $('#stlActSel');

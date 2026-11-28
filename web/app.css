@@ -908,7 +908,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 /* ───────── المرحلة 52: إعادة تصميم شاشة تسوية العهدة الاحترافية ───────── */
 .stl-row{background:#fff;border:1.5px solid #d5e2ee;border-inline-start:4px solid var(--brand);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(15,61,94,.04)}
 .stl-row-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px dashed #e2eaf2;font-weight:800;color:var(--brand);font-size:13.5px}
-.stl-row-grid{display:grid;grid-template-columns:1.5fr 1fr 1.1fr 1.8fr;gap:8px;align-items:end}
+.stl-row-grid{display:grid;grid-template-columns:1.45fr .95fr 1.3fr 1.7fr;gap:8px;align-items:end}
 @media(max-width:760px){.stl-row-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:480px){.stl-row-grid{grid-template-columns:1fr}}
 .stl-smart-box{margin-top:9px;padding:10px 12px;border-radius:10px;background:#f8fbfe;border:1px solid #d4e4f4}
