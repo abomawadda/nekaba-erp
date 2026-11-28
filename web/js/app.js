@@ -4524,8 +4524,25 @@ function staffGrantForm() {
           <label class="f"><span>ملاحظات المراجعة (اختياري)</span><input class="input" name="notes" placeholder="رقم شهادة الواقعة / اسم مستلم الشيك في حالة الوفاة…"></label>
         </div>
       </div>
+      ${can('grants.approve') && can('treasury.cheque.issue') ? `<div class="form-sec" style="border-color:#d4af37;background:#fffdf5">
+        <div class="form-sec-hd"><span>⚡ ٤. الاعتماد والصرف الفوري بالشيك (خطوة واحدة)</span></div>
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px;padding:8px 10px;background:#fef9e7;border:1px solid #f2d194;border-radius:10px;cursor:pointer">
+          <input type="checkbox" name="express_pay" id="sgExpress">
+          <span><b>اعتماد الطلب وإصدار الشيك وترحيل القيد والميزة فوراً في خطوة واحدة</b></span>
+        </label>
+        <div id="sgExpressBox" hidden style="margin-top:8px">
+          <div class="grid2">
+            <label class="f"><span>رقم الشيك البنكي</span><input class="input" name="cheque_no" id="sgChqNo" dir="ltr" placeholder="أدخل رقم الشيك من الدفتر النشط"></label>
+            <label class="f"><span>تاريخ الشيك / الصرف</span><input class="input" type="date" name="pay_date" value="${today}"></label>
+          </div>
+          <div class="grid2" style="margin-top:6px">
+            <label class="f"><span>تعديل المبلغ (اختياري — اتركه فارغاً للمبلغ اللائحي التلقائي)</span><input class="input" name="override_amount" inputmode="decimal" placeholder="يُحسب تلقائياً حسب الصلة"></label>
+            <label class="f"><span>ملاحظة / موافقة تعديل المبلغ (عند التعديل فقط)</span><input class="input" name="exception_note" placeholder="مثلاً: موافقة مجلس الإدارة"></label>
+          </div>
+        </div>
+      </div>` : ''}
       <div id="ferr"></div>
-      <div class="acts"><button class="btn gold" type="submit">📥 تسجيل طلب استخراج المنحة</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+      <div class="acts"><button class="btn gold" type="submit" id="sgSubmitBtn">📥 تسجيل طلب استخراج المنحة</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
     </form>`;
 }
 // «1234, 5678:200» ⇒ [{job_id:'1234'},{job_id:'5678',amount:200}] — كل مستفيد يتسجّل له ميزة بنصيبه على الخادم
@@ -5702,6 +5719,18 @@ function bindPage(gridOnly) {
       typeSel.onchange = syncGrantUI;
       whoSel.onchange = syncGrantUI;
       f.subject_relation.onchange = syncGrantUI;
+      const expChk = m.querySelector('#sgExpress'), expBox = m.querySelector('#sgExpressBox'), subBtn = m.querySelector('#sgSubmitBtn'), chqNoIn = m.querySelector('#sgChqNo');
+      if (expChk && expBox) {
+        expChk.onchange = async () => {
+          expBox.hidden = !expChk.checked;
+          if (subBtn) subBtn.textContent = expChk.checked ? '⚡ إنشاء واعتماد وإصدار الشيك الآن' : '📥 تسجيل طلب استخراج المنحة';
+          if (expChk.checked && chqNoIn && !chqNoIn.value) {
+            const br = await call('BANK_BOOKS');
+            const actBk = br.success && (br.items || []).find(b => b.status === 'نشط' && b.next_no);
+            if (actBk) chqNoIn.value = actBk.next_no;
+          }
+        };
+      }
       syncGrantUI();
       f.onsubmit = async e => {
         e.preventDefault();
@@ -5710,6 +5739,11 @@ function bindPage(gridOnly) {
           return;
         }
         const d = formData(f);
+        const isExp = !!(expChk && expChk.checked);
+        if (isExp && !String(d.cheque_no || '').trim()) {
+          m.querySelector('#ferr').innerHTML = '<div class="alert bad">أدخل رقم الشيك البنكي لإتمام الصرف الفوري.</div>';
+          return;
+        }
         const docs = [...f.querySelectorAll('[data-sgdoc]')].map(ch => ({ name: ch.dataset.sgdoc, received: ch.checked }));
         const payload = {
           personId: pidIn.value || undefined,
@@ -5718,14 +5752,55 @@ function bindPage(gridOnly) {
           event_date: d.event_date,
           decision_id: d.decision_id || undefined,
           notes: d.notes || undefined,
-          staff_verified: f.staff_verified.checked,
+          staff_verified: isExp ? true : f.staff_verified.checked,
           docs
         };
         if (d.who === 'self') payload.subject_relation = 'العضو';
         else if (d.who === 'other') { payload.subject_name = d.subject_name; payload.subject_relation = d.subject_relation; }
         else payload.family_member_id = d.who;
-        const r = await busy(f.querySelector('[type=submit]'), () => call('GRT_APPLY', payload));
+
+        const btn = f.querySelector('[type=submit]');
+        const r = await busy(btn, async () => {
+          const r1 = await call('GRT_APPLY', payload);
+          if (!r1.success) return r1;
+          if (!isExp) return r1;
+          const reqId = r1.request.id;
+          const decP = { requestId: reqId, approve: true, decision_id: d.decision_id || undefined };
+          if (String(d.override_amount || '').trim()) { decP.amount = d.override_amount; decP.exception_note = d.exception_note || 'موافقة الإدارة'; }
+          const r2 = await call('GRT_DECIDE', decP);
+          if (!r2.success) return { success: false, message: `تم إنشاء الطلب (${r1.request.req_no}) لكن تعذر الاعتماد: ${r2.message}` };
+          const r3 = await call('GRT_PAY', { requestId: reqId, cheque_no: d.cheque_no, date: d.pay_date || undefined });
+          if (!r3.success) return { success: false, message: `تم إنشاء واعتماد الطلب (${r1.request.req_no}) لكن تعذر إصدار الشيك: ${r3.message}` };
+          return { success: true, express: true, request: r3.request || r2.request || r1.request, cheque_id: r3.cheque_id || (r3.request && r3.request.cheque_id) };
+        });
         if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+
+        if (r.express) {
+          const g = r.request, cid = r.cheque_id || (g && g.cheque && g.cheque.id);
+          toast(`تم الإنشاء والاعتماد وصرف الشيك بنجاح ✓`);
+          openModal(`<h3>✅ تم إنشاء واعتماد وصرف المنحة بنجاح</h3>
+            <div class="alert ok" style="margin-bottom:10px">رقم الطلب: <b>${esc(g.req_no)}</b> · القيمة المصروفة: <b>${money(g.amount)} ج.م</b> · تم ترحيل القيد المحاسبي وتسجيل الميزة في سجل العضو تلقائياً.</div>
+            <div style="display:grid;gap:8px">
+              <button class="btn gold block" type="button" id="sgPrtReq">🖨️ طباعة طلب المنحة (استمارة العضو للتوقيع)</button>
+              ${cid ? '<button class="btn block" type="button" id="sgPrtVch">🖨️ طباعة سند صرف الشيك المالي</button>' : ''}
+              ${cid ? `<a class="btn sec block" href="#/cheque/${cid}" id="sgOpenChq" style="text-align:center;text-decoration:none">🧾 فتح صفحة الشيك</a>` : ''}
+            </div>
+            <div class="acts"><button class="btn sec" type="button" data-close>إغلاق</button></div>`, sm => {
+            sm.querySelector('[data-close]').onclick = () => { closeModal(); render(); };
+            const pr = sm.querySelector('#sgPrtReq');
+            if (pr) pr.onclick = () => printDoc(grantRequestHTML(g));
+            const pv = sm.querySelector('#sgPrtVch');
+            if (pv && cid) pv.onclick = async () => {
+              const cr = await busy(pv, () => call('FIN_CHEQUE', { id: cid }));
+              if (!cr.success || !cr.cheque) return toast(cr.message || 'تعذر تحميل الشيك', true);
+              printDoc(chequeVoucherHTML(cr.cheque));
+            };
+            const oc = sm.querySelector('#sgOpenChq');
+            if (oc) oc.onclick = () => closeModal();
+          });
+          return;
+        }
+
         closeModal();
         toast(`اتسجّل طلب المنحة ${r.request.req_no} (${r.request.status}) ✓`);
         if (location.hash.startsWith('#/grantsadmin') || location.hash.startsWith('#/payreqs')) render();
