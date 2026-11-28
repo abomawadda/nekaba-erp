@@ -485,6 +485,14 @@ const sortBoard = arr => [...(arr || [])].sort((a, b) =>
   (boardRoleRank(a.role, a.job_id, a.full_name) - boardRoleRank(b.role, b.job_id, b.full_name))
   || (jobSortNum(a.job_id) - jobSortNum(b.job_id))
   || String(a.full_name || '').localeCompare(String(b.full_name || ''), 'ar'));
+const boardOnDate = (dateStr, seats) => {
+  const all = seats || (S.gov && S.gov.term && S.gov.term.seats) || [];
+  const d = String(dateStr || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  return sortBoard(all.filter(s =>
+    (!s.from_date || String(s.from_date).slice(0, 10) <= d) &&
+    (!s.to_date || String(s.to_date).slice(0, 10) >= d)
+  ));
+};
 const bars = (o, money_ = false) => { const e = Object.entries(o || {}).sort((x, y) => y[1] - x[1]); const mx = Math.max(1, ...e.map(x => +x[1]));
   return e.map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><div><i style="width:${Math.max(2, 100 * v / mx)}%"></i></div><b>${money_ ? money(v) : numAr(v)}</b></div>`).join('') || '<div class="empty">لا بيانات</div>'; };
 function dashView() {
@@ -1423,7 +1431,7 @@ function tafqeet(amount) {
 function getOfficialSigs(sigs) {
   if (sigs && (sigs.treasurer || sigs.secretary || sigs.chair)) return sigs;
   if (S.gov && S.gov.signatories) return S.gov.signatories;
-  const seats = (S.gov && S.gov.term && S.gov.term.seats || []).filter(s => !s.to_date);
+  const seats = boardOnDate();
   const byRole = r => (seats.find(s => s.role === r) || {}).full_name || '';
   return { treasurer: byRole('أمين الصندوق'), secretary: byRole('الأمين العام'), chair: byRole('رئيس المجلس') };
 }
@@ -1872,7 +1880,7 @@ const decRow = (d, i) => `<div class="card" style="box-shadow:none;border:1px so
       <div class="grid2"><label class="f"><span>المسئول عن التنفيذ (اختياري)</span><input class="input" name="d_assignee" value="${esc(d.assignee_name || d.assignee_display || '')}" placeholder="مثلاً: أمين الصندوق"></label>
         <label class="f"><span>موعد التنفيذ المستهدف</span><input class="input" type="date" name="d_due" value="${esc(d.due_date || '')}"></label></div></div>`;
 function meetingForm(m) {
-  const board = sortBoard((m && m.board && m.board.length) ? m.board : (S.gov ? S.gov.term.seats.filter(s => !s.to_date) : []));
+  const board = sortBoard((m && m.board && m.board.length) ? m.board : boardOnDate(m && m.meeting_date));
   const att = {}; ((m && m.attendance) || []).forEach(a => (att[a.person_id] = a.status));
   const decs = (m && m.decisions && m.decisions.length) ? m.decisions : [{}];
   return `<h3>${m && m.id ? '✏️ تعديل بيانات ومحضر الجلسة' : '🗓️ تسجيل جلسة مجلس إدارة جديدة'}</h3><form id="mtf">
@@ -3233,13 +3241,13 @@ function settlementReportHTML(st) {
     <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="6" class="c">—</td></tr>';
 
-  const boardSeats = sortBoard(S.gov?.term?.seats || []);
   const normNm = s => String(s || '').trim().replace(/\s+/g, ' ');
   const lineRows = lines.map((l, i) => {
     const rawBens = l.beneficiaries_list || [];
     const cat = String(l.category || '');
     const isBoardAllow = /بدل\s*(جلسات|ضيافة|انتقال)/.test(cat);
     const sortedBens = (isBoardAllow || /جلسات|مجلس/.test(cat)) ? sortBoard(rawBens) : sortMembers(rawBens);
+    const boardSeats = isBoardAllow ? boardOnDate(l.doc_date || st.settle_date) : [];
     let bensHtml = '';
     if (sortedBens.length) {
       if (isBoardAllow && boardSeats.length) {
@@ -3247,9 +3255,9 @@ function settlementReportHTML(st) {
         const nonBoard = sortedBens.filter(b => !boardSeats.some(s => matchSeat(b, s)));
         const absent = boardSeats.filter(s => !sortedBens.some(b => matchSeat(b, s)));
         if (nonBoard.length === 0 && absent.length === 0) {
-          bensHtml = `<div style="font-size:10.5px;color:#0f5132;margin-top:2px;font-weight:700">👥 تم الصرف لجميع أعضاء مجلس الإدارة (${numAr(boardSeats.length)} عضواً)</div>`;
+          bensHtml = `<div style="font-size:10.5px;color:#0f5132;margin-top:2px;font-weight:700">👥 تم الصرف للجميع (${numAr(boardSeats.length)} عضواً)</div>`;
         } else if (nonBoard.length === 0 && absent.length < sortedBens.length) {
-          bensHtml = `<div style="font-size:10.5px;color:#475569;margin-top:2px">👥 تم الصرف لجميع أعضاء مجلس الإدارة ما عدا (${absent.map(a => esc(a.full_name)).join(' ، ')})</div>`;
+          bensHtml = `<div style="font-size:10.5px;color:#475569;margin-top:2px">👥 تم الصرف للجميع ما عدا (${absent.map(a => esc(a.full_name)).join(' ، ')})</div>`;
         }
       }
       if (!bensHtml) {
