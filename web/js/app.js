@@ -3668,38 +3668,71 @@ function settlementReportHTML(st) {
 function operationsAndChequesReportHTML(rep) {
   if (!rep) return '';
   let runBal = +rep.opening || 0;
-  const cleanOpDesc = o => {
-    let raw = String(o.description || '').trim();
-    if (o.doc_ref) raw = raw.replace(new RegExp('^شيك\\s*' + String(o.doc_ref).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[—–-]\\s*'), '');
-    const parts = raw.split(/\s*[—–]\s*/).map(s => s.trim()).filter(Boolean);
-    const uniq = [];
-    parts.forEach(p => { if (!uniq.some(u => u === p || u.includes(p))) uniq.push(p); });
-    if (o.party) {
-      const rest = uniq.filter(u => u !== o.party.trim()).join(' — ');
-      return `<b>${esc(o.party)}</b>${rest ? `<div style="font-size:10.5px;color:#475569;margin-top:1px">${esc(rest)}</div>` : ''}`;
+  const parseOp = o => {
+    const raw = String(o.description || '').trim();
+    const cleaned = o.doc_ref
+      ? raw.replace(new RegExp('^شيك\\s*' + String(o.doc_ref).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[—–-]\\s*'), '')
+      : raw.replace(/^شيك\s*\d+\s*[—–-]\s*/, '');
+    const parts = cleaned.split(/\s*[—–]\s*/).map(s => s.trim()).filter(Boolean);
+    const knownCats = ['عهدة', 'منحة', 'مصروف', 'دعم نشاط', 'تحويل النقابة العامة', 'مصاريف بنكية', 'إيداع نقدي', 'توريد للبنك'];
+    let cat = 'عملية', startIdx = 0;
+    if (parts.length && knownCats.includes(parts[0])) {
+      cat = parts[0] === 'تحويل النقابة العامة' ? 'تحويل' : parts[0];
+      startIdx = 1;
+    } else if (/تحويل النقابة العامة|حصة الاشتراكات/.test(raw)) {
+      cat = 'تحويل';
+    } else if (/مصاريف بنكية|رسوم بنكية/.test(raw)) {
+      cat = 'مصاريف بنكية';
+    } else if (/عهدة|سلفة/.test(raw)) {
+      cat = 'عهدة';
+    } else if (/منحة|رعاية\s*(وفاة|زواج)/.test(raw)) {
+      cat = 'منحة';
+    } else if (/إيداع|توريد/.test(raw)) {
+      cat = 'إيداع';
+    } else {
+      cat = (+o.debit > 0 && +o.credit === 0) ? 'إيداع' : 'مصروف';
     }
-    if (uniq.length > 1) return `<b>${esc(uniq[0])}</b><div style="font-size:10.5px;color:#475569;margin-top:1px">${esc(uniq.slice(1).join(' — '))}</div>`;
-    return `<b>${esc(uniq[0] || raw)}</b>`;
+    const restParts = parts.slice(startIdx);
+    const who = String(o.party || restParts[0] || '').trim();
+    const tail = (o.party ? restParts.filter(p => p !== o.party.trim()) : restParts.slice(1));
+    let summary = tail.join(' — ');
+    if (/رعاية\s*وفاة|منحة\s*وفاة/.test(raw)) summary = 'رعاية وفاة';
+    else if (/رعاية\s*زواج|منحة\s*زواج/.test(raw)) summary = 'رعاية زواج';
+    else if (/سلفة\s*مؤقتة/.test(summary)) summary = 'سلفة مؤقتة';
+    else if (tail.length) {
+      const uniq = [];
+      tail.forEach(p => {
+        const cp = p.replace(/^(مصروف\s*إداري\s*[-—–]?\s*|مصروفات\s*(فعالية|نشاط|رحلة)?\s*)/, '').trim();
+        if (!cp) return;
+        const dup = uniq.findIndex(u => u === cp || u.includes(cp) || cp.includes(u));
+        if (dup === -1) uniq.push(cp);
+        else if (cp.length < uniq[dup].length && uniq[dup].includes(cp)) uniq[dup] = cp;
+      });
+      summary = uniq.join(' — ');
+    }
+    const detailHtml = who && summary && who !== summary
+      ? `<b>${esc(who)}</b> <span style="color:#475569">— ${esc(summary)}</span>`
+      : `<b>${esc(who || summary || raw)}</b>`;
+    return { cat, detailHtml };
   };
   const ops = (rep.operations || []).map((o, i) => {
     const db = +o.debit || 0, cr = +o.credit || 0;
     runBal += db - cr;
     const isIn = db > 0 && cr === 0;
     const kindLbl = o.status === 'معكوس' ? 'معكوس' : isIn ? 'وارد' : 'صرف';
-    const refCell = o.doc_ref
-      ? `<span class="dt ed-chqno">${esc(o.doc_ref)}</span><div class="dt" style="font-size:9px;color:#64748b">${esc(o.entry_no || '')}</div>`
-      : `<span class="dt"><b>${esc(o.entry_no || '')}</b></span>`;
+    const { cat, detailHtml } = parseOp(o);
     return `<tr>
       <td class="c">${numAr(i + 1)}</td>
       <td class="c" style="white-space:nowrap">${dt(o.date)}</td>
       <td class="c" style="white-space:nowrap"><span class="ed-type ${isIn ? 'in' : 'out'}">${kindLbl}</span></td>
-      <td class="c" style="white-space:nowrap">${refCell}</td>
-      <td style="line-height:1.45">${cleanOpDesc(o)}${o.status === 'معكوس' ? ' <span style="color:#b91c1c;font-weight:700">[معكوس]</span>' : ''}</td>
+      <td class="c" style="white-space:nowrap">${o.doc_ref ? `<span class="dt ed-chqno">${esc(o.doc_ref)}</span>` : '—'}</td>
+      <td class="c" style="white-space:nowrap"><b>${esc(cat)}</b></td>
+      <td style="line-height:1.4">${detailHtml}${o.status === 'معكوس' ? ' <span style="color:#b91c1c;font-weight:700">[معكوس]</span>' : ''}</td>
       <td class="n ${db ? 'ed-in' : ''}" style="white-space:nowrap">${db ? money(db) : '—'}</td>
       <td class="n ${cr ? 'ed-out' : ''}" style="white-space:nowrap">${cr ? money(cr) : '—'}</td>
       <td class="n ed-bal" style="white-space:nowrap">${money(runBal)}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="8" class="c">لا توجد عمليات مالية مسجّلة خلال هذه الفترة</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="c">لا توجد عمليات مالية مسجّلة خلال هذه الفترة</td></tr>';
 
   const chqs = rep.cheques || [], cs = rep.cheques_summary || {};
   const chqRows = chqs.map((c, i) => `<tr>
@@ -3739,25 +3772,25 @@ function operationsAndChequesReportHTML(rep) {
       <table class="ed-tbl" style="table-layout:fixed;width:100%">
         <thead>
           <tr>
-            <th class="c" style="width:4%">م</th>
-            <th class="c" style="width:11%">التاريخ</th>
-            <th class="c" style="width:7.5%">النوع</th>
-            <th class="c" style="width:13%">الشيك / القيد</th>
-            <th style="width:37.5%">الجهة / البيان</th>
-            <th class="n" style="width:9%">وارد (+)</th>
-            <th class="n" style="width:9%">منصرف (−)</th>
+            <th class="c" style="width:3.5%">م</th>
+            <th class="c" style="width:9.5%">التاريخ</th>
+            <th class="c" style="width:6.5%">الحركة</th>
+            <th class="c" style="width:11.5%">رقم الشيك</th>
+            <th class="c" style="width:8.5%">نوع البيان</th>
+            <th style="width:34.5%">المستفيد والبيان</th>
+            <th class="n" style="width:8.5%">وارد (+)</th>
+            <th class="n" style="width:8.5%">منصرف (−)</th>
             <th class="n" style="width:9%">الرصيد</th>
           </tr>
         </thead>
         <tbody>
-          <tr style="background:#ecfdf5;font-weight:800"><td colspan="7" style="color:#065f46">الرصيد الافتتاحي المنقول في ${dt(rep.from)}</td><td class="n ed-in">${money(rep.opening)}</td></tr>
+          <tr style="background:#ecfdf5;font-weight:800"><td colspan="8" style="color:#065f46">الرصيد الافتتاحي المنقول في ${dt(rep.from)}</td><td class="n ed-in">${money(rep.opening)}</td></tr>
           ${ops}
         </tbody>
         <tfoot>
-          <tr><th colspan="5">إجمالي الحركة والرصيد الختامي في ${dt(rep.to)}</th><th class="n ed-in">${money(rep.total_debit)}</th><th class="n ed-out">${money(rep.total_credit)}</th><th class="n ed-bal">${money(rep.closing)}</th></tr>
+          <tr><th colspan="6">إجمالي الحركة والرصيد الختامي في ${dt(rep.to)}</th><th class="n ed-in">${money(rep.total_debit)}</th><th class="n ed-out">${money(rep.total_credit)}</th><th class="n ed-bal">${money(rep.closing)}</th></tr>
         </tfoot>
-      </table>
-      <div class="ed-tfq-strip blue"><small>تفقيط الرصيد الختامي:</small><span>${esc(tafqeet(Math.abs(+rep.closing || 0)))}${+rep.closing < 0 ? ' (بالعجز / بالسالب)' : ''}</span></div>`
+      </table>`
     + `<div class="ed-sec">ثانياً: سجل الشيكات البنكية الصادرة خلال الفترة (${numAr(cs.total_count || 0)} شيك — الصحيح منها ${numAr(cs.valid_count || 0)} بقيمة ${money(cs.valid_amount)} ج.م)</div>
       <table class="ed-tbl">
         <thead>
