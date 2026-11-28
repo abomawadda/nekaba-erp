@@ -869,3 +869,19 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .doc-studio.ds-land .erp-doc{min-height:195mm}
 @media print{.doc-studio.ds-land .erp-paper{width:100%!important;max-width:100%!important}}
 
+/* ───────── المرحلة 49: جدول فئات الأسعار والاسترداد في نموذج الأنشطة والرحلات ───────── */
+.act-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:680px){.act-grid3{grid-template-columns:1fr}}
+.act-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #d5e2ee;border-radius:10px;background:#fff}
+.act-tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+.act-tbl thead th{background:#0f3d5e;color:#fff;font-weight:700;padding:8px 8px;text-align:right;font-size:12px;border-bottom:2px solid #c99738;white-space:nowrap}
+.act-tbl thead th.c{text-align:center}
+.act-tbl tbody td{padding:6px 6px;border-bottom:1px solid #e6eef6;vertical-align:middle}
+.act-tbl tbody tr:last-child td{border-bottom:0}
+.act-tbl tbody tr:nth-child(even){background:#f8fbfe}
+.act-tbl .input{padding:6px 8px;font-size:13px;border-radius:8px;min-height:34px;width:100%}
+.act-tbl select.input{padding-inline-end:22px}
+.act-tbl td.c{text-align:center}
+.act-del-btn{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:7px;width:30px;height:30px;cursor:pointer;font-weight:800;display:inline-grid;place-items:center}
+.act-del-btn:hover{background:#fee2e2}
+

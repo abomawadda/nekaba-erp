@@ -1990,42 +1990,108 @@ function actAdminView() {
         ${['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
         ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء</button>` : ''}</div></div>`).join('') || '<div class="empty">لا حجوزات بعد — يمكنك تسجيل كشف الأعضاء ومزاياهم من الزر بالأعلى</div>'}</div>`;
 }
+const actPriceRowHTML = (p = {}) => `<tr data-pr>
+  <td><input class="input" name="label" value="${esc(p.label || '')}" placeholder="اسم الفئة"></td>
+  <td><select class="input" name="applies_to">${options(['العضو', 'الأسرة', 'المرافق'], p.applies_to || 'العضو', false)}</select></td>
+  <td><input class="input" name="max_age" inputmode="numeric" value="${esc(p.max_age ?? '')}" placeholder="—"></td>
+  <td><input class="input" name="full_price" inputmode="decimal" value="${esc(p.full_price ?? '')}" placeholder="0"></td>
+  <td><input class="input" name="member_price" inputmode="decimal" value="${esc(p.member_price ?? '')}" placeholder="0"></td>
+  <td class="c"><input type="checkbox" name="takes_seat" ${p.takes_seat === false ? '' : 'checked'} style="width:17px;height:17px;cursor:pointer"></td>
+  <td class="c"><button type="button" class="act-del-btn" data-prdel title="حذف الفئة">✕</button></td>
+</tr>`;
+const actPolRowHTML = (x = {}) => `<tr data-pol>
+  <td><input class="input" name="days" inputmode="numeric" value="${esc(x.days_before ?? '')}" placeholder="0"></td>
+  <td><input class="input" name="pct" inputmode="numeric" value="${esc(x.refund_pct ?? '')}" placeholder="0"></td>
+  <td class="c"><button type="button" class="act-del-btn" data-poldel title="حذف الشريحة">✕</button></td>
+</tr>`;
 function activityForm(a) {
   a = a || {};
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}" ${d.id === a.decision_id ? 'selected' : ''}>${esc(d.decision_no)} — ${esc(d.text.slice(0, 50))}</option>`).join('');
-  const pr = (a.prices && a.prices.length) ? a.prices : [{ label: 'العضو', applies_to: 'العضو' }, { label: 'فرد من الأسرة', applies_to: 'الأسرة' },
-    { label: 'طفل حتى 6 سنين', applies_to: 'الأسرة', max_age: 6, takes_seat: false }, { label: 'مرافق', applies_to: 'المرافق' }];
-  const pol = (a.cancel_policy || [{ days_before: 7, refund_pct: 100 }, { days_before: 3, refund_pct: 50 }, { days_before: 0, refund_pct: 0 }]);
-  return `<h3>${a.id ? '✏️ تعديل النشاط / الرحلة' : '🚌 نشاط أو رحلة جديدة (حالية أو سابقة)'}</h3><form id="acf">
-    
-    <label class="f"><span>العنوان</span><input class="input" name="title" value="${esc(a.title)}" required></label>
-    <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="kind">${options(['رحلة يوم واحد', 'رحلة بإقامة', 'مصيف', 'إفطار', 'فعالية', 'عمرة/حج'], a.kind || 'رحلة يوم واحد', false)}</select></label>
-      <label class="f"><span>الموعد (يدعم التواريخ السابقة والحالية)</span><input class="input" type="date" name="start_date" value="${esc(a.start_date)}" required></label></div>
-    <label class="f"><span>المكان</span><input class="input" name="location" value="${esc(a.location)}"></label>
-    <div class="grid2"><label class="f"><span>عدد المقاعد</span><input class="input" name="capacity" inputmode="numeric" value="${esc(a.capacity || 50)}" required></label>
-      <label class="f"><span>حد المرافقين للعضو</span><input class="input" name="max_companions" inputmode="numeric" value="${esc(a.max_companions ?? 4)}"></label></div>
-    <div class="grid2"><label class="f"><span>مهلة السداد (ساعة)</span><input class="input" name="hold_hours" inputmode="numeric" value="${esc(a.hold_hours || 48)}"></label>
-      <label class="f"><span>رابط جروب واتساب</span><input class="input" name="whatsapp_link" value="${esc(a.whatsapp_link)}"></label></div>
-    <label class="f" style="display:flex;align-items:center;gap:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer">
-      <input type="checkbox" name="no_fund" ${a.no_fund ? 'checked' : ''} style="width:18px;height:18px">
-      <span><b>🏷️ رحلة / نشاط بدون تدخل أو دعم من الصندوق (تمويل ذاتي)</b><br><small class="muted">لا يتطلب قرار صرف مالي ولا يُسجّل عنه دعم نقدي من الصندوق</small></span>
-    </label>
-    <div class="grid2"><label class="f"><span>قرار المجلس</span><select class="input" name="decision_id"><option value="">— اختر —</option>${decs}</select></label>
-      <label class="f"><span>مبلغ شيك دعم النقابة للنشاط (ج.م)</span><input class="input" name="support_amount" inputmode="decimal" value="${esc(a.support_amount || '')}" placeholder="مثال: 1000"></label></div>
-    <label class="f"><span>الوصف</span><textarea class="input" name="description" rows="2">${esc(a.description)}</textarea></label>
-    <label class="f"><span>البرنامج (سطر لكل بند: الوقت - النشاط)</span><textarea class="input" name="program" rows="3">${esc((a.program || []).map(x => (x.time ? x.time + ' - ' : '') + (x.text || '')).join('\n'))}</textarea></label>
-    <b>الأسعار للفرد (السعر الكامل / سعر المستحق للدعم)</b>
-    
-    ${pr.map((p, i) => `<div class="row" data-pr style="margin:4px 0"><input class="input" style="flex:2" name="label" value="${esc(p.label)}">
-      <select class="input" style="flex:1" name="applies_to">${options(['العضو', 'الأسرة', 'المرافق'], p.applies_to, false)}</select>
-      <input class="input" style="flex:1" name="max_age" placeholder="حتى سن" value="${esc(p.max_age ?? '')}">
-      <input class="input" style="flex:1" name="full_price" placeholder="كامل" inputmode="decimal" value="${esc(p.full_price ?? '')}">
-      <input class="input" style="flex:1" name="member_price" placeholder="للمستحق" inputmode="decimal" value="${esc(p.member_price ?? '')}">
-      <label style="flex:1;font-size:12px"><input type="checkbox" name="takes_seat" ${p.takes_seat === false ? '' : 'checked'}> كرسي</label></div>`).join('')}
-    <b style="display:block;margin-top:8px">الاسترداد عند الإلغاء</b>
-    ${pol.map(x => `<div class="row" data-pol style="margin:4px 0"><span>قبل</span><input class="input" style="width:70px" name="days" value="${x.days_before}"><span>يوم ⇐ استرداد</span>
-      <input class="input" style="width:70px" name="pct" value="${x.refund_pct}"><span>%</span></div>`).join('')}
-    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+  const pr = (a.prices && a.prices.length) ? a.prices : [
+    { label: 'العضو', applies_to: 'العضو', takes_seat: true },
+    { label: 'فرد من الأسرة', applies_to: 'الأسرة', takes_seat: true },
+    { label: 'طفل حتى 6 سنوات', applies_to: 'الأسرة', max_age: 6, takes_seat: false },
+    { label: 'مرافق', applies_to: 'المرافق', takes_seat: true },
+  ];
+  const pol = (a.cancel_policy && a.cancel_policy.length) ? a.cancel_policy : [
+    { days_before: 7, refund_pct: 100 },
+    { days_before: 3, refund_pct: 50 },
+    { days_before: 0, refund_pct: 0 },
+  ];
+  return `<h3>${a.id ? '✏️ تعديل النشاط / الرحلة' : '🚌 نشاط أو رحلة جديدة'}</h3><form id="acf">
+    <div class="form-sec">
+      <div class="form-sec-hd"><span>📌 ١. البيانات الأساسية والموعد</span></div>
+      <label class="f"><span>عنوان النشاط / الرحلة</span><input class="input" name="title" value="${esc(a.title)}" required></label>
+      <div class="act-grid3">
+        <label class="f"><span>النوع</span><select class="input" name="kind">${options(['رحلة يوم واحد', 'رحلة بإقامة', 'مصيف', 'إفطار', 'فعالية', 'عمرة/حج'], a.kind || 'رحلة يوم واحد', false)}</select></label>
+        <label class="f"><span>تاريخ التنفيذ</span><input class="input" type="date" name="start_date" value="${esc(a.start_date)}" required></label>
+        <label class="f"><span>المكان / الوجهة</span><input class="input" name="location" value="${esc(a.location)}"></label>
+      </div>
+      <div class="act-grid3" style="margin-top:6px">
+        <label class="f"><span>عدد المقاعد</span><input class="input" name="capacity" inputmode="numeric" value="${esc(a.capacity || 50)}" required></label>
+        <label class="f"><span>حد المرافقين للعضو</span><input class="input" name="max_companions" inputmode="numeric" value="${esc(a.max_companions ?? 4)}"></label>
+        <label class="f"><span>مهلة السداد (ساعة)</span><input class="input" name="hold_hours" inputmode="numeric" value="${esc(a.hold_hours || 48)}"></label>
+      </div>
+      <div class="grid2" style="margin-top:6px">
+        <label class="f"><span>قرار المجلس</span><select class="input" name="decision_id"><option value="">— بدون قرار —</option>${decs}</select></label>
+        <label class="f"><span>رابط جروب واتساب</span><input class="input" name="whatsapp_link" dir="ltr" value="${esc(a.whatsapp_link)}"></label>
+      </div>
+    </div>
+
+    <div class="form-sec">
+      <div class="form-sec-hd"><span>💰 ٢. التمويل والدعم المالي</span></div>
+      <div class="grid2" style="align-items:end">
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px;background:#fffbeb;border:1px solid #f2d194;border-radius:10px;padding:9px 12px;margin:0;cursor:pointer">
+          <input type="checkbox" name="no_fund" id="acfNoFund" ${a.no_fund ? 'checked' : ''} style="width:18px;height:18px;flex:none">
+          <b>🏷️ بدون دعم من الصندوق (تمويل ذاتي)</b>
+        </label>
+        <label class="f" style="margin:0"><span>مبلغ شيك الدعم (ج.م)</span><input class="input" name="support_amount" id="acfSupAmt" inputmode="decimal" value="${esc(a.support_amount || '')}" placeholder="0" ${a.no_fund ? 'disabled' : ''}></label>
+      </div>
+    </div>
+
+    <div class="form-sec">
+      <div class="form-sec-hd"><span>🎫 ٣. جدول فئات الأسعار (ج.م)</span><button type="button" class="btn sm sec" id="acfAddPr">+ إضافة فئة</button></div>
+      <div class="act-tbl-wrap">
+        <table class="act-tbl">
+          <thead><tr>
+            <th style="width:26%">اسم الفئة</th>
+            <th style="width:17%">التصنيف</th>
+            <th style="width:12%">حتى سن</th>
+            <th style="width:16%">السعر الكامل</th>
+            <th style="width:16%">سعر العضو</th>
+            <th class="c" style="width:7%">مقعد</th>
+            <th class="c" style="width:6%">حذف</th>
+          </tr></thead>
+          <tbody id="acfPrBody">${pr.map(actPriceRowHTML).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="form-sec">
+      <div class="form-sec-hd"><span>↩️ ٤. لائحة الاسترداد عند الإلغاء</span><button type="button" class="btn sm sec" id="acfAddPol">+ إضافة شريحة</button></div>
+      <div class="act-tbl-wrap">
+        <table class="act-tbl" style="min-width:340px">
+          <thead><tr>
+            <th style="width:45%">قبل الموعد بـ (عدد الأيام)</th>
+            <th style="width:45%">نسبة الاسترداد (%)</th>
+            <th class="c" style="width:10%">حذف</th>
+          </tr></thead>
+          <tbody id="acfPolBody">${pol.map(actPolRowHTML).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="form-sec">
+      <div class="form-sec-hd"><span>📝 ٥. الوصف والبرنامج</span></div>
+      <div class="grid2">
+        <label class="f"><span>الوصف</span><textarea class="input" name="description" rows="3">${esc(a.description)}</textarea></label>
+        <label class="f"><span>البرنامج (الوقت - النشاط)</span><textarea class="input" name="program" rows="3">${esc((a.program || []).map(x => (x.time ? x.time + ' - ' : '') + (x.text || '')).join('\n'))}</textarea></label>
+      </div>
+    </div>
+
+    <div id="ferr"></div>
+    <div class="acts"><button class="btn gold" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+  </form>`;
 }
 
 // ───────── المصايف ─────────
@@ -5370,19 +5436,31 @@ function bindPage(gridOnly) {
     if (!r.success) return toast(r.message, true); toast(+r.refund ? `اتلغى — هيترد لك ${r.refund} ج` : 'اتلغى الحجز'); render(); });
   const loadDecs = async () => { if (!S.decOpts) { const r = await call('GOV_LIST_DECISIONS'); S.decOpts = r.success ? r.items.filter(d => ['صرف', 'دعم نشاط', 'منحة', 'إعفاء'].includes(d.category)) : []; } };
   const actFormOpen = async a => { await loadDecs();
-    openModal(activityForm(a), () => {
-      $('#modal [data-close]').onclick = closeModal;
-      $('#acf').onsubmit = async e => { e.preventDefault(); const f = e.target, d = formData(f);
-        const act = { ...d, id: a && a.id, no_fund: !!(f.no_fund && f.no_fund.checked), program: f.program.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.split(' - '); return m.length > 1 ? { time: m[0], text: m.slice(1).join(' - ') } : { text: x }; }),
+    openModal(activityForm(a), m => {
+      m.querySelector('[data-close]').onclick = closeModal;
+      const nf = m.querySelector('#acfNoFund'), sa = m.querySelector('#acfSupAmt');
+      if (nf && sa) nf.onchange = () => { sa.disabled = nf.checked; if (nf.checked) sa.value = ''; };
+      const bindDel = () => {
+        m.querySelectorAll('[data-prdel]').forEach(b => b.onclick = () => { if (m.querySelectorAll('[data-pr]').length > 1) b.closest('tr').remove(); });
+        m.querySelectorAll('[data-poldel]').forEach(b => b.onclick = () => { if (m.querySelectorAll('[data-pol]').length > 1) b.closest('tr').remove(); });
+      };
+      bindDel();
+      const addPr = m.querySelector('#acfAddPr');
+      if (addPr) addPr.onclick = () => { m.querySelector('#acfPrBody').insertAdjacentHTML('beforeend', actPriceRowHTML({ applies_to: 'المرافق', takes_seat: true })); bindDel(); };
+      const addPol = m.querySelector('#acfAddPol');
+      if (addPol) addPol.onclick = () => { m.querySelector('#acfPolBody').insertAdjacentHTML('beforeend', actPolRowHTML({ days_before: 0, refund_pct: 0 })); bindDel(); };
+      m.querySelector('#acf').onsubmit = async e => { e.preventDefault(); const f = e.target, d = formData(f);
+        const act = { ...d, id: a && a.id, no_fund: !!(f.no_fund && f.no_fund.checked), support_amount: (f.no_fund && f.no_fund.checked) ? 0 : (d.support_amount || 0),
+          program: f.program.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m2 = x.split(' - '); return m2.length > 1 ? { time: m2[0], text: m2.slice(1).join(' - ') } : { text: x }; }),
           cancel_policy: [...f.querySelectorAll('[data-pol]')].map(r => ({ days_before: +r.querySelector('[name=days]').value || 0, refund_pct: +r.querySelector('[name=pct]').value || 0 })) };
         delete act.label; delete act.applies_to; delete act.max_age; delete act.full_price; delete act.member_price; delete act.takes_seat; delete act.days; delete act.pct;
         if (!a || !(S.actBk || []).some(b => b.status !== 'ملغى')) act.prices = [...f.querySelectorAll('[data-pr]')].map(r => ({ label: r.querySelector('[name=label]').value,
           applies_to: r.querySelector('[name=applies_to]').value, max_age: r.querySelector('[name=max_age]').value, full_price: r.querySelector('[name=full_price]').value,
           member_price: r.querySelector('[name=member_price]').value, takes_seat: r.querySelector('[name=takes_seat]').checked })).filter(p => p.label && p.full_price !== '');
         const r = await busy(f.querySelector('[type=submit]'), () => call('ACT_SAVE', { activity: act }));
-        if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
         closeModal(); toast('اتحفظ ✓'); location.hash = '#/actadmin/' + r.activity.id; render(); };
-    }); };
+    }, 'lg'); };
   on('actNew', () => actFormOpen(null));
   on('actEdit', () => actFormOpen(S.trip));
   on('actBulkBen', () => {
