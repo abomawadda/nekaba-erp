@@ -3015,15 +3015,16 @@ function chequesView() {
       ${can('treasury.payment.request') || can('treasury.cheque.issue') ? '<button class="btn gold" data-act="payReqNew">📝 + طلب استخراج شيك</button>' : ''}
       ${can('treasury.cheque.issue') ? '<button class="btn sec" data-act="chqNew">⚡ شيك مباشر</button>' : ''}
     </div>` + grid('chq', [
-    { t: 'التاريخ', v: c => dt(c.issue_date), raw: c => c.issue_date },
+    { t: 'تاريخ الإصدار', v: c => dt(c.issue_date), raw: c => c.issue_date },
     { t: 'رقم الشيك', v: c => esc(c.cheque_no || '—'), raw: c => c.cheque_no || '' },
-    { t: 'المستفيد', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
+    { t: 'تاريخ الصرف', v: c => c.cleared_date ? dt(c.cleared_date) : '—', raw: c => c.cleared_date || '' },
+    { t: 'الاسم', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
     { t: 'الغرض', v: c => esc(c.purpose), raw: c => c.purpose },
     { t: 'القرار', v: c => esc(c.decision_no || '—'), raw: c => c.decision_no || '' },
     { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
     { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
     { t: 'الصرف من البنك', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">منصرف ${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date ? 'منصرف' : 'لم يُصرف' },
-  ], S.cheques, { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
+  ], (S.cheques || []).slice().sort((a, b) => String(a.issue_date || '').localeCompare(String(b.issue_date || '')) || ((parseFloat(a.cheque_no) || Infinity) - (parseFloat(b.cheque_no) || Infinity)) || String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999')) || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar')), { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
     foot: `<tr><td colspan="5"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td></td><td></td></tr>` });
 }
 function chequeView() {
@@ -3047,7 +3048,7 @@ function chequeView() {
     ${kvh('العهدة', money(st.advance))}${+st.prev_balance ? kvh('رصيد مرحّل سابق' + (st.carried_from_no ? ' من شيك ' + esc(st.carried_from_no) : ''), money(st.prev_balance)) : ''}
     ${+st.subscriptions ? kvh('اشتراكات المشاركين', money(st.subscriptions)) : ''}${kvh('المصروف', money(st.spent))}
     ${+st.returned ? kvh(esc(st.return_mode), money(st.returned)) : ''}
-    ${(st.lines || []).map(l => `<div class="kv"><span>${esc(l.category)}${l.notes ? ' <small class="muted">' + esc(l.notes) + '</small>' : ''}</span><span>${money(l.amount)}</span></div>`).join('')}
+    ${sortSettleLines(st.lines).map(l => `<div class="kv"><span>${esc(l.category)}${l.notes ? ' <small class="muted">' + esc(l.notes) + '</small>' : ''}</span><span>${money(l.amount)}</span></div>`).join('')}
     <div class="row" style="margin-top:8px">
     <button class="btn sm gold" type="button" data-stlprt="${st.id}">🖨️ كشف التسوية (A4)</button>
     ${st.entry_id ? `<button class="btn sm sec" data-entry="${st.entry_id}">عرض قيد التسوية</button>` : ''}
@@ -3645,11 +3646,17 @@ function annualReportHTML(A = S.annual) {
 // ───────── تقارير المرحلة 33 المؤسسية المتخصصة ─────────
 
 // 1 & 2) تقرير وكشف تسوية سلفة عهدة (مفردة أو مجمّعة متعددة الشيكات)
+// ترتيب بنود التسوية من الأقدم إلى الأحدث (بدون تاريخ في النهاية، والتعادل بترتيب الإدخال)
+const sortSettleLines = arr => (arr || []).map((l, i) => [l, i]).sort((a, b) => {
+  const x = String(a[0].doc_date || ''), y = String(b[0].doc_date || '');
+  if (x && y) return x.localeCompare(y) || a[1] - b[1];
+  if (x) return -1; if (y) return 1; return a[1] - b[1];
+}).map(z => z[0]);
 function settlementReportHTML(st) {
   if (!st) return '';
   const chqs = st.cheques || [];
   const isGrp = st.is_grouped || chqs.length > 1;
-  const lines = st.lines || [], byAcc = st.by_account || [];
+  const lines = sortSettleLines(st.lines), byAcc = st.by_account || [];
   const adv = +st.advance || 0, prev = +st.prev_balance || 0, subs = +st.subscriptions || 0;
   const avail = +(st.available_total ?? (adv + prev + subs)), spent = +st.spent || 0, ret = +st.returned || 0;
   const rem = +(st.remaining_balance ?? (avail - spent - ret));
@@ -3792,6 +3799,9 @@ function settlementReportHTML(st) {
 function operationsAndChequesReportHTML(rep) {
   if (!rep) return '';
   let runBal = +rep.opening || 0;
+  const chqByNo = {}; (rep.cheques || []).forEach(c => { if (c.cheque_no) chqByNo[String(c.cheque_no)] = c; });
+  const _n = v => { const x = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(x) ? Infinity : x; };
+  const sortedChqs = (rep.cheques || []).slice().sort((a, b) => String(a.issue_date || '').localeCompare(String(b.issue_date || '')) || (_n(a.cheque_no) - _n(b.cheque_no)) || String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999')) || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar'));
   const parseOp = o => {
     const raw = String(o.description || '').trim();
     const cleaned = o.doc_ref
@@ -3847,27 +3857,29 @@ function operationsAndChequesReportHTML(rep) {
     const { cat, detailHtml } = parseOp(o);
     return `<tr>
       <td class="c">${numAr(i + 1)}</td>
-      <td class="c" style="white-space:nowrap">${dt(o.date)}</td>
-      <td class="c" style="white-space:nowrap"><span class="ed-type ${isIn ? 'in' : 'out'}">${kindLbl}</span></td>
+      <td class="c" style="white-space:nowrap">${dt((chqByNo[String(o.doc_ref)] || {}).issue_date || o.date)}</td>
       <td class="c" style="white-space:nowrap">${o.doc_ref ? `<span class="dt ed-chqno">${esc(o.doc_ref)}</span>` : '—'}</td>
+      <td class="c" style="white-space:nowrap">${(chqByNo[String(o.doc_ref)] || {}).cleared_date ? dt(chqByNo[String(o.doc_ref)].cleared_date) : '—'}</td>
+      <td class="c" style="white-space:nowrap"><span class="ed-type ${isIn ? 'in' : 'out'}">${kindLbl}</span></td>
       <td class="c" style="white-space:nowrap"><b>${esc(cat)}</b></td>
       <td style="line-height:1.4">${detailHtml}${o.status === 'معكوس' ? ' <span style="color:#b91c1c;font-weight:700">[معكوس]</span>' : ''}</td>
       <td class="n ${db ? 'ed-in' : ''}" style="white-space:nowrap">${db ? money(db) : '—'}</td>
       <td class="n ${cr ? 'ed-out' : ''}" style="white-space:nowrap">${cr ? money(cr) : '—'}</td>
       <td class="n ed-bal" style="white-space:nowrap">${money(runBal)}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="9" class="c">لا توجد عمليات مالية مسجّلة خلال هذه الفترة</td></tr>';
+  }).join('') || '<tr><td colspan="10" class="c">لا توجد عمليات مالية مسجّلة خلال هذه الفترة</td></tr>';
 
-  const chqs = rep.cheques || [], cs = rep.cheques_summary || {};
+  const chqs = sortedChqs, cs = rep.cheques_summary || {};
   const chqRows = chqs.map((c, i) => `<tr>
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
     <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no || 'بدون رقم')}</span></td>
+    <td class="c" style="white-space:nowrap">${c.cleared_date ? dt(c.cleared_date) : '—'}</td>
     <td><b>${esc(c.payee_name || '')}</b></td>
     <td>${esc(c.purpose || '')} <small class="muted">(${esc(c.expense_account || '')})</small></td>
-    <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? '<span class="ed-type out">ملغى</span>' : c.cleared_date ? '<span class="ed-type in">صُرف ' + dt(c.cleared_date) + '</span>' : '<span class="ed-type">' + esc(c.status || 'صادر') + ' (معلّق)</span>'}</td>
+    <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? '<span class="ed-type out">ملغى</span>' : c.cleared_date ? '<span class="ed-type in">مصروف</span>' : '<span class="ed-type">' + esc(c.status || 'صادر') + ' (معلّق)</span>'}</td>
     <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
-  </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد شيكات صادرة خلال هذه الفترة</td></tr>';
+  </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد شيكات صادرة خلال هذه الفترة</td></tr>';
 
   return erpDoc({
     dept: 'الإدارة المالية والخزينة · دفتر الأستاذ وحسابات البنوك',
@@ -3897,22 +3909,23 @@ function operationsAndChequesReportHTML(rep) {
         <thead>
           <tr>
             <th class="c" style="width:3.5%">م</th>
-            <th class="c" style="width:9.5%">التاريخ</th>
+            <th class="c" style="width:9%">تاريخ الإصدار</th>
+            <th class="c" style="width:10.5%">رقم الشيك</th>
+            <th class="c" style="width:9%">تاريخ الصرف</th>
             <th class="c" style="width:6.5%">الحركة</th>
-            <th class="c" style="width:11.5%">رقم الشيك</th>
-            <th class="c" style="width:8.5%">نوع البيان</th>
-            <th style="width:34.5%">المستفيد والبيان</th>
+            <th class="c" style="width:8%">نوع البيان</th>
+            <th style="width:27.5%">الاسم والبيان</th>
             <th class="n" style="width:8.5%">وارد (+)</th>
             <th class="n" style="width:8.5%">منصرف (−)</th>
             <th class="n" style="width:9%">الرصيد</th>
           </tr>
         </thead>
         <tbody>
-          <tr style="background:#ecfdf5;font-weight:800"><td colspan="8" style="color:#065f46">الرصيد الافتتاحي المنقول في ${dt(rep.from)}</td><td class="n ed-in">${money(rep.opening)}</td></tr>
+          <tr style="background:#ecfdf5;font-weight:800"><td colspan="9" style="color:#065f46">الرصيد الافتتاحي المنقول في ${dt(rep.from)}</td><td class="n ed-in">${money(rep.opening)}</td></tr>
           ${ops}
         </tbody>
         <tfoot>
-          <tr><th colspan="6">إجمالي الحركة والرصيد الختامي في ${dt(rep.to)}</th><th class="n ed-in">${money(rep.total_debit)}</th><th class="n ed-out">${money(rep.total_credit)}</th><th class="n ed-bal">${money(rep.closing)}</th></tr>
+          <tr><th colspan="7">إجمالي الحركة والرصيد الختامي في ${dt(rep.to)}</th><th class="n ed-in">${money(rep.total_debit)}</th><th class="n ed-out">${money(rep.total_credit)}</th><th class="n ed-bal">${money(rep.closing)}</th></tr>
         </tfoot>
       </table>`
     + `<div class="ed-sec">ثانياً: سجل الشيكات البنكية الصادرة خلال الفترة (${numAr(cs.total_count || 0)} شيك — الصحيح منها ${numAr(cs.valid_count || 0)} بقيمة ${money(cs.valid_amount)} ج.م)</div>
@@ -3922,15 +3935,16 @@ function operationsAndChequesReportHTML(rep) {
             <th class="c" style="width:26px">م</th>
             <th class="c" style="width:72px">تاريخ الإصدار</th>
             <th class="c" style="width:88px">رقم الشيك</th>
-            <th>اسم المستفيد</th>
+            <th class="c" style="width:78px">تاريخ الصرف</th>
+            <th>الاسم</th>
             <th>الغرض والحساب</th>
-            <th class="c" style="width:106px">الحالة والصرف البنكي</th>
+            <th class="c" style="width:90px">الحالة</th>
             <th class="n" style="width:84px">المبلغ (ج.م)</th>
           </tr>
         </thead>
         <tbody>${chqRows}</tbody>
         <tfoot>
-          <tr><th colspan="6">إجمالي الشيكات الصحيحة (منصرف بالبنك: ${money(cs.cleared_amount)} · معلّق: ${money(cs.uncleared_amount)}${+cs.voided_count ? ' · ملغى مستبعد: ' + numAr(cs.voided_count) : ''})</th><th class="n">${money(cs.valid_amount)}</th></tr>
+          <tr><th colspan="7">إجمالي الشيكات الصحيحة (منصرف بالبنك: ${money(cs.cleared_amount)} · معلّق: ${money(cs.uncleared_amount)}${+cs.voided_count ? ' · ملغى مستبعد: ' + numAr(cs.voided_count) : ''})</th><th class="n">${money(cs.valid_amount)}</th></tr>
         </tfoot>
       </table>`
   });
@@ -4751,6 +4765,21 @@ function parseLedgerRow(x) {
   }
   return { docNo, who: who || '—', desc: desc || '—' };
 }
+function sortLedgerRows(rows) {
+  const st = S.ldgSort || { key: 'issue', dir: 1 }, d = st.dir;
+  const num = v => { const n = parseFloat(String(v).replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
+  const str = v => String(v || ''), emptyLast = (a, b, cmp) => (!a && !b) ? 0 : !a ? 1 : !b ? -1 : cmp(a, b) * d;
+  const cDate = (a, b) => emptyLast(str(a.issue), str(b.issue), (x, y) => x.localeCompare(y));
+  const cNo = (a, b) => emptyLast(a.docNo === '—' ? '' : a.docNo, b.docNo === '—' ? '' : b.docNo, (x, y) => (num(x) - num(y)) || x.localeCompare(y));
+  const cClr = (a, b) => emptyLast(a.cleared, b.cleared, (x, y) => x.localeCompare(y));
+  const cWho = (a, b) => str(a.who).localeCompare(str(b.who), 'ar') * d;
+  const tie = (a, b) => cDate(a, b) || cNo(a, b) || cClr(a, b) || cWho(a, b);
+  const by = { issue: cDate, docNo: cNo, cleared: cClr, who: cWho, desc: (a, b) => str(a.desc).localeCompare(str(b.desc), 'ar') * d,
+    debit: (a, b) => ((+a.debit || 0) - (+b.debit || 0)) * d, credit: (a, b) => ((+a.credit || 0) - (+b.credit || 0)) * d, bal: (a, b) => (a._bal - b._bal) * d }[st.key] || cDate;
+  return rows.slice().sort((a, b) => by(a, b) || tie(a, b));
+}
+const LDG_COLS = [['issue', 'تاريخ الإصدار'], ['docNo', 'رقم الشيك'], ['cleared', 'تاريخ الصرف'], ['who', 'الاسم'], ['desc', 'البيان'], ['debit', 'وارد (+)'], ['credit', 'منصرف (−)'], ['bal', 'الرصيد']];
+const ldgArrow = k => (S.ldgSort || { key: 'issue', dir: 1 }).key === k ? ((S.ldgSort || { dir: 1 }).dir > 0 ? ' ▲' : ' ▼') : '';
 function ledgerPrepared() {
   const l = S.ledger || {};
   const showRev = !!S.ldgShowRev;
@@ -4759,7 +4788,7 @@ function ledgerPrepared() {
   const all = rawItems.map(x => {
     const p = parseLedgerRow(x);
     bal += Number(x.debit || 0) - Number(x.credit || 0);
-    return { ...x, ...p, _bal: bal, _yr: String(x.date || '').slice(0, 4) };
+    return { ...x, ...p, docNo: x.cheque_no || p.docNo, issue: x.issue_date || x.date, cleared: x.cleared_date || '', _bal: bal, _yr: String(x.date || '').slice(0, 4) };
   });
   const yr = S.ldgYear || '';
   const q = String(S.ldgQ || '').trim().toLowerCase();
@@ -4769,10 +4798,11 @@ function ledgerPrepared() {
     const prev = all.filter(x => x._yr < yr);
     openBal = prev.length ? prev[prev.length - 1]._bal : openBal;
   }
-  const rows = all.filter(x => (!yr || x._yr === yr) && (!q || `${x.date} ${x.docNo} ${x.who} ${x.desc}`.toLowerCase().includes(q)));
-  const totIn = rows.reduce((s, x) => s + (+x.debit || 0), 0);
-  const totOut = rows.reduce((s, x) => s + (+x.credit || 0), 0);
-  const closeBal = rows.length ? rows[rows.length - 1]._bal : openBal;
+  const chrono = all.filter(x => (!yr || x._yr === yr) && (!q || `${x.date} ${x.docNo} ${x.who} ${x.desc}`.toLowerCase().includes(q)));
+  const totIn = chrono.reduce((s, x) => s + (+x.debit || 0), 0);
+  const totOut = chrono.reduce((s, x) => s + (+x.credit || 0), 0);
+  const closeBal = chrono.length ? chrono[chrono.length - 1]._bal : openBal;
+  const rows = sortLedgerRows(chrono);
   return { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal };
 }
 function ledgerView() {
@@ -4808,29 +4838,31 @@ function ledgerView() {
       <table class="bnk-stmt-tbl">
         <thead><tr>
           <th class="c" style="width:36px">م</th>
-          <th class="c" style="width:92px">التاريخ</th>
-          <th class="c" style="width:108px">رقم الشيك</th>
-          <th style="width:23%">المستفيد / الجهة</th>
-          <th style="width:31%">البيان</th>
-          <th class="n" style="width:88px">وارد (+)</th>
-          <th class="n" style="width:88px">منصرف (−)</th>
-          <th class="n" style="width:98px">الرصيد</th>
+          <th class="c" data-ldgs="issue" style="width:104px;cursor:pointer">تاريخ الإصدار${ldgArrow('issue')}</th>
+          <th class="c" data-ldgs="docNo" style="width:108px;cursor:pointer">رقم الشيك${ldgArrow('docNo')}</th>
+          <th class="c" data-ldgs="cleared" style="width:104px;cursor:pointer">تاريخ الصرف${ldgArrow('cleared')}</th>
+          <th data-ldgs="who" style="width:21%;cursor:pointer">الاسم${ldgArrow('who')}</th>
+          <th data-ldgs="desc" style="width:27%;cursor:pointer">البيان${ldgArrow('desc')}</th>
+          <th class="n" data-ldgs="debit" style="width:88px;cursor:pointer">وارد (+)${ldgArrow('debit')}</th>
+          <th class="n" data-ldgs="credit" style="width:88px;cursor:pointer">منصرف (−)${ldgArrow('credit')}</th>
+          <th class="n" data-ldgs="bal" style="width:98px;cursor:pointer">الرصيد${ldgArrow('bal')}</th>
         </tr></thead>
         <tbody>
-          <tr class="open-row"><td colspan="7">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n">${money(openBal)}</td></tr>
+          <tr class="open-row"><td colspan="8">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n">${money(openBal)}</td></tr>
           ${rows.map((x, i) => `<tr data-entry="${x.entry_id}" class="${x.status === 'معكوس' ? 'rev-row' : ''}">
             <td class="c">${numAr(i + 1)}</td>
-            <td class="c" style="white-space:nowrap">${dt(x.date)}</td>
+            <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
             <td class="c" style="white-space:nowrap">${x.docNo !== '—' ? `<span class="bnk-chq">${esc(x.docNo)}</span>` : '—'}</td>
+            <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
             <td><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
             <td>${esc(x.desc)}</td>
             <td class="n bnk-in" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
             <td class="n bnk-out" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
             <td class="n bnk-bal" style="white-space:nowrap">${money(x._bal)}</td>
-          </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد حركات مطابقة</td></tr>'}
+          </tr>`).join('') || '<tr><td colspan="9" class="c">لا توجد حركات مطابقة</td></tr>'}
         </tbody>
         <tfoot><tr>
-          <th colspan="5">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
+          <th colspan="6">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
           <th class="n bnk-in">${money(totIn)}</th>
           <th class="n bnk-out">${money(totOut)}</th>
           <th class="n bnk-bal">${money(closeBal)}</th>
@@ -4860,29 +4892,31 @@ function ledgerStatementHTML() {
       <table class="ed-tbl bnk-a4">
         <thead><tr>
           <th class="c" style="width:3.5%">م</th>
-          <th class="c" style="width:11%">التاريخ</th>
-          <th class="c" style="width:11.5%">الشيك</th>
-          <th style="width:21.5%">المستفيد / الجهة</th>
-          <th style="width:24.5%">البيان</th>
+          <th class="c" style="width:9%">تاريخ الإصدار</th>
+          <th class="c" style="width:9.5%">رقم الشيك</th>
+          <th class="c" style="width:9%">تاريخ الصرف</th>
+          <th style="width:17.5%">الاسم</th>
+          <th style="width:19%">البيان</th>
           <th class="n" style="width:9%">وارد (+)</th>
           <th class="n" style="width:9%">منصرف (−)</th>
           <th class="n" style="width:10%">الرصيد</th>
         </tr></thead>
         <tbody>
-          <tr style="background:#ecfdf5;font-weight:800"><td colspan="7" style="color:#065f46">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n ed-in">${money(openBal)}</td></tr>
+          <tr style="background:#ecfdf5;font-weight:800"><td colspan="8" style="color:#065f46">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n ed-in">${money(openBal)}</td></tr>
           ${rows.map((x, i) => `<tr${x.status === 'معكوس' ? ' style="background:#fef2f2;color:#991b1b"' : ''}>
             <td class="c">${numAr(i + 1)}</td>
-            <td class="c" style="white-space:nowrap">${dt(x.date)}</td>
+            <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
             <td class="c" style="white-space:nowrap"><span class="dt">${esc(x.docNo)}</span></td>
+            <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
             <td><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' [معكوس]' : ''}</td>
             <td>${esc(x.desc)}</td>
             <td class="n ${+x.debit ? 'ed-in' : ''}" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
             <td class="n ${+x.credit ? 'ed-out' : ''}" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
             <td class="n ed-bal" style="white-space:nowrap">${money(x._bal)}</td>
-          </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد حركات</td></tr>'}
+          </tr>`).join('') || '<tr><td colspan="9" class="c">لا توجد حركات</td></tr>'}
         </tbody>
         <tfoot><tr>
-          <th colspan="5">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
+          <th colspan="6">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
           <th class="n ed-in">${money(totIn)}</th>
           <th class="n ed-out">${money(totOut)}</th>
           <th class="n ed-bal">${money(closeBal)}</th>
@@ -5178,7 +5212,7 @@ function settleForm(c, h = {}, dr = null) {
     ${h.carry.map(x => `<option value="${x.id}" data-amt="${x.amount}" ${d.carried_from === x.id ? 'selected' : ''}>شيك ${esc(x.cheque_no || 'بدون رقم')} — تسوية ${dt(x.settle_date)} — متبقي ${money(x.amount)} ج</option>`).join('')}</select></label>` : '';
   const acts = (h.activities || []).length ? `<label class="f"><span>🚌 ربط بنشاط / رحلة</span><select class="input" name="activity_id" id="stlActSel"><option value="">— بدون ربط —</option>
     ${h.activities.map(a => `<option value="${a.id}" data-paid="${a.paid_bookings || 0}" data-cnt="${a.bookings_count || 0}" ${d.activity_id === a.id ? 'selected' : ''}>${esc(a.title)} (${dt(a.start_date)} · محصّل: ${money(a.paid_bookings || 0)} ج)</option>`).join('')}</select><div id="stlActInfo"></div></label>` : '';
-  const initLines = (d.lines || []).length ? d.lines : [{}];
+  const initLines = (d.lines || []).length ? sortSettleLines(d.lines) : [{}];
   const linesHtml = initLines.map((l, i) => settleRowHTML(l, i + 1, h)).join('');
   return `<h3>🧮 تسوية عهدة مالية — ${esc(c.payee_name)} <small class="muted">(شيك ${esc(c.cheque_no || 'بدون رقم')})</small></h3>
     ${dr ? '<div class="alert warn">📝 مسودة محفوظة</div>' : ''}
@@ -5596,9 +5630,11 @@ function bindPage(gridOnly) {
   on('ledgerExcel', () => {
     const { l, rows } = ledgerPrepared();
     const acc = (l.account && l.account.code) || 'ledger';
-    xlsxDownload('statement-' + acc, 'كشف حساب ' + acc, ['التاريخ', 'رقم الشيك', 'المستفيد / الجهة', 'البيان', 'وارد (+)', 'منصرف (-)', 'الرصيد'],
-      rows.map(x => [x.date, x.docNo, x.who, x.desc, +x.debit || 0, +x.credit || 0, +(+x._bal || 0).toFixed(2)]), 'كشف حساب ' + acc);
+    xlsxDownload('statement-' + acc, 'كشف حساب ' + acc, ['تاريخ الإصدار', 'رقم الشيك', 'تاريخ الصرف', 'الاسم', 'البيان', 'وارد (+)', 'منصرف (-)', 'الرصيد'],
+      rows.map(x => [x.issue, x.docNo, x.cleared || '', x.who, x.desc, +x.debit || 0, +x.credit || 0, +(+x._bal || 0).toFixed(2)]), 'كشف حساب ' + acc);
   });
+  app.querySelectorAll('[data-ldgs]').forEach(h => h.onclick = () => { const k = h.dataset.ldgs, c = S.ldgSort || { key: 'issue', dir: 1 };
+    S.ldgSort = c.key === k ? { key: k, dir: -c.dir } : { key: k, dir: 1 }; render(); });
   const lyr = $('#ldgYear'); if (lyr) lyr.onchange = () => { S.ldgYear = lyr.value; render(); };
   const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; render(); const nq = $('#ldgQ'); if (nq) { nq.focus(); nq.setSelectionRange(pos, pos); } }, 180); }; }
   const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; render(); };
@@ -7011,12 +7047,12 @@ function bindPage(gridOnly) {
       return_mode: f.return_mode.value, cheque_ids: [...f.querySelectorAll('[name=grp]:checked')].map(i => i.value),
       carried_from: f.carried_from ? f.carried_from.value : '',
       activity_id: f.activity_id ? f.activity_id.value : '',
-      lines: [...f.querySelectorAll('[data-sl]')].map(r => ({ category: r.querySelector('[name=cat]').value,
+      lines: sortSettleLines([...f.querySelectorAll('[data-sl]')].map(r => ({ category: r.querySelector('[name=cat]').value,
         amount: r.querySelector('[name=amt]').value.trim(),
         doc_date: (r.querySelector('[name=doc_date]')?.value || '').trim() || undefined,
         notes: r.querySelector('[name=note]').value.trim(),
         meeting_ids: r.dataset.mids ? r.dataset.mids.split(',').filter(Boolean) : undefined,
-        beneficiaries: parseBens(r.querySelector('[name=bens]').value) })).filter(l => +l.amount > 0) });
+        beneficiaries: parseBens(r.querySelector('[name=bens]').value) })).filter(l => +l.amount > 0)) });
 
     openModal(settleForm(c, h, dr), m => {
       m.querySelector('[data-close]').onclick = closeModal;
