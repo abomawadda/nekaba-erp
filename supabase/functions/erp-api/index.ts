@@ -65,6 +65,17 @@ const fail = (k: string) => sql`insert into core.auth_fails as f (k, fails, upda
                         then now() + interval '15 minutes' else f.locked_until end, updated_at = now()`;
 const clear = (k: string) => sql`delete from core.auth_fails where k = ${k}`;
 
+// ── حد معدل للعمليات المتاحة بلا دخول (التحقق من البطاقة، طلب التفعيل) لكل IP خلال 10 دقائق ──
+const RATE: Record<string, number> = { VERIFY_CARD: 60, ACTV_REQUEST: 10 };
+async function throttled(k: string, max: number) {
+  const [r] = await sql`insert into core.auth_fails as f (k, fails, updated_at) values (${k}, 1, now())
+    on conflict (k) do update set
+      fails = case when f.updated_at < now() - interval '10 minutes' then 1 else f.fails + 1 end,
+      updated_at = case when f.updated_at < now() - interval '10 minutes' then now() else f.updated_at end
+    returning fails`;
+  return r.fails > max;
+}
+
 const run = (action: string, payload: unknown, session: unknown) =>
   sql.begin(async (tx: any) => (await tx`select api.handle(${action}, ${tx.json(payload ?? {})}, ${session ? tx.json(session) : null}) as r`)[0].r);
 
@@ -78,6 +89,10 @@ async function handle(action: string, payload: any, token: string, ip: string) {
     else { await fail(k); await fail('IP:' + ip).catch(() => {}); }
     return res;
   }
+  if (RATE[action] && await throttled('RL:' + action + ':' + ip, RATE[action]))
+    return { success: false, message: 'طلبات كثيرة من نفس الجهاز. حاول بعد 10 دقائق.' };
+  // العمليتان العامتان لا تحتاجان جلسة (api.handle يعالجهما قبل التحقق من المستخدم)
+  if (RATE[action]) return await run(action, payload, null);
   const session = await verify(token);
   if (!session) return { success: false, expired: true, message: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' };
   return await run(action, payload, session);
