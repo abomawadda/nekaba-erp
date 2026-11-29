@@ -1018,3 +1018,4 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .act-grid .card{margin:0}.act-card{cursor:pointer;transition:box-shadow .15s}.act-card:hover{box-shadow:0 6px 18px rgba(15,61,94,.12)}
 /* النوافذ على الموبايل: الحقول القصيرة (أرقام وتواريخ) اثنان في الصف */
 @media(max-width:640px){.m-body .grid3{grid-template-columns:1fr 1fr!important}.m-body .grid3>.f:only-child{grid-column:1/-1}}
+.warn-t{color:#b45309}

@@ -1729,10 +1729,10 @@ function decisionCardHTML(d, showMeet = true) {
     </div>
     ${hasCeil || spent > 0 ? `<div class="pbar-wrap">
       <div class="row" style="justify-content:space-between;font-size:12px">
-        <span>💰 المنصرف الفعلي: <b>${money(spent)} ج</b></span>
+        <span>💰 المنصرف الفعلي: ${spent > 0 || d.cheques_count ? `<b>${money(spent)} ج</b>` : '<b class="warn-t">لا شيكات مربوطة بالقرار</b>'}</span>
         <span>${hasCeil ? `السقف المعتمد: <b>${money(d.amount)} ج</b> (${numAr(pct)}%)` : 'بلا سقف رقمي محدد'}</span>
       </div>
-      ${hasCeil ? `<div class="pbar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}
+      ${hasCeil && (spent > 0 || d.cheques_count) ? `<div class="pbar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}
     </div>` : ''}
   </div>`;
 }
@@ -1756,7 +1756,7 @@ function decisionModalHTML(d, canManage) {
         <div class="alw-stat"><small>السقف المعتمد</small><b>${hasCeil ? money(d.amount) + ' ج' : 'غير محدد'}</b></div>
         <div class="alw-stat"><small>صافي المنصرف الفعلي</small><b style="color:${over ? 'var(--bad)' : 'var(--ok)'}">${money(spent)} ج</b></div>
         <div class="alw-stat"><small>الشيكات المرتبطة</small><b>${numAr((d.cheques || []).length)}</b></div></div>
-      ${hasCeil ? `<div class="pbar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}
+      ${hasCeil && (spent > 0 || d.cheques_count) ? `<div class="pbar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}
       ${(d.cheques || []).map(c => `<div class="kv" style="align-items:center">
         <span><a href="#/cheque/${c.id}"><b>شيك ${esc(c.cheque_no || 'بدون رقم')}</b></a> — ${esc(c.payee_name)} <small class="muted">(${dt(c.issue_date)})</small></span>
         <span><b>${money(c.amount)}</b> ${stPill(c.status)}</span></div>`).join('')}
