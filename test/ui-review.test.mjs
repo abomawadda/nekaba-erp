@@ -87,7 +87,7 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'tablet',
     ok(docs.length === 8, `pack: cover + 7 docs (${docs.length})`);
     const pt = await p.textContent('.erp-paper');
     ok(/حزمة-\d{4}-\d{5}/.test(pt) && pt.includes('ZZ جهة اختبار') && pt.includes('ميزان المراجعة'), 'pack: number, addressee, toc');
-    ok(pt.includes('حصة اللجنة من اشتراكات الأعضاء') && pt.includes('1204'), 'pack: dues section');
+    ok(pt.includes('بيان تحويلات النقابة العامة') && pt.includes('4101') && !pt.includes('1204'), 'pack: dues section from actual transfers only');
     ok(!BAD.test(pt), 'pack: no undefined/NaN');
     await shot('pack');
     await p.click('#modal [data-close]'); await p.waitForTimeout(300);

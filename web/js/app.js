@@ -2604,7 +2604,7 @@ function devOfferForm(o) {
 
 // ───────── حزمة التقارير حسب الجهة ─────────
 const PACK_SECTIONS = [['fs', 'القوائم المالية (المركز المالي والإيرادات والمصروفات)'], ['tb', 'ميزان المراجعة'], ['bud', 'الموازنة التقديرية مقابل الفعلي'],
-  ['bank', 'مذكرة مطابقة البنك'], ['adv', 'العُهد والسلف المفتوحة'], ['grt', 'سجل المنح المنصرفة'], ['dec', 'متابعة تنفيذ قرارات المجلس'], ['ben', 'المزايا والدعم النقابي'], ['dues', 'حصة اللجنة من اشتراكات الأعضاء']];
+  ['bank', 'مذكرة مطابقة البنك'], ['adv', 'العُهد والسلف المفتوحة'], ['grt', 'سجل المنح المنصرفة'], ['dec', 'متابعة تنفيذ قرارات المجلس'], ['ben', 'المزايا والدعم النقابي'], ['dues', 'تحويلات النقابة العامة (حصة الاشتراكات)']];
 const PACK_PRESETS = {
   'جهة رقابية': ['fs', 'tb', 'bank', 'adv', 'grt', 'bud', 'dues'],
   'مجلس الإدارة': ['fs', 'bud', 'bank', 'adv', 'dec', 'ben'],
@@ -2633,7 +2633,7 @@ async function buildReportPack(o) {
     if (k === 'grt') { S.grtList = chk(grt, t).items; parts.push([t, grantsRegisterReportHTML(grt.items)]); }
     if (k === 'dec') { chk(dec, t); S.decisions = dec.items; S.decSummary = dec.summary || {}; parts.push([t, decisionsExecReportHTML(dec.items, dec.summary)]); }
     if (k === 'ben') { S.benRep = chk(ben, t).report; parts.push([t, benefitsSummaryReportHTML(ben.report)]); }
-    if (k === 'dues') { chk(dues, t); parts.push([t, duesReportHTML(dues.status)]); }
+    if (k === 'dues') { chk(dues, t); parts.push([t, duesReportHTML(dues.status, dues.recon)]); }
   }
   const cover = erpDoc({
     dept: 'أمانة الصندوق', kind: 'حزمة تقارير رسمية', code: 'PACK',
@@ -3536,15 +3536,16 @@ function grantRequestHTML(g) {
   const p = g.person || (S.me.profile && S.me.profile.person) || {};
   const docsRows = (g.docs || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(d.name)}</b></td><td class="c">${d.received ? '☑ مستوفى ومطابق' : '☐ قيد الاستيفاء'}</td></tr>`).join('')
     || '<tr><td colspan="3" class="c">لا توجد مستندات مسجّلة على الطلب</td></tr>';
+  const fem = p.gender === 'أنثى', mem = fem ? 'العضوة' : 'العضو';
   return erpDoc({
     dept: 'لجنة الرعاية الاجتماعية والمنح', kind: 'استمارة منحة اجتماعية', code: 'GRT',
     refLbl: 'رقم الطلب', refNo: g.req_no, date: String(g.created_at || '').slice(0, 10) || g.event_date,
     ctrl: [['نوع المنحة', g.type_name]],
     title: `استمارة طلب وصرف منحة — ${esc(g.type_name)}`, sub: 'صندوق الرعاية الاجتماعية ومزايا السادة أعضاء اللجنة النقابية',
     status: g.status, statusCls: ['مصروف', 'معتمد'].includes(g.status) ? 'ok' : ['مرفوض', 'ملغى'].includes(g.status) ? 'bad' : 'warn',
-    sigCols: s => [['مقدّم الطلب (العضو)', p.full_name || ''], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
+    sigCols: s => [[fem ? 'مقدّمة الطلب (العضوة)' : 'مقدّم الطلب (العضو)', p.full_name || ''], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
     body: `<div class="ed-box grt-addr"><b>السيد / رئيس اللجنة النقابية</b><div>تحية طيبة وبعد،،</div>
-      <div>أتقدم لسيادتكم أنا العضو <b>${esc(p.full_name || '')}</b> (رقم وظيفي ${esc(p.job_id || '—')}) بطلب صرف <b>${esc(g.type_name)}</b> عن الواقعة المؤرخة ${dt(g.event_date)}، مرفقاً به المستندات المبيّنة أدناه، وتفضلوا بقبول فائق الاحترام.</div></div>`
+      <div>أتقدم لسيادتكم أنا ${mem} <b>${esc(p.full_name || '')}</b> (رقم وظيفي ${esc(p.job_id || '—')}) بطلب صرف <b>${esc(g.type_name)}</b> عن الواقعة المؤرخة ${dt(g.event_date)}، مرفقاً به المستندات المبيّنة أدناه، وتفضلوا بقبول فائق الاحترام.</div></div>`
       + (g.amount ? edMoney(g.amount, 'قيمة المنحة المقررة / المعتمدة') : '') + edGrid([
       [5, 'اسم العضو الرباعي', `<b>${esc(p.full_name || '')}</b>`],
       [3, 'الرقم الوظيفي', `<span class="dt">${esc(p.job_id || '—')}</span>`],
@@ -3558,7 +3559,7 @@ function grantRequestHTML(g) {
     ]) + `<div class="ed-sec">المستندات المطلوبة وموقف مراجعتها</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:38px">م</th><th>بيان المستند المطلوب</th><th class="c" style="width:150px">موقف الاستيفاء</th></tr></thead><tbody>${docsRows}</tbody></table>`
       + (g.reject_reason ? `<div class="ed-box" style="border-color:#dc2626;background:#fef2f2;color:#991b1b"><b>سبب رفض الطلب:</b> ${esc(g.reject_reason)}</div>` : '')
-      + `<div class="ed-box gold"><b>إقرار مقدّم الطلب:</b> أقر أنا العضو الموقّع أدناه بصحة كافة البيانات والمستندات المقدمة، وعدم سبق صرف ذات المنحة عن نفس الواقعة، وأتحمل المسئولية القانونية الكاملة حال ثبوت خلاف ذلك.</div>`
+      + `<div class="ed-box gold"><b>${fem ? 'إقرار مقدّمة الطلب' : 'إقرار مقدّم الطلب'}:</b> أقر أنا ${mem} ${fem ? 'الموقّعة' : 'الموقّع'} أدناه بصحة كافة البيانات والمستندات المقدمة، وعدم سبق صرف ذات المنحة عن نفس الواقعة، وأتحمل المسئولية القانونية الكاملة حال ثبوت خلاف ذلك.</div>`
   });
 }
 
@@ -3607,23 +3608,18 @@ function changeReqHTML(items, person) {
   });
 }
 
-function duesReportHTML(d) {
-  d = d || {}; const sp = d.split || { total: 10, local: 6, general: 3, federation: 1 }, per = d.periods || [];
-  const rows = per.map((x, i) => {
-    const st = +x.paid >= +x.amount - 0.005 ? 'محوَّل' : +x.paid > 0 ? 'جزئي' : 'لم يُحوَّل';
-    return `<tr><td class="c">${numAr(i + 1)}</td><td>${dt(x.from)} ← ${dt(x.to)}</td><td class="c">${numAr(x.months)}</td><td class="c">${numAr(x.members)}</td>
-      <td>${esc(x.basis || '—')}</td><td class="n">${money(x.amount)}</td><td class="n">${money(x.paid)}</td><td class="n"><b>${money(+x.amount - +x.paid)}</b></td><td class="c">${st}</td></tr>`;
-  }).join('') || '<tr><td colspan="9" class="c">لم تُثبت أي فترة استحقاق بعد</td></tr>';
+function duesReportHTML(d, recon) {
+  d = d || {}; const sp = d.split || { local: 6 }, R = recon || [], all = R.reduce((x, r) => x + +r.transfers, 0);
+  const rows = R.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><b>${esc(x.year)}</b></td><td class="c">${numAr(x.count)}</td><td class="n"><b>${money(x.transfers)}</b></td><td class="c">${numAr(x.members)}</td><td class="n">${money(x.expected)}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="c">لا توجد تحويلات مسجّلة</td></tr>';
   return erpDoc({
-    dept: 'الإدارة المالية · الإيرادات', kind: 'تقرير متابعة إيرادات', code: 'DUES',
-    refLbl: 'حساب المتابعة', refNo: '1204 — مستحق من النقابة العامة',
-    title: 'بيان حصة اللجنة من اشتراكات الأعضاء', sub: `توزيع الاشتراك الشهري ${numAr(sp.total)} ج: اللجنة ${numAr(sp.local)} · النقابة العامة ${numAr(sp.general)} · الاتحاد ${numAr(sp.federation)} — أساس الاستحقاق`,
-    status: +d.outstanding > 0.005 ? 'يوجد مستحق لم يُحوَّل' : 'محوَّل بالكامل', statusCls: +d.outstanding > 0.005 ? 'warn' : 'ok',
-    body: edMoney(+d.outstanding || 0, 'المستحق لم يُحوَّل بعد (رصيد حـ/ 1204)') + edGrid([
-      [4, 'إجمالي المستحق', money(d.accrued)], [4, 'إجمالي الوارد', money(d.received)], [4, 'الأعضاء النشطون الآن', numAr(d.membersNow)],
-    ]) + `<div class="ed-sec">فترات الاستحقاق والتحويلات</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>الفترة</th><th class="c">الشهور</th><th class="c">الأعضاء</th><th>مصدر العدد</th><th class="n">المستحق</th><th class="n">الوارد</th><th class="n">المتبقي</th><th class="c">الحالة</th></tr></thead>
-      <tbody>${rows}</tbody><tfoot><tr><th colspan="5">الإجمالي</th><th class="n">${money(d.accrued)}</th><th class="n">${money(d.received)}</th><th class="n">${money(d.outstanding)}</th><th></th></tr></tfoot></table>`
+    dept: 'الإدارة المالية · الإيرادات', kind: 'تقرير إيرادات', code: 'DUES',
+    refLbl: 'الحساب', refNo: '4101 — تحويلات النقابة العامة',
+    title: 'بيان تحويلات النقابة العامة (حصة اللجنة من الاشتراكات)', sub: 'الأثر المالي من التحويلات الفعلية فقط — المرجع الاسترشادي غير محاسبي',
+    body: edMoney(all, 'إجمالي التحويلات الواردة المسجّلة (حـ/ 4101)') + `<div class="ed-sec">التحويلات حسب السنة</div>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c">السنة</th><th class="c">عدد التحويلات</th><th class="n">المحوَّل فعلاً</th><th class="c">أعضاء النقابة العامة النشطون</th><th class="n">مرجع استرشادي (${numAr(sp.local)} ج)</th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th class="n">${money(all)}</th><th colspan="2"></th></tr></tfoot></table>
+      <div class="ed-box" style="font-size:12px">الاشتراكات المستقطعة من المرتبات غير ثابتة شهرياً؛ المرجع (${numAr(sp.local)} ج × الأعضاء × الشهور) للاسترشاد والمتابعة مع النقابة العامة فقط ولا يُقيد محاسبياً.</div>`
   });
 }
 function openAdvancesReportHTML(items) {
@@ -4762,34 +4758,17 @@ function duesView() {
   const d = S.dues || {}, sp = d.split || { total: 10, local: 6, general: 3, federation: 1 }, ed = S.duesEdit;
   const next = d.lastTo ? new Date(new Date(d.lastTo).getTime() + 864e5).toISOString().slice(0, 7) : '';
   const kpi = (i, v, l, c = '') => `<div class="kpi ${c}"><i>${i}</i><div><b>${v}</b><small>${l}</small></div></div>`;
-  return finTabs('#/dues') + `<div class="card"><h2>🧮 اشتراك المرتب الشهري (${numAr(sp.total)} ج للعضو)</h2>
-      <div class="kpis" style="margin:0">${kpi('🏢', numAr(sp.local) + ' ج', 'نصيب اللجنة — إيراد اللجنة', 'ok')}${kpi('🏛️', numAr(sp.general) + ' ج', 'النقابة العامة — لا يُثبت عندنا')}${kpi('🏷️', numAr(sp.federation) + ' ج', 'حصة مركزية / أخرى — لا تُثبت عندنا')}</div>
-      <div class="muted" style="margin-top:8px">النقابة العامة تحصّل الاستقطاع من المرتبات وتحوّل نصيب اللجنة (${numAr(sp.local)} ج/عضو/شهر) لحساب اللجنة كل 3–4 شهور. اللجنة تُثبت <b>الاستحقاق</b> شهرياً (مدين: مستحق من النقابة العامة 1204 / دائن: إيراد 4102) ثم <b>الوارد</b> عند التحويل (مدين: البنك / دائن: 1204)، فيظهر ما لم يُحوَّل بعد كرصيد مستحق.</div></div>
-    <div class="kpis">${kpi('👥', numAr(d.membersNow), 'أعضاء النقابة العامة النشطون الآن')}${kpi('📈', money(d.accrued), 'إجمالي المستحق')}${kpi('📥', money(d.received), 'الوارد فعلاً', 'ok')}
-      ${kpi('⏳', money(d.outstanding), 'لم يُحوَّل بعد (رصيد 1204)', +d.outstanding > 0 ? 'warn' : 'ok')}</div>
-    ${ed ? `<div class="card"><h2>➕ إثبات استحقاق فترة</h2><form id="duesf" class="row">
-      <label style="flex:1;min-width:130px"><span class="muted" style="font-size:12px">أول شهر</span><input class="input" type="month" name="from" value="${esc(next)}" required></label>
-      <label style="flex:1;min-width:100px"><span class="muted" style="font-size:12px">عدد الشهور</span><input class="input" type="number" name="months" min="1" max="12" value="3" required></label>
-      <label style="flex:1;min-width:130px"><span class="muted" style="font-size:12px">عدد المستقطع منهم (اختياري)</span><input class="input" type="number" name="members" min="0" placeholder="${esc(d.membersNow)} محسوب"></label>
-      <label style="flex:2;min-width:160px"><span class="muted" style="font-size:12px">مصدر العدد</span><input class="input" name="basis" placeholder="كشف الاستقطاع من النقابة العامة"></label>
-      <button class="btn" style="align-self:flex-end">إثبات الاستحقاق</button></form>
-      <div id="duesErr"></div></div>
-    <div class="card row"><button class="btn sec" data-act="duesRcpt">📥 تسجيل وارد حصة الاشتراكات (تحويل النقابة العامة)</button></div>` : ''}
-    ${grid('dues', [
-      { t: 'الفترة', v: x => `${dt(x.from)} ← ${dt(x.to)}`, raw: x => x.from },
-      { t: 'الشهور', v: x => numAr(x.months), raw: x => x.months, num: true },
-      { t: 'الأعضاء', v: x => `${numAr(x.members)}${x.members !== x.members_calc ? ` <small class="muted">(محسوب ${numAr(x.members_calc)})</small>` : ''}`, raw: x => x.members, num: true },
-      { t: 'المصدر', v: x => esc(x.basis || ''), raw: x => x.basis || '' },
-      { t: 'المستحق', v: x => money(x.amount), raw: x => +x.amount, num: true },
-      { t: 'الوارد منه', v: x => money(x.paid), raw: x => +x.paid, num: true },
-      { t: 'الحالة', v: x => +x.paid >= +x.amount - 0.005 ? '<span class="pill ok">محوَّل</span>' : +x.paid > 0 ? '<span class="pill warn">جزئي</span>' : '<span class="pill bad">لم يُحوَّل</span>', raw: x => +x.paid >= +x.amount ? 'محوّل' : 'لم يُحوَّل' },
-    ], d.periods, { title: '📅 فترات الاستحقاق', file: 'dues-periods', attr: x => x.entry_id ? `data-entry="${x.entry_id}"` : '', empty: 'لم تُثبت أي فترة بعد' })}
-    ${(S.duesRecon || []).length ? `<div class="card"><h2>⚖️ مطابقة تحويلات النقابة العامة مع حصة الاشتراكات المتوقعة</h2>
-      <div class="muted" style="margin-bottom:8px">حصة اللجنة (${numAr(sp.local)} ج/عضو/شهر) تصل ضمن «تحويلات النقابة العامة» حـ/ 4101 — المتوقع = أعضاء النقابة العامة النشطون منتصف السنة × ${numAr(sp.local)} ج × عدد الشهور.</div>
-      <div class="gtw"><table class="bt"><thead><tr><th>السنة</th><th>الأعضاء</th><th>الشهور</th><th class="n">المتوقع</th><th class="n">المحوَّل فعلاً (4101)</th><th class="n">الفرق</th><th>عدد التحويلات</th></tr></thead><tbody>
-      ${S.duesRecon.map(x => { const diff = +x.transfers - +x.expected; return `<tr><td><b>${esc(x.year)}</b></td><td>${numAr(x.members)}</td><td>${numAr(x.months)}</td><td class="n">${money(x.expected)}</td><td class="n">${money(x.transfers)}</td>
+  const R = S.duesRecon || [], cur = R[0] || {}, all = R.reduce((x, r) => x + +r.transfers, 0);
+  return finTabs('#/dues') + `<div class="card"><h2>🏛️ حصة اللجنة من اشتراكات الأعضاء</h2>
+      <div class="muted">الأثر المالي والمحاسبي يُثبت <b>فقط</b> من تحويلات النقابة العامة الفعلية على حـ/ 4101. مبلغ ${numAr(sp.local)} ج للعضو شهرياً <b>مرجع استرشادي فقط</b> — الاشتراكات المستقطعة غير ثابتة شهرياً وتختلف.</div></div>
+    <div class="kpis">${kpi('📥', money(cur.transfers || 0), `تحويلات ${esc(cur.year || '')} الواردة`, 'ok')}${kpi('🧾', numAr(cur.count || 0), 'عدد تحويلات السنة')}${kpi('Σ', money(all), 'إجمالي التحويلات المسجّلة')}${kpi('👥', numAr(d.membersNow), 'أعضاء النقابة العامة النشطون الآن')}</div>
+    ${ed ? `<div class="card row"><button class="btn sec" data-act="duesRcpt">📥 تسجيل تحويل وارد من النقابة العامة</button></div>` : ''}
+    ${(S.duesRecon || []).length ? `<div class="card"><h2>📊 تحويلات النقابة العامة حسب السنة (مع مرجع استرشادي)</h2>
+      <div class="muted" style="margin-bottom:8px">المرجع = الأعضاء النشطون منتصف السنة × ${numAr(sp.local)} ج × الشهور — للاسترشاد فقط ولا يدخل في أي قيد أو تقرير مالي.</div>
+      <div class="gtw"><table class="bt"><thead><tr><th>السنة</th><th>الأعضاء</th><th>الشهور</th><th class="n">المحوَّل فعلاً (4101)</th><th class="n">المرجع الاسترشادي</th><th class="n">الفرق عن المرجع</th><th>عدد التحويلات</th></tr></thead><tbody>
+      ${S.duesRecon.map(x => { const diff = +x.transfers - +x.expected; return `<tr><td><b>${esc(x.year)}</b></td><td>${numAr(x.members)}</td><td>${numAr(x.months)}</td><td class="n"><b>${money(x.transfers)}</b></td><td class="n muted">${money(x.expected)}</td>
         <td class="n"><span class="pill ${Math.abs(diff) < 1 ? 'ok' : diff > 0 ? '' : 'warn'}">${diff > 0 ? '+' : ''}${money(diff)}</span></td><td>${numAr(x.count)}</td></tr>`; }).join('')}</tbody></table></div>
-      <div class="muted" style="margin-top:6px;font-size:12.5px">الزيادة تعني أن التحويلات تضمنت مخصصات أخرى غير حصة الاشتراك (ميزانية تشغيل، دعم)، والنقص يعني حصة متأخرة يُطالب بها.</div></div>` : ''}
+      <div class="muted" style="margin-top:6px;font-size:12.5px">الفرق مؤشر للمتابعة مع النقابة العامة فقط، وليس مستحقاً محاسبياً.</div></div>` : ''}
     <div class="card"><h2>📥 التحويلات الواردة</h2>${(d.receipts || []).map(r => kvh(`${dt(r.date)} <small class="muted">${esc(r.no)}${r.notes ? ' · ' + esc(r.notes) : ''}</small>`, money(r.amount))).join('') || '<div class="empty">لا تحويلات مسجّلة</div>'}</div>`;
 }
 function periodsView() {
@@ -7754,5 +7733,5 @@ window.addEventListener('hashchange', () => {
   render();
 });
 boot();
-window.__erp = { S, call };   // للاختبار الآلي
+window.__erp = { S, call, grantRequestHTML, printDoc, closeModal };   // للاختبار الآلي ومعاينة النماذج
 })();
