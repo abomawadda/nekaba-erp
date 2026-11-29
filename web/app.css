@@ -936,7 +936,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bm-t thead tr:nth-child(2) th{top:31px;background:#2c4f7c}.bm-t thead th.bm-g{background:#b8892b;cursor:default}
 .bm-t tbody tr:nth-child(even){background:#f8fafc}.bm-t tbody tr:hover{background:#fff7e0}
 .bm-t .n{text-align:center;font-variant-numeric:tabular-nums}.bm-t .c{text-align:center}.bm-z{color:#c3cad4}
-.bm-t .bm-name{min-width:210px;font-weight:700;position:sticky;inset-inline-start:0;background:inherit}.bm-t thead th.bm-name{z-index:3}
+.bm-t .bm-name{min-width:210px;font-weight:700;position:sticky;inset-inline-start:0;background:#fff}.bm-t tbody tr:nth-child(even) .bm-name{background:#f8fafc}.bm-t tbody tr:hover .bm-name{background:#fff7e0}.bm-t thead th.bm-name{z-index:3;background:var(--brand,#1f3a5f);color:#fff}
 .bm-t td.bm-tot,.bm-t th.bm-tot{background:#fff3d6;font-weight:800}.bm-t thead th.bm-tot{background:#b8892b}
 .bm-t tfoot td{position:sticky;bottom:0;background:#e9eef5;font-weight:800;border-top:2px solid var(--brand,#1f3a5f)}
 

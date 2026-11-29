@@ -2750,7 +2750,7 @@ function bmState() { return S.bm = S.bm || { seg: 'all', q: '', wp: '', min: '',
 function bmRows() {
   const st = bmState(), q = st.q.trim().toLowerCase(), data = (S.bmData || []);
   let rows = data.filter(r => (st.seg === 'all' || bmSeg(r) === st.seg) && (!st.wp || r.workplace === st.wp) && (!st.min || r.total >= +st.min)
-    && (!q || [r.name, r.job_id, r.national_id, r.phone].some(v => String(v || '').toLowerCase().includes(q))));
+    && (!q || [r.name, r.job_id, r.workplace].some(v => String(v || '').toLowerCase().includes(q))));
   const k = st.sort, d = st.dir;
   const keyf = r => k === 'total' ? +r.total : k === 'name' ? r.name : k === 'job' ? +r.job_id || 0 : k === 'wp' ? r.workplace || '' : bmVal(r, BM_FLAT[+k.slice(1)]);
   rows = rows.slice().sort((a, b) => { const x = keyf(a), y = keyf(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * d; });
@@ -2760,10 +2760,10 @@ function bmTable(rows) {
   const st = bmState(), th = (key, t, cls = '', rs = '') => `<th class="${cls}" ${rs ? 'rowspan="2"' : ''} data-bms="${key}">${esc(t)}${st.sort === key ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
   const tot = BM_FLAT.map(c => rows.reduce((a, r) => a + bmVal(r, c), 0)), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
   const gh = BM_GROUPS.map(g => `<th colspan="${g.cols.length}" class="bm-g">${esc(g.g)}</th>`).join('') + `<th class="bm-g">أخرى</th>`;
-  return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم', '', 1)}${th('name', 'الاسم', 'bm-name', 1)}<th rowspan="2">الرقم القومي</th><th rowspan="2">الموبايل</th>${th('wp', 'الجهة / السنترال', '', 1)}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
+  return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم', '', 1)}${th('name', 'الاسم', 'bm-name', 1)}${th('wp', 'الجهة / السنترال', '', 1)}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
     <tr>${BM_FLAT.map((c, i) => th('c' + i, c.t, 'n')).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td class="dt">${esc(r.national_id || '')}</td><td class="dt">${esc(r.phone || '')}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c))}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${8 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="7"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map(v => `<td class="n"><b>${bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c))}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map(v => `<td class="n"><b>${bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
 }
 function benMatrixView() {
   const st = bmState(), data = S.bmData || [];
@@ -2775,7 +2775,7 @@ function benMatrixView() {
       <button class="btn sm sec" data-act="bmXls">⬇️ Excel</button><button class="btn sm gold" data-act="bmPrint">🖨️ طباعة (أفقي A4)</button></div>
     <div class="bm-tabs">${BM_SEGS.map(([k, t]) => `<button type="button" class="bm-tab ${st.seg === k ? 'on' : ''}" data-bmseg="${k}">${t} <small>${numAr(segCount(k))}</small></button>`).join('')}</div>
     <div class="bm-filters">
-      <label class="bm-f bm-f2"><span>بحث</span><input class="input" id="bmq" placeholder="الاسم / الرقم / القومي / الموبايل" value="${esc(st.q)}"></label>
+      <label class="bm-f bm-f2"><span>بحث</span><input class="input" id="bmq" placeholder="الاسم / الرقم الوظيفي / الجهة" value="${esc(st.q)}"></label>
       <label class="bm-f"><span>الجهة</span><select class="input" id="bmwp"><option value="">كل الجهات</option>${wps.map(w => `<option ${w === st.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
       <label class="bm-f"><span>حد أدنى للإجمالي</span><input class="input" id="bmmin" type="number" min="0" placeholder="0" value="${esc(st.min)}"></label>
       <label class="bm-f"><span>من تاريخ</span><input class="input" id="bmfrom" type="date" value="${esc(st.from)}"></label>
@@ -2814,8 +2814,8 @@ function bindBM() {
   w.querySelector('[data-act=bmApply]').onclick = async () => { const r = await call('BEN_MATRIX', { from: st.from, to: st.to }); if (!r.success) return toast(r.message, true); S.bmData = r.rows; render(); };
   w.querySelector('[data-act=bmPrint]').onclick = () => printDoc(benMatrixPrintHTML(), { landscape: true });
   w.querySelector('[data-act=bmXls]').onclick = () => { const rows = bmRows();
-    xlsxDownload('benefits-matrix', 'كشف الدعم المجمع', ['م', 'الرقم', 'الاسم', 'الرقم القومي', 'الموبايل', 'الجهة', 'الحالة', 'النقابة', ...BM_FLAT.map(c => c.g + ' - ' + c.t), 'الإجمالي'],
-      rows.map((r, i) => [i + 1, r.job_id, r.name, r.national_id || '', r.phone || '', r.workplace || '', r.state || '', r.union_org || '', ...BM_FLAT.map(c => bmVal(r, c)), +r.total || 0]), 'كشف الدعم والخدمات المقدمة للعاملين'); };
+    xlsxDownload('benefits-matrix', 'كشف الدعم المجمع', ['م', 'الرقم', 'الاسم', 'الجهة', 'الحالة', 'النقابة', ...BM_FLAT.map(c => c.g + ' - ' + c.t), 'الإجمالي'],
+      rows.map((r, i) => [i + 1, r.job_id, r.name, r.workplace || '', r.state || '', r.union_org || '', ...BM_FLAT.map(c => bmVal(r, c)), +r.total || 0]), 'كشف الدعم والخدمات المقدمة للعاملين'); };
   bindHead();
 }
 function bindGrids() {

@@ -36,6 +36,13 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'tablet',
     const t = await go(h, n);
     ok(re.test(t), `${vp.name} ${n}: content`);
     ok(!BAD.test(t), `${vp.name} ${n}: no undefined/NaN`);
+    if (n === 'benmatrix') {
+      const h = await p.evaluate(() => { const th = document.querySelector('.bm-t thead th.bm-name'); return th ? { t: th.textContent.trim(), bg: getComputedStyle(th).backgroundColor } : null; });
+      ok(h && h.t.startsWith('الاسم') && h.bg !== 'rgba(0, 0, 0, 0)' && h.bg !== 'rgb(255, 255, 255)', `${vp.name} benmatrix: name header visible (${h && h.bg})`);
+      const heads = await p.$$eval('.bm-t thead th', ths => ths.map(x => x.textContent));
+      ok(!heads.some(x => /القومي|الموبايل/.test(x)), `${vp.name} benmatrix: no national id / phone columns`);
+      ok(!/\b2\d{13}\b|\b01\d{9}\b/.test(await p.textContent('.bm-t')), `${vp.name} benmatrix: no ids/phones in table`);
+    }
   }
   await ctx.close();
 }
