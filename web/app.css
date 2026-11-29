@@ -952,3 +952,12 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bm-pt th,.bm-pt td{text-align:center;vertical-align:middle;white-space:nowrap;padding:3px 2px;overflow:hidden}
 .bm-pt td.bm-pn{text-align:right;padding-inline:5px;text-overflow:ellipsis}
 .bm-pt thead th{font-size:9px}
+
+/* كشف الحساب: عمود الاسم بعرض يقرأ الاسم في سطر أو سطرين بدل تكسيره كلمة كلمة، والاسم ثابت عند التمرير الأفقي */
+.bnk-stmt-tbl{min-width:940px}
+.bnk-stmt-tbl td.ldg-desc{min-width:150px;line-height:1.45}
+.bnk-stmt-tbl td.ldg-who{min-width:190px;line-height:1.45;position:sticky;inset-inline-start:0;background:#fff;z-index:1;box-shadow:inset -2px 0 0 #dce6f0}
+.bnk-stmt-tbl thead th:nth-child(5){position:sticky;inset-inline-start:0;z-index:2}
+.bnk-stmt-tbl tbody tr:nth-child(even) td.ldg-who{background:#f8fbfe}
+.bnk-stmt-tbl tbody tr.rev-row td.ldg-who{background:#fef2f2}
+.bnk-stmt-tbl tbody tr[data-entry]:hover td.ldg-who{background:#edf5fc}
