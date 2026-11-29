@@ -2374,6 +2374,15 @@ function grantCard(g, admin) {
       <button class="btn sm sec" data-grtprint="${g.id}">🖨️ طباعة الطلب</button><button class="btn sm sec" data-grtdocs="${g.id}">📎 المستندات</button></div>
     <div data-grtdocbox="${g.id}"></div></div>`;
 }
+// المستندات المطلوبة ديناميكياً من الخادم (grants.required_docs) حسب النوع وصلة المستفيد ونوع العضو
+const _grtDocsCache = {};
+async function grtReqDocs(type, relation, personId) {
+  const k = [type, relation, personId || ''].join('|');
+  if (!_grtDocsCache[k]) { const r = await call('GRT_REQ_DOCS', { type, relation, person_id: personId || undefined }); _grtDocsCache[k] = r.success ? (r.docs || []) : []; }
+  return _grtDocsCache[k];
+}
+const grtDocsGuideHTML = (docs, deadline) => docs.length ? `<div class="grt-guide"><b>📋 تعليمات المستندات المطلوبة</b>
+  <ol>${docs.map(d => `<li>${esc(d)}</li>`).join('')}</ol>${deadline ? `<small>يُقدَّم الطلب خلال ${numAr(deadline)} يوماً من تاريخ الواقعة.</small>` : ''}</div>` : '';
 function calcGrantRate(t, rel, isBoard) {
   if (!t) return null;
   const rs = t.rates || [];
@@ -2385,10 +2394,8 @@ function calcGrantRate(t, rel, isBoard) {
 }
 function grantsView() {
   const types = S.grtTypes || [], my = S.grtMy || [], fam = (S.me.profile && S.me.profile.family) || [];
-  const schedRows = types.flatMap(t => (t.rates || []).map(r => `<div class="kv"><span><b>${esc(t.name)}</b> — ${esc(r.relation || 'الدرجة الأولى / الافتراضي')}${r.notes ? ` <small class="muted">(${esc(r.notes)})</small>` : ''}</span><b style="color:var(--brand)">${money(r.amount)} ج.م</b></div>`)).join('');
   return `${S.grtElig === false ? '<div class="alert warn">المنح لأعضاء النقابة العامة النشطين.</div>' : ''}
-  ${S.grtIsBoard ? '<div class="alert ok" style="margin-bottom:10px">🏛️ <b>عضو مجلس إدارة:</b> يُطبَّق عليك تلقائياً فئة أعضاء مجلس الإدارة المعتمدة باللائحة (أو المبلغ المحدد بموافقة المجلس).</div>' : ''}
-  ${schedRows ? `<div class="card"><h2>💰 لائحة مبالغ المنح المعتمدة للدورة الحالية</h2>${schedRows}</div>` : ''}
+  ${S.grtIsBoard ? '<div class="alert ok" style="margin-bottom:10px">🏛️ <b>عضو مجلس إدارة:</b> تُطبَّق عليك فئة أعضاء مجلس الإدارة تلقائياً.</div>' : ''}
   <div class="card"><h2>📝 تقديم طلب منحة</h2><form id="gaf">
     <div class="grid2">
       <label class="f"><span>نوع المنحة</span><select class="input" name="type">${types.map(t => `<option value="${t.code}">${esc(t.name)}</option>`).join('')}</select></label>
@@ -2398,7 +2405,7 @@ function grantsView() {
       ${fam.map(f => `<option value="${f.id}" data-rel="${esc(f.relation)}">${esc(f.full_name)} (${esc(f.relation)})</option>`).join('')}<option value="other">شخص آخر من الأسرة (اكتب اسمه وصلته)</option></select></label>
     <div class="grid2" id="gother" hidden><input class="input" name="subject_name" placeholder="الاسم بالكامل"><select class="input" name="subject_relation">${options(['أب', 'أم', 'زوج', 'زوجة', 'ابن', 'ابنة'], '', false)}</select></div>
     <div id="grtAmtBox" style="margin:8px 0"></div>
-    <div class="muted" id="gdocs"></div>
+    <div id="gdocs"></div>
     <label class="f" style="margin-top:6px"><span>ملاحظات</span><input class="input" name="notes" placeholder="أي تفاصيل إضافية (اختياري)"></label>
     <div id="ferr"></div><button class="btn gold block" type="submit">تقديم طلب المنحة</button></form></div>
   <h3 style="margin:14px 4px 6px">طلباتي السابقة</h3>${my.map(g => grantCard(g, false)).join('') || '<div class="card empty">لا طلبات</div>'}`;
@@ -3360,15 +3367,17 @@ function receiptVoucherHTML(r) {
 function grantRequestHTML(g) {
   const p = g.person || (S.me.profile && S.me.profile.person) || {};
   const docsRows = (g.docs || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(d.name)}</b></td><td class="c">${d.received ? '☑ مستوفى ومطابق' : '☐ قيد الاستيفاء'}</td></tr>`).join('')
-    || '<tr><td colspan="3" class="c">لا توجد مرفقات إلزامية محددة</td></tr>';
+    || '<tr><td colspan="3" class="c">لا توجد مستندات مسجّلة على الطلب</td></tr>';
   return erpDoc({
     dept: 'لجنة الرعاية الاجتماعية والمنح', kind: 'استمارة منحة اجتماعية', code: 'GRT',
     refLbl: 'رقم الطلب', refNo: g.req_no, date: String(g.created_at || '').slice(0, 10) || g.event_date,
     ctrl: [['نوع المنحة', g.type_name]],
     title: `استمارة طلب وصرف منحة — ${esc(g.type_name)}`, sub: 'صندوق الرعاية الاجتماعية ومزايا السادة أعضاء اللجنة النقابية',
     status: g.status, statusCls: ['مصروف', 'معتمد'].includes(g.status) ? 'ok' : ['مرفوض', 'ملغى'].includes(g.status) ? 'bad' : 'warn',
-    sigCols: s => [['مقدّم الطلب', p.full_name || ''], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
-    body: (g.amount ? edMoney(g.amount, 'قيمة المنحة المقررة / المعتمدة') : '') + edGrid([
+    sigCols: s => [['مقدّم الطلب (العضو)', p.full_name || ''], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
+    body: `<div class="ed-box grt-addr"><b>السيد / رئيس اللجنة النقابية</b><div>تحية طيبة وبعد،،</div>
+      <div>أتقدم لسيادتكم أنا العضو <b>${esc(p.full_name || '')}</b> (رقم وظيفي ${esc(p.job_id || '—')}) بطلب صرف <b>${esc(g.type_name)}</b> عن الواقعة المؤرخة ${dt(g.event_date)}، مرفقاً به المستندات المبيّنة أدناه، وتفضلوا بقبول فائق الاحترام.</div></div>`
+      + (g.amount ? edMoney(g.amount, 'قيمة المنحة المقررة / المعتمدة') : '') + edGrid([
       [5, 'اسم العضو الرباعي', `<b>${esc(p.full_name || '')}</b>`],
       [3, 'الرقم الوظيفي', `<span class="dt">${esc(p.job_id || '—')}</span>`],
       [4, 'جهة العمل والتنظيم', esc([p.workplace, p.union_org].filter(Boolean).join(' · ') || '—')],
@@ -3376,9 +3385,9 @@ function grantRequestHTML(g) {
       [4, 'تاريخ الواقعة', dt(g.event_date)],
       [4, 'المستفيد وصلته بالعضو', esc((g.subject_name || p.full_name || '') + (g.subject_relation ? ` (${g.subject_relation})` : ''))],
       [4, 'تاريخ قيد الطلب', dt(String(g.created_at || '').slice(0, 10))],
-      [4, 'سند الاعتماد', g.decision ? `قرار رقم (${esc(g.decision.decision_no)})` : esc(g.exception_note || 'وفق اللائحة المالية')],
+      ...(g.decision ? [[4, 'سند الاعتماد', `قرار رقم (${esc(g.decision.decision_no)})`]] : []),
       [4, 'بيانات الصرف البنكي', g.cheque ? `شيك رقم ${esc(g.cheque.cheque_no || '—')} بتاريخ ${dt(g.cheque.issue_date)}` : 'لم يُصرف بعد'],
-    ]) + `<div class="ed-sec">قائمة فحص ومراجعة المستندات المسوّغة للصرف</div>
+    ]) + `<div class="ed-sec">المستندات المطلوبة وموقف مراجعتها</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:38px">م</th><th>بيان المستند المطلوب</th><th class="c" style="width:150px">موقف الاستيفاء</th></tr></thead><tbody>${docsRows}</tbody></table>`
       + (g.reject_reason ? `<div class="ed-box" style="border-color:#dc2626;background:#fef2f2;color:#991b1b"><b>سبب رفض الطلب:</b> ${esc(g.reject_reason)}</div>` : '')
       + `<div class="ed-box gold"><b>إقرار مقدّم الطلب:</b> أقر أنا العضو الموقّع أدناه بصحة كافة البيانات والمستندات المقدمة، وعدم سبق صرف ذات المنحة عن نفس الواقعة، وأتحمل المسئولية القانونية الكاملة حال ثبوت خلاف ذلك.</div>`
@@ -6375,8 +6384,8 @@ function bindPage(gridOnly) {
       const rel = gaf.who.value === 'other' ? gaf.subject_relation.value : (gaf.who.selectedOptions[0]?.dataset.rel || 'العضو');
       const calc = calcGrantRate(t, rel, !!S.grtIsBoard);
       const ab = $('#grtAmtBox');
-      if (ab) ab.innerHTML = calc ? `<div class="alert ok" style="margin:0">💰 <b>المبلغ المقرر لهذه الحالة: ${money(calc.amount)} ج.م</b> <small>(${esc(calc.label)})</small></div>` : '';
-      $('#gdocs').textContent = t && t.docs.length ? 'المستندات المطلوبة: ' + t.docs.join('، ') + (t.deadline_days ? ` — خلال ${t.deadline_days} يوم من الواقعة` : '') : '';
+      if (ab) ab.innerHTML = calc ? `<div class="alert ok" style="margin:0">💰 <b>المبلغ المقرر لهذه الحالة: ${money(calc.amount)} ج.م</b></div>` : '';
+      if (t) grtReqDocs(t.code, rel).then(docs => { const g = $('#gdocs'); if (g) g.innerHTML = grtDocsGuideHTML(docs, t.deadline_days); });
     };
     gaf.onchange = sync; sync();
     gaf.onsubmit = async e => { e.preventDefault(); const d = formData(gaf);
@@ -6473,11 +6482,12 @@ function bindPage(gridOnly) {
           if (rMatch) amt = rMatch.amount;
         }
         rateHint.textContent = amt ? `الفئة المقررة: ${Number(amt).toLocaleString('ar-EG')} ج.م` : 'يحدده المجلس';
-        const docs = (t && t.docs) || [];
-        docsBoxEl.innerHTML = docs.length
-          ? `<div class="muted" style="font-size:12px;margin-bottom:4px">المستندات اللائحية المطلوبة${t.deadline_days ? ` (خلال ${numAr(t.deadline_days)} يوماً من الواقعة)` : ''}:</div>`
-            + docs.map((dn, i) => `<label class="row" style="gap:8px;padding:4px 0;cursor:pointer"><input type="checkbox" data-sgdoc="${esc(dn)}" checked> <span>${esc(dn)}</span></label>`).join('')
-          : '<div class="muted">لا توجد مستندات إلزامية محددة باللائحة لهذا النوع.</div>';
+        if (!t) { docsBoxEl.innerHTML = ''; return; }
+        grtReqDocs(t.code, rel, pidIn.value).then(docs => {
+          docsBoxEl.innerHTML = `<div class="grt-guide"><b>📋 تعليمات المستندات المطلوبة${t.deadline_days ? ` <small>(خلال ${numAr(t.deadline_days)} يوماً من الواقعة)</small>` : ''}</b>
+            <div class="muted" style="font-size:12px;margin:2px 0 4px">ألغِ علامة أي مستند لم يُستلم بعد:</div>
+            ${docs.map(dn => `<label class="row" style="gap:8px;padding:4px 0;cursor:pointer"><input type="checkbox" data-sgdoc="${esc(dn)}" checked> <span>${esc(dn)}</span></label>`).join('')}</div>`;
+        });
       };
       qIn.oninput = () => {
         clearTimeout(tmr);

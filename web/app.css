@@ -968,3 +968,8 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .pack-toc{margin:8px 0 0;padding-inline-start:20px}.pack-toc li{display:flex;justify-content:space-between;border-bottom:1px dotted #cbd5e1;padding:5px 0}
 .pack-break{height:18px}
 @media print{.pack-break{height:0;break-after:page;page-break-after:always}}
+
+/* تعليمات مستندات المنحة */
+.grt-guide{border:1px solid #c7d7e8;background:#f4f8fc;border-radius:12px;padding:10px 12px;margin:8px 0}
+.grt-guide ol{margin:6px 0 2px;padding-inline-start:22px}.grt-guide li{padding:2px 0}.grt-guide small{color:#475569}
+.erp-doc .grt-addr{line-height:1.9}.erp-doc .grt-addr>div{margin-top:2px}
