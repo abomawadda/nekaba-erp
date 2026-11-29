@@ -12,7 +12,7 @@ const page = async () => { const ctx = await browser.newContext({ viewport: { wi
 const ago = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 // العضو يقدّم منحة زواج ومولود
 const m = await page();
-await m.fill('[name=jobId]', 'ZZ-G1'); await m.fill('[name=secret]', '1111'); await m.click('#lf [type=submit]');
+await m.fill('[name=id]', 'ZZ-G1'); await m.fill('[name=secret]', '1111'); await m.click('#lf [type=submit]');
 await m.waitForSelector('a[href="#/grants"]'); await m.click('a[href="#/grants"]'); await m.waitForSelector('#gaf');
 ok((await m.textContent('#gdocs')).includes('قسيمة الزواج'), 'required docs shown');
 await m.fill('#gaf [name=event_date]', ago(10)); await m.click('#gaf [type=submit]'); await m.waitForSelector('[data-act=grtCancel]');
@@ -25,7 +25,7 @@ await m.fill('#gaf [name=event_date]', ago(5)); await m.click('#gaf [type=submit
 ok((await m.textContent('#ferr')).includes('سبق'), 'duplicate blocked'); await m.screenshot({ path: `${OUT}/g1-member.png`, fullPage: true });
 // الإدارة: مراجعة ثم اعتماد
 const p = await page();
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_gadm'); await p.fill('[name=password]', 'Grt#2026x'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_gadm'); await p.fill('[name=secret]', 'Grt#2026x'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/grantsadmin"]'); await p.click('a[href="#/grantsadmin"]'); await p.waitForSelector('form[data-docs]');
 const card = p.locator('.card', { hasText: 'منحة زواج' }).filter({ hasText: 'عضو اختبار المنح' }).first();
 await card.locator('input[type=checkbox]').check(); await card.locator('form[data-docs] button').click(); await p.waitForSelector('[data-act=grtApprove]');

@@ -17,8 +17,8 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'tablet',
   const go = async (h, n) => { await p.goto(BASE + h); await p.waitForTimeout(3000); await shot(n);
     ok(p.url().endsWith(h) && (await title()) !== 'لوحة القيادة', `${vp.name} ${n}: opened its own screen (${await title()})`);
     return (await p.textContent('.wrap, main, #app') ) || ''; };
-  await p.goto(BASE); await p.click('[data-tab=staff]');
-  await p.fill('[name=username]', USER); await p.fill('[name=password]', PASS); await p.click('#lf [type=submit]');
+  await p.goto(BASE); 
+  await p.fill('[name=id]', USER); await p.fill('[name=secret]', PASS); await p.click('#lf [type=submit]');
   await p.waitForSelector('a[href="#/finance"]', { state: 'attached', timeout: 20000 }); await p.waitForTimeout(2500);
 
   const screens = [

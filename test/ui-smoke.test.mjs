@@ -9,7 +9,7 @@ const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, locale:
 const p = await ctx.newPage(); const errs = [], apiErr = [];
 p.on('pageerror', e => errs.push(p.url().split('#')[1] + ': ' + e.message));
 p.on('response', async r => { if (r.url().includes('erp-api')) { try { const j = await r.json(); if (!j.success) apiErr.push(p.url().split('#')[1] + ' → ' + j.message); } catch (_) {} } });
-await p.goto('http://127.0.0.1:8787/'); await p.click('[data-tab=staff]'); await p.fill('[name=username]', USER); await p.fill('[name=password]', PASS); await p.click('#lf [type=submit]');
+await p.goto('http://127.0.0.1:8787/'); await p.fill('[name=id]', USER); await p.fill('[name=secret]', PASS); await p.click('#lf [type=submit]');
 await p.waitForSelector('.kpis', { timeout: 20000 });
 const routes = ['#/dash','#/inbox','#/calendar','#/notifications','#/admin','#/memberlists','#/board','#/meetings','#/decisions','#/finance','#/cheques','#/settlements','#/receipts','#/trial','#/statements','#/budget','#/bank','#/chqbooks','#/entries','#/benefits','#/reports','#/archive','#/audit','#/account'];
 for (const r of routes) {

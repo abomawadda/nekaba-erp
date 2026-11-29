@@ -10,7 +10,7 @@ const errors = [];
 const page = async () => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar-EG' });
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept()); await p.goto(BASE); return p; };
 const p = await page();
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_news'); await p.fill('[name=password]', 'News#2026x'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_news'); await p.fill('[name=secret]', 'News#2026x'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/news"]'); await p.click('a[href="#/news"]'); await p.waitForSelector('[data-act=newsNew]');
 await p.click('[data-act=newsNew]'); await p.waitForSelector('#nwf');
 await p.selectOption('#nwf [name=category]', 'موعد'); await p.fill('#nwf [name=title]', 'ZZ اجتماع الجمعية العمومية');
@@ -18,7 +18,7 @@ await p.fill('#nwf [name=body]', 'يوم الخميس الساعة 5 مساءً\
 await p.click('#nwf [type=submit]'); await p.waitForSelector('[data-act=newsHide]');
 ok((await p.textContent('.wrap')).includes('ZZ اجتماع الجمعية العمومية'), 'published'); await p.screenshot({ path: `${OUT}/w1-admin.png`, fullPage: true });
 const m = await page();
-await m.fill('[name=jobId]', 'ZZ-W1'); await m.fill('[name=secret]', '7777'); await m.click('#lf [type=submit]');
+await m.fill('[name=id]', 'ZZ-W1'); await m.fill('[name=secret]', '7777'); await m.click('#lf [type=submit]');
 await m.waitForSelector('.tiles'); let t = await m.textContent('.wrap');
 ok(t.includes('أخبار النقابة') && t.includes('ZZ اجتماع الجمعية العمومية') && t.includes('📌'), 'home shows pinned news');
 ok(!!(await m.waitForSelector('.top .bell .badge', { timeout: 10000 }).catch(() => null)), 'bell badge'); await m.screenshot({ path: `${OUT}/w2-home.png`, fullPage: true });

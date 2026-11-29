@@ -5,7 +5,7 @@ const C = window.ERP_CONFIG;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { token: null, me: null, lists: {}, kind: null };
-try { S.token = localStorage.getItem('erp_token'); S.kind = localStorage.getItem('erp_kind'); } catch (_) {}
+try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp_token'); S.kind = localStorage.getItem('erp_kind') || sessionStorage.getItem('erp_kind'); S.viewAs = localStorage.getItem('erp_view') || ''; } catch (_) {}
 
 // ───────── الاتصال ─────────
 async function call(action, payload = {}) {
@@ -22,13 +22,14 @@ function toast(msg, bad = false) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 3200);
 }
-function saveSession(token, kind) {
+function saveSession(token, kind, remember = true) {
   S.token = token; S.kind = kind; touchActivity();
-  try { localStorage.setItem('erp_token', token); localStorage.setItem('erp_kind', kind); } catch (_) {}
+  try { const st = remember ? localStorage : sessionStorage, other = remember ? sessionStorage : localStorage;
+    st.setItem('erp_token', token); st.setItem('erp_kind', kind); other.removeItem('erp_token'); other.removeItem('erp_kind'); } catch (_) {}
 }
 function logout(expired) {
   S.token = null; S.me = null;
-  try { localStorage.removeItem('erp_token'); } catch (_) {}
+  try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
   if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
   location.hash = '#/login'; render();
 }
@@ -41,6 +42,16 @@ let _actT = 0;
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; touchActivity(); } }, { passive: true }));
 if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} }
 setInterval(() => { if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط 30 دقيقة.', true); } }, 60000);
+
+// ── تحويل الأرقام العربية (٠-٩) والفارسية (۰-۹) إلى إنجليزية فور الكتابة في الحقول الرقمية ──
+const toEnDigits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+addEventListener('input', e => {
+  const t = e.target; if (!t || t.tagName !== 'INPUT') return;
+  const numeric = t.dataset.digits !== undefined || /numeric|tel|decimal/.test(t.inputMode || '') || ['tel', 'number'].includes(t.type);
+  if (!numeric) return;
+  const v = toEnDigits(t.value); if (v === t.value) return;
+  const pos = t.selectionStart; t.value = v; try { t.setSelectionRange(pos, pos); } catch (_) {}
+}, true);
 
 // ───────── مفردات ─────────
 const RELATIONS = ['زوج', 'زوجة', 'ابن', 'ابنة', 'أب', 'أم', 'أخ', 'أخت', 'حفيد', 'حفيدة', 'أخرى'];
@@ -60,7 +71,8 @@ const listOpts = (key, fallback = []) => (S.lists[key] ? S.lists[key].map(x => x
 const options = (arr, sel, blank = true) => (blank ? '<option value="">— اختر —</option>' : '') +
   arr.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
 const can = p => !!(S.me && S.me.perms && p in S.me.perms);
-const isStaff = () => S.kind === 'staff';
+const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member';
+const hasMemberProfile = () => !!(S.me && S.me.profile && S.me.profile.person);
 
 // ───────── النوافذ المؤسسية والتقويم العربي المخصص (ERP Modal & Custom Calendar) ─────────
 let dpState = null;
@@ -353,28 +365,32 @@ const formData = el => Object.fromEntries([...el.querySelectorAll('[name]')].map
 async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
 
 // ───────── الدخول ─────────
+// ── شاشة دخول واحدة ذكية: رقم وظيفي (أرقام) ⇒ دخول عضو، اسم مستخدم (حروف) ⇒ دخول الإدارة ──
+const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 'staff' : 'member';
 function loginView() {
-  const tab = S._loginTab || 'member';
   return `<div class="login"><div class="box">
     <div class="hd"><img src="img/logo-union.png" alt=""><h1>منصة النقابة</h1><div class="muted">${esc(C.ORG_NAME)}</div></div>
-    <div class="tabs"><button data-tab="member" class="${tab === 'member' ? 'on' : ''}">أنا عضو / موظف</button>
-      <button data-tab="staff" class="${tab === 'staff' ? 'on' : ''}">الإدارة</button></div>
-    <form id="lf">${tab === 'member' ? `
-      <label class="f"><span>الرقم الوظيفي</span><input class="input" name="jobId" inputmode="numeric" autocomplete="username" placeholder="مثال: 97117" required></label>
-      <label class="f"><span>آخر 4 أرقام من الرقم القومي — أو رقم الموبايل المسجّل</span>
-        <input class="input" name="secret" inputmode="numeric" autocomplete="current-password" placeholder="مثال: 0032 أو 01xxxxxxxxx" required></label>` : `
-      <label class="f"><span>اسم المستخدم</span><input class="input" name="username" autocomplete="username" required></label>
-      <label class="f"><span>كلمة المرور</span><input class="input" type="password" name="password" autocomplete="current-password" required></label>`}
-      <div id="lerr"></div>
-      <button class="btn block" type="submit">دخول</button>
+    <form id="lf" novalidate>
+      <label class="f"><span>الرقم الوظيفي أو اسم المستخدم</span>
+        <input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="مثال: 97117" required data-digits></label>
+      <label class="f"><span id="lfSecLbl">آخر 4 أرقام من الرقم القومي أو رقم الموبايل</span>
+        <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••">
+        <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء">👁</button></div></label>
+      <div class="lf-row"><label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
+        <span class="lf-kind" id="lfKind">دخول عضو</span></div>
+      <div id="lerr" aria-live="polite"></div>
+      <button class="btn block" type="submit" id="lfBtn">دخول</button>
     </form>
-    ${tab === 'member' ? `<div style="text-align:center;margin-top:12px;padding-top:10px;border-top:1px dashed #e2e8f0">
-      <button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول أو ينقصك الرقم القومي؟ اطلب تفعيل حسابك</button>
-    </div>` : ''}
+    <div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>
   </div></div>`;
 }
 function bindLogin() {
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S._loginTab = b.dataset.tab; render(); });
+  const idIn = $('#lfId'), sec = $('#lfSec'), lbl = $('#lfSecLbl'), kindEl = $('#lfKind');
+  const syncKind = () => { const k = loginKind(idIn.value); kindEl.textContent = k === 'member' ? 'دخول عضو' : 'دخول الإدارة';
+    lbl.textContent = k === 'member' ? 'آخر 4 أرقام من الرقم القومي أو رقم الموبايل' : 'كلمة المرور';
+    sec.placeholder = k === 'member' ? '••••' : '••••••••'; sec.inputMode = k === 'member' ? 'numeric' : 'text'; };
+  if (idIn) { idIn.oninput = syncKind; syncKind(); setTimeout(() => idIn.focus(), 50); }
+  const eye = $('#lfEye'); if (eye) eye.onclick = () => { const show = sec.type === 'password'; sec.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈' : '👁'; eye.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); };
   const ab = $('#actvBtn');
   if (ab) ab.onclick = () => openModal(`<h3>🔑 طلب تفعيل حساب عضو (تحديث الرقم القومي والموبايل)</h3>
     <p class="muted" style="font-size:13px">إذا لم يكن رقمك القومي مسجّلاً بقاعدة بيانات اللجنة بعد، أرسل بياناتك ليتم التحقق وتفعيل دخولك للبوابة:</p>
@@ -396,10 +412,17 @@ function bindLogin() {
   });
   $('#lf').onsubmit = async e => {
     e.preventDefault();
-    const d = formData(e.target), member = (S._loginTab || 'member') === 'member';
-    const r = await busy(e.target.querySelector('button[type=submit]'), () => call(member ? 'LOGIN_MEMBER' : 'LOGIN_ADMIN', d));
-    if (!r.success) { $('#lerr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-    saveSession(r.token, member ? 'member' : 'staff');
+    const f = e.target, id = toEnDigits(f.id.value.trim()), secret = toEnDigits(f.secret.value.trim()), remember = f.remember.checked;
+    const err = m => { $('#lerr').innerHTML = `<div class="alert bad">${esc(m)}</div>`; };
+    if (!id) return err('اكتب الرقم الوظيفي أو اسم المستخدم.');
+    if (!secret) return err(loginKind(id) === 'member' ? 'اكتب آخر 4 أرقام من الرقم القومي أو رقم الموبايل المسجّل.' : 'اكتب كلمة المرور.');
+    $('#lerr').innerHTML = '';
+    const member = loginKind(id) === 'member', btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
+    const r = await busy(btn, () => call(member ? 'LOGIN_MEMBER' : 'LOGIN_ADMIN', member ? { jobId: id, secret } : { username: id, password: secret }));
+    btn.textContent = 'دخول';
+    if (!r.success) return err(r.message || 'تعذّر الدخول. حاول مرة أخرى.');
+    saveSession(r.token, member ? 'member' : 'staff', remember);
+    S.viewAs = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
     location.hash = member ? '#/home' : '#/dash'; await boot();
   };
 }
@@ -419,13 +442,15 @@ function navModel() {
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'الأرشيف الإلكتروني', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
   return [
-    ['الرئيسية', [['#/home', '🏠', 'بوابتي الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
+    ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/mybenefits', '🏅', 'استفاداتي', true]]],
-    ['الإدارة', [['#/board', '🏛️', 'المجلس', gov], ['#/finance', '💰', 'المالية', fin], ['#/reports', '📈', 'التقارير', can('reports.view')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
-    ['النظام', [['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
+    ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
+    ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
 }
+const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
+  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/card', '#/profile', '#/family', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
   const name = p ? p.full_name : (me && me.username) || '';
@@ -465,12 +490,14 @@ function shell(title, body) {
     <div class="main"><div class="top">
       <button type="button" class="menu-btn" data-act="drawerToggle" title="القائمة الكاملة">☰</button>
       <button type="button" class="rail-btn" data-act="sideMini" title="طي / توسيع الشريط الجانبي">☰</button>
-      <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"><a href="#/dash" style="color:inherit;text-decoration:none">الرئيسية</a> ‹ ${grp ? esc(grp[0]) + ' ‹ ' : ''}</small><b>${esc(title)}</b><small class="nm">${esc(name)}</small></div>
+      <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"><a href="${isStaff() ? '#/dash' : '#/home'}" style="color:inherit;text-decoration:none">الرئيسية</a>${grp && grp[0] !== 'الرئيسية' ? ' ‹ ' + esc(grp[0]) : ''}</small><b>${esc(title)}</b><small class="nm">${esc(name)}</small></div>
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
+      ${S.kind === 'staff' && hasMemberProfile() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
       <button data-act="logout">خروج</button></div>
     <div class="wrap">${body}</div></div></div>
-    <nav class="nav">${(mob.length > 5 ? mob.slice(0, 4) : mob).map(n => `<a href="${n[0]}" class="${h.startsWith(n[0]) ? 'on' : ''}"><i>${n[1]}</i>${n[2]}</a>`).join('')}${mob.length > 5 ? '<button type="button" data-act="drawerToggle"><i>☰</i>الأقسام</button>' : ''}</nav>`;
+    ${isStaff() ? `<nav class="nav">${(mob.length > 5 ? mob.slice(0, 4) : mob).map(n => `<a href="${n[0]}" class="${h.startsWith(n[0]) ? 'on' : ''}"><i>${n[1]}</i>${n[2]}</a>`).join('')}${mob.length > 5 ? '<button type="button" data-act="drawerToggle"><i>☰</i>الأقسام</button>' : ''}</nav>`
+      : `<nav class="nav mnav">${MEMBER_TABS.map(([href, ic, t, alt]) => `<a href="${href}" class="${[href, ...(alt || [])].some(x => h.startsWith(x)) ? 'on' : ''}"><i>${ic}</i><span>${t}</span></a>`).join('')}</nav>`}`;
 }
 
 // ───────── لوحة القيادة (الإدارة) ─────────
@@ -943,54 +970,88 @@ function memberStrip() {
 }
 
 // ───────── بوابة العضو المؤسسية (المرحلة 36) ─────────
+// ───────── تطبيق العضو ─────────
+const MEMBER_SERVICES = [
+  { i: '🎁', b: 'المنح والمناسبات', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
+  { i: '🩺', b: 'الرعاية الطبية', s: 'الأهلية والتغطية والطلبات الطبية', href: '#/medical', key: 'medical' },
+  { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
+  { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
+  { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
+  { i: '📱', b: 'أجهزة بالتقسيط', s: 'العروض المتاحة', href: '#/devices', key: 'devices' },
+  { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', key: 'umrah' },
+  { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, key: 'books' },
+];
+const QUICK = ['grants', 'medical', 'books', 'trips', 'mytrips', 'profile'];
+const svcTile = t => `<a class="qa" href="${esc(t.href)}" ${t.ext ? 'target="_blank" rel="noopener"' : ''}><span class="qa-ic">${t.i}</span><b>${esc(t.b)}</b>${t.s ? `<small>${esc(t.s)}</small>` : ''}</a>`;
+function trackItem(x) {
+  const st = x.stages || [], idx = Math.max(0, +x.idx || 0), pct = st.length > 1 ? Math.round((idx / (st.length - 1)) * 100) : 100;
+  return `<a class="trk" href="${esc(x.mylink || '#/myrequests')}"><div class="trk-hd"><span class="trk-ic">${x.icon || '📄'}</span><div style="flex:1;min-width:0"><b>${esc(x.module || x.title || 'طلب')}</b>
+      <small class="muted">${[x.ref, x.actor ? 'عند: ' + x.actor : ''].filter(Boolean).map(esc).join(' · ')}</small></div><span class="pill ${pct >= 100 ? 'ok' : 'warn'}">${esc(x.status || st[idx] || '')}</span></div>
+    <div class="trk-bar"><i style="width:${pct}%"></i></div>
+    <div class="trk-steps">${st.map((t, k) => `<span class="${k < idx ? 'done' : k === idx ? 'cur' : ''}">${esc(t)}</span>`).join('')}</div></a>`;
+}
 function homeView() {
   const pr = S.me.profile, p = pr.person, c = pr.completeness;
-  const elig = pr.eligibleToday, ms = S.mySum || { ben: 0, bk: 0, grt: 0, fam: (pr.family || []).length };
-  const openReqs = (ms.bk || 0) + (ms.grt || 0);
-  const tiles = [
-    { i: '🚌', b: 'الرحلات والفعاليات', s: 'احجز لك ولأسرتك وتابع المقاعد', href: '#/trips', internal: true },
-    { i: '🏖️', b: 'المصايف', s: 'قدّم على مصيف الصيف وتابع الفوج', href: '#/summer', internal: true },
-    { i: '🎁', b: 'المنح والمناسبات', s: elig ? 'زواج، مولود، وفاة، تفوق، علاج' : 'لأعضاء النقابة العامة', href: '#/grants', internal: true },
-    { i: '📱', b: 'أجهزة بالتقسيط', s: 'عروض التقسيط المتاحة', href: '#/devices', internal: true },
-    { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', internal: true },
-    { i: '📚', b: 'الكتب الخارجية', s: 'احجز كتب أولادك بالتقسيط', href: C.BOOKS_URL },
-  ];
-  return `<div class="mp-hero">
-      <div class="mp-hero-top">
-        <div>
-          <h2>أهلاً بك، ${esc((p.full_name || '').split(' ').slice(0, 2).join(' '))} 👋</h2>
-          <div class="mp-sub">الرقم الوظيفي: <b>${esc(p.job_id || '—')}</b>${p.workplace ? ' · ' + esc(p.workplace) : ''}</div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <span class="mp-badge ${elig ? 'gold' : ''}">${elig ? '✓ عضو النقابة العامة — مستحق الدعم' : esc(p.union_org || 'التنظيم غير محدد')}</span>
-          ${p.member_state ? `<span class="mp-badge">${esc(p.member_state)}</span>` : ''}
-        </div>
-      </div>
-      <div class="mp-stats">
-        <a class="mp-stat" href="#/mybenefits"><small>إجمالي استفاداتي</small><b>${money(ms.ben || 0)} ج</b></a>
-        <a class="mp-stat" href="#/myrequests"><small>طلبات وحجوزات جارية</small><b>${numAr(openReqs)}</b></a>
-        <a class="mp-stat" href="#/family"><small>أفراد الأسرة المسجّلون</small><b>${numAr(ms.fam || 0)}</b></a>
-        <a class="mp-stat" href="#/profile"><small>اكتمال الملف الشخصي</small><b>${numAr(c.percent)}%</b></a>
-      </div>
+  const elig = pr.eligibleToday, ms = S.mySum || { ben: 0, fam: (pr.family || []).length };
+  const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
+  const quick = QUICK.map(k => k === 'profile' ? { i: '🪪', b: 'ملفي', href: '#/profile' } : MEMBER_SERVICES.find(x => x.key === k));
+  return `<div class="m-hero">
+      <div class="m-hero-row"><div class="m-av">${esc((p.full_name || '؟').trim()[0])}</div>
+        <div style="flex:1;min-width:0"><div class="m-hi">أهلاً بك</div><h2>${esc((p.full_name || '').split(' ').slice(0, 3).join(' '))}</h2>
+          <div class="m-tags"><span class="m-tag ${elig ? 'ok' : ''}">${elig ? '✓ مستحق الدعم' : esc(p.union_org || 'التنظيم غير محدد')}</span>${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}</span></div></div></div>
+      <div class="m-stats"><a href="#/mybenefits"><b>${money(ms.ben || 0)}</b><small>إجمالي استفاداتي (ج)</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
-    ${c.percent < 100 ? `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#/profile">
-      <h2>ملفك الشخصي مكتمل بنسبة ${numAr(c.percent)}%<span class="sp"></span><span class="pill warn">استكمال البيانات</span></h2>
-      <div class="prog"><div style="width:${c.percent}%"></div></div>
-      <div class="muted" style="margin-top:4px">البيانات الناقصة: ${c.missing.map(esc).join('، ')}</div></a>` : ''}
-    <div class="mp-docs">
-      <button type="button" class="mp-doc gold" data-act="prtMemberCert"><i>📜</i><div><b>إفادة عضوية نقابية رسمية</b><small>معاينة وطباعة إفادة معتمدة بـ QR</small></div></button>
-      <button type="button" class="mp-doc" data-act="prtMemberBen"><i>🏅</i><div><b>كشف استفاداتي المعتمد</b><small>تقرير المنح والدعم والتوفير</small></div></button>
-      <a class="mp-doc" href="#/card"><i>💳</i><div><b>بطاقة العضوية الرقمية</b><small>اعرض البطاقة أو اطبعها</small></div></a>
-      <a class="mp-doc" href="#/tickets"><i>💬</i><div><b>الشكاوى والمقترحات</b><small>تواصل مباشر مع اللجنة النقابية</small></div></a>
-    </div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
+      ${S.homeTrack == null ? '<div class="skel-card"></div>' : open.length ? open.slice(0, 3).map(trackItem).join('') : '<div class="m-empty"><span>✅</span><b>لا توجد طلبات جارية</b><small>أي منحة أو حجز تقدّمه يظهر هنا بمراحله</small></div>'}</div>
+    ${c.percent < 100 ? `<a class="m-note" href="#/profile"><span>🪪</span><div><b>أكمل ملفك (${numAr(c.percent)}%)</b><small>${c.missing.slice(0, 3).map(esc).join('، ')}${c.missing.length > 3 ? '…' : ''}</small></div><i>‹</i></a>` : ''}
     ${installCard()}
-    ${(S.homeNews || []).length ? `<div class="card"><h2>📰 أحدث أخبار وإعلانات النقابة<span class="sp"></span><a href="#/news" class="pill" style="text-decoration:none">كل الأخبار</a></h2>
-      ${S.homeNews.map(n => newsItem(n, false)).join('')}</div>` : ''}
-    <div class="card" style="padding-bottom:10px"><h2 style="margin-bottom:10px">🎯 الخدمات النقابية والأنشطة</h2>
-      <div class="tiles">${tiles.map(t => `<a class="tile" href="${esc(t.href)}" ${t.internal ? '' : 'target="_blank" rel="noopener"'}><i>${t.i}</i><b>${t.b}</b><small>${esc(t.s)}</small></a>`).join('')}</div>
-    </div>`;
+    ${(S.homeNews || []).length ? `<div class="m-sec"><div class="m-sec-hd"><h3>أحدث الأخبار</h3><a href="#/news">الكل</a></div><div class="card" style="margin:0">${S.homeNews.map(n => newsItem(n, false)).join('')}</div></div>` : ''}`;
 }
-
+function servicesView() {
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
+}
+function moreView() {
+  const row = (href, ic, t, sub, act) => act ? `<button type="button" class="m-row" data-act="${act}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></button>`
+    : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
+  return `<div class="m-list"><div class="m-list-hd">حسابي</div>
+      ${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🏅', 'استفاداتي')}</div>
+    <div class="m-list"><div class="m-list-hd">المستندات</div>
+      ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف استفاداتي المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
+    <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
+      ${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
+    <div class="m-list">${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
+}
+// ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
+async function reayatiOpen(key) {
+  const R = window.REAYATI || {}, sec = (R.sections || []).find(x => x.key === key);
+  if (!sec) return;
+  if (!(R.enabled && R.baseUrl)) return toast(`«${sec.title}» — سيتاح بعد ربط المنصة بمنظومة رعايتي.`);
+  let url = R.baseUrl.replace(/\/$/, '') + sec.path;
+  if (R.mode === 'sso' && typeof R.tokenProvider === 'function') {
+    const t = await R.tokenProvider({ call, person: S.me.profile.person }); if (!t) return toast('تعذّر إنشاء رمز الدخول لمنظومة رعايتي.', true);
+    url += (url.includes('?') ? '&' : '?') + (R.ssoParam || 'token') + '=' + encodeURIComponent(t);
+  }
+  if (R.mode === 'iframe') { const w = $('#medFrameWrap'), f = $('#medFrame'); if (w && f) { f.src = url; w.hidden = false; w.scrollIntoView({ behavior: 'smooth' }); return; } }
+  open(url, '_blank', 'noopener');
+}
+function medicalView() {
+  const pr = S.me.profile, p = pr.person, fam = pr.family || [], R = window.REAYATI || {};
+  const elig = pr.eligibleToday, live = R.enabled && R.baseUrl;
+  const cov = fam.reduce((m, f) => (m[f.relation] = (m[f.relation] || 0) + 1, m), {});
+  const tiles = (R.sections || []).map(x => `<button type="button" class="qa" data-med="${esc(x.key)}"><span class="qa-ic">${x.icon}</span><b>${esc(x.title)}</b><small>${esc(x.sub || '')}</small>${live ? '' : '<em class="soon">قريباً</em>'}</button>`).join('');
+  return `<div class="m-hero med">
+      <div class="m-hero-row"><div class="m-av">🩺</div><div style="flex:1"><div class="m-hi">الرعاية الطبية</div><h2>${elig ? 'أنت مشمول بالرعاية' : 'الأهلية غير مؤكدة'}</h2>
+        <div class="m-tags"><span class="m-tag ${elig ? 'ok' : ''}">${elig ? '✓ مؤهل' : 'تواصل مع اللجنة'}</span>${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">${esc(p.union_org || '—')}</span></div></div></div>
+    </div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>تغطية الأسرة</h3><a href="#/family">إدارة الأسرة</a></div>
+      <div class="med-fam"><div><b>${numAr(1 + fam.length)}</b><small>إجمالي المشمولين</small></div><div><b>${numAr(1)}</b><small>العضو</small></div>
+        ${Object.entries(cov).map(([k, v]) => `<div><b>${numAr(v)}</b><small>${esc(k)}</small></div>`).join('')}</div>
+      ${fam.length ? '' : '<div class="m-empty" style="margin-top:8px"><span>👨‍👩‍👧</span><b>لم تسجّل أفراد أسرتك بعد</b><small>سجّلهم من «أسرتي» لتظهر تغطيتهم هنا</small></div>'}</div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات الطبية</h3>${live ? '<span class="pill ok">متصل بمنظومة رعايتي</span>' : '<span class="pill">الربط مع منظومة رعايتي قريباً</span>'}</div>
+      <div class="qa-grid">${tiles}</div></div>
+    ${live && R.mode === 'iframe' ? `<div class="card med-frame-wrap" id="medFrameWrap" hidden><iframe id="medFrame" title="رعايتي" loading="lazy" referrerpolicy="no-referrer"></iframe></div>` : ''}`;
+}
 function memberCertHTML(pr) {
   const p = (pr && pr.person) || {};
   const today = new Date().toISOString().slice(0, 10);
@@ -5562,6 +5623,8 @@ async function render() {
   if (h.startsWith('#/verify/')) { app.innerHTML = verifyView(null); const r = await call('VERIFY_CARD', { token: h.split('/')[2] }); app.innerHTML = verifyView(r); return; }
   if (!S.token || !S.me || h === '#/login') { app.innerHTML = loginView(); return bindLogin(); }
   let title = 'منصة النقابة', body = '';
+  document.body.classList.toggle('member-app', !isStaff());
+  if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) {
     title = 'لوحة القيادة'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const want = can('reports.view') || can('finance.view');
@@ -5620,7 +5683,7 @@ async function render() {
     const r = await call('ACTV_LIST', {}); if (!r.success) return toast(r.message, true); S.actvs = r; body = activationsView();
   }
   else if (h.startsWith('#/home')) {
-    title = 'أنشطتي';
+    title = 'الرئيسية';
     if (S.me.profile && (!S.mySumAt || Date.now() - S.mySumAt > 60000)) {
       const [bn, bk, gr] = await Promise.all([call('BEN_MY'), call('ACT_MY_BOOKINGS'), call('GRT_MY')]);
       const open = st => !/ملغ|مرفوض|منته|مصروف|مقفل|معتذر/.test(st || '');
@@ -5628,8 +5691,12 @@ async function render() {
         grt: gr.success ? gr.items.filter(x => open(x.status)).length : 0, fam: (S.me.profile.family || []).length }; S.mySumAt = Date.now();
     }
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
+    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const t = await call('NTF_MINE'); S.homeTrack = t.success ? t.items || [] : []; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
+  else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
+  else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
+  else if (h.startsWith('#/medical')) { title = 'الرعاية الطبية'; body = S.me.profile ? medicalView() : '<div class="m-empty"><span>🩺</span><b>الحساب غير مربوط بملف عضو</b></div>'; }
   else if (h.startsWith('#/news')) {
     title = 'أخبار النقابة'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('NEWS_LIST', { all: true, limit: 50 }); S.news = r.success ? r.items : []; S.newsManage = r.canManage; body = newsView();
@@ -7596,6 +7663,9 @@ function bindPage(gridOnly) {
   on('stlReverse', () => revSettle(S.cheque.settlement.id));
 
   // ── المرحلتان 35 و 36: إقفال الفترات، مستندات بوابة العضو، الشكاوى، وطلبات التفعيل ──
+  on('viewSwitch', () => { S.viewAs = isStaff() ? 'member' : ''; try { localStorage.setItem('erp_view', S.viewAs); } catch (_) {}
+    S.mySumAt = 0; S.trackAt = 0; location.hash = isStaff() ? '#/dash' : '#/home'; render(); toast(isStaff() ? 'لوحة الإدارة' : 'تطبيق العضو'); });
+  app.querySelectorAll('[data-med]').forEach(b => b.onclick = () => reayatiOpen(b.dataset.med));
   on('prtMemberCert', () => { if (S.me && S.me.profile) printDoc(memberCertHTML(S.me.profile)); });
   on('prtMemberBen', async () => {
     const r = await call('BEN_MY');

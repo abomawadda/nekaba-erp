@@ -10,7 +10,7 @@ const page = async () => { const ctx = await browser.newContext({ viewport: { wi
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept()); await p.goto(BASE); return p; };
 // المسئول ينشئ العرض ويفتحه
 const p = await page();
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_devoff'); await p.fill('[name=password]', 'Dev#2026x'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_devoff'); await p.fill('[name=secret]', 'Dev#2026x'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/devadmin"]'); await p.click('a[href="#/devadmin"]'); await p.waitForSelector('[data-act=devNew]');
 await p.click('[data-act=devNew]'); await p.waitForSelector('#dof');
 await p.fill('#dof [name=title]', 'ZZ عرض اختبار'); await p.fill('#dof [name=supplier]', 'ZZ معرض'); await p.fill('#dof [name=contact]', '0100');
@@ -23,7 +23,7 @@ await card.locator('[data-act=devStatus]').click(); await p.waitForTimeout(1500)
 ok((await p.locator('.card', { hasText: 'ZZ عرض اختبار' }).textContent()).includes('الطلب مفتوح'), 'offer opened');
 // العضو يطلب
 const m = await page();
-await m.fill('[name=jobId]', 'ZZ-D1'); await m.fill('[name=secret]', '3333'); await m.click('#lf [type=submit]');
+await m.fill('[name=id]', 'ZZ-D1'); await m.fill('[name=secret]', '3333'); await m.click('#lf [type=submit]');
 await m.waitForSelector('a[href="#/devices"]'); await m.click('a[href="#/devices"]'); await m.waitForSelector('form[data-devorder]');
 let t = await m.textContent('.wrap'); ok(t.includes('ثلاجة اختبار') && t.includes('متبقي 5'), 'member sees items + stock');
 ok(t.includes('خدمة إعلان وحجز') && t.includes('ضمان سنتين'), 'service notice + item notes');
