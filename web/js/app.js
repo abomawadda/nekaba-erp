@@ -402,7 +402,7 @@ function navModel() {
   const pay = fin || can('treasury.payment.request') || can('treasury.payment.approve') || can('treasury.cheque.issue');
   if (isStaff()) return [
     ['الرئيسية', [['#/dash', '📊', 'لوحة القيادة', true], ['#/inbox', '📥', 'صندوق الاعتمادات', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
+    ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
     ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')]]],
@@ -427,7 +427,7 @@ function shell(title, body) {
   const grp = cur && groups.find(g => g[1].includes(cur));
   const closed = S.navClosed || {};
   const isMini = document.body.classList.contains('side-mini');
-  const mob = all.filter(n => !['#/notifications', '#/payreqs', '#/journal', '#/parties', '#/dues', '#/policy', '#/annual', '#/help', '#/archive', '#/calendar', '#/memberlists', '#/card', '#/bank', '#/chqbooks', '#/settlements', '#/myrequests', '#/statements', '#/budget', '#/users', '#/audit', '#/meetings', '#/decisions', '#/cheques', '#/receipts', '#/entries', '#/trial', '#/mytrips', '#/umrah', '#/mybenefits'].includes(n[0])
+  const mob = all.filter(n => !['#/garoster', '#/notifications', '#/payreqs', '#/journal', '#/parties', '#/dues', '#/policy', '#/annual', '#/help', '#/archive', '#/calendar', '#/memberlists', '#/card', '#/bank', '#/chqbooks', '#/settlements', '#/myrequests', '#/statements', '#/budget', '#/users', '#/audit', '#/meetings', '#/decisions', '#/cheques', '#/receipts', '#/entries', '#/trial', '#/mytrips', '#/umrah', '#/mybenefits'].includes(n[0])
     && !(!isStaff() && ['#/devices', '#/summer', '#/grants', '#/trips'].includes(n[0])));
   return `<div class="erp">
     <div class="side-backdrop" data-act="drawerClose"></div>
@@ -2853,6 +2853,66 @@ function benMatrixPrintHTML() {
       <tbody>${rows.map((r, i) => `<tr><td>${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-pn">${esc(r.name)}</td><td class="bm-pn">${esc(r.workplace || '')}</td>${BM_FLAT.map(c => `<td>${f(bmVal(r, c))}</td>`).join('')}<td><b>${f(r.total)}</b></td></tr>`).join('')}</tbody>
       <tfoot><tr><th colspan="4">الإجمالي</th>${tot.map(v => `<th>${f(v)}</th>`).join('')}<th>${f(grand)}</th></tr></tfoot></table>`
   });
+}
+// ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
+const GA_COLS = [['job', 'الرقم الوظيفي'], ['name', 'الاسم'], ['wp', 'جهة العمل'], ['title', 'الوظيفة'], ['grade', 'الدرجة'], ['hire', 'تاريخ التعيين']];
+const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'name', dir: 1 });
+function gaRows() {
+  const st = gaState(), q = st.q.trim().toLowerCase();
+  const key = { job: r => +r.job_id || 0, name: r => r.full_name || '', wp: r => r.workplace || '', title: r => r.job_title || '', grade: r => r.grade || '', hire: r => r.hire_date || '' }[st.sort];
+  return (S.gaData || []).filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade)
+    && (!q || [r.full_name, r.job_id, r.workplace, r.job_title].some(v => String(v || '').toLowerCase().includes(q))))
+    .slice().sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * st.dir; });
+}
+function gaTable(rows) {
+  const st = gaState(), arrow = k => st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : '';
+  return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:44px">م</th>${GA_COLS.map(([k, t]) => `<th data-gas="${k}" style="cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.job_title || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
+}
+function gaRosterView() {
+  const st = gaState(), all = S.gaData || [], rows = gaRows();
+  const uniq = f => [...new Set(all.map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const sel = (id, lbl, list, v) => `<label class="f"><span>${lbl}</span><select class="input" id="${id}"><option value="">الكل</option>${list.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+  return `<div class="card" id="gawrap">
+    <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+      <h2 style="margin:0;flex:1;min-width:220px">🏛️ كشف أعضاء الجمعية العمومية</h2>
+      <span class="pill ok">نقابة عامة · نشط فقط</span>
+      <button class="btn sm sec" data-act="gaXls">⬇️ Excel</button><button class="btn sm gold" data-act="gaPrint">🖨️ طباعة A4</button>
+    </div>
+    <div class="ga-filters">
+      <label class="f"><span>بحث</span><input class="input" id="gaq" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / الجهة / الوظيفة"></label>
+      ${sel('gawp', 'جهة العمل', uniq(r => r.workplace), st.wp)}${sel('gatitle', 'الوظيفة', uniq(r => r.job_title), st.title)}${sel('gagrade', 'الدرجة', uniq(r => r.grade), st.grade)}
+    </div>
+    <div class="muted" style="margin:6px 0">المعروض: <b id="gaN">${numAr(rows.length)}</b> من ${numAr(all.length)} عضو · اضغط عنوان أي عمود للفرز</div>
+    <div class="bnk-stmt-wrap" id="gabody">${gaTable(rows)}</div>
+  </div>`;
+}
+function gaPrintHTML() {
+  const rows = gaRows(), st = gaState();
+  const flt = [st.wp && `الجهة: ${st.wp}`, st.title && `الوظيفة: ${st.title}`, st.grade && `الدرجة: ${st.grade}`, st.q && `بحث: ${st.q}`].filter(Boolean).join(' · ');
+  return erpDoc({
+    dept: 'أمانة السر · شئون العضوية', kind: 'كشف رسمي', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length),
+    title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون${flt ? ' — ' + esc(flt) : ''}`,
+    sigCols: govMinutesSigs,
+    body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c">الرقم الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th>الوظيفة</th><th>الدرجة</th><th class="c">تاريخ التعيين</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.job_title || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="7">إجمالي أعضاء الجمعية العمومية بالكشف: ${numAr(rows.length)} عضو</th></tr></tfoot></table>`
+  });
+}
+function bindGA() {
+  const w = $('#gawrap'); if (!w) return; const st = gaState();
+  const refresh = () => { const rows = gaRows(); $('#gabody').innerHTML = gaTable(rows); $('#gaN').textContent = numAr(rows.length); head(); };
+  const head = () => { w.querySelectorAll('[data-gas]').forEach(h => h.onclick = () => { const k = h.dataset.gas; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = 1; } refresh(); });
+    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
+  $('#gaq').oninput = e => { st.q = e.target.value; refresh(); };
+  $('#gawp').onchange = e => { st.wp = e.target.value; refresh(); };
+  $('#gatitle').onchange = e => { st.title = e.target.value; refresh(); };
+  $('#gagrade').onchange = e => { st.grade = e.target.value; refresh(); };
+  w.querySelector('[data-act=gaPrint]').onclick = () => printDoc(gaPrintHTML());
+  w.querySelector('[data-act=gaXls]').onclick = () => xlsxDownload('general-assembly-roster', 'الجمعية العمومية', ['م', 'الرقم الوظيفي', 'الاسم', 'جهة العمل', 'الوظيفة', 'الدرجة', 'تاريخ التعيين'],
+    gaRows().map((r, i) => [i + 1, r.job_id || '', r.full_name, r.workplace || '', r.job_title || '', r.grade || '', r.hire_date || '']), 'كشف أعضاء الجمعية العمومية — نقابة عامة نشط');
+  head();
 }
 function bindBM() {
   const w = $('#bmwrap'); if (!w) return; const st = bmState();
@@ -5622,6 +5682,11 @@ async function render() {
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true);
     body = benefitsBody(r.benefits, '🎁 كل ما استفدت به من النقابة');
   }
+  else if (h.startsWith('#/garoster')) {
+    title = 'كشف الجمعية العمومية'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const r = await call('REP_MEMBERS', { union_org: 'النقابة العامة', member_state: 'نشط' }); if (!r.success) return toast(r.message, true);
+    S.gaData = (r.report && r.report.items) || []; body = gaRosterView();
+  }
   else if (h.startsWith('#/benmatrix')) {
     title = 'كشف الدعم المجمع'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('BEN_MATRIX', {}); if (!r.success) return toast(r.message, true);
@@ -5712,7 +5777,7 @@ function bindPage(gridOnly) {
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   if (!gridOnly) bindGrids();
-  if (!gridOnly) bindBM();
+  if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
     if (b.dataset.fgrp === 'all') S.finAll = !S.finAll;
     else { S.finAll = false; S.finGrp = b.dataset.fgrp; }
