@@ -10,8 +10,8 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, de
 const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept());
 const shot = n => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
 const txt = () => p.textContent('.wrap');
-await p.goto(BASE); await p.click('[data-tab=staff]');
-await p.fill('[name=username]', 'zz_fin_ui'); await p.fill('[name=password]', 'FinUi#2026'); await p.click('#lf [type=submit]');
+await p.goto(BASE); 
+await p.fill('[name=id]', 'zz_fin_ui'); await p.fill('[name=secret]', 'FinUi#2026'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/finance"]'); await p.click('a[href="#/finance"]');
 await p.waitForSelector('[data-ledger="1102"]');
 await p.fill('#pf [name=from]', '2022-01-01'); await p.click('#pf button'); await p.waitForSelector('[data-ledger="1102"]');

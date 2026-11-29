@@ -11,7 +11,7 @@ const page = async () => { const ctx = await browser.newContext({ viewport: { wi
 const future = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
 // مسئول الرحلات ينشئ النشاط ويفتحه
 let p = await page();
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_trips'); await p.fill('[name=password]', 'Trips#2026x'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_trips'); await p.fill('[name=secret]', 'Trips#2026x'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/trips"]'); await p.click('a[href="#/trips"]'); await p.waitForSelector('[data-act=actNew]');
 await p.click('[data-act=actNew]'); await p.waitForSelector('#acf');
 await p.fill('#acf [name=title]', 'ZZ رحلة اختبار'); await p.fill('#acf [name=start_date]', future); await p.fill('#acf [name=location]', 'الفيوم');
@@ -28,7 +28,7 @@ await p.click('[data-act=actStatus]'); await p.waitForTimeout(1500);
 ok((await p.textContent('.wrap')).includes('الحجز مفتوح'), 'booking opened'); await p.screenshot({ path: `${OUT}/a2-admin.png`, fullPage: true });
 // العضو يحجز
 let m = await page();
-await m.fill('[name=jobId]', 'ZZ-TRIP'); await m.fill('[name=secret]', '4577'); await m.click('#lf [type=submit]');
+await m.fill('[name=id]', 'ZZ-TRIP'); await m.fill('[name=secret]', '4577'); await m.click('#lf [type=submit]');
 await m.waitForSelector('a[href="#/trips"]'); await m.click('a[href="#/trips"]'); await m.waitForSelector('[data-trip]');
 ok((await m.textContent('.wrap')).includes('ZZ رحلة اختبار'), 'member sees trip'); await m.screenshot({ path: `${OUT}/a3-list.png`, fullPage: true });
 await m.locator('[data-trip]', { hasText: 'ZZ رحلة اختبار' }).click(); await m.waitForSelector('#bkf');

@@ -8,7 +8,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; con
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar-EG' });
 const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); await p.goto(BASE);
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_rep'); await p.fill('[name=password]', 'Rep#2026x'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_rep'); await p.fill('[name=secret]', 'Rep#2026x'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/reports"]'); await p.click('a[href="#/reports"]'); await p.waitForSelector('#repf');
 let t = await p.textContent('.wrap'); ok(t.includes('الأعضاء') && t.includes('المزايا حسب البند') && t.includes('الفائض'), 'report sections');
 await p.selectOption('#repf [name=year]', '2025'); await p.click('#repf button'); await p.waitForTimeout(2500);

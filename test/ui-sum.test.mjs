@@ -10,11 +10,11 @@ const page = async () => { const ctx = await browser.newContext({ viewport: { wi
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
   p.on('dialog', d => d.type() === 'prompt' ? d.accept(promptAns ?? d.defaultValue()) : d.accept()); await p.goto(BASE); return p; };
 const yr = new Date().getFullYear() + 1;
-const member = async job => { const m = await page(); await m.fill('[name=jobId]', job); await m.fill('[name=secret]', job === 'ZZ-SUM1' ? '4577' : '4578');
+const member = async job => { const m = await page(); await m.fill('[name=id]', job); await m.fill('[name=secret]', job === 'ZZ-SUM1' ? '4577' : '4578');
   await m.click('#lf [type=submit]'); await m.waitForSelector('a[href="#/summer"]'); return m; };
 // المسئول ينشئ الموسم
 let p = await page();
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_sumoff'); await p.fill('[name=password]', 'Sum#2026x'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_sumoff'); await p.fill('[name=secret]', 'Sum#2026x'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/summer"]'); await p.click('a[href="#/summer"]'); await p.waitForSelector('[data-act=sumNew]');
 await p.click('[data-act=sumNew]'); await p.waitForSelector('#ssf');
 await p.fill('#ssf [name=title]', 'ZZ مصيف اختبار'); await p.selectOption('#ssf [name=decision_id]', { index: 1 });

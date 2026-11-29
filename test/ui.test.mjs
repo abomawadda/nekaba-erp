@@ -20,7 +20,7 @@ const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true })
 {
   const { ctx, p } = await phone();
   await p.waitForSelector('#lf'); await shot(p, '01-login');
-  await p.fill('[name=jobId]', 'ZZ-TEST'); await p.fill('[name=secret]', '1111'); await p.click('#lf [type=submit]');
+  await p.fill('[name=id]', 'ZZ-TEST'); await p.fill('[name=secret]', '1111'); await p.click('#lf [type=submit]');
   await p.waitForSelector('#lerr .alert'); ok(/غير مطابقة/.test(await p.textContent('#lerr')), 'wrong login message');
   await p.fill('[name=secret]', '4577'); await p.click('#lf [type=submit]');
   await p.waitForSelector('.tiles'); ok((await p.textContent('.top')).includes('أنشطتي'), 'home');
@@ -53,7 +53,7 @@ const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true })
 // ── الإدارة ──
 {
   const { ctx, p } = await phone();
-  await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_live_test'); await p.fill('[name=password]', 'LiveTest#2026');
+  await p.fill('[name=id]', 'zz_live_test'); await p.fill('[name=secret]', 'LiveTest#2026');
   await p.click('#lf [type=submit]'); await p.waitForSelector('#pw');
   ok((await p.textContent('.wrap')).includes('لازم تغيّر'), 'must change password');
   await p.fill('[name=oldPassword]', 'LiveTest#2026'); await p.fill('[name=newPassword]', 'LiveTest#2027'); await p.click('#pw button');

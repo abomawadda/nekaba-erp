@@ -10,7 +10,7 @@ const page = async () => { const ctx = await browser.newContext({ viewport: { wi
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept()); await p.goto(BASE); return p; };
 // العضو
 let p = await page();
-await p.fill('[name=jobId]', 'ZZ-BEN'); await p.fill('[name=secret]', '4577'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'ZZ-BEN'); await p.fill('[name=secret]', '4577'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/mybenefits"]'); await p.screenshot({ path: `${OUT}/b1-home.png`, fullPage: true });
 await p.click('a[href="#/mybenefits"]'); await p.waitForSelector('.list .li');
 let t = await p.textContent('.wrap');
@@ -20,7 +20,7 @@ await p.goto(BASE + '#/benefits'); await p.waitForTimeout(1500);
 ok(!(await p.textContent('.wrap')).includes('أعلى 20'), 'member cannot see report');
 // الإدارة
 p = await page();
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_import'); await p.fill('[name=password]', 'Imp#Ben-3307m'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_import'); await p.fill('[name=secret]', 'Imp#Ben-3307m'); await p.click('#lf [type=submit]');
 await p.waitForSelector('a[href="#/benefits"]'); await p.click('a[href="#/benefits"]'); await p.waitForSelector('#byf');
 t = await p.textContent('.wrap');
 ok(/٩٣٬٥٦٠|93,560|٩٣٬١٨٥|93,185/.test(t), 'report total'); ok(t.includes('مزايا أعضاء المجلس') && t.includes('أعلى 20'), 'report sections');

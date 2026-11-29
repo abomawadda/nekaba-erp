@@ -1019,3 +1019,84 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 /* النوافذ على الموبايل: الحقول القصيرة (أرقام وتواريخ) اثنان في الصف */
 @media(max-width:640px){.m-body .grid3{grid-template-columns:1fr 1fr!important}.m-body .grid3>.f:only-child{grid-column:1/-1}}
 .warn-t{color:#b45309}
+
+/* ═══════════ تطبيق العضو (تصميم موبايل أولاً) ═══════════ */
+/* شاشة الدخول الموحدة */
+.pw-wrap{position:relative}.pw-wrap .input{padding-inline-end:46px}
+.pw-eye{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:18px;cursor:pointer;padding:6px;border-radius:8px}
+.pw-eye:focus-visible{outline:2px solid var(--brand)}
+.lf-row{display:flex;justify-content:space-between;align-items:center;margin:2px 0 10px;font-size:13px}
+.lf-rem{display:flex;align-items:center;gap:6px;cursor:pointer;color:#334155}
+.lf-kind{background:#eef4fa;color:var(--brand);border-radius:999px;padding:3px 10px;font-weight:700;font-size:12px}
+.lf-help{text-align:center;margin-top:12px;padding-top:10px;border-top:1px dashed #e2e8f0}
+/* زر تبديل العرض لمن له دوران */
+.view-sw{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+/* البطل */
+.member-app .wrap{max-width:760px;margin-inline:auto}
+.m-hero{background:linear-gradient(145deg,#0f3d5e 0%,#17507a 60%,#1d6a9a 100%);color:#fff;border-radius:22px;padding:18px 16px 14px;margin-bottom:14px;box-shadow:0 10px 30px rgba(15,61,94,.25);position:relative;overflow:hidden}
+.m-hero::after{content:'';position:absolute;inset-inline-start:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.07)}
+.m-hero.med{background:linear-gradient(145deg,#0b5d52 0%,#0f766e 60%,#14917f 100%)}
+.m-hero-row{display:flex;gap:12px;align-items:center;position:relative;z-index:1}
+.m-av{width:54px;height:54px;border-radius:16px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
+.m-hi{font-size:12.5px;opacity:.85}.m-hero h2{margin:2px 0 6px;font-size:19px;line-height:1.35;color:#fff}
+.m-tags{display:flex;flex-wrap:wrap;gap:6px}.m-tag{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.m-tag.ok{background:#fbbf24;color:#1f2937}
+.m-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:relative;z-index:1}
+.m-stats a{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 8px;text-align:center;color:#fff;text-decoration:none}
+.m-stats b{display:block;font-size:17px}.m-stats small{font-size:11.5px;opacity:.85}
+/* الأقسام */
+.m-sec{margin-bottom:16px}.m-sec-hd{display:flex;justify-content:space-between;align-items:center;margin:0 4px 8px}
+.m-sec-hd h3{margin:0;font-size:15.5px;color:#0f172a}.m-sec-hd a{font-size:13px;color:var(--brand);font-weight:700;text-decoration:none}
+/* شبكة الوصول السريع */
+.qa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.qa-grid.qa-full{grid-template-columns:repeat(2,1fr)}
+@media(min-width:640px){.qa-grid.qa-full{grid-template-columns:repeat(3,1fr)}}
+.qa{position:relative;background:#fff;border:1px solid #e5edf5;border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:#0f172a;text-decoration:none;font:inherit;cursor:pointer;transition:transform .12s,box-shadow .12s;-webkit-tap-highlight-color:transparent}
+.qa:active{transform:scale(.97)}.qa:hover{box-shadow:0 6px 18px rgba(15,61,94,.1)}
+.qa-ic{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#eef5fb,#e1edf7);display:grid;place-items:center;font-size:24px}
+.qa b{font-size:12.5px;line-height:1.35}.qa small{display:none;font-size:11.5px;color:#64748b;line-height:1.4}
+.qa-full .qa{padding:16px 10px}.qa-full .qa small,.med-grid .qa small{display:block}
+.qa .soon{position:absolute;top:8px;inset-inline-start:8px;font-style:normal;font-size:10.5px;background:#fef3c7;color:#92400e;border-radius:999px;padding:1px 7px}
+@media(max-width:380px){.qa-grid{grid-template-columns:repeat(2,1fr)}}
+/* تتبع الطلبات */
+.trk{display:block;background:#fff;border:1px solid #e5edf5;border-radius:16px;padding:12px;margin-bottom:8px;color:inherit;text-decoration:none}
+.trk-hd{display:flex;gap:10px;align-items:center}.trk-ic{width:38px;height:38px;border-radius:12px;background:#f1f6fb;display:grid;place-items:center;font-size:19px;flex:none}
+.trk-hd b{display:block;font-size:14px}.trk-hd small{display:block;font-size:12px}
+.trk-bar{height:6px;border-radius:999px;background:#e8eef5;margin:10px 0 6px;overflow:hidden}.trk-bar i{display:block;height:100%;background:linear-gradient(90deg,#c99738,#e5b956);border-radius:999px;transition:width .4s}
+.trk-steps{display:flex;justify-content:space-between;gap:4px;font-size:11px;color:#94a3b8}.trk-steps .done{color:#0f766e}.trk-steps .cur{color:var(--brand);font-weight:800}
+/* الحالات الفارغة والتنبيهات */
+.m-empty{background:#fff;border:1px dashed #cfdbe8;border-radius:16px;padding:18px 12px;text-align:center;color:#475569}
+.m-empty span{font-size:28px;display:block}.m-empty b{display:block;margin:4px 0 2px;color:#0f172a}.m-empty small{font-size:12.5px}
+.m-note{display:flex;gap:10px;align-items:center;background:#fffbeb;border:1px solid #fde68a;border-radius:16px;padding:12px;margin-bottom:16px;color:inherit;text-decoration:none}
+.m-note span{font-size:22px}.m-note div{flex:1}.m-note b{display:block;font-size:14px}.m-note small{color:#92400e;font-size:12px}.m-note i{font-style:normal;color:#b45309;font-size:20px}
+/* قائمة «المزيد» */
+.m-list{background:#fff;border:1px solid #e5edf5;border-radius:18px;margin-bottom:12px;overflow:hidden}
+.m-list-hd{font-size:12.5px;color:#64748b;font-weight:800;padding:10px 14px 4px}
+.m-row{display:flex;gap:12px;align-items:center;width:100%;padding:12px 14px;border:0;border-top:1px solid #f1f5f9;background:#fff;color:#0f172a;text-decoration:none;font:inherit;text-align:start;cursor:pointer}
+.m-list-hd+.m-row,.m-list>.m-row:first-child{border-top:0}
+.m-row>span{width:36px;height:36px;border-radius:11px;background:#f1f6fb;display:grid;place-items:center;font-size:18px;flex:none}
+.m-row div{flex:1}.m-row b{display:block;font-size:14px}.m-row small{display:block;font-size:12px;color:#64748b}.m-row i{font-style:normal;color:#94a3b8;font-size:20px}
+.m-row:active{background:#f8fafc}
+/* الرعاية الطبية */
+.med-fam{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.med-fam div{background:#fff;border:1px solid #e5edf5;border-radius:14px;padding:10px;text-align:center}.med-fam b{display:block;font-size:18px;color:#0f766e}.med-fam small{font-size:12px;color:#64748b}
+.med-frame-wrap iframe{width:100%;height:70vh;border:0;border-radius:12px}
+/* الشريط السفلي للعضو */
+.mnav{display:flex}.mnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 2px;color:#64748b;text-decoration:none;position:relative}
+.mnav a i{font-style:normal;font-size:20px;line-height:1.2;transition:transform .15s}
+.mnav a.on{color:var(--brand);font-weight:800}.mnav a.on i{transform:translateY(-2px)}
+.mnav a.on::before{content:'';position:absolute;top:0;width:28px;height:3px;border-radius:0 0 4px 4px;background:var(--gold,#c99738)}
+@media(min-width:1024px){.member-app .mnav{display:none}}
+/* هياكل التحميل بدل الدوّار في تطبيق العضو */
+.member-app .wrap>.spin,.skel-card{border:0;animation:none;width:auto;height:auto;margin:0}
+.member-app .wrap>.spin::before,.skel-card{content:'';display:block;height:120px;border-radius:20px;margin-bottom:12px}
+.member-app .wrap>.spin::after{content:'';display:block;height:240px;border-radius:20px}
+.member-app .wrap>.spin::before,.member-app .wrap>.spin::after,.skel-card{background:linear-gradient(90deg,#e9eff5 25%,#f5f8fb 50%,#e9eff5 75%);background-size:200% 100%;animation:skel 1.2s ease-in-out infinite}
+.skel-card{height:84px}
+@keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+/* انتقالات ناعمة */
+.member-app .wrap>*{animation:mfade .22s ease-out}
+@keyframes mfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.member-app .wrap>*{animation:none}}
+.qa-grid.qa-home{grid-template-columns:repeat(3,1fr)}
+@media(min-width:768px){.qa-grid.qa-home{grid-template-columns:repeat(6,1fr)}}

@@ -10,7 +10,7 @@ const errors = [];
 const page = async () => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar-EG' });
   const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('dialog', d => d.accept()); await p.goto(BASE); return p; };
 const m = await page();
-await m.fill('[name=jobId]', 'ZZ-N1'); await m.fill('[name=secret]', '6666'); await m.click('#lf [type=submit]');
+await m.fill('[name=id]', 'ZZ-N1'); await m.fill('[name=secret]', '6666'); await m.click('#lf [type=submit]');
 await m.waitForSelector('.top .bell .badge', { timeout: 15000 });
 ok(true, 'badge on bell');
 await m.click('.top .bell'); await m.waitForSelector('.list');
@@ -24,7 +24,7 @@ t = await m.textContent('.wrap'); ok(t.includes('اتلغى حجزك'), 'booking
 await m.goto(BASE + '#/home'); await m.waitForSelector('.tiles'); await m.waitForTimeout(1000);
 ok(!(await m.$('.top .bell .badge')), 'badge cleared after reading');
 const p = await page();
-await p.click('[data-tab=staff]'); await p.fill('[name=username]', 'zz_ntf'); await p.fill('[name=password]', 'Ntf#2026x'); await p.click('#lf [type=submit]');
+await p.fill('[name=id]', 'zz_ntf'); await p.fill('[name=secret]', 'Ntf#2026x'); await p.click('#lf [type=submit]');
 await p.waitForSelector('.top .bell'); await p.goto(BASE + '#/notifications'); await p.waitForSelector('.wrap .card');
 t = await p.textContent('.wrap'); ok(t.includes('اتفتح الحجز: ZZ رحلة إشعار'), 'staff sees announcement');
 await p.screenshot({ path: `${OUT}/n2-staff.png`, fullPage: true });
