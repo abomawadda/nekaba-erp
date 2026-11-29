@@ -4854,8 +4854,8 @@ function ledgerView() {
             <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
             <td class="c" style="white-space:nowrap">${x.docNo !== '—' ? `<span class="bnk-chq">${esc(x.docNo)}</span>` : '—'}</td>
             <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
-            <td><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
-            <td>${esc(x.desc)}</td>
+            <td class="ldg-who"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
+            <td class="ldg-desc">${esc(x.desc)}</td>
             <td class="n bnk-in" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
             <td class="n bnk-out" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
             <td class="n bnk-bal" style="white-space:nowrap">${money(x._bal)}</td>
