@@ -327,8 +327,8 @@ function openModal(html, onMount, cls = '') {
   const m = $('#modal');
   m.className = ('modal ' + cls).trim();
   let title = 'نافذة إجرائية', rest = html;
-  const hm = String(html).match(/^\s*<h3>([\s\S]*?)<\/h3>([\s\S]*)$/i);
-  if (hm) { title = hm[1]; rest = hm[2]; }
+  const hm = String(html).match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
+  if (hm) { title = hm[1]; rest = String(html).replace(hm[0], ''); }
   m.innerHTML = `<div class="sheet">
     <div class="m-head"><h3>${title}</h3><button type="button" class="m-x" data-mclose title="إغلاق">✕</button></div>
     <div class="m-body">${rest}</div></div>`;
@@ -2002,13 +2002,33 @@ function meetingForm(m) {
 const BK_PILL = { 'مؤكد': 'ok', 'بانتظار السداد': 'warn', 'قائمة انتظار': 'warn', 'ملغى': 'bad', 'منتهٍ': '' };
 const bkPill = s => `<span class="pill ${BK_PILL[s] ?? ''}">${esc(s)}</span>`;
 function tripsView() {
-  const items = S.acts || [];
-  return `${can('activities.manage') ? '<div class="card row"><button class="btn" data-act="actNew">+ نشاط جديد</button><a class="btn sec" href="#/mytrips" style="text-decoration:none">حجوزاتي</a></div>'
-          : '<div class="card"><a class="btn sec" href="#/mytrips" style="text-decoration:none;display:inline-block">🎫 حجوزاتي</a></div>'}
-  ${items.map(a => `<div class="card" data-trip="${a.id}" style="cursor:pointer"><h2>🚌 ${esc(a.title)}<span class="sp"></span>${a.myStatus ? bkPill(a.myStatus) : `<span class="pill ${a.status === 'الحجز مفتوح' ? 'ok' : ''}">${esc(a.status)}</span>`}</h2>
-    <div class="muted">${dt(a.start_date)}${a.location ? ' · ' + esc(a.location) : ''} · ${esc(a.kind)}</div>
-    <div class="row" style="margin-top:6px">${a.memberPrice != null ? `<span class="pill ok">للعضو من ${money(a.memberPrice)} ج</span>` : ''}
-      <span class="pill">${a.seatsLeft} مقعد متاح من ${a.capacity}</span></div></div>`).join('') || '<div class="card empty">لا توجد أنشطة معلنة حالياً</div>'}`;
+  const all = S.acts || [], mgr = can('activities.manage'), f = (S.actF = S.actF || { st: '', yr: '', q: '' });
+  const yrs = [...new Set(all.map(a => String(a.start_date || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  const sts = [...new Set(all.map(a => a.status).filter(Boolean))];
+  const q = f.q.trim().toLowerCase();
+  const items = all.filter(a => (!f.st || a.status === f.st) && (!f.yr || String(a.start_date || '').startsWith(f.yr))
+    && (!q || [a.title, a.location, a.kind].some(v => String(v || '').toLowerCase().includes(q))));
+  const stCls = st => st === 'الحجز مفتوح' ? 'ok' : st === 'ملغى' ? 'bad' : st === 'مسودة' ? 'warn' : '';
+  return `<div class="card act-head">
+      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;min-width:180px">🚌 الأنشطة والرحلات</h2>
+        <a class="btn sm sec" href="#/mytrips" style="text-decoration:none">🎫 حجوزاتي</a>
+        ${mgr ? '<button class="btn sm" data-act="actNew">+ نشاط جديد</button>' : ''}
+      </div>
+      ${all.length > 1 ? `<div class="fchips" style="margin-top:10px">
+        <button class="fchip ${!f.st ? 'on' : ''}" data-actst="">الكل (${numAr(all.length)})</button>
+        ${sts.map(st => `<button class="fchip ${f.st === st ? 'on' : ''}" data-actst="${esc(st)}">${esc(st)} (${numAr(all.filter(a => a.status === st).length)})</button>`).join('')}
+      </div>
+      <div class="row" style="gap:8px;margin-top:8px">
+        <input class="input" id="actq" style="flex:2;min-width:160px" value="${esc(f.q)}" placeholder="🔎 بحث بالاسم أو المكان أو النوع">
+        ${yrs.length > 1 ? `<select class="input" id="actyr" style="flex:1;min-width:110px"><option value="">كل السنوات</option>${yrs.map(y => `<option ${y === f.yr ? 'selected' : ''}>${y}</option>`).join('')}</select>` : ''}
+      </div>` : ''}
+    </div>
+    <div class="act-grid">${items.map(a => `<div class="card act-card" data-trip="${a.id}">
+      <div class="row" style="align-items:flex-start;gap:8px"><h3 style="margin:0;flex:1">🚌 ${esc(a.title)}</h3>${a.myStatus ? bkPill(a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(a.status)}</span>`}</div>
+      <div class="muted" style="margin-top:4px">${[dt(a.start_date), esc(a.location || ''), esc(a.kind || '')].filter(Boolean).join(' · ')}</div>
+      <div class="row" style="margin-top:8px;gap:6px">${a.memberPrice != null ? `<span class="pill ok">للعضو من ${money(a.memberPrice)} ج</span>` : ''}
+        <span class="pill">${numAr(a.seatsLeft)} / ${numAr(a.capacity)} مقعد متاح</span></div></div>`).join('') || '<div class="card empty">لا توجد أنشطة مطابقة</div>'}</div>`;
 }
 function tripView() {
   const a = S.trip; if (!a) return '';
@@ -6037,6 +6057,9 @@ function bindPage(gridOnly) {
   if (gs) gs.onsubmit = async e => { e.preventDefault(); S.q = formData(gs).q; if (!S.q) return;
     const r = await call('SEARCH_PERSONS', { q: S.q }); S.results = r.success ? r.items : []; if (!r.success) toast(r.message, true);
     if (location.hash.startsWith('#/admin')) render(); else location.hash = '#/admin'; };
+  app.querySelectorAll('[data-actst]').forEach(b => b.onclick = () => { (S.actF = S.actF || {}).st = b.dataset.actst; render(); });
+  const actq = $('#actq'); if (actq) actq.oninput = () => { S.actF.q = actq.value; const pos = actq.selectionStart; render().then?.(() => { const n = $('#actq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); };
+  const actyr = $('#actyr'); if (actyr) actyr.onchange = () => { S.actF.yr = actyr.value; render(); };
   app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
   const memWp = $('#memWp'); if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
   on('memClear', () => { S.q = ''; S.results = null; render(); });
