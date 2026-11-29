@@ -2487,12 +2487,58 @@ function devOfferForm(o) {
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
 
+// ───────── حزمة التقارير حسب الجهة ─────────
+const PACK_SECTIONS = [['fs', 'القوائم المالية (المركز المالي والإيرادات والمصروفات)'], ['tb', 'ميزان المراجعة'], ['bud', 'الموازنة التقديرية مقابل الفعلي'],
+  ['bank', 'مذكرة مطابقة البنك'], ['adv', 'العُهد والسلف المفتوحة'], ['grt', 'سجل المنح المنصرفة'], ['dec', 'متابعة تنفيذ قرارات المجلس'], ['ben', 'المزايا والدعم النقابي']];
+const PACK_PRESETS = {
+  'جهة رقابية': ['fs', 'tb', 'bank', 'adv', 'grt', 'bud'],
+  'مجلس الإدارة': ['fs', 'bud', 'bank', 'adv', 'dec', 'ben'],
+  'الجمعية العمومية': ['fs', 'bud', 'ben', 'dec'],
+  'النقابة العامة': ['fs', 'tb', 'bud'],
+};
+async function buildReportPack(o) {
+  const yr = o.year || new Date().getFullYear(), from = `${yr}-01-01`, to = `${yr}-12-31`;
+  const need = new Set(o.order);
+  const want = (k, fn) => need.has(k) || (k === 'tb' && need.has('fs')) ? fn() : null;
+  const [tb, ac, bud, bank, adv, grt, dec, ben] = await Promise.all([
+    want('tb', () => call('FIN_TRIAL_BALANCE', { from, to })), need.has('fs') && !S.accts ? call('FIN_ACCOUNTS') : null,
+    want('bud', () => call('REP_BUDGET', { year: String(yr) })), want('bank', () => call('BANK_RECON', {})),
+    want('adv', () => call('FIN_SETTLEMENTS')), want('grt', () => call('GRT_LIST', {})),
+    want('dec', () => call('GOV_LIST_DECISIONS', {})), want('ben', () => call('BEN_REPORT', { year: yr }))]);
+  const chk = (r, t) => { if (r && !r.success) throw new Error(`${t}: ${r.message}`); return r; };
+  if (ac && ac.success) S.accts = ac.items;
+  const parts = [];
+  for (const k of o.order) {
+    const t = (PACK_SECTIONS.find(x => x[0] === k) || [k, k])[1];
+    if (k === 'fs') { S.trial = chk(tb, t); parts.push([t, financialStatementsReportHTML(tb)]); }
+    if (k === 'tb') { S.trial = chk(tb, t); parts.push([t, trialBalanceReportHTML(tb)]); }
+    if (k === 'bud') { S.bud = chk(bud, t).report; parts.push([t, budgetReportHTML(bud.report)]); }
+    if (k === 'bank') { S.recon = chk(bank, t).recon; parts.push([t, bankReconReportHTML(bank.recon)]); }
+    if (k === 'adv') { S.openAdv = chk(adv, t).open; parts.push([t, openAdvancesReportHTML(adv.open || [])]); }
+    if (k === 'grt') { S.grtList = chk(grt, t).items; parts.push([t, grantsRegisterReportHTML(grt.items)]); }
+    if (k === 'dec') { chk(dec, t); S.decisions = dec.items; S.decSummary = dec.summary || {}; parts.push([t, decisionsExecReportHTML(dec.items, dec.summary)]); }
+    if (k === 'ben') { S.benRep = chk(ben, t).report; parts.push([t, benefitsSummaryReportHTML(ben.report)]); }
+  }
+  const cover = erpDoc({
+    dept: 'أمانة الصندوق', kind: 'حزمة تقارير رسمية', code: 'PACK',
+    refLbl: 'رقم الحزمة', refNo: o.pack_no, date: String(o.issued_at || '').slice(0, 10) || undefined,
+    ctrl: [['الجهة', o.audience], ['السنة المالية', String(yr)], ['عدد الأقسام', numAr(parts.length)]],
+    title: `حزمة التقارير المقدمة إلى ${esc(o.addressee || o.audience)}`, sub: `عن السنة المالية ${esc(yr)} (${dt(from)} — ${dt(to)})`,
+    sigs: o.signatories, sigCols: govMinutesSigs,
+    body: `<div class="ed-box"><b>محتويات الحزمة</b><ol class="pack-toc">${parts.map(([t], i) => `<li><span>${esc(t)}</span><b>القسم ${numAr(i + 1)}</b></li>`).join('')}</ol></div>
+      ${o.notes ? `<div class="ed-box">${esc(o.notes)}</div>` : ''}
+      <div class="ed-box" style="font-size:12px;color:#475569">كل قسم صادر من سجلات المنظومة المعتمدة (قيود مرحّلة متوازنة) في تاريخ إصدار الحزمة، ومرقّم برقم الحزمة للرجوع والتحقق.</div>`,
+  });
+  return [cover, ...parts.map(x => x[1])].join('<div class="pack-break"></div>');
+}
+
 // ───────── مركز التقارير والكشوف الرسمية المعتمدة ─────────
 function reportsView() {
   const r = S.rep; if (!r) return '<div class="spin"></div>';
   const m = r.members, b = r.benefits, f = r.finance, num = v => Number(v || 0).toLocaleString('ar-EG');
   const kv2 = o => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => kvh(esc(k), num(v))).join('');
   const cards = [
+    ['gold', '📦', 'حزمة التقارير حسب الجهة', 'ملف واحد مرقّم لجهة محددة (رقابية / مجلس الإدارة / الجمعية العمومية / النقابة العامة) بغلاف وفهرس وتوقيعات، يجمع التقارير المعتمدة التي تختارها.', '<button class="btn sm gold" type="button" data-act="hubPack">📦 إعداد حزمة</button>', can('finance.view') || can('reports.view')],
     ['gold', '🏦', 'كشف حساب العمليات والشيكات', 'حركة البنك والخزينة بالرصيد المتحرك بعد كل عملية وسجل الشيكات الصادرة والمنصرفة والمعلّقة.', '<button class="btn sm gold" type="button" data-act="opsRepOpen">🖨️ استخراج الكشف</button>', can('finance.view') || can('reports.view')],
     ['gold', '🧾', 'تقرير تسوية سلفة عهدة (مفردة / مجمّعة)', 'كشف رسمي ببنود الصرف المسوّاة والحسابات المحاسبية والشيكات المجمّعة والمبالغ المتبقية وطريقة معالجتها.', '<button class="btn sm gold" type="button" data-act="stlRepPick">🖨️ اختيار تسوية وطباعتها</button>', can('finance.view') || can('reports.view')],
     ['ok', '🏛️', 'تقرير الجمعية العمومية (نقابة عامة)', 'حصر قانوني وإحصائي لأعضاء الجمعية العمومية بالنقابة العامة وحساب النصاب القانوني وكشف التوقيع.', '<button class="btn sm" type="button" data-act="gaRepPrint">🖨️ استخراج الكشف</button>', can('profile.view') || can('reports.view') || can('governance.view')],
@@ -6663,6 +6709,41 @@ function bindPage(gridOnly) {
     });
   });
 
+  on('hubPack', () => {
+    const yr = (S.rep && S.rep.year) || new Date().getFullYear();
+    const aud = Object.keys(PACK_PRESETS);
+    openModal(`<h3>📦 حزمة التقارير حسب الجهة</h3>
+      <form id="packf">
+        <div class="grid2">
+          <label class="f"><span>الجهة</span><select class="input" name="audience" id="packAud">${aud.map(a => `<option>${esc(a)}</option>`).join('')}<option>مخصص</option></select></label>
+          <label class="f"><span>السنة المالية</span><input class="input" name="year" inputmode="numeric" value="${esc(yr)}" required></label>
+        </div>
+        <label class="f"><span>اسم الجهة المرسل إليها (اختياري)</span><input class="input" name="addressee" placeholder="مثال: مديرية القوى العاملة بالدقهلية"></label>
+        <div class="f"><span>الأقسام</span><div class="pack-secs">${PACK_SECTIONS.map(([k, t]) => `<label><input type="checkbox" name="sec" value="${k}"> ${esc(t)}</label>`).join('')}</div></div>
+        <label class="f"><span>ملاحظات الغلاف (اختياري)</span><input class="input" name="notes"></label>
+        <div id="ferr"></div>
+        <div class="acts"><button class="btn gold" type="submit">🖨️ إصدار الحزمة</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+      </form>`, m => {
+      const f = m.querySelector('#packf');
+      const apply = () => { const pre = PACK_PRESETS[f.audience.value]; if (pre) f.querySelectorAll('[name=sec]').forEach(c => { c.checked = pre.includes(c.value); }); };
+      f.audience.onchange = apply; apply();
+      m.querySelector('[data-close]').onclick = closeModal;
+      f.onsubmit = async e => {
+        e.preventDefault();
+        const secs = [...f.querySelectorAll('[name=sec]:checked')].map(c => c.value);
+        const err = msg => { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(msg)}</div>`; };
+        if (!secs.length) return err('اختر قسماً واحداً على الأقل.');
+        const btn = f.querySelector('[type=submit]');
+        const html = await busy(btn, async () => {
+          const iss = await call('REP_PACK_ISSUE', { audience: f.audience.value, year: f.year.value, addressee: f.addressee.value, notes: f.notes.value, sections: secs });
+          if (!iss.success) { err(iss.message); return null; }
+          try { return await buildReportPack({ ...iss, audience: f.audience.value, year: +f.year.value, addressee: f.addressee.value, notes: f.notes.value, order: secs }); }
+          catch (x) { err('تعذّر تجهيز قسم: ' + x.message); return null; }
+        });
+        if (html) { closeModal(); printDoc(html); }
+      };
+    });
+  });
   on('hubFsPrint', async b => {
     const yr = (S.rep && S.rep.year) || new Date().getFullYear();
     const [t, a] = await busy(b, () => Promise.all([
