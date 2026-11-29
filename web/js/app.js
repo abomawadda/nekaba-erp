@@ -2489,22 +2489,22 @@ function devOfferForm(o) {
 
 // ───────── حزمة التقارير حسب الجهة ─────────
 const PACK_SECTIONS = [['fs', 'القوائم المالية (المركز المالي والإيرادات والمصروفات)'], ['tb', 'ميزان المراجعة'], ['bud', 'الموازنة التقديرية مقابل الفعلي'],
-  ['bank', 'مذكرة مطابقة البنك'], ['adv', 'العُهد والسلف المفتوحة'], ['grt', 'سجل المنح المنصرفة'], ['dec', 'متابعة تنفيذ قرارات المجلس'], ['ben', 'المزايا والدعم النقابي']];
+  ['bank', 'مذكرة مطابقة البنك'], ['adv', 'العُهد والسلف المفتوحة'], ['grt', 'سجل المنح المنصرفة'], ['dec', 'متابعة تنفيذ قرارات المجلس'], ['ben', 'المزايا والدعم النقابي'], ['dues', 'حصة اللجنة من اشتراكات الأعضاء']];
 const PACK_PRESETS = {
-  'جهة رقابية': ['fs', 'tb', 'bank', 'adv', 'grt', 'bud'],
+  'جهة رقابية': ['fs', 'tb', 'bank', 'adv', 'grt', 'bud', 'dues'],
   'مجلس الإدارة': ['fs', 'bud', 'bank', 'adv', 'dec', 'ben'],
   'الجمعية العمومية': ['fs', 'bud', 'ben', 'dec'],
-  'النقابة العامة': ['fs', 'tb', 'bud'],
+  'النقابة العامة': ['fs', 'tb', 'bud', 'dues'],
 };
 async function buildReportPack(o) {
   const yr = o.year || new Date().getFullYear(), from = `${yr}-01-01`, to = `${yr}-12-31`;
   const need = new Set(o.order);
   const want = (k, fn) => need.has(k) || (k === 'tb' && need.has('fs')) ? fn() : null;
-  const [tb, ac, bud, bank, adv, grt, dec, ben] = await Promise.all([
+  const [tb, ac, bud, bank, adv, grt, dec, ben, dues] = await Promise.all([
     want('tb', () => call('FIN_TRIAL_BALANCE', { from, to })), need.has('fs') && !S.accts ? call('FIN_ACCOUNTS') : null,
     want('bud', () => call('REP_BUDGET', { year: String(yr) })), want('bank', () => call('BANK_RECON', {})),
     want('adv', () => call('FIN_SETTLEMENTS')), want('grt', () => call('GRT_LIST', {})),
-    want('dec', () => call('GOV_LIST_DECISIONS', {})), want('ben', () => call('BEN_REPORT', { year: yr }))]);
+    want('dec', () => call('GOV_LIST_DECISIONS', {})), want('ben', () => call('BEN_REPORT', { year: yr })), want('dues', () => call('DUES_STATUS'))]);
   const chk = (r, t) => { if (r && !r.success) throw new Error(`${t}: ${r.message}`); return r; };
   if (ac && ac.success) S.accts = ac.items;
   const parts = [];
@@ -2518,6 +2518,7 @@ async function buildReportPack(o) {
     if (k === 'grt') { S.grtList = chk(grt, t).items; parts.push([t, grantsRegisterReportHTML(grt.items)]); }
     if (k === 'dec') { chk(dec, t); S.decisions = dec.items; S.decSummary = dec.summary || {}; parts.push([t, decisionsExecReportHTML(dec.items, dec.summary)]); }
     if (k === 'ben') { S.benRep = chk(ben, t).report; parts.push([t, benefitsSummaryReportHTML(ben.report)]); }
+    if (k === 'dues') { chk(dues, t); parts.push([t, duesReportHTML(dues.status)]); }
   }
   const cover = erpDoc({
     dept: 'أمانة الصندوق', kind: 'حزمة تقارير رسمية', code: 'PACK',
@@ -2538,7 +2539,7 @@ function reportsView() {
   const m = r.members, b = r.benefits, f = r.finance, num = v => Number(v || 0).toLocaleString('ar-EG');
   const kv2 = o => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => kvh(esc(k), num(v))).join('');
   const cards = [
-    ['gold', '📦', 'حزمة التقارير حسب الجهة', 'ملف واحد مرقّم لجهة محددة (رقابية / مجلس الإدارة / الجمعية العمومية / النقابة العامة) بغلاف وفهرس وتوقيعات، يجمع التقارير المعتمدة التي تختارها.', '<button class="btn sm gold" type="button" data-act="hubPack">📦 إعداد حزمة</button>', can('finance.view') || can('reports.view')],
+    ['gold', '📦', 'حزمة التقارير حسب الجهة', 'ملف واحد مرقّم لجهة محددة (رقابية / مجلس الإدارة / الجمعية العمومية / النقابة العامة) بغلاف وفهرس وتوقيعات، يجمع التقارير المعتمدة التي تختارها.', '<button class="btn sm gold" type="button" data-act="hubPack">📦 إعداد حزمة</button> <button class="btn sm sec" type="button" data-act="hubPackLog">🗂️ سجل الحزم</button>', can('finance.view') || can('reports.view')],
     ['gold', '🏦', 'كشف حساب العمليات والشيكات', 'حركة البنك والخزينة بالرصيد المتحرك بعد كل عملية وسجل الشيكات الصادرة والمنصرفة والمعلّقة.', '<button class="btn sm gold" type="button" data-act="opsRepOpen">🖨️ استخراج الكشف</button>', can('finance.view') || can('reports.view')],
     ['gold', '🧾', 'تقرير تسوية سلفة عهدة (مفردة / مجمّعة)', 'كشف رسمي ببنود الصرف المسوّاة والحسابات المحاسبية والشيكات المجمّعة والمبالغ المتبقية وطريقة معالجتها.', '<button class="btn sm gold" type="button" data-act="stlRepPick">🖨️ اختيار تسوية وطباعتها</button>', can('finance.view') || can('reports.view')],
     ['ok', '🏛️', 'تقرير الجمعية العمومية (نقابة عامة)', 'حصر قانوني وإحصائي لأعضاء الجمعية العمومية بالنقابة العامة وحساب النصاب القانوني وكشف التوقيع.', '<button class="btn sm" type="button" data-act="gaRepPrint">🖨️ استخراج الكشف</button>', can('profile.view') || can('reports.view') || can('governance.view')],
@@ -3401,6 +3402,25 @@ function changeReqHTML(items, person) {
   });
 }
 
+function duesReportHTML(d) {
+  d = d || {}; const sp = d.split || { total: 10, local: 6, general: 3, federation: 1 }, per = d.periods || [];
+  const rows = per.map((x, i) => {
+    const st = +x.paid >= +x.amount - 0.005 ? 'محوَّل' : +x.paid > 0 ? 'جزئي' : 'لم يُحوَّل';
+    return `<tr><td class="c">${numAr(i + 1)}</td><td>${dt(x.from)} ← ${dt(x.to)}</td><td class="c">${numAr(x.months)}</td><td class="c">${numAr(x.members)}</td>
+      <td>${esc(x.basis || '—')}</td><td class="n">${money(x.amount)}</td><td class="n">${money(x.paid)}</td><td class="n"><b>${money(+x.amount - +x.paid)}</b></td><td class="c">${st}</td></tr>`;
+  }).join('') || '<tr><td colspan="9" class="c">لم تُثبت أي فترة استحقاق بعد</td></tr>';
+  return erpDoc({
+    dept: 'الإدارة المالية · الإيرادات', kind: 'تقرير متابعة إيرادات', code: 'DUES',
+    refLbl: 'حساب المتابعة', refNo: '1204 — مستحق من النقابة العامة',
+    title: 'بيان حصة اللجنة من اشتراكات الأعضاء', sub: `توزيع الاشتراك الشهري ${numAr(sp.total)} ج: اللجنة ${numAr(sp.local)} · النقابة العامة ${numAr(sp.general)} · الاتحاد ${numAr(sp.federation)} — أساس الاستحقاق`,
+    status: +d.outstanding > 0.005 ? 'يوجد مستحق لم يُحوَّل' : 'محوَّل بالكامل', statusCls: +d.outstanding > 0.005 ? 'warn' : 'ok',
+    body: edMoney(+d.outstanding || 0, 'المستحق لم يُحوَّل بعد (رصيد حـ/ 1204)') + edGrid([
+      [4, 'إجمالي المستحق', money(d.accrued)], [4, 'إجمالي الوارد', money(d.received)], [4, 'الأعضاء النشطون الآن', numAr(d.membersNow)],
+    ]) + `<div class="ed-sec">فترات الاستحقاق والتحويلات</div>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>الفترة</th><th class="c">الشهور</th><th class="c">الأعضاء</th><th>مصدر العدد</th><th class="n">المستحق</th><th class="n">الوارد</th><th class="n">المتبقي</th><th class="c">الحالة</th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><th colspan="5">الإجمالي</th><th class="n">${money(d.accrued)}</th><th class="n">${money(d.received)}</th><th class="n">${money(d.outstanding)}</th><th></th></tr></tfoot></table>`
+  });
+}
 function openAdvancesReportHTML(items) {
   const list = items || [], today = new Date(), age = c => Math.floor((today - new Date(c.issue_date)) / 864e5);
   const tot = list.reduce((a, c) => a + +c.amount, 0);
@@ -6709,6 +6729,18 @@ function bindPage(gridOnly) {
     });
   });
 
+  on('hubPackLog', async b => {
+    const r = await busy(b, () => call('REP_PACK_LIST'));
+    if (!r.success) return toast(r.message, true);
+    const nm = k => (PACK_SECTIONS.find(x => x[0] === k) || [k, k])[1];
+    const items = r.items || [];
+    openModal(`<h3>🗂️ سجل حزم التقارير الصادرة</h3>
+      <div class="gtw"><table class="bt"><thead><tr><th>رقم الحزمة</th><th>الجهة</th><th>المرسل إليها</th><th>السنة</th><th>الأقسام</th><th>أصدرها</th><th>تاريخ الإصدار</th></tr></thead><tbody>
+      ${items.map(x => `<tr><td><b class="dt">${esc(x.pack_no)}</b></td><td>${esc(x.audience)}</td><td>${esc(x.addressee || '—')}</td><td class="c">${esc(x.year || '—')}</td>
+        <td style="white-space:normal;font-size:12px">${PACK_SECTIONS.filter(([k]) => (x.sections || []).includes(k)).map(([k]) => esc(nm(k))).join('، ')}</td><td>${esc(x.issued_by || '')}</td><td>${dt(String(x.issued_at || '').slice(0, 10))}</td></tr>`).join('')
+        || '<tr><td colspan="7" class="c">لم تصدر أي حزمة بعد</td></tr>'}</tbody></table></div>
+      <div class="acts"><button class="btn sec" type="button" data-close>إغلاق</button></div>`, m => { m.querySelector('[data-close]').onclick = closeModal; });
+  });
   on('hubPack', () => {
     const yr = (S.rep && S.rep.year) || new Date().getFullYear();
     const aud = Object.keys(PACK_PRESETS);
