@@ -3114,8 +3114,16 @@ function receiptsView() {
     { t: 'الجهة', v: r => esc(r.party || '—'), raw: r => r.party || '' },
     { t: 'المبلغ', v: r => money(r.amount), raw: r => +r.amount, num: true },
     { t: 'سند', v: r => `<button class="btn sm sec" data-rcptv="${r.id}">🖨️ سند قبض</button>`, raw: () => '' },
-  ], S.receipts, { title: '📥 المقبوضات', file: 'receipts', attr: r => r.entry_id ? `data-entry="${r.entry_id}"` : '', empty: 'لا مقبوضات في الفترة',
-    foot: `<tr><td colspan="4"><b>الإجمالي</b></td><td class="n"><b>${money((S.receipts || []).reduce((x, r) => x + +r.amount, 0))}</b></td><td></td></tr>` })}`;
+  ], (S.receipts || []).filter(r => !isBankFee(r)), { title: '📥 المقبوضات (سندات القبض)', file: 'receipts', attr: r => r.entry_id ? `data-entry="${r.entry_id}"` : '', empty: 'لا مقبوضات في الفترة',
+    foot: `<tr><td colspan="4"><b>الإجمالي</b></td><td class="n"><b>${money((S.receipts || []).filter(r => !isBankFee(r)).reduce((x, r) => x + +r.amount, 0))}</b></td><td></td></tr>` })}
+  ${grid('bankfee', [
+    { t: 'التاريخ', v: r => dt(r.receipt_date), raw: r => r.receipt_date },
+    { t: 'رقم الإشعار', v: r => esc(r.receipt_no), raw: r => r.receipt_no },
+    { t: 'البيان', v: r => esc(r.notes || 'رسوم وعمولات بنكية'), raw: r => r.notes || '' },
+    { t: 'المبلغ المخصوم', v: r => money(r.amount), raw: r => +r.amount, num: true },
+    { t: 'مستند', v: r => `<button class="btn sm sec" data-rcptv="${r.id}">🖨️ إشعار خصم</button>`, raw: () => '' },
+  ], (S.receipts || []).filter(isBankFee), { title: '🏦 إشعارات الخصم البنكي (رسوم وعمولات — مصروف حـ/ 5502)', file: 'bank-fees', attr: r => r.entry_id ? `data-entry="${r.entry_id}"` : '', empty: 'لا رسوم بنكية في الفترة',
+    foot: `<tr><td colspan="3"><b>إجمالي الرسوم والعمولات</b></td><td class="n"><b>${money((S.receipts || []).filter(isBankFee).reduce((x, r) => x + +r.amount, 0))}</b></td><td></td></tr>` })}`;
 }
 
 
@@ -3228,7 +3236,7 @@ function booksView() {
       ${(b.gaps || []).length ? `<div class="alert warn" style="margin-top:8px">⚠️ أرقام متخطّاة (لا شيك ولا مسجّلة تالفة): ${b.gaps.map(g => `<span class="dt">${esc(g)}</span>`).join('، ')} — سجّلها تالفة لو اتقطعت.</div>` : ''}
       ${(b.spoiled_list || []).length ? `<details style="margin-top:6px"><summary class="muted">الأوراق التالفة/الملغاة (${b.spoiled_list.length})</summary>${b.spoiled_list.map(x => kvh(`<span class="dt">${esc(x.cheque_no)}</span> — ${esc(x.reason)}`, dt(x.date))).join('')}</details>` : ''}
       ${ed ? `<div class="row" style="margin-top:8px"><input class="input" placeholder="رقم ورقة تالفة/ملغاة" data-spno="${b.id}" dir="ltr" style="flex:1;min-width:150px"><input class="input" placeholder="السبب" data-spr="${b.id}" style="flex:2;min-width:150px">
-        <button class="btn sm bad" data-spoil="${b.id}">تسجيل كورقة تالفة</button><button class="btn sm sec" data-bookedit="${b.id}">✏️ تعديل الدفتر</button>${b.status === 'نشط' ? `<button class="btn sm sec" data-bookclose="${b.id}">إقفال الدفتر</button>` : ''}</div>` : ''}</div>`).join('')
+        <button class="btn sm bad" data-spoil="${b.id}">تسجيل كورقة تالفة</button><button class="btn sm sec" data-bookedit="${b.id}">✏️ تعديل الدفتر</button><button class="btn sm bad" data-bookdel="${b.id}">🗑️ حذف الدفتر</button>${b.status === 'نشط' ? `<button class="btn sm sec" data-bookclose="${b.id}">إقفال الدفتر</button>` : ''}</div>` : ''}</div>`).join('')
       || '<div class="card empty">لا دفاتر مسجّلة بعد — سجّل الدفتر الحالي بأول وآخر رقم.</div>'}`;
 }
 // ───────── استوديو المستندات والسندات والتقارير الرسمية المعتمدة (A4 Document Studio) ─────────
@@ -3309,7 +3317,27 @@ function voucherHTML(c) {
   });
 }
 
+const isBankFee = r => r && r.kind === 'رسوم بنكية';
+function bankDebitAdviceHTML(r) {
+  return erpDoc({
+    dept: 'الإدارة المالية والخزينة', kind: 'إشعار خصم بنكي', code: 'BANKFEE',
+    refLbl: 'رقم الإشعار', refNo: r.receipt_no, date: r.receipt_date,
+    ctrl: [['الحساب', '1102 البنك']],
+    title: 'إشعار خصم بنكي — رسوم وعمولات', sub: 'مبلغ خصمه البنك من الحساب الجاري للجنة النقابية مقابل رسوم أو عمولات مصرفية',
+    status: 'مرحّل بالدفاتر', statusCls: 'ok',
+    sigCols: s => [['المحاسب', ''], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
+    body: edMoney(r.amount, 'المبلغ المخصوم من البنك') + edGrid([
+      [4, 'رقم الإشعار', `<span class="dt">${esc(r.receipt_no)}</span>`],
+      [4, 'تاريخ الخصم', dt(r.receipt_date)],
+      [4, 'نوع الخصم', 'رسوم وعمولات بنكية'],
+      [6, 'الحساب المدين (مصروف)', '5502 — مصروفات ورسوم بنكية'],
+      [6, 'الحساب الدائن', '1102 — البنك (الحساب الجاري)'],
+      [12, 'البيان', esc(r.notes || 'رسوم وعمولات بنكية وفق كشف الحساب')],
+    ]) + `<div class="ed-box">هذا المستند إثبات لمصروف بنكي (خصم من الرصيد) وليس سند قبض؛ قُيّد آلياً من حـ/ مصروفات ورسوم بنكية إلى حـ/ البنك.</div>`
+  });
+}
 function receiptVoucherHTML(r) {
+  if (isBankFee(r)) return bankDebitAdviceHTML(r);
   const dest = r.cash_account === '1101' ? '1101 — خزينة اللجنة النقابية' : '1102 — البنك (الحساب الجاري)';
   return erpDoc({
     dept: 'الإدارة المالية والخزينة', kind: 'سند قبض وتوريد', code: 'RCPT',
@@ -4849,7 +4877,7 @@ const ldgArrow = k => (S.ldgSort || { key: 'issue', dir: 1 }).key === k ? ((S.ld
 function ledgerPrepared() {
   const l = S.ledger || {};
   const showRev = !!S.ldgShowRev;
-  const rawItems = (l.items || []).filter(x => showRev || (x.status !== 'معكوس' && !/^عكس\s+قيد-/.test(String(x.description || '').trim())));
+  const rawItems = (l.items || []).filter(x => showRev || (x.status !== 'معكوس' && !x.reversal && !/^عكس\s+قيد-/.test(String(x.description || '').trim())));
   let bal = Number(l.opening || 0);
   const all = rawItems.map(x => {
     const p = parseLedgerRow(x);
@@ -5744,6 +5772,10 @@ function bindPage(gridOnly) {
     const ok = await uiConfirm({ title: 'إقفال دفتر الشيكات', msg: `هل تريد إقفال الدفتر (${bk.first_no} ← ${bk.last_no}) واعتباره منتهياً؟`, tone: 'warn', okText: 'إقفال الدفتر' });
     if (!ok) return;
     const r = await call('BANK_BOOK_SAVE', { id: bk.id, bookNo: bk.book_no, firstNo: bk.first_no, lastNo: bk.last_no, status: 'منتهي', notes: bk.notes }); if (!r.success) return toast(r.message, true); render(); });
+  app.querySelectorAll('[data-bookdel]').forEach(b => b.onclick = async () => { const bk = S.books.find(x => x.id === b.dataset.bookdel); if (!bk) return;
+    const ok = await uiConfirm({ title: 'حذف دفتر الشيكات', msg: `سيُحذف الدفتر ${bk.book_no || ''} (${bk.first_no} ← ${bk.last_no}) نهائياً مع أي أوراق تالفة مسجّلة عليه. الحذف مسموح فقط إن لم يصدر منه أي شيك.`, tone: 'bad', okText: 'حذف الدفتر' });
+    if (!ok) return;
+    const r = await busy(b, () => call('BANK_BOOK_DELETE', { id: bk.id })); if (!r.success) return toast(r.message, true); toast('حُذف الدفتر ✓'); render(); });
   app.querySelectorAll('[data-bookrep]').forEach(b => b.onclick = async () => {
     const bk = (S.books || []).find(x => x.id === b.dataset.bookrep); if (!bk) return;
     const r = await busy(b, () => call('FIN_CHEQUES'));
@@ -6173,11 +6205,11 @@ function bindPage(gridOnly) {
   });
   on('actDelete', async b => {
     const a = S.trip; if (!a) return;
-    const ok = await uiConfirm({ title: 'حذف النشاط / الرحلة نهائياً', msg: `سيتم حذف «${a.title}» وجميع حجوزاته ومزاياه المسجلة (لا يُحذف إذا كان مرتبطاً بشيكات أو قيود مالية معتمدة). هل تود المتابعة؟`, tone: 'bad', okText: 'حذف النشاط نهائياً' });
+    const ok = await uiConfirm({ title: 'حذف النشاط / الرحلة نهائياً', msg: `سيتم حذف «${a.title}» وجميع حجوزاته ومزاياه، وردّ كل المبالغ المحصّلة له من الخزينة بقيود عكسية موثّقة (القيود الأصلية لا تُحذف). لا يُحذف إن كان عليه شيكات صرف أو تسويات معتمدة.`, tone: 'bad', okText: 'حذف النشاط نهائياً' });
     if (!ok) return;
     const r = await busy(b, () => call('ACT_DELETE', { activityId: a.id }));
     if (!r.success) return toast(r.message, true);
-    toast('تم حذف النشاط بنجاح ✓'); location.hash = '#/trips'; render();
+    toast(`تم حذف النشاط ✓${+((r.result || r).refunded || 0) ? ' · رُدّ ' + money((r.result || r).refunded) + ' ج من الخزينة' : ''}`); location.hash = '#/trips'; render();
   });
   on('actRepFull', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'full')));
   on('actRepBus', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'bus')));
