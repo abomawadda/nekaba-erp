@@ -1340,18 +1340,36 @@ function accountView() {
 }
 
 // ───────── الإدارة ─────────
+const memF = () => (S.memF = S.memF || { seg: 'all', wp: '' });
+const MEM_SEGS = [['all', 'الكل', () => true], ['active', 'نشط', x => x.member_state === 'نشط'], ['general', 'النقابة العامة', x => x.union_org === 'النقابة العامة'],
+  ['indep', 'نقابة مستقلة', x => x.union_org === 'نقابة مستقلة'], ['pension', 'معاش', x => x.member_state === 'معاش'], ['other', 'حالات أخرى', x => !['نشط', 'معاش'].includes(x.member_state)]];
 function adminView() {
-  const q = S.q || '';
-  return `<div class="card"><h2>👥 الأعضاء</h2>
-    <form id="qs" class="row"><input class="input" style="flex:1" name="q" value="${esc(q)}" placeholder="اسم أو رقم وظيفي أو موبايل أو قومي">
-      <button class="btn">بحث</button></form></div>
-    <div id="res">${grid('mem', [
+  const f = memF(), searching = !!(S.q && S.results);
+  const all = searching ? (S.results || []) : (S.memAll || []);
+  if (!searching && !S.memAll) return '<div class="spin"></div>';
+  const seg = MEM_SEGS.find(x => x[0] === f.seg) || MEM_SEGS[0];
+  const wps = [...new Set((S.memAll || []).map(x => x.workplace).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const rows = searching ? all : all.filter(x => seg[2](x) && (!f.wp || x.workplace === f.wp));
+  const stPill = st => `<span class="pill ${st === 'نشط' ? 'ok' : st === 'معاش' ? '' : 'warn'}">${esc(st || '—')}</span>`;
+  return `<div class="card mem-head">
+      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0;flex:1;min-width:200px">👥 سجل الأعضاء</h2>
+        ${can('profile.edit') ? '<a class="btn sm" href="#/memberlists" style="text-decoration:none">📋 الكشوف</a>' : ''}
+        <a class="btn sm sec" href="#/garoster" style="text-decoration:none">🏛️ الجمعية العمومية</a>
+      </div>
+      ${searching ? `<div class="alert" style="margin:10px 0 0">نتائج البحث عن «<b>${esc(S.q)}</b>»: ${numAr(all.length)} نتيجة <button class="btn sm sec" data-act="memClear" style="margin-inline-start:8px">✕ عرض كل الأعضاء</button></div>`
+      : `<div class="mem-segs">${MEM_SEGS.map(([k, t, fn]) => `<button class="${f.seg === k ? 'on' : ''}" data-memseg="${k}"><b>${numAr((S.memAll || []).filter(fn).length)}</b><span>${t}</span></button>`).join('')}</div>
+      <div class="row" style="margin-top:8px;gap:8px"><select class="input" id="memWp" style="max-width:260px"><option value="">كل جهات العمل</option>${wps.map(w => `<option ${w === f.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>
+        <span class="muted" style="font-size:12.5px">للبحث بالرقم القومي أو الموبايل استخدم مربع البحث أعلى الصفحة.</span></div>`}
+    </div>
+    ${grid('mem', [
       { t: 'الرقم الوظيفي', v: x => x.job_id ? `<span class="m-job-pill">${esc(x.job_id)}</span>` : '<span class="muted">—</span>', raw: x => jobSortNum(x.job_id), num: true },
       { t: 'الاسم الرباعي', v: x => `<div class="m-nm">${esc(x.full_name)}</div>`, raw: x => x.full_name },
       { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
       { t: 'الوظيفة', v: x => esc(x.job_title || '—'), raw: x => x.job_title || '' },
       { t: 'التنظيم', v: x => `<span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org || '؟')}</span>`, raw: x => x.union_org || '' },
-    ], sortMembers(S.results), { title: '👥 نتائج البحث (مرتبة بالرقم الوظيفي تصاعدياً)', file: 'members', attr: x => `data-person="${x.id}"`, empty: 'ابحث عن عضو بالاسم أو الرقم الوظيفي' })}</div>`;
+      { t: 'الحالة', v: x => stPill(x.member_state), raw: x => x.member_state || '' },
+    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون' })}`;
 }
 function personView() {
   const pr = S.person; if (!pr) return '<div class="empty">...</div>';
@@ -1364,15 +1382,15 @@ function personView() {
   return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
     <div class="card p360"><div class="pav">${esc((p.full_name || '؟').trim()[0])}</div>
       <div class="pinfo"><h1>${esc(p.full_name)}</h1>
-        <div class="muted">${esc(p.job_title || '—')} · ${esc(p.workplace || '—')} · رقم وظيفي ${esc(p.job_id || '—')}</div>
+        <div class="muted">${[p.job_title, p.workplace, p.job_id ? 'رقم وظيفي ' + p.job_id : ''].filter(Boolean).map(esc).join(' · ') || '—'}</div>
         <div class="row" style="margin-top:6px"><span class="pill ${pr.eligibleToday ? 'ok' : 'warn'}">${pr.eligibleToday ? 'مستحق الدعم' : 'غير مستحق الدعم'}</span>
           ${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}${p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(p.member_state)}</span>` : ''}
           ${board ? `<span class="pill ok">🏛️ ${esc(board.role)}</span>` : ''}</div></div>
       <div class="pacts">
-        ${b ? '<button class="btn sm gold" data-act="prtPersonBen">🖨️ تقرير المزايا</button>' : ''}
+        ${b && +b.total > 0 ? '<button class="btn sm gold" data-act="prtPersonBen">🖨️ تقرير المزايا</button>' : ''}
         ${(pr.board || []).length ? `<button class="btn sm gold" data-bmrep="${p.id}">🏛️ تقرير عضو المجلس</button>` : ''}
-        ${can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button>' : ''}${can('profile.edit') ? '<button class="btn sm sec" data-act="editAdmin">تعديل</button>' : ''}</div></div>
-    <div class="kpis">${b ? kpi('🏅', money(b.total), 'إجمالي ما استفاد به', 'ben') : ''}${kpi('👨‍👩‍👧', numAr(fam.length), 'أفراد الأسرة', 'family')}
+        </div></div>
+    <div class="kpis p-kpis">${b ? kpi('🏅', money(b.total), 'إجمالي ما استفاد به', 'ben') : ''}${kpi('👨‍👩‍👧', numAr(fam.length), 'أفراد الأسرة', 'family')}
       ${kpi('📋', c.percent + '%', 'اكتمال الملف' + (c.missing.length ? ' — ناقص ' + c.missing.length : ''), 'data')}${kpi('🕓', numAr((pr.movements || []).length), 'حركة مسجّلة', 'career')}</div>
     ${c.missing.length ? `<div class="alert warn">بيانات ناقصة: ${c.missing.map(esc).join('، ')}</div>` : ''}
     <div class="subtabs">${tabs.map(([k, t]) => `<button data-ptab="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -2702,7 +2720,7 @@ function grid(id, cols, rows, o = {}) {
   G[id] = { cols, rows: rows || [], o };
   return `<div class="card grid" id="g-${id}">
     <div class="gbar">${o.title ? `<h2>${o.title}</h2>` : ''}<span class="sp"></span>
-      <input class="input gq" data-gq="${id}" value="${esc(st.q)}" placeholder="🔎 فلترة النتائج…">
+      <input class="input gq" data-gq="${id}" value="${esc(st.q)}" placeholder="${esc(o.ph || '🔎 فلترة النتائج…')}">
       <span class="pill gcount" data-gc="${id}"></span>
       <button class="btn sm sec" data-gx="${id}" title="تصدير Excel">⬇️ Excel</button>
       <button class="btn sm sec gprint" data-gp="${id}" title="طباعة">🖨️</button></div>
@@ -5591,7 +5609,9 @@ async function render() {
   else if (h.startsWith('#/profile')) { title = 'ملفي'; body = profileBody(S.me.profile, false); }
   else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
   else if (h.startsWith('#/account')) { title = 'حسابي'; body = accountView(); }
-  else if (h.startsWith('#/admin')) { title = 'الأعضاء'; body = adminView(); }
+  else if (h.startsWith('#/admin')) { title = 'الأعضاء';
+    if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
+    body = adminView(); }
   else if (h.startsWith('#/person/')) {
     title = 'ملف عضو'; const id = h.split('/')[2];
     if (!S.person || S.person.person.id !== id) {
@@ -6002,7 +6022,7 @@ function bindPage(gridOnly) {
     $('#mf').onsubmit = async e => { e.preventDefault();
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('ADD_MOVEMENT', { personId: pid, ...formData(e.target) }));
       if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-      closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; render(); };
+      closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; S.memAll = null; render(); };
   }));
   on('editAdmin', () => openModal(adminFieldsForm(pr.person), () => {
     $('#modal [data-close]').onclick = closeModal;
@@ -6010,13 +6030,16 @@ function bindPage(gridOnly) {
       const d = formData(e.target), reason = d.reason; delete d.reason;
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('SAVE_PERSON', { id: pid, fields: d, reason }));
       if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-      closeModal(); toast('اتحفظ ✓'); S.person = r.profile; render(); };
+      closeModal(); toast('اتحفظ ✓'); S.person = r.profile; S.memAll = null; render(); };
   }));
 
   const gs = $('#gs');
   if (gs) gs.onsubmit = async e => { e.preventDefault(); S.q = formData(gs).q; if (!S.q) return;
     const r = await call('SEARCH_PERSONS', { q: S.q }); S.results = r.success ? r.items : []; if (!r.success) toast(r.message, true);
     if (location.hash.startsWith('#/admin')) render(); else location.hash = '#/admin'; };
+  app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
+  const memWp = $('#memWp'); if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
+  on('memClear', () => { S.q = ''; S.results = null; render(); });
   const qs = $('#qs');
   if (qs) qs.onsubmit = async e => { e.preventDefault(); S.q = formData(qs).q;
     const r = await busy(qs.querySelector('button'), () => call('SEARCH_PERSONS', { q: S.q }));
