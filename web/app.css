@@ -961,3 +961,10 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bnk-stmt-tbl tbody tr:nth-child(even) td.ldg-who{background:#f8fbfe}
 .bnk-stmt-tbl tbody tr.rev-row td.ldg-who{background:#fef2f2}
 .bnk-stmt-tbl tbody tr[data-entry]:hover td.ldg-who{background:#edf5fc}
+
+/* حزمة التقارير */
+.pack-secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 12px;padding:8px 0}
+.pack-secs label{display:flex;gap:7px;align-items:center;font-size:13.5px;cursor:pointer}
+.pack-toc{margin:8px 0 0;padding-inline-start:20px}.pack-toc li{display:flex;justify-content:space-between;border-bottom:1px dotted #cbd5e1;padding:5px 0}
+.pack-break{height:18px}
+@media print{.pack-break{height:0;break-after:page;page-break-after:always}}

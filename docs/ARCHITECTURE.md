@@ -470,3 +470,4 @@
 - **migration 63:** الخصوصية في كشف الدعم المجمّع تُطبَّق على الخادم (`api.ben_matrix` لا يرجع national_id/phone)؛ `core.patch_function` هي الطريقة المعتمدة للتعديل الجراحي.
 - **قواعد مضافة:** كل `replace(pg_get_functiondef…)` يتحقق من وجود المرساة ويرفع خطأ إن لم توجد؛ لا استبدال عابر لكل الدوال؛ الـ migrations بـ `apply_migration` فقط؛ لا «مرحلة» لتعديل شكلي (يُجمع في commit إصلاح).
 - **migration 64 — فصل المهام:** `treasury.pay_request_issue` يرفض أن يصدر المعتمدُ الشيك؛ `FIN_ISSUE_CHEQUE` يرفض غرض «منحة» (المنح عبر `grants.pay` فقط). مطبّقة بـ `core.patch_function`. اختبار `16_segregation_of_duties`.
+- **migration 65 — حزمة التقارير حسب الجهة (REVIEW §7.3):** `core.report_packs` + `REP_PACK_ISSUE` (يرقّم ويسجّل ويعيد التوقيعات؛ الأقسام مقيّدة بقائمة بيضاء) و`REP_PACK_LIST`. المحتوى من نفس إجراءات التقارير المعتمدة على الخادم، والمتصفح يجمعها في مستند واحد فقط.

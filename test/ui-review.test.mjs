@@ -44,6 +44,23 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'tablet',
       ok(!/\b2\d{13}\b|\b01\d{9}\b/.test(await p.textContent('.bm-t')), `${vp.name} benmatrix: no ids/phones in table`);
     }
   }
+  // حزمة التقارير: جهة رقابية ⇒ غلاف + 6 أقسام (سجل الحزمة الناتج يُحذف بعد الاختبار)
+  if (vp.name === 'tablet') {
+    await p.goto(BASE + '#/reports'); await p.waitForSelector('[data-act=hubPack]', { timeout: 20000 });
+    await p.click('[data-act=hubPack]'); await p.waitForSelector('#packf');
+    ok((await p.$$('#packf [name=sec]:checked')).length === 6, 'pack: regulator preset = 6 sections');
+    await p.selectOption('#packAud', 'الجمعية العمومية');
+    ok((await p.$$('#packf [name=sec]:checked')).length === 4, 'pack: assembly preset = 4 sections');
+    await p.selectOption('#packAud', 'جهة رقابية');
+    await p.fill('#packf [name=addressee]', 'ZZ جهة اختبار');
+    await p.click('#packf [type=submit]'); await p.waitForSelector('.erp-paper', { timeout: 30000 }); await p.waitForTimeout(1500);
+    const docs = await p.$$('.erp-paper .erp-doc');
+    ok(docs.length === 7, `pack: cover + 6 docs (${docs.length})`);
+    const pt = await p.textContent('.erp-paper');
+    ok(/حزمة-\d{4}-\d{5}/.test(pt) && pt.includes('ZZ جهة اختبار') && pt.includes('ميزان المراجعة'), 'pack: number, addressee, toc');
+    ok(!BAD.test(pt), 'pack: no undefined/NaN');
+    await shot('pack');
+  }
   await ctx.close();
 }
 ok(errors.length === 0, 'no JS errors: ' + errors.join(' | '));
