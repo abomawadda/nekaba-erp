@@ -23,7 +23,7 @@ function toast(msg, bad = false) {
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 3200);
 }
 function saveSession(token, kind) {
-  S.token = token; S.kind = kind;
+  S.token = token; S.kind = kind; touchActivity();
   try { localStorage.setItem('erp_token', token); localStorage.setItem('erp_kind', kind); } catch (_) {}
 }
 function logout(expired) {
@@ -32,6 +32,15 @@ function logout(expired) {
   if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
   location.hash = '#/login'; render();
 }
+
+// ── خروج تلقائي لحسابات الإدارة بعد 30 دقيقة بلا نشاط (مشترك بين التبويبات عبر localStorage) ──
+const IDLE_MS = 30 * 60 * 1000;
+const touchActivity = () => { try { localStorage.setItem('erp_last_act', String(Date.now())); } catch (_) {} };
+const lastActivity = () => { try { return +localStorage.getItem('erp_last_act') || Date.now(); } catch (_) { return Date.now(); } };
+let _actT = 0;
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; touchActivity(); } }, { passive: true }));
+if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} }
+setInterval(() => { if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط 30 دقيقة.', true); } }, 60000);
 
 // ───────── مفردات ─────────
 const RELATIONS = ['زوج', 'زوجة', 'ابن', 'ابنة', 'أب', 'أم', 'أخ', 'أخت', 'حفيد', 'حفيدة', 'أخرى'];
