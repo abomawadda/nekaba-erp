@@ -987,3 +987,27 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .mem-segs button.on{background:var(--brand);border-color:var(--brand);color:#fff}.mem-segs button.on b{color:#fff}
 @media (max-width:720px){.mem-segs{grid-template-columns:repeat(3,1fr)}}
 .p-kpis{grid-template-columns:repeat(4,1fr)!important}@media (max-width:720px){.p-kpis{grid-template-columns:repeat(2,1fr)!important}}
+
+/* توحيد الشاشات (29 نوفمبر) */
+/* شريط التبويب داخل الصفحة يكرر القائمة الجانبية على الشاشات العريضة — يظهر فقط حين تكون القائمة مطوية أو على الموبايل */
+@media(min-width:1024px){body:not(.side-mini) .mod-nav-dup{display:none}}
+/* صفوف المؤشرات: كل البطاقات في صف واحد بلا بطاقة يتيمة */
+@media(min-width:768px){.kpis,.tiles{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .kpis:has(>:nth-child(5)),.tiles:has(>:nth-child(5)){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.kpi small,.tile small{line-height:1.35}
+/* شرائح التصفية تلتف بدل أن تُقص */
+.fchips{display:flex;flex-wrap:wrap;gap:6px;overflow:visible!important}
+/* الجداول على الشاشات العريضة: الخلايا القصيرة لا تتكسر، والبيان والملاحظات تلتف */
+@media(min-width:768px){
+  .gt td,.gt td:has(b){white-space:nowrap}
+  .gt td[data-l*="البيان"],.gt td[data-l*="ملاحظ"],.gt td[data-l*="الغرض"],.gt td[data-l*="الوصف"],.gt td[data-l*="المصدر"]{white-space:normal;min-width:200px}
+}
+/* الموبايل: تبويبات المالية والحوكمة صفّان قابلان للتمرير الأفقي بدل كتلة تأخذ نصف الشاشة */
+@media(max-width:767px){
+  .mn-groups,.mn-items,.mod-nav-dup.subtabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .mn-groups::-webkit-scrollbar,.mn-items::-webkit-scrollbar,.mod-nav-dup.subtabs::-webkit-scrollbar{display:none}
+  .mn-grp,.mn-item,.mod-nav-dup.subtabs>*{flex:none!important;white-space:nowrap}
+  .mn-grp.mn-all-btn{margin-inline-start:0}
+  .mod-nav-dup.subtabs{display:flex!important;gap:6px}
+}
+@media(max-width:767px){#pf{flex-wrap:wrap}#pf .input{flex:1 1 calc(50% - 6px)!important;min-width:0}#pf .btn{flex:1 1 100%}}
