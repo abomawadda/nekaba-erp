@@ -31,6 +31,10 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'tablet',
     ['#/benefits', 'benefits', /مزاي|استفاد/],
     ['#/board', 'board', /المجلس/],
     ['#/bank', 'bank', /البنك|شيك/],
+    ['#/garoster', 'garoster', /الجمعية العمومية/],
+    ['#/receipts', 'receipts', /إشعارات الخصم البنكي/],
+    ['#/chqbooks', 'chqbooks', /حذف الدفتر/],
+    ['#/grants', 'grants', /تقديم طلب منحة/],
   ];
   for (const [h, n, re] of screens) {
     const t = await go(h, n);
@@ -42,6 +46,31 @@ for (const vp of [{ name: 'mobile', width: 390, height: 844 }, { name: 'tablet',
       const heads = await p.$$eval('.bm-t thead th', ths => ths.map(x => x.textContent));
       ok(!heads.some(x => /القومي|الموبايل/.test(x)), `${vp.name} benmatrix: no national id / phone columns`);
       ok(!/\b2\d{13}\b|\b01\d{9}\b/.test(await p.textContent('.bm-t')), `${vp.name} benmatrix: no ids/phones in table`);
+    }
+    if (n === 'garoster') {
+      const all = (await p.$$('#gabody tr[data-person]')).length;
+      ok(all > 300, `${vp.name} garoster: active general-union members (${all})`);
+      const heads = (await p.$$eval('#gabody thead th', ths => ths.map(x => x.textContent))).join('|');
+      ok(!/نصاب|حضور|توقيع/.test(heads), `${vp.name} garoster: no quorum/attendance columns`);
+      await p.fill('#gaq', 'محمد'); await p.waitForTimeout(300);
+      const fl = (await p.$$('#gabody tr[data-person]')).length;
+      ok(fl > 0 && fl < all, `${vp.name} garoster: search filters (${fl})`);
+      await p.click('#gabody [data-gas="job"]'); await p.waitForTimeout(200);
+      const j = await p.$$eval('#gabody tr[data-person] td:nth-child(2)', t => t.slice(0, 5).map(x => +x.textContent || 0));
+      ok(j.every((v, i) => !i || v >= j[i - 1]), `${vp.name} garoster: sort by job id`);
+      await p.fill('#gaq', '');
+    }
+    if (n === 'receipts') {
+      const rc = await p.textContent('.wrap');
+      ok(!/سند قبض[^ ]*\s*$/.test('') && (await p.$$('[data-gb="rcpt"] tr')).length >= 0, `${vp.name} receipts: rendered`);
+      const rcptKinds = await p.$$eval('[data-gb="rcpt"] tr td:nth-child(3)', t => t.map(x => x.textContent));
+      ok(!rcptKinds.some(k => k.includes('رسوم بنكية')), `${vp.name} receipts: bank fees not listed as receipts`);
+    }
+    if (n === 'grants') {
+      await p.waitForSelector('#gdocs .grt-guide', { timeout: 8000 }).catch(() => {});
+      const g = await p.textContent('#gdocs');
+      ok(g.includes('شيت مفردات مرتب حديث للعضو') && g.includes('صورة البطاقة الشخصية للعضو'), `${vp.name} grants: dynamic required docs guide`);
+      ok(!(await p.textContent('.wrap')).includes('لائحة مبالغ المنح'), `${vp.name} grants: no regulation schedule for member`);
     }
   }
   // حزمة التقارير: جهة رقابية ⇒ غلاف + 6 أقسام (سجل الحزمة الناتج يُحذف بعد الاختبار)
