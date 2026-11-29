@@ -4784,6 +4784,12 @@ function duesView() {
       { t: 'الوارد منه', v: x => money(x.paid), raw: x => +x.paid, num: true },
       { t: 'الحالة', v: x => +x.paid >= +x.amount - 0.005 ? '<span class="pill ok">محوَّل</span>' : +x.paid > 0 ? '<span class="pill warn">جزئي</span>' : '<span class="pill bad">لم يُحوَّل</span>', raw: x => +x.paid >= +x.amount ? 'محوّل' : 'لم يُحوَّل' },
     ], d.periods, { title: '📅 فترات الاستحقاق', file: 'dues-periods', attr: x => x.entry_id ? `data-entry="${x.entry_id}"` : '', empty: 'لم تُثبت أي فترة بعد' })}
+    ${(S.duesRecon || []).length ? `<div class="card"><h2>⚖️ مطابقة تحويلات النقابة العامة مع حصة الاشتراكات المتوقعة</h2>
+      <div class="muted" style="margin-bottom:8px">حصة اللجنة (${numAr(sp.local)} ج/عضو/شهر) تصل ضمن «تحويلات النقابة العامة» حـ/ 4101 — المتوقع = أعضاء النقابة العامة النشطون منتصف السنة × ${numAr(sp.local)} ج × عدد الشهور.</div>
+      <div class="gtw"><table class="bt"><thead><tr><th>السنة</th><th>الأعضاء</th><th>الشهور</th><th class="n">المتوقع</th><th class="n">المحوَّل فعلاً (4101)</th><th class="n">الفرق</th><th>عدد التحويلات</th></tr></thead><tbody>
+      ${S.duesRecon.map(x => { const diff = +x.transfers - +x.expected; return `<tr><td><b>${esc(x.year)}</b></td><td>${numAr(x.members)}</td><td>${numAr(x.months)}</td><td class="n">${money(x.expected)}</td><td class="n">${money(x.transfers)}</td>
+        <td class="n"><span class="pill ${Math.abs(diff) < 1 ? 'ok' : diff > 0 ? '' : 'warn'}">${diff > 0 ? '+' : ''}${money(diff)}</span></td><td>${numAr(x.count)}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="muted" style="margin-top:6px;font-size:12.5px">الزيادة تعني أن التحويلات تضمنت مخصصات أخرى غير حصة الاشتراك (ميزانية تشغيل، دعم)، والنقص يعني حصة متأخرة يُطالب بها.</div></div>` : ''}
     <div class="card"><h2>📥 التحويلات الواردة</h2>${(d.receipts || []).map(r => kvh(`${dt(r.date)} <small class="muted">${esc(r.no)}${r.notes ? ' · ' + esc(r.notes) : ''}</small>`, money(r.amount))).join('') || '<div class="empty">لا تحويلات مسجّلة</div>'}</div>`;
 }
 function periodsView() {
@@ -5831,7 +5837,7 @@ async function render() {
       const r = await call('POL_PARTIES'); if (!r.success) return toast(r.message, true); S.parties = r.items; S.partiesEdit = r.canEdit; body = partiesView();
     }
     else if (h.startsWith('#/dues')) {
-      const r = await call('DUES_STATUS'); if (!r.success) return toast(r.message, true); S.dues = r.status; S.duesEdit = r.canEdit; body = duesView();
+      const r = await call('DUES_STATUS'); if (!r.success) return toast(r.message, true); S.dues = r.status; S.duesRecon = r.recon || []; S.duesEdit = r.canEdit; body = duesView();
     }
     else if (h.startsWith('#/policy')) {
       const r = await call('POL_LIST'); if (!r.success) return toast(r.message, true); S.pol = r.items; S.polEdit = r.canEdit; body = policyView();
