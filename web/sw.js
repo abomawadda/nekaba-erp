@@ -1,7 +1,7 @@
 // خدمة العمل (PWA): واجهة المنصة تفتح بسرعة وتشتغل بنت ضعيف.
 // القاعدة: لا تخزين لأي طلب للخادم (erp-api / أي POST) — البيانات دائماً حية من الخادم.
 // ملفات الواجهة: الشبكة أولاً ثم النسخة المحفوظة (علشان التحديثات توصل فوراً)؛ الخطوط والصور: المحفوظ أولاً.
-const VERSION = 'nekaba-v4';
+const VERSION = 'nekaba-v5';
 const SHELL = ['/', '/index.html', '/app.css', '/js/app.js', '/js/config.js', '/js/reayati.js', '/manifest.webmanifest',
   '/img/logo-union.png', '/img/icon-192.png', '/img/icon-512.png'];
 
