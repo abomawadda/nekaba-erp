@@ -1,4 +1,4 @@
-// منصة النقابة — الواجهة (بلا إطار عمل). كل اتصال عبر call(action, payload).
+// مِظلّة (منصة النقابة) — الواجهة (بلا إطار عمل). كل اتصال عبر call(action, payload).
 (() => {
 'use strict';
 const C = window.ERP_CONFIG;
@@ -403,32 +403,66 @@ const formData = el => Object.fromEntries([...el.querySelectorAll('[name]')].map
 async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
 
 // ───────── الدخول ─────────
-// ── شاشة دخول واحدة ذكية: رقم وظيفي (أرقام) ⇒ دخول عضو، اسم مستخدم (حروف) ⇒ دخول الإدارة ──
+// ── بوابة الدخول الموحدة (نفس نمط الكتب ورعايتي): اختيار الفئة ثم الدخول أو التسجيل ──
+const APP_NAME = C.APP_NAME || 'مِظلّة', APP_SLOGAN = C.APP_SLOGAN || 'مظلّة واحدة… لكل خدماتك النقابية';
+const ENTRY = {
+  emp: { ic: '👔', t: 'موظفو المصرية للاتصالات', s: 'أعضاء النقابة العامة والنقابة المستقلة', id: 'الرقم الوظيفي', ph: 'مثال: 97117' },
+  retiree: { ic: '🧓', t: 'المعاش والاستقالة', s: 'المحالون للمعاش أو المستقيلون', id: 'الرقم الوظيفي أو رقم العضوية', ph: '97117 أو G-2026-00001', reg: true, org: 'آخر جهة عمل / سنترال', orgReq: true },
+  outsource: { ic: '🏢', t: 'شركات التعهيد', s: 'العاملون بالتعهيد', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'الشركة', orgReq: true, orgList: ['Tedata', 'IBS', 'Proserve', 'عقود يومية'] },
+  guest: { ic: '🤝', t: 'زائر', s: 'غير الأعضاء — الفعاليات فقط', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'جهة العمل (اختياري)' },
+};
 const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 'staff' : 'member';
 function loginView() {
-  return `<div class="login"><div class="box">
-    <div class="hd"><img src="img/logo-union.png" alt=""><h1>منصة النقابة</h1><div class="muted">${esc(C.ORG_NAME)}</div></div>
-    <form id="lf" novalidate>
-      <label class="f"><span>الرقم الوظيفي أو اسم المستخدم</span>
-        <input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="مثال: 97117" required data-digits></label>
-      <label class="f"><span id="lfSecLbl">آخر 4 أرقام من الرقم القومي أو رقم الموبايل</span>
-        <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••">
-        <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء">👁</button></div></label>
-      <div class="lf-row"><label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
-        <span class="lf-kind" id="lfKind">دخول عضو</span></div>
-      <div id="lerr" aria-live="polite"></div>
-      <button class="btn block" type="submit" id="lfBtn">دخول</button>
-    </form>
-    <div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>
-  </div></div>`;
+  const t = S.lgTab || 'pick', c = ENTRY[t], mode = S.lgMode || 'login';
+  const hero = `<aside class="lg-hero"><div class="lg-brand"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(C.ORG_NAME)}</small></div></div>
+    <h1>${esc(APP_SLOGAN)}</h1>
+    <ul class="lg-feat"><li>🎁 المنح والمزايا</li><li>🚌 الرحلات والأنشطة والمصايف</li><li>📚 الكتب بالتقسيط</li><li>🩺 الرعاية الطبية «رعايتي»</li></ul>
+    <small class="lg-foot">بوابة واحدة للأعضاء والمعاشات والتعهيد والزوار</small></aside>`;
+  let body;
+  if (t === 'pick') body = `<div class="lg-ttl"><h2>أهلاً بك 👋</h2><p>اختر فئتك للدخول</p></div>
+    <button type="button" class="lg-cat main" data-lg="emp"><i>${ENTRY.emp.ic}</i><span><b>${ENTRY.emp.t}</b><small>${ENTRY.emp.s}</small></span><em>الأساسي</em></button>
+    <div class="lg-sep"><span>فئات أخرى · دخول أو تسجيل جديد</span></div>
+    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i>${ENTRY[k].ic}</i><span><b>${ENTRY[k].t}</b><small>${ENTRY[k].s}</small></span></button>`).join('')}</div>
+    <button type="button" class="lg-admin" data-lg="adm">⚙️ دخول الإدارة والموظفين</button>`;
+  else {
+    const isAdm = t === 'adm', head = isAdm ? { ic: '⚙️', t: 'دخول الإدارة', s: 'اسم المستخدم وكلمة المرور' } : c;
+    const tabs = c && c.reg ? `<div class="lg-seg"><button type="button" data-lgm="login" class="${mode === 'login' ? 'on' : ''}">دخول</button><button type="button" data-lgm="register" class="${mode === 'register' ? 'on' : ''}">تسجيل جديد</button></div>` : '';
+    const top = `<div class="lg-chosen"><i>${head.ic}</i><span><b>${head.t}</b><small>${head.s}</small></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
+    if (c && c.reg && mode === 'register') body = top + `<div class="lg-note">✨ التسجيل مرة واحدة — يظهر لك <b>رقم عضوية</b> تدخل به بعد ذلك مع آخر 4 أرقام من القومي أو الموبايل.</div>
+      <form id="rf" novalidate>
+        <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
+        <label class="f"><span>الرقم القومي (14 رقماً)</span><input class="input" name="nationalId" inputmode="numeric" maxlength="14" required dir="ltr" data-digits></label>
+        <label class="f"><span>رقم الموبايل</span><input class="input" name="mobile" inputmode="tel" maxlength="11" required dir="ltr" placeholder="01xxxxxxxxx" data-digits></label>
+        <label class="f"><span>${esc(c.org)}</span>${c.orgList ? `<select class="input" name="org" required>${options(c.orgList, '')}</select>` : `<input class="input" name="org" ${c.orgReq ? 'required' : ''}>`}</label>
+        <div id="lerr" aria-live="polite"></div><button class="btn block gold" type="submit">إنشاء الحساب</button></form>`;
+    else body = top + `<form id="lf" novalidate>
+        <label class="f"><span>${isAdm ? 'اسم المستخدم' : esc(c.id)}</span><input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="${isAdm ? 'username' : esc(c.ph)}" required></label>
+        <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر 4 أرقام من الرقم القومي أو رقم الموبايل'}</span>
+          <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric"'}>
+          <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">👁</button></div></label>
+        <label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
+        <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
+      ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
+  }
+  return `<div class="login lg2">${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small>${esc(APP_SLOGAN)}</small></div>
+    <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div></main></div>`;
 }
 function bindLogin() {
-  const idIn = $('#lfId'), sec = $('#lfSec'), lbl = $('#lfSecLbl'), kindEl = $('#lfKind');
-  const syncKind = () => { const k = loginKind(idIn.value); kindEl.textContent = k === 'member' ? 'دخول عضو' : 'دخول الإدارة';
-    lbl.textContent = k === 'member' ? 'آخر 4 أرقام من الرقم القومي أو رقم الموبايل' : 'كلمة المرور';
-    sec.placeholder = k === 'member' ? '••••' : '••••••••'; sec.inputMode = k === 'member' ? 'numeric' : 'text'; };
-  if (idIn) { idIn.oninput = syncKind; syncKind(); setTimeout(() => idIn.focus(), 50); }
-  const eye = $('#lfEye'); if (eye) eye.onclick = () => { const show = sec.type === 'password'; sec.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈' : '👁'; eye.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); };
+  const app = $('#app');
+  app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
+  app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { S.lgMode = b.dataset.lgm; render(); });
+  const t = S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');
+  if (idIn) setTimeout(() => idIn.focus(), 50);
+  const eye = $('#lfEye'); if (eye) eye.onclick = () => { const show = sec.type === 'password'; sec.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈' : '👁'; };
+  const rf = $('#rf');
+  if (rf) rf.onsubmit = async e => {
+    e.preventDefault(); const d = formData(rf); d.nationalId = toEnDigits(d.nationalId); d.mobile = toEnDigits(d.mobile);
+    const r = await busy(rf.querySelector('[type=submit]'), () => call('GUEST_REGISTER', { ...d, category: t }));
+    if (!r.success) { $('#lerr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    S.lgMode = 'login'; render();
+    setTimeout(() => { const i = $('#lfId'); if (i) i.value = r.memberNo; }, 0);
+    uiDialog({ mode: 'alert', title: r.exists ? 'لديك حساب بالفعل' : '✅ تم إنشاء حسابك', msg: `رقم عضويتك: ${r.memberNo}\nاحفظه — تدخل به مع آخر 4 أرقام من القومي أو الموبايل.` });
+  };
   const ab = $('#actvBtn');
   if (ab) ab.onclick = () => openModal(`<h3>🔑 طلب تفعيل حساب عضو (تحديث الرقم القومي والموبايل)</h3>
     <p class="muted" style="font-size:13px">إذا لم يكن رقمك القومي مسجّلاً بقاعدة بيانات اللجنة بعد، أرسل بياناتك ليتم التحقق وتفعيل دخولك للبوابة:</p>
@@ -448,21 +482,60 @@ function bindLogin() {
       toast(`تم استلام طلب التفعيل للأستاذ/ ${r.full_name} — سيتم التفعيل عقب المراجعة ✓`);
     };
   });
-  $('#lf').onsubmit = async e => {
+  const lf = $('#lf'); if (!lf) return;
+  lf.onsubmit = async e => {
     e.preventDefault();
     const f = e.target, id = toEnDigits(f.id.value.trim()), secret = toEnDigits(f.secret.value.trim()), remember = f.remember.checked;
     const err = m => { $('#lerr').innerHTML = `<div class="alert bad">${esc(m)}</div>`; };
-    if (!id) return err('اكتب الرقم الوظيفي أو اسم المستخدم.');
-    if (!secret) return err(loginKind(id) === 'member' ? 'اكتب آخر 4 أرقام من الرقم القومي أو رقم الموبايل المسجّل.' : 'اكتب كلمة المرور.');
+    if (!id) return err(t === 'adm' ? 'اكتب اسم المستخدم.' : 'اكتب ' + (ENTRY[t] || ENTRY.emp).id + '.');
+    if (!secret) return err(t === 'adm' ? 'اكتب كلمة المرور.' : 'اكتب آخر 4 أرقام من الرقم القومي أو رقم الموبايل المسجّل.');
     $('#lerr').innerHTML = '';
-    const member = loginKind(id) === 'member', btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
-    const r = await busy(btn, () => call(member ? 'LOGIN_MEMBER' : 'LOGIN_ADMIN', member ? { jobId: id, secret } : { username: id, password: secret }));
+    // الإدارة باسم مستخدم · رقم وظيفي (أرقام) ⇒ عضو · رقم عضوية G- ⇒ حساب فعاليات
+    const kind = t === 'adm' ? (loginKind(id) === 'staff' ? 'staff' : 'member') : /^g-/i.test(id) ? 'guest' : (t === 'emp' || t === 'retiree') && /^\d+$/.test(id) ? 'member' : 'guest';
+    const btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
+    const r = await busy(btn, () => call(kind === 'staff' ? 'LOGIN_ADMIN' : kind === 'member' ? 'LOGIN_MEMBER' : 'LOGIN_GUEST',
+      kind === 'staff' ? { username: id, password: secret } : kind === 'member' ? { jobId: id, secret } : { memberNo: id.toUpperCase(), secret }));
     btn.textContent = 'دخول';
     if (!r.success) return err(r.message || 'تعذّر الدخول. حاول مرة أخرى.');
-    saveSession(r.token, member ? 'member' : 'staff', remember);
-    S.viewAs = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
-    location.hash = member ? '#/home' : '#/dash'; await boot();
+    saveSession(r.token, kind, remember);
+    S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
+    location.hash = kind === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
   };
+}
+
+// ───────── تطبيق الفعاليات لغير الموظفين (معاش غير مسجّل · تعهيد · زائر) — الفعاليات والكتب فقط ─────────
+const GST_CAT = { retiree: 'معاش / استقالة', outsource: 'شركات التعهيد', guest: 'زائر' };
+function guestView() {
+  const g = S.gst || {}, ev = S.gstEv || [], st = { 'جديد': ['warn', '⏳ طلبك قيد المراجعة'], 'مقبول': ['ok', '✅ تم قبول اشتراكك'], 'مرفوض': ['bad', 'لم يُقبل الطلب'] };
+  return `<div class="gst"><header class="gst-hd"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(g.name || '')} · ${esc(g.member_no || '')}</small></div>
+      <button class="btn sm sec" data-gst="logout">خروج</button></header>
+    <main class="gst-main">
+      <section class="card gst-hi"><h2>أهلاً ${esc((g.name || '').split(' ')[0])} 👋</h2><div class="chips"><span class="pill">${esc(GST_CAT[g.category] || '')}</span>${g.org ? `<span class="pill">${esc(g.org)}</span>` : ''}<span class="pill dt">${esc(g.member_no || '')}</span></div>
+        <div class="muted" style="margin-top:6px">حسابك مخصّص للاشتراك في الفعاليات والمبادرات المتاحة لغير الموظفين.</div></section>
+      <a class="card gst-books" href="${esc(C.BOOKS_URL)}" target="_blank" rel="noopener"><i>📚</i><span><b>مبادرة الكتب الخارجية بالتقسيط</b><small>ادخل أو سجّل بنفس فئتك على منظومة الكتب</small></span><em>↗</em></a>
+      <h3 class="gst-h">🎟️ الفعاليات المتاحة للحجز</h3>
+      ${ev.map(a => { const m = st[a.myStatus];
+        return `<article class="card gst-ev"><div class="gst-ev-top"><b>${esc(a.title)}</b><span class="pill">${esc(a.kind || '')}</span></div>
+          <div class="gst-meta"><span>📅 ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''}</span>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}<span>💺 متبقٍ ${numAr(a.seatsLeft)}</span>${a.price != null ? `<span>💵 ${money(a.price)} ج</span>` : ''}</div>
+          ${a.description ? `<p class="muted gst-desc">${esc(a.description)}</p>` : ''}
+          <div class="gst-act">${m ? `<span class="pill ${m[0]}">${m[1]}</span>${a.myStatus === 'جديد' ? `<button class="btn sm sec" data-gst="cancel" data-id="${a.id}">إلغاء الطلب</button>` : ''}`
+            : `<button class="btn sm" data-gst="req" data-id="${a.id}" ${a.seatsLeft ? '' : 'disabled'}>${a.seatsLeft ? 'اطلب الاشتراك' : 'اكتمل العدد'}</button>`}</div></article>`; }).join('')
+        || '<div class="card empty">لا توجد فعاليات مفتوحة للحجز الآن — تابعنا قريباً 🌟</div>'}
+    </main></div>`;
+}
+async function renderGuest() {
+  const app = $('#app'); app.innerHTML = '<div class="spin" style="margin-top:40vh"></div>';
+  const [me, ev] = await Promise.all([call('GST_ME'), call('GST_EVENTS')]);
+  if (!me.success) return toast(me.message, true);
+  S.gst = me.guest; S.gstEv = ev.success ? ev.items : []; app.innerHTML = guestView();
+  app.querySelectorAll('[data-gst]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.gst;
+    if (k === 'logout') return logout();
+    if (k === 'req') { const n = await uiDialog({ mode: 'prompt', kind: 'numeric', title: 'طلب الاشتراك', label: 'عدد المرافقين (0 إن لم يوجد)', value: '0' }); if (n == null) return;
+      const r = await call('GST_REQUEST', { activityId: b.dataset.id, companions: toEnDigits(String(n)) || 0 }); if (!r.success) return toast(r.message, true); toast('تم إرسال طلبك ✓'); }
+    if (k === 'cancel') { const r = await call('GST_CANCEL', { activityId: b.dataset.id }); if (!r.success) return toast(r.message, true); toast('أُلغي الطلب'); }
+    renderGuest();
+  });
 }
 
 // ───────── الهيكل (ERP: قائمة جانبية قابلة للطي ومجموعات قابلة للطي + درج ذكي على التابلت والموبايل) ─────────
@@ -475,7 +548,7 @@ function navModel() {
     ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
-    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')]]],
+    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')]]],
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'الأرشيف الإلكتروني', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -506,7 +579,7 @@ function shell(title, body) {
     <aside class="side">
       <div class="brand">
         <img src="img/logo-union.png" alt="">
-        <div><b>منصة النقابة</b><small>${esc(C.ORG_NAME)}</small></div>
+        <div><b>${esc(APP_NAME)}</b><small>${esc(C.ORG_NAME)}</small></div>
         <button type="button" class="side-pin" data-act="sideMini" title="${isMini ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'}">${isMini ? '⇤' : '⇥'}</button>
       </div>
       <div class="side-tools">
@@ -1679,6 +1752,18 @@ function electionsView() {
   return govTabs('#/elections') + `<div class="card"><h2>🗳️ إدارة العملية الانتخابية<span class="sp"></span><button class="btn sm" data-act="elNewTerm">+ دورة جديدة</button></h2>
       <div class="muted">الدورات الجارية والقادمة (المخططة): تسجيل المرشحين والأصوات وإعلان النتائج وتعديلها. الدورات المنتهية للعرض فقط. لإضافة أنشطة واجتماعات سابقة يجب أن تقع داخل مدة الدورة.</div></div>
     ${terms.map(termCard).join('') || '<div class="card empty">لا دورات</div>'}`;
+}
+function guestsAdminView() {
+  const r = S.gstAdm || {}, rq = r.requests || [], gs = r.guests || [];
+  return `<div class="card"><h2>🎟️ طلبات الاشتراك في الفعاليات (${numAr(rq.length)})</h2>
+      ${rq.map(x => `<div class="fam"><div class="av">${x.status === 'مقبول' ? '✅' : x.status === 'مرفوض' ? '✖️' : x.status === 'ملغى' ? '➖' : '⏳'}</div>
+        <div class="nm"><b>${esc(x.name)}</b><span class="muted"><span class="dt">${esc(x.member_no)}</span> · ${esc(GST_CAT[x.category] || '')}${x.org ? ' · ' + esc(x.org) : ''} · <span class="dt">${esc(x.phone)}</span></span>
+          <span class="muted">🎟️ ${esc(x.activity)} · ${dt(x.start_date)} · مرافقون ${numAr(x.companions)}</span></div>
+        ${x.status === 'جديد' ? `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="gstDec" data-id="${x.id}" data-st="مقبول">قبول</button><button class="btn sm sec" data-act="gstDec" data-id="${x.id}" data-st="مرفوض">رفض</button></div>` : `<span class="pill">${esc(x.status)}</span>`}</div>`).join('') || '<div class="empty">لا طلبات</div>'}</div>
+    <div class="card"><h2>👥 حسابات الفعاليات (${numAr(gs.length)})</h2>
+      ${gs.map(x => `<div class="fam"><div class="av">${x.category === 'retiree' ? '🧓' : x.category === 'outsource' ? '🏢' : '🤝'}</div>
+        <div class="nm"><b>${esc(x.name)}</b><span class="muted"><span class="dt">${esc(x.member_no)}</span> · ${esc(GST_CAT[x.category] || '')}${x.org ? ' · ' + esc(x.org) : ''} · <span class="dt">${esc(x.phone)}</span></span></div>
+        <button class="btn sm sec" data-act="gstTog" data-id="${x.id}">${x.active ? 'إيقاف' : 'تفعيل'}</button></div>`).join('') || '<div class="empty">لا حسابات بعد</div>'}</div>`;
 }
 function candForm(t, c = {}) {
   return `<h3>${c.id ? 'تعديل مرشح' : 'إضافة مرشح'} — ${esc(t.title)}</h3><form id="cf">
@@ -5837,6 +5922,7 @@ async function boot() {
   const r = await call('GET_ME');
   if (!r.success) return;
   S.me = r;
+  if (S.kind === 'guest') { if (location.hash !== '#/events') location.hash = '#/events'; return render(); }
   await Promise.all([loadLists(), isStaff() && (can('governance.view') || can('governance.manage')) ? loadGov() : null]);
   refreshNtf(); if (!S.ntfTimer) S.ntfTimer = setInterval(() => { if (S.token && !document.hidden) refreshNtf(); }, 120000);
   if (isStaff() && r.mustChange) location.hash = '#/account';
@@ -5847,7 +5933,8 @@ async function render() {
   const app = $('#app'), h = location.hash || '#/login';
   if (h.startsWith('#/verify/')) { app.innerHTML = verifyView(null); const r = await call('VERIFY_CARD', { token: h.split('/')[2] }); app.innerHTML = verifyView(r); return; }
   if (!S.token || !S.me || h === '#/login') { app.innerHTML = loginView(); return bindLogin(); }
-  let title = 'منصة النقابة', body = '';
+  if (S.kind === 'guest') { document.title = APP_NAME; return renderGuest(); }
+  let title = APP_NAME, body = '';
   document.body.classList.toggle('member-app', !isStaff());
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) {
@@ -6088,6 +6175,10 @@ async function render() {
     else if (h.startsWith('#/trial')) { const r = await call('FIN_TRIAL_BALANCE', { from: '2000-01-01', ...P }); S.trial = r.success ? r : {}; body = trialView(); }
     else if (h.startsWith('#/ledger/')) { const r = await call('FIN_LEDGER', { account: h.split('/')[2], from: '2000-01-01', ...P }); S.ledger = r.success ? r : {}; body = ledgerView(); }
     else { const r = await call('FIN_ENTRIES', { from: '2000-01-01', ...(S.entF || {}) }); S.entries = r.success ? r.items : []; body = entriesView(); }
+  }
+  else if (h.startsWith('#/guests')) {
+    title = 'حسابات وطلبات الفعاليات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const r = await call('GST_ADM_LIST'); if (!r.success) return toast(r.message, true); S.gstAdm = r; body = guestsAdminView();
   }
   else if (h.startsWith('#/elections')) {
     title = 'الانتخابات والدورات'; app.innerHTML = shell(title, '<div class="spin"></div>');
@@ -6433,6 +6524,8 @@ function bindPage(gridOnly) {
   on('seatAdd', () => govForm(seatAddForm(), '#saf', f => ({ termId: S.gov.term.id, ...formData(f) }), 'GOV_ADD_SEAT', govDone));
   on('seatEnd', b => { const s = S.gov.term.seats.find(x => x.id === b.dataset.id);
     govForm(seatEndForm(s), '#sef', f => ({ seatId: s.id, ...formData(f) }), 'GOV_END_SEAT', govDone); });
+  on('gstDec', async b => { const r = await call('GST_ADM_DECIDE', { id: b.dataset.id, status: b.dataset.st }); if (!r.success) return toast(r.message, true); render(); });
+  on('gstTog', async b => { const r = await call('GST_ADM_TOGGLE', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); render(); });
   const elDone = () => { S.gov = null; closeModal(); toast('اتحفظ ✓'); render(); };
   on('elNewTerm', () => govForm(termForm({ status: 'مخططة' }), '#tf', f => ({ term: formData(f) }), 'GOV_SAVE_TERM', elDone));
   on('elTerm', b => { const t = S.elec.find(x => x.id === b.dataset.id);
