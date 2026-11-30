@@ -1137,7 +1137,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .ed-tbl.ga-print thead{display:table-header-group}.ed-tbl.ga-print tr{break-inside:avoid}
 .ed-tbl.ga-wp-tbl td,.ed-tbl.ga-wp-tbl th{font-size:10.5px;padding:3px 6px}
 
-/* ═══ بوابة الدخول الموحدة «مِظلّة» ═══ */
+/* ═══ بوابة الدخول الموحدة «نقابتي» ═══ */
 .login.lg2{display:grid;grid-template-columns:1fr;place-items:stretch;padding:0;min-height:100dvh;background:linear-gradient(160deg,#0b2e48 0%,#0f3d5e 45%,#1b6a9c 100%)}
 .lg-hero{display:none}
 .lg-panel{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));gap:14px;min-width:0}
