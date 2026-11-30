@@ -506,7 +506,7 @@ function bindLogin() {
 // ───────── تطبيق الفعاليات لغير الموظفين (معاش غير مسجّل · تعهيد · زائر) — الفعاليات والكتب فقط ─────────
 const GST_CAT = { retiree: 'معاش / استقالة', outsource: 'شركات التعهيد', guest: 'زائر' };
 function guestView() {
-  const g = S.gst || {}, ev = S.gstEv || [], st = { 'جديد': ['warn', '⏳ طلبك قيد المراجعة'], 'مقبول': ['ok', '✅ تم قبول اشتراكك'], 'مرفوض': ['bad', 'لم يُقبل الطلب'] };
+  const g = S.gst || {}, ev = S.gstEv || [], st = { 'جديد': ['warn', '⏳ طلبك قيد المراجعة'], 'مقبول': ['warn', '✅ مقبول — بانتظار السداد'], 'مؤكد': ['ok', '🎫 حجز مؤكد'], 'مرفوض': ['bad', 'لم يُقبل الطلب'] };
   return `<div class="gst"><header class="gst-hd"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(g.name || '')} · ${esc(g.member_no || '')}</small></div>
       <button class="btn sm sec" data-gst="logout">خروج</button></header>
     <main class="gst-main">
@@ -518,6 +518,7 @@ function guestView() {
         return `<article class="card gst-ev"><div class="gst-ev-top"><b>${esc(a.title)}</b><span class="pill">${esc(a.kind || '')}</span></div>
           <div class="gst-meta"><span>📅 ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''}</span>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}<span>💺 متبقٍ ${numAr(a.seatsLeft)}</span>${a.price != null ? `<span>💵 ${money(a.price)} ج</span>` : ''}</div>
           ${a.description ? `<p class="muted gst-desc">${esc(a.description)}</p>` : ''}
+          ${a.bookingNo ? `<div class="gst-pay"><span>رقم الحجز <b class="dt">${esc(a.bookingNo)}</b></span><span>الأفراد <b>${numAr(1 + (+a.companions || 0))}</b></span><span>المطلوب <b>${money(a.amount)} ج</b></span><span>المسدد <b>${money(a.paid)} ج</b></span>${+a.amount > +a.paid ? `<span>المتبقي <b class="gst-due">${money(a.amount - a.paid)} ج</b></span>` : ''}</div>` : ''}
           <div class="gst-act">${m ? `<span class="pill ${m[0]}">${m[1]}</span>${a.myStatus === 'جديد' ? `<button class="btn sm sec" data-gst="cancel" data-id="${a.id}">إلغاء الطلب</button>` : ''}`
             : `<button class="btn sm" data-gst="req" data-id="${a.id}" ${a.seatsLeft ? '' : 'disabled'}>${a.seatsLeft ? 'اطلب الاشتراك' : 'اكتمل العدد'}</button>`}</div></article>`; }).join('')
         || '<div class="card empty">لا توجد فعاليات مفتوحة للحجز الآن — تابعنا قريباً 🌟</div>'}
@@ -1753,13 +1754,25 @@ function electionsView() {
       <div class="muted">الدورات الجارية والقادمة (المخططة): تسجيل المرشحين والأصوات وإعلان النتائج وتعديلها. الدورات المنتهية للعرض فقط. لإضافة أنشطة واجتماعات سابقة يجب أن تقع داخل مدة الدورة.</div></div>
     ${terms.map(termCard).join('') || '<div class="card empty">لا دورات</div>'}`;
 }
+const GST_ST = { 'جديد': ['warn', '⏳ جديد'], 'مقبول': ['warn', '✅ مقبول — بانتظار السداد'], 'مؤكد': ['ok', '🎫 مؤكد'], 'مرفوض': ['bad', '✖️ مرفوض'], 'ملغى': ['', '➖ ملغى'] };
 function guestsAdminView() {
-  const r = S.gstAdm || {}, rq = r.requests || [], gs = r.guests || [];
-  return `<div class="card"><h2>🎟️ طلبات الاشتراك في الفعاليات (${numAr(rq.length)})</h2>
-      ${rq.map(x => `<div class="fam"><div class="av">${x.status === 'مقبول' ? '✅' : x.status === 'مرفوض' ? '✖️' : x.status === 'ملغى' ? '➖' : '⏳'}</div>
-        <div class="nm"><b>${esc(x.name)}</b><span class="muted"><span class="dt">${esc(x.member_no)}</span> · ${esc(GST_CAT[x.category] || '')}${x.org ? ' · ' + esc(x.org) : ''} · <span class="dt">${esc(x.phone)}</span></span>
-          <span class="muted">🎟️ ${esc(x.activity)} · ${dt(x.start_date)} · مرافقون ${numAr(x.companions)}</span></div>
-        ${x.status === 'جديد' ? `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-act="gstDec" data-id="${x.id}" data-st="مقبول">قبول</button><button class="btn sm sec" data-act="gstDec" data-id="${x.id}" data-st="مرفوض">رفض</button></div>` : `<span class="pill">${esc(x.status)}</span>`}</div>`).join('') || '<div class="empty">لا طلبات</div>'}</div>
+  const r = S.gstAdm || {}, rq = r.requests || [], gs = r.guests || [], t = r.totals || {}, f = S.gstF || 'open';
+  const shown = rq.filter(x => f === 'all' || (f === 'open' ? ['جديد', 'مقبول', 'مؤكد'].includes(x.status) : x.status === f));
+  return `<div class="alert warn">🔒 دفتر مستقل لحجوزات غير الموظفين — <b>لا يُرحَّل لحسابات الصندوق أو النقابة</b> ولا يظهر في القيود أو الميزان أو الميزانية أو أي تقرير مالي. إيصالاته بترقيم مستقل GR-.</div>
+    <div class="kpis"><div class="kpi"><i>🎫</i><div><b>${numAr(rq.filter(x => ['مقبول', 'مؤكد'].includes(x.status)).length)}</b><small>حجز قائم</small></div></div>
+      <div class="kpi"><i>💵</i><div><b>${money(t.due)}</b><small>المطلوب (ج)</small></div></div><div class="kpi"><i>✅</i><div><b>${money(t.paid)}</b><small>المحصّل (ج)</small></div></div>
+      <div class="kpi"><i>⏳</i><div><b>${money((+t.due || 0) - (+t.paid || 0))}</b><small>المتبقي (ج)</small></div></div></div>
+    <div class="card"><h2>🎟️ طلبات وحجوزات الفعاليات</h2>
+      <div class="chips" style="margin-bottom:8px">${[['open', 'القائمة'], ['جديد', 'جديد'], ['مقبول', 'بانتظار السداد'], ['مؤكد', 'مؤكد'], ['all', 'الكل']].map(([k, l]) => `<button type="button" class="fchip ${f === k ? 'on' : ''}" data-act="gstF" data-f="${k}">${l}</button>`).join('')}</div>
+      ${shown.map(x => { const sp = GST_ST[x.status] || ['', x.status], rem = (+x.amount || 0) - (+x.paid || 0);
+        return `<div class="gst-rq"><div class="gst-rq-hd"><b>${esc(x.name)}</b><span class="pill ${sp[0]}">${sp[1]}</span></div>
+        <div class="muted"><span class="dt">${esc(x.member_no)}</span> · ${esc(GST_CAT[x.category] || '')}${x.org ? ' · ' + esc(x.org) : ''} · <span class="dt">${esc(x.phone)}</span></div>
+        <div class="muted">🎟️ ${esc(x.activity)} · ${dt(x.start_date)} · الأفراد ${numAr(1 + (+x.companions || 0))}${x.unit_price != null ? ` · سعر الفرد ${money(x.unit_price)} ج` : ''}</div>
+        ${x.booking_no ? `<div class="gst-pay"><span>الحجز <b class="dt">${esc(x.booking_no)}</b></span><span>المطلوب <b>${money(x.amount)}</b></span><span>المسدد <b>${money(x.paid)}</b></span><span>المتبقي <b class="${rem > 0 ? 'gst-due' : ''}">${money(rem)}</b></span></div>` : ''}
+        ${(x.payments || []).length ? `<div class="gst-rc">${x.payments.map(pm => `<span class="pill ${pm.kind === 'رد' ? 'bad' : 'ok'}">${pm.kind === 'رد' ? '↩️' : '🧾'} <span class="dt">${esc(pm.receipt_no)}</span> · ${money(pm.amount)} · ${dt(String(pm.at).slice(0, 10))}</span>`).join('')}</div>` : ''}
+        <div class="gst-act">${x.status === 'جديد' ? `<button class="btn sm" data-act="gstDec" data-id="${x.id}" data-st="مقبول" data-amt="${(+x.unit_price || 0) * (1 + (+x.companions || 0))}">قبول وتحويل لحجز</button><button class="btn sm sec" data-act="gstDec" data-id="${x.id}" data-st="مرفوض">رفض</button>` : ''}
+          ${['مقبول', 'مؤكد'].includes(x.status) && rem > 0 ? `<button class="btn sm gold" data-act="gstPay" data-id="${x.id}" data-rem="${rem}">🧾 تسجيل سداد</button>` : ''}
+          ${['مقبول', 'مؤكد'].includes(x.status) ? `<button class="btn sm sec" data-act="gstCancel" data-id="${x.id}" data-paid="${+x.paid || 0}">إلغاء الحجز</button>` : ''}</div></div>`; }).join('') || '<div class="empty">لا طلبات</div>'}</div>
     <div class="card"><h2>👥 حسابات الفعاليات (${numAr(gs.length)})</h2>
       ${gs.map(x => `<div class="fam"><div class="av">${x.category === 'retiree' ? '🧓' : x.category === 'outsource' ? '🏢' : '🤝'}</div>
         <div class="nm"><b>${esc(x.name)}</b><span class="muted"><span class="dt">${esc(x.member_no)}</span> · ${esc(GST_CAT[x.category] || '')}${x.org ? ' · ' + esc(x.org) : ''} · <span class="dt">${esc(x.phone)}</span></span></div>
@@ -6524,7 +6537,20 @@ function bindPage(gridOnly) {
   on('seatAdd', () => govForm(seatAddForm(), '#saf', f => ({ termId: S.gov.term.id, ...formData(f) }), 'GOV_ADD_SEAT', govDone));
   on('seatEnd', b => { const s = S.gov.term.seats.find(x => x.id === b.dataset.id);
     govForm(seatEndForm(s), '#sef', f => ({ seatId: s.id, ...formData(f) }), 'GOV_END_SEAT', govDone); });
-  on('gstDec', async b => { const r = await call('GST_ADM_DECIDE', { id: b.dataset.id, status: b.dataset.st }); if (!r.success) return toast(r.message, true); render(); });
+  on('gstF', b => { S.gstF = b.dataset.f; render(); });
+  on('gstDec', async b => {
+    let amount;
+    if (b.dataset.st === 'مقبول') { amount = await uiPrompt({ title: 'قبول وتحويل لحجز', label: 'إجمالي المطلوب من الضيف (ج) — سعر غير الأعضاء', kind: 'amount', value: b.dataset.amt }); if (amount == null) return; amount = toEnDigits(String(amount)).replace(/,/g, ''); }
+    else if (!await uiConfirm({ title: 'رفض الطلب', msg: 'رفض طلب الاشتراك؟', tone: 'bad', okText: 'رفض' })) return;
+    const r = await call('GST_ADM_DECIDE', { id: b.dataset.id, status: b.dataset.st, amount }); if (!r.success) return toast(r.message, true);
+    toast(r.booking_no ? `تم الحجز ${r.booking_no} ✓` : 'تم'); render(); });
+  on('gstPay', async b => {
+    const v = await uiPrompt({ title: '🧾 تسجيل سداد (دفتر مستقل — لا يُرحَّل للمالية)', label: 'المبلغ المحصّل (ج)', kind: 'amount', value: b.dataset.rem }); if (v == null) return;
+    const r = await call('GST_ADM_PAY', { id: b.dataset.id, amount: toEnDigits(String(v)).replace(/,/g, '') }); if (!r.success) return toast(r.message, true);
+    toast(`إيصال ${r.receipt_no} ✓`); render(); });
+  on('gstCancel', async b => {
+    if (!await uiConfirm({ title: 'إلغاء الحجز', msg: +b.dataset.paid ? `سيُسجَّل رد ${money(b.dataset.paid)} ج للضيف (في الدفتر المستقل فقط). متابعة؟` : 'إلغاء الحجز وتحرير المقاعد؟', tone: 'bad', okText: 'إلغاء الحجز' })) return;
+    const r = await call('GST_ADM_CANCEL', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); toast('أُلغي الحجز'); render(); });
   on('gstTog', async b => { const r = await call('GST_ADM_TOGGLE', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); render(); });
   const elDone = () => { S.gov = null; closeModal(); toast('اتحفظ ✓'); render(); };
   on('elNewTerm', () => govForm(termForm({ status: 'مخططة' }), '#tf', f => ({ term: formData(f) }), 'GOV_SAVE_TERM', elDone));
