@@ -436,7 +436,7 @@ function navModel() {
     ['الرئيسية', [['#/dash', '📊', 'لوحة القيادة', true], ['#/inbox', '📥', 'صندوق الاعتمادات', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov]]],
-    ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
+    ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
     ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')]]],
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'الأرشيف الإلكتروني', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
@@ -461,7 +461,7 @@ function shell(title, body) {
   const grp = cur && groups.find(g => g[1].includes(cur));
   const closed = S.navClosed || {};
   const isMini = document.body.classList.contains('side-mini');
-  const mob = all.filter(n => !['#/garoster', '#/notifications', '#/payreqs', '#/journal', '#/parties', '#/dues', '#/policy', '#/annual', '#/help', '#/archive', '#/calendar', '#/memberlists', '#/card', '#/bank', '#/chqbooks', '#/settlements', '#/myrequests', '#/statements', '#/budget', '#/users', '#/audit', '#/meetings', '#/decisions', '#/cheques', '#/receipts', '#/entries', '#/trial', '#/mytrips', '#/umrah', '#/mybenefits'].includes(n[0])
+  const mob = all.filter(n => !['#/garoster', '#/notifications', '#/payreqs', '#/journal', '#/parties', '#/dues', '#/policy', '#/annual', '#/help', '#/archive', '#/calendar', '#/memberlists', '#/card', '#/bank', '#/bankaccts', '#/chqbooks', '#/settlements', '#/myrequests', '#/statements', '#/budget', '#/users', '#/audit', '#/meetings', '#/decisions', '#/cheques', '#/receipts', '#/entries', '#/trial', '#/mytrips', '#/umrah', '#/mybenefits'].includes(n[0])
     && !(!isStaff() && ['#/devices', '#/summer', '#/grants', '#/trips'].includes(n[0])));
   return `<div class="erp">
     <div class="side-backdrop" data-act="drawerClose"></div>
@@ -1253,9 +1253,9 @@ function profileBody(pr, admin, part) {
     ${c.missing.length ? `<div class="chips" style="margin-top:6px">${c.missing.map(m => `<span class="chip">${esc(m)}</span>`).join('')}</div>` : ''}
   </div>`; P.job = `
   <div class="card"><h2>🏢 البيانات الوظيفية والنقابية<span class="sp"></span>
-      ${admin ? (can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button>' : '')
+      ${admin ? (can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button><button class="btn sm sec" data-act="stateEdit">🔄 تغيير الحالة</button>' : '')
               : '<button class="btn sm sec" data-act="request">طلب تعديل</button>'}
-      ${admin && can('profile.edit') ? '<button class="btn sm sec" data-act="editAdmin">تعديل</button>' : ''}</h2>
+      ${admin && can('profile.edit') ? '<button class="btn sm sec" data-act="editAdmin">تعديل</button><button class="btn sm bad" data-act="personDel">🗑️ حذف</button>' : ''}</h2>
     ${kv('التنظيم النقابي', p.union_org)}${kv('الحالة', p.member_state)}${kv('جهة العمل', p.workplace)}
     ${kv('الوظيفة', p.job_title)}${kv('الدرجة', p.grade)}${kv('الرقم القومي', p.national_id)}
     ${kv('تاريخ التعيين', p.hire_date)}${kv('الرقم التأميني', p.insurance_no)}
@@ -1466,22 +1466,72 @@ function personView() {
     <div class="subtabs">${tabs.map(([k, t]) => `<button data-ptab="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${body}`;
 }
-function movementForm(pr) {
+// نوع الحركة ⇒ البُعد والقيمة (مطابق لـ core.movement_target على الخادم) + أسباب خاصة بكل نوع
+const MV_MAP = {
+  'نقل جهة عمل': ['workplace', null, ['بناءً على طلبه', 'لصالح العمل', 'إعادة توزيع/هيكلة', 'ظروف صحية', 'لمّ شمل أسرة']],
+  'انتداب/إعارة': ['workplace', null, ['انتداب داخلي', 'إعارة لجهة أخرى', 'ندب مؤقت لسد عجز']],
+  'ترقية': ['grade', null, ['بالأقدمية', 'بالاختيار', 'حصول على مؤهل أعلى', 'تسوية حالة']],
+  'تغيير وظيفة/مسمى': ['job_title', null, ['إعادة تسكين', 'تغيير مسار وظيفي', 'تسوية مؤهل', 'قرار إداري']],
+  'إحالة للمعاش': ['member_state', 'معاش', ['بلوغ السن القانونية', 'معاش مبكر بناءً على طلبه', 'عجز/أسباب صحية', 'خروج على المعاش المبكر (برنامج الشركة)']],
+  'استقالة': ['member_state', 'استقالة', ['ظروف شخصية/أسرية', 'الالتحاق بعمل آخر', 'السفر/الهجرة', 'أسباب صحية']],
+  'إنهاء خدمة': ['member_state', 'استقالة', ['انتهاء العقد', 'فصل تأديبي', 'انقطاع عن العمل', 'حكم قضائي']],
+  'وفاة': ['member_state', 'وفاة', ['وفاة طبيعية', 'حادث', 'إصابة عمل']],
+  'إيقاف': ['member_state', 'موقوف', ['إيقاف احتياطي لتحقيق', 'جزاء تأديبي', 'حبس احتياطي']],
+  'عودة من إيقاف': ['member_state', 'نشط', ['انتهاء مدة الإيقاف', 'حفظ التحقيق', 'براءة']],
+  'إجازة بدون أجر': ['member_state', 'إجازة بدون أجر', ['رعاية طفل', 'مرافقة زوج/زوجة', 'عمل بالخارج', 'ظروف خاصة']],
+  'عودة من إجازة': ['member_state', 'نشط', ['انتهاء الإجازة', 'قطع الإجازة بطلبه']],
+  'انتقال إلى النقابة العامة': ['union_org', 'النقابة العامة', ['بناءً على طلبه']],
+  'انضمام للنقابة العامة (أول مرة)': ['union_org', 'النقابة العامة', ['عضوية جديدة']],
+  'انتقال إلى نقابة مستقلة': ['union_org', 'نقابة مستقلة', ['بناءً على طلبه']],
+  'انسحاب من التنظيم': ['union_org', 'غير منضم', ['بناءً على طلبه', 'إلغاء الاستقطاع']],
+};
+function movementForm(pr, preset) {
   const p = pr.person;
   return `<h3>تسجيل حركة — ${esc(p.full_name)}</h3><form id="mf">
-    <label class="f"><span>نوع الحركة</span><select class="input" name="kind" required>${options(listOpts('movement_kind'))}</select></label>
-    <label class="f"><span>البُعد اللي بيتغير</span><select class="input" name="field" id="mfField" required>
-      ${['workplace', 'job_title', 'grade', 'union_org', 'member_state'].map(f => `<option value="${f}">${FIELD_LBL[f]} (حالياً: ${esc(p[f] || '—')})</option>`).join('')}</select></label>
-    <label class="f"><span>القيمة الجديدة</span><span id="mfTo"></span></label>
+    <label class="f"><span>نوع الحركة</span><select class="input" name="kind" id="mfKind" required>${options(listOpts('movement_kind'), preset)}</select></label>
+    <div id="mfDim"></div>
     <div class="grid2">
-      <label class="f"><span>تاريخ السريان</span><input class="input" type="date" name="effectiveDate" required></label>
-      <label class="f"><span>تاريخ العودة المتوقع</span><input class="input" type="date" name="expectedReturn"></label></div>
+      <label class="f"><span>السبب / التفاصيل</span><select class="input" id="mfReason"></select></label>
+      <label class="f" id="mfReasonOtherW" style="display:none"><span>سبب آخر</span><input class="input" id="mfReasonOther"></label></div>
+    <div class="grid2">
+      <label class="f"><span>تاريخ السريان</span><input class="input" type="date" name="effectiveDate" required value="${new Date().toISOString().slice(0, 10)}"></label>
+      <label class="f" id="mfRetW"><span>تاريخ العودة المتوقع</span><input class="input" type="date" name="expectedReturn"></label></div>
     <div class="grid2">
       <label class="f"><span>رقم القرار</span><input class="input" name="decisionRef"></label>
       <label class="f"><span>تاريخ القرار</span><input class="input" type="date" name="decisionDate"></label></div>
     <label class="f"><span>ملاحظات</span><input class="input" name="notes"></label>
     <div id="ferr"></div>
     <div class="acts"><button class="btn" type="submit">تسجيل</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bindMovementForm(pr, pid) {
+  const p = pr.person;
+  $('#modal [data-close]').onclick = closeModal;
+  const sync = () => {
+    const k = $('#mfKind').value, m = MV_MAP[k];
+    if (m && m[1]) $('#mfDim').innerHTML = `<div class="alert" style="margin:4px 0">تغيير <b>${FIELD_LBL[m[0]]}</b>: ${esc(p[m[0]] || '—')} ← <b>${esc(m[1])}</b></div><input type="hidden" name="field" value="${m[0]}"><input type="hidden" name="toValue" value="${esc(m[1])}">`;
+    else if (m) $('#mfDim').innerHTML = `<input type="hidden" name="field" value="${m[0]}"><label class="f"><span>${FIELD_LBL[m[0]]} الجديدة (حالياً: ${esc(p[m[0]] || '—')})</span>${toValueInput(m[0])}</label>`;
+    else { $('#mfDim').innerHTML = `<label class="f"><span>البُعد اللي بيتغير</span><select class="input" name="field" id="mfField" required>
+      ${['workplace', 'job_title', 'grade', 'union_org', 'member_state'].map(f => `<option value="${f}">${FIELD_LBL[f]} (حالياً: ${esc(p[f] || '—')})</option>`).join('')}</select></label><label class="f"><span>القيمة الجديدة</span><span id="mfTo"></span></label>`;
+      const s2 = () => ($('#mfTo').innerHTML = toValueInput($('#mfField').value)); s2(); $('#mfField').onchange = s2; }
+    const rs = (m ? m[2] : []).concat(['أخرى']);
+    $('#mfReason').innerHTML = rs.map(x => `<option>${esc(x)}</option>`).join('');
+    $('#mfReasonOtherW').style.display = rs.length === 1 ? '' : 'none';
+    $('#mfRetW').style.display = /إيقاف|إجازة|انتداب/.test(k) && !/عودة/.test(k) ? '' : 'none';
+  };
+  $('#mfKind').onchange = sync; sync();
+  $('#mfReason').onchange = () => { $('#mfReasonOtherW').style.display = $('#mfReason').value === 'أخرى' ? '' : 'none'; };
+  $('#mf').onsubmit = async e => { e.preventDefault();
+    const d = formData(e.target), why = $('#mfReason').value === 'أخرى' ? $('#mfReasonOther').value.trim() : $('#mfReason').value;
+    d.notes = [why && 'السبب: ' + why, d.notes].filter(Boolean).join(' — ');
+    const r = await busy(e.target.querySelector('[type=submit]'), () => call('ADD_MOVEMENT', { personId: pid, ...d }));
+    if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; S.memAll = null; S.gaData = null; render(); };
+}
+function stateForm(pr) {
+  const p = pr.person, opts = Object.entries(MV_MAP).filter(([, m]) => m[0] === 'member_state' && m[1] !== p.member_state);
+  return `<h3>تغيير حالة العضو — ${esc(p.full_name)}</h3><div class="muted" style="margin-bottom:8px">الحالة الحالية: <b>${esc(p.member_state || '—')}</b>. يُسجَّل التغيير كحركة بتاريخ سريان لتبقى المسيرة محفوظة.</div>
+    <div class="grid2">${opts.map(([k, m]) => `<button class="btn sec" type="button" data-stk="${esc(k)}">${esc(k)} ← ${esc(m[1])}</button>`).join('')}</div>
+    <div class="acts"><button class="btn sec" type="button" data-close>إلغاء</button></div>`;
 }
 function toValueInput(field) {
   const src = { union_org: ORGS, member_state: STATES, grade: listOpts('grade'), workplace: listOpts('workplace'), job_title: listOpts('job_title') }[field] || [];
@@ -2963,20 +3013,23 @@ function benMatrixPrintHTML() {
   });
 }
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
-const GA_COLS = [['job', 'الرقم الوظيفي'], ['name', 'الاسم'], ['wp', 'جهة العمل'], ['title', 'الوظيفة'], ['grade', 'الدرجة'], ['hire', 'تاريخ التعيين']];
+const GA_COLS = [['job', 'الرقم الوظيفي'], ['name', 'الاسم'], ['gender', 'النوع'], ['wp', 'السنترال / جهة العمل'], ['grade', 'الدرجة'], ['hire', 'تاريخ التعيين'], ['ret', 'تاريخ المعاش'], ['phone', 'الموبايل']];
+const gaToday = () => new Date().toISOString().slice(0, 10);
+const gaPhones = r => [...new Set([r.phone, r.phone2].filter(Boolean))].join(' / ');
 const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'name', dir: 1 });
 function gaRows() {
   const st = gaState(), q = st.q.trim().toLowerCase();
-  const key = { job: r => +r.job_id || 0, name: r => r.full_name || '', wp: r => r.workplace || '', title: r => r.job_title || '', grade: r => r.grade || '', hire: r => r.hire_date || '' }[st.sort];
-  return (S.gaData || []).filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade)
-    && (!q || [r.full_name, r.job_id, r.workplace, r.job_title].some(v => String(v || '').toLowerCase().includes(q))))
+  const key = { job: r => +r.job_id || 0, name: r => r.full_name || '', gender: r => r.gender || '', wp: r => r.workplace || '', title: r => r.job_title || '', grade: r => r.grade || '', hire: r => r.hire_date || '', ret: r => r.retirement_date || '', phone: r => r.phone || '' }[st.sort] || (r => r.full_name || '');
+  // احتياط: من بلغ تاريخ معاشه لا يظهر حتى لو لم تُسجَّل حركته بعد
+  return (S.gaData || []).filter(r => !(r.retirement_date && r.retirement_date <= gaToday())).filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade)
+    && (!q || [r.full_name, r.job_id, r.workplace, r.phone, r.phone2].some(v => String(v || '').toLowerCase().includes(q))))
     .slice().sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * st.dir; });
 }
 function gaTable(rows) {
   const st = gaState(), arrow = k => st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : '';
   return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:44px">م</th>${GA_COLS.map(([k, t]) => `<th data-gas="${k}" style="cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.job_title || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td></tr>`).join('')
-      || '<tr><td colspan="7" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td class="c">${esc(r.gender || '—')}</td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
+      || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
 }
 function gaRosterView() {
   const st = gaState(), all = S.gaData || [], rows = gaRows();
@@ -2985,12 +3038,12 @@ function gaRosterView() {
   return `<div class="card" id="gawrap">
     <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
       <h2 style="margin:0;flex:1;min-width:220px">🏛️ كشف أعضاء الجمعية العمومية</h2>
-      <span class="pill ok">نقابة عامة · نشط فقط</span>
+      <span class="pill ok">نقابة عامة · نشط فقط (بدون المعاش والاستقالة)</span>
       <button class="btn sm sec" data-act="gaXls">⬇️ Excel</button><button class="btn sm gold" data-act="gaPrint">🖨️ طباعة A4</button>
     </div>
     <div class="ga-filters">
-      <label class="f"><span>بحث</span><input class="input" id="gaq" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / الجهة / الوظيفة"></label>
-      ${sel('gawp', 'جهة العمل', uniq(r => r.workplace), st.wp)}${sel('gatitle', 'الوظيفة', uniq(r => r.job_title), st.title)}${sel('gagrade', 'الدرجة', uniq(r => r.grade), st.grade)}
+      <label class="f"><span>بحث</span><input class="input" id="gaq" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / السنترال / الموبايل"></label>
+      ${sel('gawp', 'السنترال / جهة العمل', uniq(r => r.workplace), st.wp)}${sel('gagrade', 'الدرجة', uniq(r => r.grade), st.grade)}
     </div>
     <div class="muted" style="margin:6px 0">المعروض: <b id="gaN">${numAr(rows.length)}</b> من ${numAr(all.length)} عضو · اضغط عنوان أي عمود للفرز</div>
     <div class="bnk-stmt-wrap" id="gabody">${gaTable(rows)}</div>
@@ -2998,14 +3051,14 @@ function gaRosterView() {
 }
 function gaPrintHTML() {
   const rows = gaRows(), st = gaState();
-  const flt = [st.wp && `الجهة: ${st.wp}`, st.title && `الوظيفة: ${st.title}`, st.grade && `الدرجة: ${st.grade}`, st.q && `بحث: ${st.q}`].filter(Boolean).join(' · ');
+  const flt = [st.wp && `السنترال: ${st.wp}`, st.grade && `الدرجة: ${st.grade}`, st.q && `بحث: ${st.q}`].filter(Boolean).join(' · ');
   return erpDoc({
     dept: 'أمانة السر · شئون العضوية', kind: 'كشف رسمي', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length),
     title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون${flt ? ' — ' + esc(flt) : ''}`,
     sigCols: govMinutesSigs,
-    body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c">الرقم الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th>الوظيفة</th><th>الدرجة</th><th class="c">تاريخ التعيين</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.job_title || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><th colspan="7">إجمالي أعضاء الجمعية العمومية بالكشف: ${numAr(rows.length)} عضو</th></tr></tfoot></table>`
+    body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c">الرقم الوظيفي</th><th>الاسم</th><th class="c">النوع</th><th>السنترال / جهة العمل</th><th>الدرجة</th><th class="c">تاريخ التعيين</th><th class="c">تاريخ المعاش</th><th class="c">الموبايل</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td class="c">${esc(r.gender || '—')}</td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c">${esc(gaPhones(r) || '—')}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="9">إجمالي أعضاء الجمعية العمومية بالكشف: ${numAr(rows.length)} عضو</th></tr></tfoot></table>`
   });
 }
 function bindGA() {
@@ -3015,11 +3068,10 @@ function bindGA() {
     w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
   $('#gaq').oninput = e => { st.q = e.target.value; refresh(); };
   $('#gawp').onchange = e => { st.wp = e.target.value; refresh(); };
-  $('#gatitle').onchange = e => { st.title = e.target.value; refresh(); };
   $('#gagrade').onchange = e => { st.grade = e.target.value; refresh(); };
-  w.querySelector('[data-act=gaPrint]').onclick = () => printDoc(gaPrintHTML());
-  w.querySelector('[data-act=gaXls]').onclick = () => xlsxDownload('general-assembly-roster', 'الجمعية العمومية', ['م', 'الرقم الوظيفي', 'الاسم', 'جهة العمل', 'الوظيفة', 'الدرجة', 'تاريخ التعيين'],
-    gaRows().map((r, i) => [i + 1, r.job_id || '', r.full_name, r.workplace || '', r.job_title || '', r.grade || '', r.hire_date || '']), 'كشف أعضاء الجمعية العمومية — نقابة عامة نشط');
+  w.querySelector('[data-act=gaPrint]').onclick = () => printDoc(gaPrintHTML(), { landscape: true });
+  w.querySelector('[data-act=gaXls]').onclick = () => xlsxDownload('general-assembly-roster', 'الجمعية العمومية', ['م', 'الرقم الوظيفي', 'الاسم', 'النوع', 'السنترال / جهة العمل', 'الدرجة', 'تاريخ التعيين', 'تاريخ المعاش', 'الموبايل', 'موبايل 2'],
+    gaRows().map((r, i) => [i + 1, r.job_id || '', r.full_name, r.gender || '', r.workplace || '', r.grade || '', r.hire_date || '', r.retirement_date || '', r.phone || '', r.phone2 || '']), 'كشف أعضاء الجمعية العمومية — نقابة عامة نشط');
   head();
 }
 function bindBM() {
@@ -3067,6 +3119,7 @@ const FIN_GROUPS = [
   ['bank', '🏦', 'البنك والأطراف', [
     ['#/bank', '🏦', 'البنك والمطابقة', () => can('finance.view')],
     ['#/chqbooks', '📗', 'دفاتر الشيكات', () => can('finance.view')],
+    ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', () => can('finance.view')],
     ['#/parties', '🏢', 'الأطراف والموردون', () => can('finance.view')],
   ]],
   ['acct', '📒', 'القيود والدفاتر', [
@@ -3393,26 +3446,96 @@ function matchStatement() {
     ${hits.filter(h => !h.ok).length ? `<br>⚠️ رقم شيك موجود بس المبلغ مختلف: ${hits.filter(h => !h.ok).map(h => esc(h.kind)).join('، ')}` : ''}</div>
     ${unmatched.length ? `<div class="alert warn">سطور مالهاش مقابل في الدفاتر (${unmatched.length}) — غالباً مصاريف/فوائد بنكية أو تحويلات لازم تتسجّل من «المقبوضات»:<br><span dir="ltr" style="font-size:12px">${unmatched.slice(0, 30).map(u => esc(u.l)).join('<br>')}</span></div>` : ''}`;
 }
+const BOOK_ST_CLS = { 'جديد': 'warn', 'نشط': 'ok', 'منتهي': '', 'ملغى': 'bad' };
 function booksView() {
-  const items = S.books || [], ed = can('treasury.cheque.issue');
-  return finTabs('#/chqbooks') + `<div class="card row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-      
-      ${items.length ? '<button class="btn sm gold" type="button" data-act="allBooksRep">🖨️ تقرير شامل لدفاتر الشيكات (A4 أفقي)</button>' : ''}
-    </div>` + `${ed ? `<div class="card"><h2>➕ تسجيل دفتر شيكات</h2><form id="cbf" class="row">
-      <input class="input" name="bookNo" placeholder="رقم الدفتر (اختياري)" style="flex:1;min-width:120px">
+  const items = S.books || [], ed = can('treasury.cheque.issue'), open = S.bookOpen;
+  const tot = k => items.reduce((a, b) => a + (+b[k] || 0), 0);
+  const row = b => {
+    const used = (+b.issued || 0) > 0;
+    return `<tr class="${open === b.id ? 'on' : ''}">
+      <td><b>${esc(b.book_no || '—')}</b></td>
+      <td class="c"><span class="dt">${esc(b.first_no)}</span><br><span class="dt">${esc(b.last_no)}</span></td>
+      <td class="c">${dt(b.received_date)}</td>
+      <td class="c"><span class="pill ${BOOK_ST_CLS[b.status] || ''}">${esc(b.status === 'جديد' ? 'جديد (تحت اليد)' : b.status)}</span></td>
+      <td class="c">${numAr(b.size)}</td><td class="c">${numAr((+b.issued || 0) - (+b.voided || 0))}</td><td class="c">${numAr(b.voided)}</td>
+      <td class="c">${numAr(b.spoiled_t ?? b.spoiled)}</td><td class="c">${numAr(b.cancelled || 0)}</td>
+      <td class="c">${numAr(b.outstanding)}</td><td class="c"><b>${numAr(Math.max(0, +b.remaining || 0))}</b></td>
+      <td class="c">${b.next_no ? `<span class="dt">${esc(b.next_no)}</span>` : '<span class="muted">خلص</span>'}</td>
+      <td class="c" style="white-space:nowrap">
+        <button class="btn sm sec" data-bookopen="${b.id}">${open === b.id ? '▲' : '▼'} تفاصيل</button>
+        <button class="btn sm gold" data-bookrep="${b.id}">🖨️ تقرير</button>
+      </td></tr>
+      ${open === b.id ? `<tr class="bk-det"><td colspan="13">
+        ${(b.gaps || []).length ? `<div class="alert warn">⚠️ أرقام متخطّاة (لا شيك ولا مسجّلة تالفة/ملغاة): ${b.gaps.map(g => `<span class="dt">${esc(g)}</span>`).join('، ')}</div>` : ''}
+        ${(b.spoiled_list || []).length ? `<table class="bnk-stmt-tbl" style="margin:6px 0"><thead><tr><th class="c">رقم الورقة</th><th class="c">النوع</th><th class="c">التاريخ</th><th>السبب</th></tr></thead><tbody>
+          ${b.spoiled_list.map(x => `<tr><td class="c"><span class="dt">${esc(x.cheque_no)}</span></td><td class="c"><span class="pill ${x.kind === 'ملغى' ? 'bad' : 'warn'}">${esc(x.kind === 'ملغى' ? 'ملغاة' : 'تالفة')}</span></td><td class="c">${dt(x.date)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table>` : '<div class="muted">لا أوراق تالفة أو ملغاة مسجّلة على الدفتر.</div>'}
+        ${ed ? `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+          <input class="input" placeholder="رقم الورقة" data-spno="${b.id}" dir="ltr" inputmode="numeric" style="flex:1;min-width:140px">
+          <select class="input" data-spk="${b.id}" style="flex:0 0 150px"><option value="تالف">ورقة تالفة</option><option value="ملغى">ورقة ملغاة</option></select>
+          <input class="input" placeholder="السبب" data-spr="${b.id}" style="flex:2;min-width:160px">
+          <button class="btn sm bad" data-spoil="${b.id}">تسجيل الورقة</button>
+          <button class="btn sm sec" data-bookedit="${b.id}">✏️ تعديل الدفتر</button>${used ? '' : `<button class="btn sm bad" data-bookdel="${b.id}">🗑️ حذف الدفتر</button>`}
+          ${b.status === 'جديد' ? `<button class="btn sm" data-bookact="${b.id}">▶️ بدء الاستخدام (نشط)</button>` : ''}
+          ${b.status === 'نشط' ? `<button class="btn sm sec" data-bookclose="${b.id}">إقفال الدفتر</button>` : ''}
+          ${used ? '<span class="muted" style="font-size:12px">لا يُحذف دفتر صدر منه شيك — يُقفل «منتهي».</span>' : ''}</div>` : ''}
+      </td></tr>` : ''}`;
+  };
+  return finTabs('#/chqbooks') + `${ed ? `<div class="card"><h2>➕ تسجيل دفتر شيكات</h2><form id="cbf" class="row" style="gap:6px;flex-wrap:wrap">
+      <input class="input" name="bookNo" placeholder="رقم الدفتر" style="flex:1;min-width:110px">
       <input class="input" name="firstNo" placeholder="أول رقم شيك" required inputmode="numeric" dir="ltr" style="flex:2;min-width:150px">
       <input class="input" name="lastNo" placeholder="آخر رقم شيك" required inputmode="numeric" dir="ltr" style="flex:2;min-width:150px">
-      <input class="input" type="date" name="receivedDate" style="flex:1;min-width:130px"><button class="btn">تسجيل</button></form>
-      <div id="cberr"></div></div>` : ''}
-    ${items.map(b => `<div class="card"><h2>📗 دفتر ${esc(b.book_no || '')} <span class="dt" style="font-size:13px">${esc(b.first_no)} ← ${esc(b.last_no)}</span><span class="sp"></span><button class="btn sm gold" type="button" data-bookrep="${b.id}" style="margin-inline-end:6px">🖨️ تقرير الدفتر</button><span class="pill ${b.status === 'نشط' ? 'ok' : ''}">${esc(b.status)}</span></h2>
-      <div class="kpis" style="margin-bottom:8px">${[['📄', b.size, 'ورقة'], ['✅', b.issued - b.voided, 'شيك صحيح'], ['✗', b.voided, 'شيك ملغى'], ['🗑️', b.spoiled, 'ورقة تالفة/ملغاة'], ['⏳', b.outstanding, 'لم يُصرف (' + Number(b.outstanding_amount).toLocaleString('ar-EG') + ' ج)'], ['📦', b.remaining, 'متبقي']]
-        .map(([i, v, l]) => `<div class="kpi"><i>${i}</i><div><b>${numAr(v)}</b><small>${l}</small></div></div>`).join('')}</div>
-      ${kvh('الرقم التالي المتاح', b.next_no ? `<b class="dt">${esc(b.next_no)}</b>` : '<span class="muted">الدفتر خلص</span>')}${kvh('تاريخ الاستلام', dt(b.received_date))}
-      ${(b.gaps || []).length ? `<div class="alert warn" style="margin-top:8px">⚠️ أرقام متخطّاة (لا شيك ولا مسجّلة تالفة): ${b.gaps.map(g => `<span class="dt">${esc(g)}</span>`).join('، ')} — سجّلها تالفة لو اتقطعت.</div>` : ''}
-      ${(b.spoiled_list || []).length ? `<details style="margin-top:6px"><summary class="muted">الأوراق التالفة/الملغاة (${b.spoiled_list.length})</summary>${b.spoiled_list.map(x => kvh(`<span class="dt">${esc(x.cheque_no)}</span> — ${esc(x.reason)}`, dt(x.date))).join('')}</details>` : ''}
-      ${ed ? `<div class="row" style="margin-top:8px"><input class="input" placeholder="رقم ورقة تالفة/ملغاة" data-spno="${b.id}" dir="ltr" style="flex:1;min-width:150px"><input class="input" placeholder="السبب" data-spr="${b.id}" style="flex:2;min-width:150px">
-        <button class="btn sm bad" data-spoil="${b.id}">تسجيل كورقة تالفة</button><button class="btn sm sec" data-bookedit="${b.id}">✏️ تعديل الدفتر</button><button class="btn sm bad" data-bookdel="${b.id}">🗑️ حذف الدفتر</button>${b.status === 'نشط' ? `<button class="btn sm sec" data-bookclose="${b.id}">إقفال الدفتر</button>` : ''}</div>` : ''}</div>`).join('')
-      || '<div class="card empty">لا دفاتر مسجّلة بعد — سجّل الدفتر الحالي بأول وآخر رقم.</div>'}`;
+      <input class="input" type="date" name="receivedDate" title="تاريخ الاستلام" style="flex:1;min-width:130px">
+      <select class="input" name="status" style="flex:1;min-width:150px"><option value="جديد">جديد (تحت اليد)</option><option value="نشط">نشط (قيد الاستخدام)</option></select>
+      <button class="btn">تسجيل</button></form><div id="cberr"></div></div>` : ''}
+    <div class="card"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <h2 style="margin:0;flex:1">📗 دفاتر الشيكات <small class="muted">(من الأقدم للأحدث)</small></h2>
+      <a class="btn sm sec" href="#/bankaccts" style="text-decoration:none">🏦 حسابات النقابة البنكية</a>
+      ${items.length ? '<button class="btn sm gold" type="button" data-act="allBooksRep">🖨️ تقرير شامل (A4 أفقي)</button>' : ''}</div>
+      ${items.length ? `<div class="bnk-stmt-wrap"><table class="bnk-stmt-tbl bk-tbl"><thead><tr><th>الدفتر</th><th class="c">النطاق</th><th class="c">الاستلام</th><th class="c">الحالة</th><th class="c">أوراق</th><th class="c">صحيح</th><th class="c">شيك ملغى</th><th class="c">تالفة</th><th class="c">ملغاة</th><th class="c">معلّق</th><th class="c">متبقي</th><th class="c">التالي</th><th class="c">إجراءات</th></tr></thead>
+        <tbody>${items.map(row).join('')}</tbody>
+        <tfoot><tr><th colspan="4">الإجمالي (${numAr(items.length)} دفتر)</th><th class="c">${numAr(tot('size'))}</th><th class="c">${numAr(tot('issued') - tot('voided'))}</th><th class="c">${numAr(tot('voided'))}</th><th class="c">${numAr(items.reduce((a, b) => a + (+(b.spoiled_t ?? b.spoiled) || 0), 0))}</th><th class="c">${numAr(tot('cancelled'))}</th><th class="c">${numAr(tot('outstanding'))}</th><th class="c">${numAr(tot('remaining'))}</th><th colspan="2"></th></tr></tfoot></table></div>`
+      : '<div class="empty">لا دفاتر مسجّلة بعد — سجّل الدفتر بأول وآخر رقم.</div>'}</div>`;
+}
+
+// ───────── سجل حسابات النقابة البنكية ─────────
+function bankAcctsView() {
+  const items = S.baccts || [], ed = S.bacctsEdit;
+  return finTabs('#/bank') + `<div class="card"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <h2 style="margin:0;flex:1">🏦 حسابات النقابة والبنوك المتعامل معها</h2>
+      ${ed ? '<button class="btn sm" data-act="bacctNew">➕ إضافة حساب</button>' : ''}
+      ${items.length ? '<button class="btn sm gold" data-act="bacctPrint">🖨️ طباعة</button>' : ''}</div>
+    <div class="muted" style="margin-bottom:8px">الرصيد اليدوي = الرصيد الظاهر بآخر كشف حساب من البنك وتاريخه، ويُقارن تلقائياً بالرصيد الدفتري للحساب المرتبط في نفس التاريخ للمراجعة اليدوية.</div>
+    ${items.length ? `<div class="bnk-stmt-wrap"><table class="bnk-stmt-tbl"><thead><tr><th>البنك / الفرع</th><th class="c">رقم الحساب</th><th class="c">IBAN</th><th class="c">النوع</th><th class="c">حساب الأستاذ</th><th class="n">الرصيد اليدوي (كشف البنك)</th><th class="c">تاريخ الكشف</th><th class="n">الرصيد الدفتري بنفس التاريخ</th><th class="n">الفرق</th><th class="c">الحالة</th>${ed ? '<th></th>' : ''}</tr></thead><tbody>
+      ${items.map(a => { const df = a.manual_balance != null && a.book_balance != null ? +a.manual_balance - +a.book_balance : null;
+        return `<tr><td><b>${esc(a.bank_name)}</b>${a.branch ? `<div class="muted" style="font-size:12px">${esc(a.branch)}</div>` : ''}</td>
+        <td class="c"><span class="dt">${esc(a.account_no)}</span></td><td class="c"><span class="dt" style="font-size:11px">${esc(a.iban || '—')}</span></td><td class="c">${esc(a.account_type || '—')}</td>
+        <td class="c">${a.gl_account ? `<a href="#/ledger/${esc(a.gl_account)}">${esc(a.gl_account)}</a> ${esc(a.gl_name || '')}` : '—'}</td>
+        <td class="n">${a.manual_balance != null ? money(a.manual_balance) : '—'}</td><td class="c">${a.balance_date ? dt(a.balance_date) : '<span class="warn-t">لم يُسجّل</span>'}</td>
+        <td class="n">${a.book_balance != null ? money(a.book_balance) : '—'}</td>
+        <td class="n">${df == null ? '—' : Math.abs(df) < 0.005 ? '<span class="pill ok">مطابق</span>' : `<b class="warn-t">${money(df)}</b>`}</td>
+        <td class="c"><span class="pill ${a.active ? 'ok' : ''}">${a.active ? 'نشط' : 'مغلق'}</span></td>
+        ${ed ? `<td class="c" style="white-space:nowrap"><button class="btn sm sec" data-bacct="${a.id}">✏️ تعديل / تحديث الرصيد</button></td>` : ''}</tr>`; }).join('')}</tbody></table></div>`
+      : '<div class="empty">لا توجد حسابات مسجّلة — أضف حسابات النقابة البنكية بأرقامها والرصيد من آخر كشف.</div>'}</div>`;
+}
+function bacctForm(a) {
+  a = a || { active: true, gl_account: '1102', currency: 'ج.م' };
+  const f = (n, l, v, x = '') => `<label class="f"><span>${l}</span><input class="input" name="${n}" value="${esc(v ?? '')}" ${x}></label>`;
+  return `<h3>${a.id ? '✏️ تعديل حساب بنكي' : '➕ إضافة حساب بنكي'}</h3><form id="baf">
+    <div class="grid2">${f('bankName', 'اسم البنك', a.bank_name, 'required')}${f('branch', 'الفرع', a.branch)}</div>
+    <div class="grid2">${f('accountNo', 'رقم الحساب', a.account_no, 'required dir="ltr"')}${f('iban', 'IBAN', a.iban, 'dir="ltr"')}</div>
+    <div class="grid3">${f('accountType', 'نوع الحساب', a.account_type, 'placeholder="جاري / توفير / ودائع"')}${f('currency', 'العملة', a.currency)}${f('glAccount', 'حساب الأستاذ المرتبط', a.gl_account, 'dir="ltr" placeholder="1102"')}</div>
+    <div class="grid2">${f('manualBalance', 'الرصيد اليدوي من كشف الحساب', a.manual_balance, 'type="number" step="0.01" dir="ltr"')}${f('balanceDate', 'تاريخ الكشف', a.balance_date, 'type="date"')}</div>
+    <div class="grid2">${f('notes', 'ملاحظات', a.notes)}<label class="f"><span>الحالة</span><select class="input" name="active"><option value="true" ${a.active ? 'selected' : ''}>نشط</option><option value="false" ${a.active ? '' : 'selected'}>مغلق</option></select></label></div>
+    <div id="ferr"></div><div class="acts"><button class="btn gold" type="submit">💾 حفظ</button>${a.id ? '<button class="btn bad" type="button" data-bacctdel>🗑️ حذف</button>' : ''}<button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bankAcctsReportHTML() {
+  const items = S.baccts || [];
+  return erpDoc({ dept: 'الإدارة المالية والخزينة', kind: 'سجل الحسابات البنكية', code: 'BNK-ACC', refLbl: 'عدد الحسابات', refNo: numAr(items.length),
+    date: new Date().toISOString().slice(0, 10), title: 'سجل حسابات النقابة لدى البنوك والأرصدة اليدوية للمراجعة', sub: 'الرصيد اليدوي من آخر كشف بنكي مقابل الرصيد الدفتري في نفس التاريخ',
+    body: `<table class="ed-tbl"><thead><tr><th class="c">م</th><th>البنك / الفرع</th><th class="c">رقم الحساب</th><th class="c">النوع</th><th class="n">رصيد الكشف</th><th class="c">تاريخه</th><th class="n">الرصيد الدفتري</th><th class="n">الفرق</th></tr></thead><tbody>
+      ${items.map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td>${esc(a.bank_name)}${a.branch ? ' — ' + esc(a.branch) : ''}</td><td class="c">${esc(a.account_no)}</td><td class="c">${esc(a.account_type || '')}</td>
+        <td class="n">${a.manual_balance != null ? money(a.manual_balance) : '—'}</td><td class="c">${a.balance_date ? dt(a.balance_date) : '—'}</td><td class="n">${a.book_balance != null ? money(a.book_balance) : '—'}</td>
+        <td class="n">${a.manual_balance != null && a.book_balance != null ? money(+a.manual_balance - +a.book_balance) : '—'}</td></tr>`).join('')}</tbody></table>` });
 }
 // ───────── استوديو المستندات والسندات والتقارير الرسمية المعتمدة (A4 Document Studio) ─────────
 function printDoc(html, opts = {}) {
@@ -4250,7 +4373,7 @@ function chqBookReportHTML(b, allCheques) {
     body: `<div class="ed-kpi4">
         <div class="ed-kpi"><small>إجمالي أوراق الدفتر</small><b>${numAr(b.size)} ورقة</b></div>
         <div class="ed-kpi green"><small>شيكات صحيحة (${numAr(validChqs.length)})</small><b>${money(validTot)} ج.م</b></div>
-        <div class="ed-kpi rose"><small>ملغى (${numAr(b.voided)}) · تالف (${numAr(b.spoiled)})</small><b>${numAr((+b.voided || 0) + (+b.spoiled || 0))} ورقة</b></div>
+        <div class="ed-kpi rose"><small>شيك ملغى (${numAr(b.voided)}) · تالفة (${numAr(b.spoiled_t ?? b.spoiled)}) · ملغاة (${numAr(b.cancelled || 0)})</small><b>${numAr((+b.voided || 0) + (+b.spoiled || 0))} ورقة</b></div>
         <div class="ed-kpi amber"><small>أوراق متبقية بالدفتر</small><b>${numAr(b.remaining)} ورقة</b></div>
       </div>`
     + `<div class="ed-sec">أولاً: كشف الشيكات الصادرة من الدفتر بالتسلسل الرقمي (${numAr(inBook.length)} شيك)</div>
@@ -4267,9 +4390,9 @@ function chqBookReportHTML(b, allCheques) {
         <tbody>${rows}</tbody>
         <tfoot><tr><th colspan="6">إجمالي الشيكات الصحيحة الصادرة من هذا الدفتر (${numAr(validChqs.length)} شيك)</th><th class="n">${money(validTot)}</th></tr></tfoot>
       </table>`
-    + (spoiled.length ? `<div class="ed-sec">ثانياً: الأوراق التالفة / الملغاة قبل الصرف (${numAr(spoiled.length)} ورقة)</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:34px">م</th><th class="c" style="width:130px">رقم الورقة</th><th class="c" style="width:100px">التاريخ</th><th>السبب</th></tr></thead>
-      <tbody>${spoiled.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><span class="dt">${esc(x.cheque_no)}</span></td><td class="c">${dt(x.date)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table>` : '')
+    + [['تالف', 'ثانياً: الأوراق التالفة'], ['ملغى', 'ثالثاً: الأوراق الملغاة (قبل الإصدار)']].map(([k, ttl]) => { const L = spoiled.filter(x => (x.kind || 'تالف') === k);
+      return `<div class="ed-sec">${ttl} (${numAr(L.length)} ورقة)</div>` + (L.length ? `<table class="ed-tbl"><thead><tr><th class="c" style="width:34px">م</th><th class="c" style="width:130px">رقم الورقة</th><th class="c" style="width:100px">التاريخ</th><th>السبب</th></tr></thead>
+      <tbody>${L.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><span class="dt">${esc(x.cheque_no)}</span></td><td class="c">${dt(x.date)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table>` : '<div class="ed-box">لا يوجد</div>'); }).join('')
     + (gaps.length ? `<div class="ed-box" style="border-color:#d97706;background:#fffbeb;color:#92400e"><b>⚠️ أرقام متخطّاة (لم يصدر بها شيك ولم تُسجّل تالفة):</b> ${gaps.map(g => `<span class="dt">${esc(g)}</span>`).join(' ، ')}</div>` : '')
   });
 }
@@ -4313,7 +4436,7 @@ function allChqBooksReportHTML(books, allCheques) {
       <table class="ed-tbl">
         <thead><tr>
           <th class="c" style="width:28px">م</th><th>رقم / اسم الدفتر</th><th class="c">النطاق التسلسلي</th><th class="c">تاريخ الاستلام</th>
-          <th class="c">الأوراق</th><th class="c">صحيح</th><th class="c">ملغى</th><th class="c">تالف</th><th class="c">معلّق</th><th class="c">متبقي</th><th class="c">الحالة</th>
+          <th class="c">الأوراق</th><th class="c">صحيح</th><th class="c">شيك ملغى</th><th class="c">تالفة/ملغاة</th><th class="c">معلّق</th><th class="c">متبقي</th><th class="c">الحالة</th>
         </tr></thead>
         <tbody>${rows}</tbody>
         <tfoot><tr><th colspan="4">الإجمالي العام لجميع الدفاتر</th><th class="c">${numAr(tSize)}</th><th class="c">${numAr(tValid)}</th><th class="c">${numAr(tVoid)}</th><th class="c">${numAr(tSpoil)}</th><th class="c">${numAr(tOut)}</th><th class="c">${numAr(tRem)}</th><th></th></tr></tfoot>
@@ -5798,7 +5921,7 @@ async function render() {
     const r = await call('BEN_REPORT', { year: S.benYear || '' }); if (!r.success) return toast(r.message, true);
     S.benRep = r; body = benefitsReportView();
   }
-  else if (['#/finance', '#/payreqs', '#/cheques', '#/cheque/', '#/receipts', '#/trial', '#/statements', '#/budget', '#/bank', '#/chqbooks', '#/settlements', '#/dues', '#/policy', '#/periods', '#/journal', '#/parties', '#/ledger/', '#/entries'].some(x => h.startsWith(x))) {
+  else if (['#/finance', '#/payreqs', '#/cheques', '#/cheque/', '#/receipts', '#/trial', '#/statements', '#/budget', '#/bankaccts', '#/bank', '#/chqbooks', '#/settlements', '#/dues', '#/policy', '#/periods', '#/journal', '#/parties', '#/ledger/', '#/entries'].some(x => h.startsWith(x))) {
     title = h.startsWith('#/payreqs') ? 'طلبات الصرف والشيكات' : h.startsWith('#/periods') ? 'إقفال الفترات والسنوات' : 'المالية';
     app.innerHTML = shell(title, '<div class="spin"></div>');
     const P = S.finP || {};
@@ -5828,8 +5951,11 @@ async function render() {
       const r = await call('FIN_SETTLEMENTS'); if (!r.success) return toast(r.message, true);
       S.openAdv = r.open; S.stlDrafts = r.drafts; S.stlCarries = r.carries; S.stlItems = r.items; body = settlementsView();
     }
-    else if (h.startsWith('#/bank')) {
+    else if (h.startsWith('#/bank') && !h.startsWith('#/bankaccts')) {
       const f = S.bankF || {}; const r = await call('BANK_RECON', f); if (!r.success) return toast(r.message, true); S.recon = r.recon; body = bankView();
+    }
+    else if (h.startsWith('#/bankaccts')) {
+      const r = await call('BANK_ACCTS'); if (!r.success) return toast(r.message, true); S.baccts = r.items; S.bacctsEdit = r.canEdit; body = bankAcctsView();
     }
     else if (h.startsWith('#/chqbooks')) {
       const r = await call('BANK_BOOKS'); if (!r.success) return toast(r.message, true); S.books = r.items; body = booksView();
@@ -5873,6 +5999,18 @@ async function render() {
   enhanceUI(app);
 }
 
+function openBacct(a) {
+  openModal(bacctForm(a), () => {
+    $('#modal [data-close]').onclick = closeModal;
+    const del = $('#modal [data-bacctdel]'); if (del) del.onclick = async () => {
+      if (!await uiConfirm({ title: 'حذف الحساب البنكي', msg: `حذف ${a.bank_name} — ${a.account_no} من السجل؟ (لا يؤثر على القيود)`, tone: 'bad', okText: 'حذف' })) return;
+      const r = await call('BANK_ACCT_DELETE', { id: a.id }); if (!r.success) return toast(r.message, true); S.baccts = r.items; closeModal(); toast('حُذف ✓'); render(); };
+    $('#baf').onsubmit = async e => { e.preventDefault();
+      const r = await busy(e.target.querySelector('[type=submit]'), () => call('BANK_ACCT_SAVE', { ...(a && a.id ? { id: a.id } : {}), ...formData(e.target) }));
+      if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+      S.baccts = r.items; closeModal(); toast('اتحفظ ✓'); render(); };
+  });
+}
 // ───────── الأحداث ─────────
 function bindPage(gridOnly) {
   const app = $('#app');
@@ -5941,24 +6079,30 @@ function bindPage(gridOnly) {
   const cbf = $('#cbf'); if (cbf) cbf.onsubmit = async e => { e.preventDefault(); const r = await busy(cbf.querySelector('button'), () => call('BANK_BOOK_SAVE', formData(cbf)));
     if (!r.success) { $('#cberr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; } toast('اتسجّل الدفتر ✓'); render(); };
   app.querySelectorAll('[data-spoil]').forEach(b => b.onclick = async () => { const id = b.dataset.spoil;
-    const r = await busy(b, () => call('BANK_SPOIL', { bookId: id, chequeNo: app.querySelector(`[data-spno="${id}"]`).value.trim(), reason: app.querySelector(`[data-spr="${id}"]`).value.trim() }));
+    const r = await busy(b, () => call('BANK_SPOIL', { bookId: id, chequeNo: app.querySelector(`[data-spno="${id}"]`).value.trim(), reason: app.querySelector(`[data-spr="${id}"]`).value.trim(), kind: (app.querySelector(`[data-spk="${id}"]`) || {}).value }));
     if (!r.success) return toast(r.message, true); toast('اتسجّلت ✓'); render(); });
   app.querySelectorAll('[data-bookclose]').forEach(b => b.onclick = async () => { const bk = S.books.find(x => x.id === b.dataset.bookclose);
     const ok = await uiConfirm({ title: 'إقفال دفتر الشيكات', msg: `هل تريد إقفال الدفتر (${bk.first_no} ← ${bk.last_no}) واعتباره منتهياً؟`, tone: 'warn', okText: 'إقفال الدفتر' });
     if (!ok) return;
     const r = await call('BANK_BOOK_SAVE', { id: bk.id, bookNo: bk.book_no, firstNo: bk.first_no, lastNo: bk.last_no, status: 'منتهي', notes: bk.notes }); if (!r.success) return toast(r.message, true); render(); });
+  app.querySelectorAll('[data-bookopen]').forEach(b => b.onclick = () => { S.bookOpen = S.bookOpen === b.dataset.bookopen ? null : b.dataset.bookopen; render(); });
+  app.querySelectorAll('[data-bookact]').forEach(b => b.onclick = async () => { const bk = S.books.find(x => x.id === b.dataset.bookact);
+    const r = await busy(b, () => call('BANK_BOOK_SAVE', { id: bk.id, bookNo: bk.book_no, firstNo: bk.first_no, lastNo: bk.last_no, status: 'نشط', notes: bk.notes })); if (!r.success) return toast(r.message, true); toast('الدفتر نشط ✓'); render(); });
+  on('bacctNew', () => openBacct(null));
+  app.querySelectorAll('[data-bacct]').forEach(b => b.onclick = () => openBacct((S.baccts || []).find(x => x.id === b.dataset.bacct)));
+  on('bacctPrint', () => printDoc(bankAcctsReportHTML(), { landscape: true }));
   app.querySelectorAll('[data-bookdel]').forEach(b => b.onclick = async () => { const bk = S.books.find(x => x.id === b.dataset.bookdel); if (!bk) return;
     const ok = await uiConfirm({ title: 'حذف دفتر الشيكات', msg: `سيُحذف الدفتر ${bk.book_no || ''} (${bk.first_no} ← ${bk.last_no}) نهائياً مع أي أوراق تالفة مسجّلة عليه. الحذف مسموح فقط إن لم يصدر منه أي شيك.`, tone: 'bad', okText: 'حذف الدفتر' });
     if (!ok) return;
     const r = await busy(b, () => call('BANK_BOOK_DELETE', { id: bk.id })); if (!r.success) return toast(r.message, true); toast('حُذف الدفتر ✓'); render(); });
   app.querySelectorAll('[data-bookrep]').forEach(b => b.onclick = async () => {
     const bk = (S.books || []).find(x => x.id === b.dataset.bookrep); if (!bk) return;
-    const r = await busy(b, () => call('FIN_CHEQUES'));
+    const r = await busy(b, () => call('FIN_CHEQUES', { from: '2000-01-01', to: '2100-12-31' }));
     if (!r.success) return toast(r.message, true);
     printDoc(chqBookReportHTML(bk, r.items || []), { landscape: true });
   });
   on('allBooksRep', async b => {
-    const r = await busy(b, () => call('FIN_CHEQUES'));
+    const r = await busy(b, () => call('FIN_CHEQUES', { from: '2000-01-01', to: '2100-12-31' }));
     if (!r.success) return toast(r.message, true);
     printDoc(allChqBooksReportHTML(S.books || [], r.items || []), { landscape: true });
   });
@@ -5967,7 +6111,7 @@ function bindPage(gridOnly) {
     openModal(`<h3>✏️ تعديل بيانات دفتر الشيكات</h3><form id="bkef">
       <div class="grid2">
         <label class="f"><span>رقم / اسم الدفتر</span><input class="input" name="bookNo" value="${esc(bk.book_no || '')}"></label>
-        <label class="f"><span>الحالة</span><select class="input" name="status">${options(['نشط', 'منتهي'], bk.status || 'نشط', false)}</select></label>
+        <label class="f"><span>الحالة</span><select class="input" name="status">${options(['جديد', 'نشط', 'منتهي'], bk.status || 'نشط', false)}</select></label>
       </div>
       <div class="grid2">
         <label class="f"><span>أول رقم شيك</span><input class="input" name="firstNo" dir="ltr" inputmode="numeric" required value="${esc(bk.first_no)}"></label>
@@ -6097,14 +6241,16 @@ function bindPage(gridOnly) {
       if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
       closeModal(); toast('اتبعت الطلب للمسؤول ✓'); const me = await call('GET_ME'); if (me.success) S.me = me; render(); };
   }));
-  on('movement', () => openModal(movementForm(pr), () => {
+  on('movement', () => openModal(movementForm(pr), () => bindMovementForm(pr, pid)));
+  on('stateEdit', () => openModal(stateForm(pr), () => {
     $('#modal [data-close]').onclick = closeModal;
-    const sync = () => ($('#mfTo').innerHTML = toValueInput($('#mfField').value)); sync(); $('#mfField').onchange = sync;
-    $('#mf').onsubmit = async e => { e.preventDefault();
-      const r = await busy(e.target.querySelector('[type=submit]'), () => call('ADD_MOVEMENT', { personId: pid, ...formData(e.target) }));
-      if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-      closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; S.memAll = null; render(); };
+    document.querySelectorAll('#modal [data-stk]').forEach(b => b.onclick = () => { const k = b.dataset.stk; closeModal(); setTimeout(() => openModal(movementForm(pr, k), () => bindMovementForm(pr, pid)), 50); });
   }));
+  on('personDel', async b => {
+    const ok = await uiConfirm({ title: 'حذف العضو نهائياً', msg: `سيُحذف ملف «${pr.person.full_name}» ومسيرته وأسرته نهائياً. يُرفض الحذف إن كان عليه أي معاملات مالية أو مزايا أو حجوزات — وفي هذه الحالة غيّر حالته بدلاً من الحذف.`, tone: 'bad', okText: 'حذف نهائي' });
+    if (!ok) return;
+    const r = await busy(b, () => call('PERSON_DELETE', { id: pid })); if (!r.success) return uiConfirm({ title: 'تعذّر الحذف', msg: r.message, tone: 'warn', okText: 'حسناً' });
+    toast('حُذف العضو ✓'); S.memAll = null; S.gaData = null; location.hash = '#/admin'; });
   on('editAdmin', () => openModal(adminFieldsForm(pr.person), () => {
     $('#modal [data-close]').onclick = closeModal;
     $('#af').onsubmit = async e => { e.preventDefault();
