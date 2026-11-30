@@ -339,6 +339,18 @@ new MutationObserver(ms => {
   }
 }).observe(document.documentElement, { childList: true, subtree: true });
 
+// جداول السجلات (.bnk-stmt-tbl) تأخذ عناوين الأعمدة على خلاياها لتُعرض بطاقات على الموبايل (المصفوفات bm-t/pm تبقى بتمرير)
+function cardifyTables(root) {
+  (root.querySelectorAll ? root : document).querySelectorAll('table.bnk-stmt-tbl:not(.mc):not(.bm-t)').forEach(t => {
+    const hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; if (!hr || t.tHead.rows.length > 1) return;
+    const lbl = [...hr.cells].map(c => c.textContent.replace(/[▲▼↕]/g, '').trim());
+    [...t.tBodies].concat(t.tFoot ? [t.tFoot] : []).forEach(b => [...b.rows].forEach(r => { let i = 0;
+      [...r.cells].forEach(c => { if (!c.dataset.l) c.dataset.l = lbl[i] || ''; i += c.colSpan || 1; }); }));
+    t.classList.add('mc');
+  });
+}
+let _cfq = 0;
+new MutationObserver(() => { if (!_cfq) _cfq = requestAnimationFrame(() => { _cfq = 0; cardifyTables(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
 function enhanceUI(root = document) {
   root.querySelectorAll('input[type="date"], input[type="month"]').forEach(el => {
     const mode = el.type;
