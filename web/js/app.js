@@ -1085,8 +1085,19 @@ function memberCertHTML(pr) {
   });
 }
 
+// ترتيب منطقي للاستفادات: التاريخ ثم رقم الشيك/المستند ثم الوصف بترتيب رقمي طبيعي («اجتماع 30» قبل «اجتماع 31»)
+const _natColl = new Intl.Collator('ar', { numeric: true, sensitivity: 'base' });
+function sortBenefits(items, dir) {
+  const k = dir === 'asc' ? 1 : -1;
+  const d = x => String(x.benefit_date || x.date || '');
+  const chq = x => String(x.basis || '').replace(/[^0-9]/g, '');
+  const txt = x => [x.category, x.description, x.notes].filter(Boolean).join(' ');
+  return [...(items || [])].sort((a, b) =>
+    k * (d(a).localeCompare(d(b)) || _natColl.compare(chq(a), chq(b)) || _natColl.compare(txt(a), txt(b))));
+}
+
 function memberBenefitsPrintHTML(pr, ben) {
-  const p = (pr && pr.person) || {}, items = (ben && ben.items) || [];
+  const p = (pr && pr.person) || {}, items = sortBenefits((ben && ben.items) || [], 'asc');
   const tot = +((ben && ben.total) || 0);
   const rows = items.map((x, i) => `<tr>
     <td class="c">${numAr(i + 1)}</td>
@@ -2753,7 +2764,7 @@ function reportsView() {
 const KIND_ICON = { 'منحة': '🎁', 'بدل': '💼', 'جائزة': '🏆', 'دعم': '🤝', 'إعفاء': '🎟️', 'خصم': '📚', 'ميزة عينية': '📦' };
 function benefitsBody(b, title, admin) {
   if (!b) return '<div class="spin"></div>';
-  S._benItems = b.items || [];
+  S._benItems = sortBenefits(b.items, 'desc');
   const canEdit = !!(admin && can('benefits.manage'));
   const kinds = Object.entries(b.byKind || {});
   return `<div class="card"><h2>${title}</h2>${admin ? '<button class="btn sm" style="float:left" data-act="benAdd">+ ميزة مباشرة</button>' : ''}
