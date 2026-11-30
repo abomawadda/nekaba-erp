@@ -1663,17 +1663,17 @@ function electionsView() {
   const termCard = t => {
     const open = t.status !== 'منتهية', cs = candSort(t.candidates || []);
     const won = cs.filter(c => c.result === 'فائز أصلي').length, res = cs.filter(c => c.result === 'احتياطي').length;
-    return `<div class="card"><h2>🗳️ ${esc(t.title)} <span class="pill ${st[t.status] || ''}">${esc(t.status)}</span><span class="sp"></span>
-        <button class="btn sm sec" data-act="elTerm" data-id="${t.id}">✏️ بيانات الدورة</button>
-        ${open ? `<button class="btn sm" data-act="elCand" data-term="${t.id}">+ مرشح</button>` : ''}</h2>
+    return `<div class="card"><h2>🗳️ ${esc(t.title)} <span class="pill ${st[t.status] || ''}">${esc(t.status)}</span></h2>
+      <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn sm sec" data-act="elTerm" data-id="${t.id}">✏️ بيانات الدورة</button>
+        ${open ? `<button class="btn sm" data-act="elCand" data-term="${t.id}">+ مرشح</button>` : ''}</div>
       <div class="chips"><span class="pill">📅 الانتخاب: ${dt(t.election_date) || '—'}</span><span class="pill">المدة: ${dt(t.start_date)} ← ${dt(t.end_date) || '—'}</span>
         <span class="pill">المقاعد: ${numAr(t.target_seats || 0)}</span><span class="pill ok">فائز ${numAr(won)}</span><span class="pill warn">احتياطي ${numAr(res)}</span><span class="pill">مرشحون ${numAr(cs.length)}</span></div>
-      <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>م</th><th>الرقم الوظيفي</th><th>المرشح</th><th>جهة العمل</th><th>على مقعد</th><th>الأصوات</th><th>الترتيب</th><th>النتيجة</th>${open ? '<th></th>' : ''}</tr></thead><tbody>
-      ${cs.map((c, i) => `<tr><td>${numAr(i + 1)}</td><td class="dt">${esc(c.job_id || '—')}</td><td><b>${esc(c.full_name)}</b></td><td>${esc(c.workplace || '—')}</td>
-        <td>${esc(c.position)}</td><td class="n">${c.votes ?? '—'}</td><td class="n">${c.rank ?? '—'}</td>
-        <td><span class="pill ${c.result === 'فائز أصلي' ? 'ok' : c.result === 'احتياطي' ? 'warn' : c.result ? 'bad' : ''}">${esc(c.result || 'لم تُعلن')}</span></td>
-        ${open ? `<td style="white-space:nowrap"><button class="btn sm sec" data-act="elCand" data-term="${t.id}" data-id="${c.id}">تعديل</button> <button class="btn sm sec" data-act="elDel" data-id="${c.id}">🗑️</button></td>` : ''}</tr>`).join('')
-        || `<tr><td colspan="9" class="c muted">لا مرشحين بعد</td></tr>`}</tbody></table></div>
+      <div style="margin-top:10px">${cs.map((c, i) => `<div class="fam"><div class="av">${c.position === 'رئيس' ? '⭐' : numAr(i + 1)}</div>
+        <div class="nm"><b>${esc(c.full_name)}</b><span class="muted"><span class="dt">${esc(c.job_id || '—')}</span> · ${esc(c.workplace || '—')} · على مقعد ${esc(c.position)}</span>
+          <div class="chips" style="margin-top:4px"><span class="pill ${c.result === 'فائز أصلي' ? 'ok' : c.result === 'احتياطي' ? 'warn' : c.result ? 'bad' : ''}">${esc(c.result || 'لم تُعلن')}</span>
+            <span class="pill">🗳️ ${c.votes != null ? numAr(c.votes) + ' صوت' : '—'}</span>${c.rank != null ? `<span class="pill">الترتيب ${numAr(c.rank)}</span>` : ''}</div></div>
+        ${open ? `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm sec" data-act="elCand" data-term="${t.id}" data-id="${c.id}">✏️</button><button class="btn sm sec" data-act="elDel" data-id="${c.id}">🗑️</button></div>` : ''}</div>`).join('')
+        || '<div class="empty">لا مرشحين بعد</div>'}</div>
       ${!open ? '<div class="muted" style="margin-top:6px">الدورة منتهية — النتائج للعرض فقط.</div>' : ''}</div>`;
   };
   return govTabs('#/elections') + `<div class="card"><h2>🗳️ إدارة العملية الانتخابية<span class="sp"></span><button class="btn sm" data-act="elNewTerm">+ دورة جديدة</button></h2>
