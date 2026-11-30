@@ -1427,6 +1427,7 @@ function adminView() {
         ${can('profile.edit') ? '<a class="btn sm" href="#/memberlists" style="text-decoration:none">📋 الكشوف</a>' : ''}
         <a class="btn sm sec" href="#/garoster" style="text-decoration:none">🏛️ الجمعية العمومية</a>
       </div>
+      ${!searching && S.memAll ? gaStatsHTML((S.memAll || []).filter(x => x.union_org === 'النقابة العامة' && x.member_state === 'نشط' && !(x.retirement_date && x.retirement_date <= gaToday()))) : ''}
       ${searching ? `<div class="alert" style="margin:10px 0 0">نتائج البحث عن «<b>${esc(S.q)}</b>»: ${numAr(all.length)} نتيجة <button class="btn sm sec" data-act="memClear" style="margin-inline-start:8px">✕ عرض كل الأعضاء</button></div>`
       : `<div class="mem-segs">${MEM_SEGS.map(([k, t, fn]) => `<button class="${f.seg === k ? 'on' : ''}" data-memseg="${k}"><b>${numAr((S.memAll || []).filter(fn).length)}</b><span>${t}</span></button>`).join('')}</div>
       <div class="row" style="margin-top:8px;gap:8px"><select class="input" id="memWp" style="max-width:260px"><option value="">كل جهات العمل</option>${wps.map(w => `<option ${w === f.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>
@@ -2707,7 +2708,7 @@ function reportsView() {
     ['gold', '📦', 'حزمة التقارير حسب الجهة', 'ملف واحد مرقّم لجهة محددة (رقابية / مجلس الإدارة / الجمعية العمومية / النقابة العامة) بغلاف وفهرس وتوقيعات، يجمع التقارير المعتمدة التي تختارها.', '<button class="btn sm gold" type="button" data-act="hubPack">📦 إعداد حزمة</button> <button class="btn sm sec" type="button" data-act="hubPackLog">🗂️ سجل الحزم</button>', can('finance.view') || can('reports.view')],
     ['gold', '🏦', 'كشف حساب العمليات والشيكات', 'حركة البنك والخزينة بالرصيد المتحرك بعد كل عملية وسجل الشيكات الصادرة والمنصرفة والمعلّقة.', '<button class="btn sm gold" type="button" data-act="opsRepOpen">🖨️ استخراج الكشف</button>', can('finance.view') || can('reports.view')],
     ['gold', '🧾', 'تقرير تسوية سلفة عهدة (مفردة / مجمّعة)', 'كشف رسمي ببنود الصرف المسوّاة والحسابات المحاسبية والشيكات المجمّعة والمبالغ المتبقية وطريقة معالجتها.', '<button class="btn sm gold" type="button" data-act="stlRepPick">🖨️ اختيار تسوية وطباعتها</button>', can('finance.view') || can('reports.view')],
-    ['ok', '🏛️', 'تقرير الجمعية العمومية (نقابة عامة)', 'حصر قانوني وإحصائي لأعضاء الجمعية العمومية بالنقابة العامة وحساب النصاب القانوني وكشف التوقيع.', '<button class="btn sm" type="button" data-act="gaRepPrint">🖨️ استخراج الكشف</button>', can('profile.view') || can('reports.view') || can('governance.view')],
+    ['ok', '🏛️', 'تقرير الجمعية العمومية (نقابة عامة)', 'كشف أعضاء الجمعية العمومية (نقابة عامة · نشط) ببيان عددي حسب النوع وجهة العمل وأعضاء المجلس.', '<button class="btn sm" type="button" data-act="gaRepPrint">🖨️ استخراج الكشف</button>', can('profile.view') || can('reports.view') || can('governance.view')],
     ['', '📑', 'الميزانية العمومية والحساب الختامي', 'قائمة المركز المالي وقائمة الإيرادات والمصروفات المقارنة وميزان المراجعة بالمجاميع والأرصدة.', '<button class="btn sm" type="button" data-act="hubFsPrint">🖨️ الميزانية</button><button class="btn sm sec" type="button" data-act="hubTbPrint">⚖️ الميزان</button>', can('finance.view') || can('reports.view')],
     ['', '🎯', 'الموازنة التقديرية ومتابعة الانحرافات', 'مقارنة الاعتمادات التقديرية السنوية بالمحقق الفعلي ونسب التنفيذ والوفورات والتجاوزات.', '<button class="btn sm" type="button" data-act="hubBudPrint">🖨️ طباعة الموازنة</button>', can('finance.view') || can('reports.view')],
     ['', '🏦', 'مذكرة مطابقة وتسوية البنك المعتمدة', 'مذكرة التسوية البنكية الرسمية شاملة الشيكات الصادرة لم تُقدم للصرف والإيداعات بالطريق.', '<button class="btn sm" type="button" data-act="hubBankPrint">🖨️ مذكرة التسوية</button>', can('finance.view')],
@@ -3013,22 +3014,22 @@ function benMatrixPrintHTML() {
   });
 }
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
-const GA_COLS = [['job', 'الرقم الوظيفي'], ['name', 'الاسم'], ['gender', 'النوع'], ['wp', 'السنترال / جهة العمل'], ['grade', 'الدرجة'], ['hire', 'تاريخ التعيين'], ['ret', 'تاريخ المعاش'], ['phone', 'الموبايل']];
+const GA_COLS = [['job', 'الرقم الوظيفي'], ['name', 'الاسم'], ['nid', 'الرقم القومي'], ['wp', 'السنترال / جهة العمل'], ['grade', 'الدرجة'], ['gender', 'النوع'], ['ret', 'تاريخ المعاش'], ['phone', 'الموبايل']];
 const gaToday = () => new Date().toISOString().slice(0, 10);
-const gaPhones = r => [...new Set([r.phone, r.phone2].filter(Boolean))].join(' / ');
-const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'name', dir: 1 });
+const gaPhones = r => r.phone || '';
+const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'job', dir: 1 });
 function gaRows() {
   const st = gaState(), q = st.q.trim().toLowerCase();
-  const key = { job: r => +r.job_id || 0, name: r => r.full_name || '', gender: r => r.gender || '', wp: r => r.workplace || '', title: r => r.job_title || '', grade: r => r.grade || '', hire: r => r.hire_date || '', ret: r => r.retirement_date || '', phone: r => r.phone || '' }[st.sort] || (r => r.full_name || '');
+  const key = { job: r => +r.job_id || 0, name: r => r.full_name || '', gender: r => r.gender || '', wp: r => r.workplace || '', title: r => r.job_title || '', grade: r => r.grade || '', nid: r => r.national_id || '', ret: r => r.retirement_date || '', phone: r => r.phone || '' }[st.sort] || (r => r.full_name || '');
   // احتياط: من بلغ تاريخ معاشه لا يظهر حتى لو لم تُسجَّل حركته بعد
   return (S.gaData || []).filter(r => !(r.retirement_date && r.retirement_date <= gaToday())).filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade)
-    && (!q || [r.full_name, r.job_id, r.workplace, r.phone, r.phone2].some(v => String(v || '').toLowerCase().includes(q))))
+    && (!q || [r.full_name, r.job_id, r.workplace, r.phone, r.national_id].some(v => String(v || '').toLowerCase().includes(q))))
     .slice().sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * st.dir; });
 }
 function gaTable(rows) {
   const st = gaState(), arrow = k => st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : '';
   return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:44px">م</th>${GA_COLS.map(([k, t]) => `<th data-gas="${k}" style="cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td class="c">${esc(r.gender || '—')}</td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
       || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
 }
 function gaRosterView() {
@@ -3042,36 +3043,64 @@ function gaRosterView() {
       <button class="btn sm sec" data-act="gaXls">⬇️ Excel</button><button class="btn sm gold" data-act="gaPrint">🖨️ طباعة A4</button>
     </div>
     <div class="ga-filters">
-      <label class="f"><span>بحث</span><input class="input" id="gaq" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / السنترال / الموبايل"></label>
+      <label class="f"><span>بحث</span><input class="input" id="gaq" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / القومي / السنترال / الموبايل"></label>
       ${sel('gawp', 'السنترال / جهة العمل', uniq(r => r.workplace), st.wp)}${sel('gagrade', 'الدرجة', uniq(r => r.grade), st.grade)}
     </div>
+    ${gaStatsHTML(rows)}
     <div class="muted" style="margin:6px 0">المعروض: <b id="gaN">${numAr(rows.length)}</b> من ${numAr(all.length)} عضو · اضغط عنوان أي عمود للفرز</div>
     <div class="bnk-stmt-wrap" id="gabody">${gaTable(rows)}</div>
   </div>`;
 }
+// بيان عددي للجمعية العمومية (نقابة عامة · نشط): الإجمالي، المجلس، النوع، جهة العمل
+function gaStats(rows) {
+  const by = f => Object.entries(rows.reduce((a, r) => { const k = f(r) || 'غير محدد'; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+  return { total: rows.length, board: rows.filter(r => r.board).length, male: rows.filter(r => r.gender === 'ذكر').length,
+    female: rows.filter(r => r.gender === 'أنثى').length, nog: rows.filter(r => !r.gender).length, wp: by(r => r.workplace) };
+}
+function gaStatsHTML(rows) {
+  const g = gaStats(rows), kpi = (i, v, l, c = '') => `<div class="kpi ${c}"><i>${i}</i><div><b>${v}</b><small>${l}</small></div></div>`;
+  return `<div class="ga-stats">
+    <div class="kpis">${kpi('🏛️', numAr(g.total), 'عضو جمعية عمومية (نقابة عامة · نشط)', 'ok')}${kpi('⭐', numAr(g.board), 'منهم أعضاء مجلس الإدارة', 'warn')}${kpi('👨', numAr(g.male), 'ذكور')}${kpi('👩', numAr(g.female), 'إناث' + (g.nog ? ` · ${numAr(g.nog)} بلا نوع` : ''))}</div>
+    <details class="ga-wp"><summary>📍 التوزيع حسب السنترال / جهة العمل (${numAr(g.wp.length)} جهة)</summary>
+      <div class="ga-wp-grid">${g.wp.map(([w, n]) => `<div><span>${esc(w)}</span><b>${numAr(n)}</b><i style="width:${Math.max(4, Math.round(n / (g.wp[0] ? g.wp[0][1] : 1) * 100))}%"></i></div>`).join('')}</div></details></div>`;
+}
 function gaPrintHTML() {
-  const rows = gaRows(), st = gaState();
+  const rows = gaRows(), st = gaState(), g = gaStats(rows);
   const flt = [st.wp && `السنترال: ${st.wp}`, st.grade && `الدرجة: ${st.grade}`, st.q && `بحث: ${st.q}`].filter(Boolean).join(' · ');
+  const today = new Date().toISOString().slice(0, 10);
   return erpDoc({
-    dept: 'أمانة السر · شئون العضوية', kind: 'كشف رسمي', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length),
-    title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون${flt ? ' — ' + esc(flt) : ''}`,
+    dept: 'أمانة السر · شئون العضوية', kind: 'كشف رسمي معتمد', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: today,
+    ctrl: [['التنظيم', 'النقابة العامة'], ['الحالة', 'نشط']],
+    title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون حتى ${dt(today)}${flt ? ' — ' + esc(flt) : ''} · مرتب بالرقم الوظيفي`,
+    status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
     sigCols: govMinutesSigs,
-    body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c">الرقم الوظيفي</th><th>الاسم</th><th class="c">النوع</th><th>السنترال / جهة العمل</th><th>الدرجة</th><th class="c">تاريخ التعيين</th><th class="c">تاريخ المعاش</th><th class="c">الموبايل</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b></td><td class="c">${esc(r.gender || '—')}</td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${r.hire_date ? dt(r.hire_date) : '—'}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c">${esc(gaPhones(r) || '—')}</td></tr>`).join('')}</tbody>
-      <tfoot><tr><th colspan="9">إجمالي أعضاء الجمعية العمومية بالكشف: ${numAr(rows.length)} عضو</th></tr></tfoot></table>`
+    body: `<div class="ed-kpi4">
+        <div class="ed-kpi"><small>إجمالي أعضاء الجمعية العمومية</small><b>${numAr(g.total)} عضو</b></div>
+        <div class="ed-kpi amber"><small>منهم أعضاء مجلس الإدارة</small><b>${numAr(g.board)} عضو</b></div>
+        <div class="ed-kpi green"><small>ذكور</small><b>${numAr(g.male)}</b></div>
+        <div class="ed-kpi rose"><small>إناث</small><b>${numAr(g.female)}</b></div>
+      </div>
+      <div class="ed-sec">أولاً: التوزيع حسب السنترال / جهة العمل</div>
+      <table class="ed-tbl ga-wp-tbl"><thead><tr>${[0, 1, 2].map(() => '<th>السنترال / جهة العمل</th><th class="c" style="width:52px">العدد</th>').join('')}</tr></thead>
+        <tbody>${Array.from({ length: Math.ceil(g.wp.length / 3) }, (_, i) => `<tr>${[0, 1, 2].map(k => { const x = g.wp[i * 3 + k]; return x ? `<td>${esc(x[0])}</td><td class="c"><b>${numAr(x[1])}</b></td>` : '<td></td><td></td>'; }).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr><th colspan="5">الإجمالي</th><th class="c">${numAr(g.total)}</th></tr></tfoot></table>
+      <div class="ed-sec">ثانياً: الكشف التفصيلي (${numAr(rows.length)} عضو)</div>
+      <table class="ed-tbl ga-print"><thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:62px">الرقم الوظيفي</th><th>الاسم</th><th class="c" style="width:112px">الرقم القومي</th><th>السنترال / جهة العمل</th><th>الدرجة</th><th class="c" style="width:42px">النوع</th><th class="c" style="width:74px">تاريخ المعاش</th><th class="c" style="width:88px">الموبايل</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><b>${esc(r.job_id || '—')}</b></td><td><b>${esc(r.full_name)}</b>${r.board ? ' <small style="color:#b45309">(عضو مجلس)</small>' : ''}</td><td class="c" style="font-family:monospace;letter-spacing:.3px">${esc(r.national_id || '—')}</td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c" style="font-family:monospace">${esc(r.phone || '—')}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="9">إجمالي أعضاء الجمعية العمومية بالكشف: ${numAr(rows.length)} عضو (ذكور ${numAr(g.male)} · إناث ${numAr(g.female)} · منهم ${numAr(g.board)} أعضاء مجلس)</th></tr></tfoot></table>`
   });
 }
 function bindGA() {
   const w = $('#gawrap'); if (!w) return; const st = gaState();
-  const refresh = () => { const rows = gaRows(); $('#gabody').innerHTML = gaTable(rows); $('#gaN').textContent = numAr(rows.length); head(); };
+  const refresh = () => { const rows = gaRows(); $('#gabody').innerHTML = gaTable(rows); $('#gaN').textContent = numAr(rows.length); const sw = w.querySelector('.ga-stats'); if (sw) sw.outerHTML = gaStatsHTML(rows); head(); };
   const head = () => { w.querySelectorAll('[data-gas]').forEach(h => h.onclick = () => { const k = h.dataset.gas; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = 1; } refresh(); });
     w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
   $('#gaq').oninput = e => { st.q = e.target.value; refresh(); };
   $('#gawp').onchange = e => { st.wp = e.target.value; refresh(); };
   $('#gagrade').onchange = e => { st.grade = e.target.value; refresh(); };
   w.querySelector('[data-act=gaPrint]').onclick = () => printDoc(gaPrintHTML(), { landscape: true });
-  w.querySelector('[data-act=gaXls]').onclick = () => xlsxDownload('general-assembly-roster', 'الجمعية العمومية', ['م', 'الرقم الوظيفي', 'الاسم', 'النوع', 'السنترال / جهة العمل', 'الدرجة', 'تاريخ التعيين', 'تاريخ المعاش', 'الموبايل', 'موبايل 2'],
-    gaRows().map((r, i) => [i + 1, r.job_id || '', r.full_name, r.gender || '', r.workplace || '', r.grade || '', r.hire_date || '', r.retirement_date || '', r.phone || '', r.phone2 || '']), 'كشف أعضاء الجمعية العمومية — نقابة عامة نشط');
+  w.querySelector('[data-act=gaXls]').onclick = () => xlsxDownload('general-assembly-roster', 'الجمعية العمومية', ['م', 'الرقم الوظيفي', 'الاسم', 'الرقم القومي', 'السنترال / جهة العمل', 'الدرجة', 'النوع', 'تاريخ المعاش', 'الموبايل', 'عضو مجلس'],
+    gaRows().map((r, i) => [i + 1, r.job_id || '', r.full_name, r.national_id || '', r.workplace || '', r.grade || '', r.gender || '', r.retirement_date || '', r.phone || '', r.board ? 'نعم' : '']), 'كشف أعضاء الجمعية العمومية — نقابة عامة نشط');
   head();
 }
 function bindBM() {
@@ -3295,7 +3324,7 @@ function chequesView() {
     { t: 'تاريخ الصرف', v: c => c.cleared_date ? dt(c.cleared_date) : '—', raw: c => c.cleared_date || '' },
     { t: 'الاسم', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
     { t: 'الغرض', v: c => esc(c.purpose), raw: c => c.purpose },
-    { t: 'القرار', v: c => esc(c.decision_no || '—'), raw: c => c.decision_no || '' },
+    { t: 'السند', v: c => c.decision_no ? '⚖️ قرار ' + esc(c.decision_no) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية' : c.basis === 'قرار مجلس' ? '<span class="warn-t">⚠️ قرار مجلس غير مربوط</span>' : '—', raw: c => c.decision_no || c.basis || '' },
     { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
     { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
     { t: 'الصرف من البنك', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">منصرف ${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date ? 'منصرف' : 'لم يُصرف' },
@@ -3308,7 +3337,7 @@ function chequeView() {
   return `<a href="#/cheques" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الشيكات</a>
   <div class="card"><h2>شيك ${esc(c.cheque_no || 'بدون رقم')}<span class="sp"></span>${stPill(c.status)}</h2>
     ${kvh('المستفيد', esc(c.payee_name))}${kvh('التاريخ', dt(c.issue_date))}${kvh('المبلغ', money(c.amount))}${kvh('الغرض', esc(c.purpose))}
-    ${kvh('القرار', c.decision ? esc(c.decision.decision_no + ' — ' + c.decision.text) : '<span class="muted">غير مربوط</span>')}
+    ${kvh('السند', c.decision ? '⚖️ قرار ' + esc(c.decision.decision_no + ' — ' + c.decision.text) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية (منح الزواج والوفاة والعهد والسلف)' : '<span class="warn-t">⚠️ يحتاج ربطاً بقرار مجلس (أنشطة/رحلات/إفطار/مسابقات)</span>')}
     ${c.notes ? kvh('البيان', esc(c.notes)) : ''}
     ${kvh('الصرف من البنك', c.status === 'ملغى' ? `<span class="pill bad">ملغى</span> ${esc(c.void_reason || '')}` : c.cleared_date ? `<span class="pill ok">منصرف ${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف بعد</span>')}
     ${c.entry_id ? `<button class="btn sm sec" data-entry="${c.entry_id}" style="margin-top:8px">عرض القيد</button>` : ''}
@@ -7057,36 +7086,9 @@ function bindPage(gridOnly) {
     });
   });
 
-  on('gaRepPrint', async () => {
-    await loadLists();
-    const wps = (S.lists && S.lists.workplace) || [];
-    openModal(`<h3>🏛️ تقرير وكشف الجمعية العمومية (النقابة العامة)</h3>
-      
-      <form id="garf">
-        <div class="grid2">
-          <label class="f"><span>فئة الأعضاء بالكشف</span>
-            <select class="input" name="member_state">
-              <option value="نشط">الأعضاء النشطون فقط (لهم حق الحضور والتصويت)</option>
-              <option value="الكل">جميع المقيدين بالنقابة العامة (نشط + معاش)</option>
-              <option value="معاش">الأعضاء المحالون للمعاش (نقابة عامة)</option>
-            </select>
-          </label>
-          <label class="f"><span>تصفية بجهة العمل (اختياري)</span>
-            <select class="input" name="workplace"><option value="">جميع جهات ومقار العمل</option>${wps.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('')}</select>
-          </label>
-        </div>
-        <div id="ferr"></div>
-        <div class="acts"><button class="btn gold" type="submit">🖨️ استخراج كشف الجمعية العمومية (A4)</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
-      </form>`, m => {
-      m.querySelector('[data-close]').onclick = closeModal;
-      m.querySelector('#garf').onsubmit = async e => {
-        e.preventDefault();
-        const d = formData(e.target);
-        const r = await busy(e.target.querySelector('[type=submit]'), () => call('REP_GENERAL_ASSEMBLY', d));
-        if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-        printDoc(generalAssemblyReportHTML(r.report));
-      };
-    });
+  on('gaRepPrint', async b => {
+    const r = await busy(b, () => call('REP_MEMBERS', { union_org: 'النقابة العامة', member_state: 'نشط' })); if (!r.success) return toast(r.message, true);
+    S.gaData = (r.report && r.report.items) || []; printDoc(gaPrintHTML(), { landscape: true });
   });
 
   on('hubPackLog', async b => {
