@@ -473,7 +473,7 @@ function navModel() {
   if (isStaff()) return [
     ['الرئيسية', [['#/dash', '📊', 'لوحة القيادة', true], ['#/inbox', '📥', 'صندوق الاعتمادات', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
-    ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov]]],
+    ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
     ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')]]],
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
@@ -1631,7 +1631,7 @@ function listsView() {
 // ───────── المجلس (الحوكمة) ─────────
 const ROLES = ['رئيس المجلس', 'نائب الرئيس', 'الأمين العام', 'أمين الصندوق', 'عضو مجلس إدارة'];
 const DEC_CATS = ['صرف', 'دعم نشاط', 'منحة', 'إعفاء', 'تكليف', 'موازنة', 'لائحة', 'إداري', 'أخرى'];
-const govTabs = act => `<div class="subtabs mod-nav-dup">${[['#/board', '🏛️ تشكيل المجلس والمقاعد'], ['#/meetings', '🗓️ الجلسات والمحاضر'], ['#/decisions', '⚖️ سجل ومتابعة القرارات']]
+const govTabs = act => `<div class="subtabs mod-nav-dup">${[['#/board', '🏛️ تشكيل المجلس والمقاعد'], ['#/meetings', '🗓️ الجلسات والمحاضر'], ['#/decisions', '⚖️ سجل ومتابعة القرارات'], ['#/elections', '🗳️ الانتخابات والدورات']]
   .map(([h, t]) => `<button data-go="${h}" class="${act === h ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 function boardView() {
   const g = S.gov, t = g && g.term;
@@ -1653,6 +1653,43 @@ function boardView() {
   ${t.candidates.length ? `<div class="card"><h2>🗳️ نتيجة الانتخابات</h2>${t.candidates.map(c => `<div class="kv">
     <span>${esc(c.full_name)} <small class="muted">(${esc(c.position)})</small></span>
     <span>${c.votes ?? '—'} صوت · <span class="pill ${c.result === 'فائز أصلي' ? 'ok' : c.result === 'احتياطي' ? 'warn' : ''}">${esc(c.result || '')}</span></span></div>`).join('')}</div>` : ''}`;
+}
+// ───────── إدارة العملية الانتخابية ─────────
+const CAND_RESULTS = ['فائز أصلي', 'احتياطي', 'لم يفز', 'منسحب'];
+const candSort = cs => [...cs].sort((a, b) => (a.position === 'رئيس' ? 0 : 1) - (b.position === 'رئيس' ? 0 : 1)
+  || CAND_RESULTS.indexOf(a.result) - CAND_RESULTS.indexOf(b.result) || (b.votes ?? -1) - (a.votes ?? -1) || jobSortNum(a.job_id) - jobSortNum(b.job_id));
+function electionsView() {
+  const terms = S.elec || [], st = { 'جارية': 'ok', 'مخططة': 'warn', 'منتهية': '' };
+  const termCard = t => {
+    const open = t.status !== 'منتهية', cs = candSort(t.candidates || []);
+    const won = cs.filter(c => c.result === 'فائز أصلي').length, res = cs.filter(c => c.result === 'احتياطي').length;
+    return `<div class="card"><h2>🗳️ ${esc(t.title)} <span class="pill ${st[t.status] || ''}">${esc(t.status)}</span><span class="sp"></span>
+        <button class="btn sm sec" data-act="elTerm" data-id="${t.id}">✏️ بيانات الدورة</button>
+        ${open ? `<button class="btn sm" data-act="elCand" data-term="${t.id}">+ مرشح</button>` : ''}</h2>
+      <div class="chips"><span class="pill">📅 الانتخاب: ${dt(t.election_date) || '—'}</span><span class="pill">المدة: ${dt(t.start_date)} ← ${dt(t.end_date) || '—'}</span>
+        <span class="pill">المقاعد: ${numAr(t.target_seats || 0)}</span><span class="pill ok">فائز ${numAr(won)}</span><span class="pill warn">احتياطي ${numAr(res)}</span><span class="pill">مرشحون ${numAr(cs.length)}</span></div>
+      <div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><thead><tr><th>م</th><th>الرقم الوظيفي</th><th>المرشح</th><th>جهة العمل</th><th>على مقعد</th><th>الأصوات</th><th>الترتيب</th><th>النتيجة</th>${open ? '<th></th>' : ''}</tr></thead><tbody>
+      ${cs.map((c, i) => `<tr><td>${numAr(i + 1)}</td><td class="dt">${esc(c.job_id || '—')}</td><td><b>${esc(c.full_name)}</b></td><td>${esc(c.workplace || '—')}</td>
+        <td>${esc(c.position)}</td><td class="n">${c.votes ?? '—'}</td><td class="n">${c.rank ?? '—'}</td>
+        <td><span class="pill ${c.result === 'فائز أصلي' ? 'ok' : c.result === 'احتياطي' ? 'warn' : c.result ? 'bad' : ''}">${esc(c.result || 'لم تُعلن')}</span></td>
+        ${open ? `<td style="white-space:nowrap"><button class="btn sm sec" data-act="elCand" data-term="${t.id}" data-id="${c.id}">تعديل</button> <button class="btn sm sec" data-act="elDel" data-id="${c.id}">🗑️</button></td>` : ''}</tr>`).join('')
+        || `<tr><td colspan="9" class="c muted">لا مرشحين بعد</td></tr>`}</tbody></table></div>
+      ${!open ? '<div class="muted" style="margin-top:6px">الدورة منتهية — النتائج للعرض فقط.</div>' : ''}</div>`;
+  };
+  return govTabs('#/elections') + `<div class="card"><h2>🗳️ إدارة العملية الانتخابية<span class="sp"></span><button class="btn sm" data-act="elNewTerm">+ دورة جديدة</button></h2>
+      <div class="muted">الدورات الجارية والقادمة (المخططة): تسجيل المرشحين والأصوات وإعلان النتائج وتعديلها. الدورات المنتهية للعرض فقط. لإضافة أنشطة واجتماعات سابقة يجب أن تقع داخل مدة الدورة.</div></div>
+    ${terms.map(termCard).join('') || '<div class="card empty">لا دورات</div>'}`;
+}
+function candForm(t, c = {}) {
+  return `<h3>${c.id ? 'تعديل مرشح' : 'إضافة مرشح'} — ${esc(t.title)}</h3><form id="cf">
+    <div class="grid2"><label class="f"><span>الرقم الوظيفي</span><input class="input" name="jobId" inputmode="numeric" required value="${esc(c.job_id || '')}"></label>
+      <label class="f"><span>الترشح على مقعد</span><select class="input" name="position">${options(['عضو', 'رئيس'], c.position || 'عضو', false)}</select></label></div>
+    <div class="grid2"><label class="f"><span>تاريخ الترشح</span><input class="input" type="date" name="nomination_date" value="${esc(c.nomination_date || '')}" ${t.election_date ? `max="${esc(t.election_date)}"` : ''}></label>
+      <label class="f"><span>النتيجة</span><select class="input" name="result">${options(CAND_RESULTS, c.result || '')}</select></label></div>
+    <div class="grid2"><label class="f"><span>عدد الأصوات</span><input class="input" name="votes" inputmode="numeric" value="${esc(c.votes ?? '')}"></label>
+      <label class="f"><span>الترتيب</span><input class="input" name="rank" inputmode="numeric" value="${esc(c.rank ?? '')}"></label></div>
+    <label class="f"><span>ملاحظات</span><input class="input" name="notes" value="${esc(c.notes || '')}"></label>
+    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
 const EXEC_STATES = ['لم يبدأ', 'قيد التنفيذ', 'منفّذ', 'لا يتطلب تنفيذ'];
 const execPill = s => `<span class="pill ${s === 'منفّذ' ? 'ok' : s === 'قيد التنفيذ' ? 'warn' : s === 'لم يبدأ' ? 'bad' : ''}">${esc(s || 'لم يبدأ')}</span>`;
@@ -6052,6 +6089,11 @@ async function render() {
     else if (h.startsWith('#/ledger/')) { const r = await call('FIN_LEDGER', { account: h.split('/')[2], from: '2000-01-01', ...P }); S.ledger = r.success ? r : {}; body = ledgerView(); }
     else { const r = await call('FIN_ENTRIES', { from: '2000-01-01', ...(S.entF || {}) }); S.entries = r.success ? r.items : []; body = entriesView(); }
   }
+  else if (h.startsWith('#/elections')) {
+    title = 'الانتخابات والدورات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const r = await call('ELEC_TERMS'); if (!r.success) return toast(r.message, true);
+    S.elec = r.items; body = electionsView();
+  }
   else if (h.startsWith('#/board') || h.startsWith('#/meetings') || h.startsWith('#/meeting/') || h.startsWith('#/decisions')) {
     title = h.startsWith('#/meetings') ? 'الاجتماعات' : h.startsWith('#/meeting/') ? 'محضر الاجتماع' : h.startsWith('#/decisions') ? 'القرارات' : 'المجلس';
     if (!S.gov) { app.innerHTML = shell(title, '<div class="spin"></div>'); await loadGov(); }
@@ -6391,6 +6433,16 @@ function bindPage(gridOnly) {
   on('seatAdd', () => govForm(seatAddForm(), '#saf', f => ({ termId: S.gov.term.id, ...formData(f) }), 'GOV_ADD_SEAT', govDone));
   on('seatEnd', b => { const s = S.gov.term.seats.find(x => x.id === b.dataset.id);
     govForm(seatEndForm(s), '#sef', f => ({ seatId: s.id, ...formData(f) }), 'GOV_END_SEAT', govDone); });
+  const elDone = () => { S.gov = null; closeModal(); toast('اتحفظ ✓'); render(); };
+  on('elNewTerm', () => govForm(termForm({ status: 'مخططة' }), '#tf', f => ({ term: formData(f) }), 'GOV_SAVE_TERM', elDone));
+  on('elTerm', b => { const t = S.elec.find(x => x.id === b.dataset.id);
+    govForm(termForm(t), '#tf', f => ({ term: { ...formData(f), id: t.id } }), 'GOV_SAVE_TERM', elDone); });
+  on('elCand', b => { const t = S.elec.find(x => x.id === b.dataset.term), c = (t.candidates || []).find(x => x.id === b.dataset.id) || {};
+    govForm(candForm(t, c), '#cf', f => ({ termId: t.id, id: c.id, ...formData(f) }), 'ELEC_SAVE_CAND', elDone); });
+  on('elDel', async b => {
+    if (!await uiConfirm({ title: 'حذف مرشح', msg: 'حذف هذا المرشح من الدورة؟', tone: 'bad', okText: 'حذف' })) return;
+    const r = await call('ELEC_DEL_CAND', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); toast('حُذف ✓'); render();
+  });
   const bindAttBox = (root, statEl) => {
     if (!root) return;
     const seats = +(root.dataset.seats || 0);
