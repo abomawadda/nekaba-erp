@@ -94,7 +94,10 @@ function openDP(el) {
   const m = raw.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
   let yr = m ? +m[1] : now.getFullYear(), mo = m ? +m[2] - 1 : now.getMonth();
   if (mo < 0 || mo > 11) mo = now.getMonth();
-  const minV = el.dataset.dpMin || '', maxV = el.dataset.dpMax || '';
+  let minV = el.dataset.dpMin || '', maxV = el.dataset.dpMax || '';
+  const lk = dpLinked(el);                              // منطقية التواريخ: النهاية لا تسبق البداية والعكس
+  if (lk.after && lk.after > minV) minV = lk.after;
+  if (lk.before && (!maxV || lk.before < maxV)) maxV = lk.before;
   const pop = document.createElement('div');
   pop.id = 'dpPop'; pop.className = 'dp-pop';
   document.body.appendChild(pop);
@@ -300,6 +303,41 @@ document.addEventListener('keydown', e => {
     else document.body.classList.remove('drawer-open');
   }
 });
+
+// أزواج التواريخ المرتبطة (بداية ⇐ نهاية) داخل النموذج نفسه
+const DP_PAIRS = [['start_date', 'end_date'], ['from', 'to'], ['fromDate', 'toDate'], ['apply_open', 'apply_close'], ['order_open', 'order_close'],
+  ['booking_open', 'booking_close'], ['election_date', 'start_date'], ['election_date', 'approval_date'], ['hire_date', 'retirement_date'], ['effectiveDate', 'expectedReturn'], ['bmfrom', 'bmto']];
+function dpLinked(el) {
+  const scope = el.form || el.closest('.card, .modal, form, .row') || document, key = el.name || el.id, out = {};
+  const get = k => { const o = scope.querySelector(`[name="${k}"], #${k}`); return o && o !== el ? (o.value || '').slice(0, 10) : ''; };
+  DP_PAIRS.forEach(([a, b]) => {
+    if (key === b) { const v = get(a); if (v && (!out.after || v > out.after)) out.after = v; }
+    if (key === a) { const v = get(b); if (v && (!out.before || v < out.before)) out.before = v; }
+  });
+  return out;
+}
+// يمنع حفظ نموذج فيه نهاية تسبق بدايتها
+document.addEventListener('submit', e => {
+  const f = e.target; if (!(f instanceof HTMLFormElement)) return;
+  for (const [a, b] of DP_PAIRS) {
+    const A = f.elements[a], B = f.elements[b];
+    if (A && B && A.value && B.value && B.value.slice(0, 10) < A.value.slice(0, 10)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const la = (A.closest('label') || {}).innerText || a, lb = (B.closest('label') || {}).innerText || b;
+      if (typeof toast === 'function') toast(`«${lb.trim()}» لا يسبق «${la.trim()}»`, true);
+      B.focus(); return;
+    }
+  }
+}, true);
+// كل حقل تاريخ يُضاف لاحقاً بأي طريقة يأخذ تقويم المنظومة تلقائياً (لا تقويم المتصفح)
+new MutationObserver(ms => {
+  for (const m of ms) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.matches && n.matches('input[type="date"], input[type="month"]') ? true : n.querySelector && n.querySelector('input[type="date"], input[type="month"]')) {
+      enhanceUI(n.matches('input') ? n.parentNode : n);
+    }
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });
 
 function enhanceUI(root = document) {
   root.querySelectorAll('input[type="date"], input[type="month"]').forEach(el => {
