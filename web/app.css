@@ -1125,3 +1125,14 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 }
 .bk-tbl tr.on td{background:#f3f8fd}.bk-det>td{background:#fbfdff;padding:10px 12px!important}
 .bk-tbl td .btn.sm{margin-inline:1px}
+/* بيان الجمعية العمومية */
+.ga-stats{margin:10px 0}.ga-stats .kpis{margin-bottom:8px}
+.ga-wp summary{cursor:pointer;font-weight:700;color:var(--brand);font-size:13.5px;padding:4px 0}
+.ga-wp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:6px}
+.ga-wp-grid div{position:relative;display:flex;justify-content:space-between;gap:8px;padding:5px 9px;border:1px solid #e2eaf2;border-radius:7px;background:#fff;overflow:hidden;font-size:13px}
+.ga-wp-grid div i{position:absolute;inset-inline-start:0;bottom:0;height:3px;background:var(--brand2)}
+.ga-wp-grid b{color:var(--brand)}
+.ed-tbl.ga-print td,.ed-tbl.ga-print th{font-size:10.5px;padding:3px 5px}
+.ed-tbl.ga-print tbody tr:nth-child(even) td{background:#f6f9fc}
+.ed-tbl.ga-print thead{display:table-header-group}.ed-tbl.ga-print tr{break-inside:avoid}
+.ed-tbl.ga-wp-tbl td,.ed-tbl.ga-wp-tbl th{font-size:10.5px;padding:3px 6px}
