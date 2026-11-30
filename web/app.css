@@ -1100,3 +1100,28 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 @media(prefers-reduced-motion:reduce){.member-app .wrap>*{animation:none}}
 .qa-grid.qa-home{grid-template-columns:repeat(3,1fr)}
 @media(min-width:768px){.qa-grid.qa-home{grid-template-columns:repeat(6,1fr)}}
+
+/* ═══════════ سطح المكتب بكثافة ERP (30 نوفمبر): أصغر وأكثف بدل بطاقات الموبايل الكبيرة ═══════════ */
+@media(min-width:1024px){
+  body:not(.member-app){font-size:14px}
+  body:not(.member-app) .wrap{max-width:none;padding:16px 22px 36px}
+  body:not(.member-app) .card{padding:14px 16px;margin-bottom:12px;border-radius:10px;box-shadow:0 1px 3px rgba(15,61,94,.06)}
+  body:not(.member-app) .card h2{font-size:15.5px;margin-bottom:10px}
+  body:not(.member-app) .kpis{gap:8px}
+  body:not(.member-app) .kpi{padding:8px 10px;border-radius:8px;box-shadow:none;gap:8px}
+  body:not(.member-app) .kpi i{width:32px;height:32px;font-size:17px;border-radius:8px}
+  body:not(.member-app) .kpi b{font-size:15.5px}
+  body:not(.member-app) .kpi small{font-size:11.5px}
+  body:not(.member-app) .kpis:has(>:nth-child(5)){grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
+  body:not(.member-app) .btn{padding:7px 13px;border-radius:8px;font-size:13.5px}
+  body:not(.member-app) .btn.sm{padding:4px 9px;font-size:12.5px}
+  body:not(.member-app) .input{padding:7px 10px;border-radius:7px}
+  body:not(.member-app) .f>span{font-size:12.5px}
+  body:not(.member-app) .qa{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+  body:not(.member-app) .qa>*{width:auto!important;min-height:0;padding:8px!important;flex-direction:row!important;gap:6px;font-size:13px;justify-content:flex-start}
+  body:not(.member-app) .qa>* i{font-size:16px}
+  body:not(.member-app) .bnk-stmt-tbl td,body:not(.member-app) .bnk-stmt-tbl th{padding:6px 8px;font-size:13px}
+  body:not(.member-app) .modal:not(.doc-studio) .sheet{max-width:860px}
+}
+.bk-tbl tr.on td{background:#f3f8fd}.bk-det>td{background:#fbfdff;padding:10px 12px!important}
+.bk-tbl td .btn.sm{margin-inline:1px}
