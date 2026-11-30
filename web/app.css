@@ -1200,3 +1200,8 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 img,svg,canvas,video{max-width:100%}
 .tbl-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 html,body{overflow-x:hidden}
+.gst-pay{display:flex;flex-wrap:wrap;gap:6px 14px;background:#f6f9fc;border:1px solid #e2e9f1;border-radius:12px;padding:8px 10px;margin-top:8px;font-size:13px;color:#475569}
+.gst-pay b{color:var(--ink)}.gst-due{color:var(--bad)!important}
+.gst-rq{border:1px solid #e5edf5;border-radius:14px;padding:10px 12px;margin-bottom:10px;min-width:0}
+.gst-rq-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:2px}.gst-rq-hd b{overflow-wrap:anywhere}
+.gst-rc{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
