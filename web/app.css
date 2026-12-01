@@ -1433,3 +1433,6 @@ html,body{overflow-x:clip}
   .md-ems{grid-template-columns:1fr 1fr 1fr}
 }
 @media (max-width:520px){.md-tiles{grid-template-columns:1fr 1fr}.md-kp,.md-df{grid-template-columns:1fr 1fr}.md-ems{grid-template-columns:1fr}.md-row{grid-template-columns:96px 1fr}.md-art{width:128px;height:128px}}
+.promo-box{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,#fff7e0,#fdf0c8);border:1px solid #f2d194;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:22px}
+.promo-box div{display:flex;flex-direction:column;font-size:14px}.promo-box small{color:#7a5d00;font-size:12px}
+.promo-box.won{background:linear-gradient(135deg,#3b1f6e,#8a4fd8);color:#fff;border:0}.promo-box.won small{color:#e9dcff}
