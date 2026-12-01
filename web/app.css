@@ -1438,7 +1438,7 @@ html,body{overflow-x:clip}
 .promo-box.won{background:linear-gradient(135deg,#3b1f6e,#8a4fd8);color:#fff;border:0}.promo-box.won small{color:#e9dcff}
 
 /* ── المناسبات والتهاني ── */
-:root{--f-kufi:'Reem Kufi',Cairo,sans-serif;--f-ruqaa:'Aref Ruqaa',Amiri,serif;--f-amiri:Amiri,serif}
+:root{--f-kufi:Alexandria,Cairo,sans-serif;--f-ruqaa:'El Messiri',Cairo,sans-serif;--f-amiri:Amiri,serif}
 .oc-k{display:block;font-size:11.5px;letter-spacing:.5px;opacity:.85;font-weight:700}
 .oc-h{font-family:var(--f-kufi);font-weight:700;font-size:23px;margin:2px 0}
 .oc-name{font-family:var(--f-ruqaa);font-size:34px;line-height:1.3;color:#ffe48a;text-shadow:0 2px 12px rgba(0,0,0,.2)}
@@ -1530,3 +1530,4 @@ html,body{overflow-x:clip}
 #ocF .oc-drow input{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:500 13.5px Cairo}
 #ocF .oc-kinds label,#ocF .md-chk,#prF .md-chk{flex-direction:row;color:var(--ink)}
 @media (max-width:560px){#ocF .grid2,#mdF .grid2,#mdL .grid2,#prF .grid2{grid-template-columns:1fr}}
+.oc-anniv .oc-h{font-size:20px}

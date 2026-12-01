@@ -119,7 +119,7 @@
   }
 
   // ── البطاقات القابلة للطباعة/الحفظ ──
-  const FONTS = '<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">';
+  const FONTS = '<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=El+Messiri:wght@500;700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">';
   function sheet(html, landscape) {
     const w = window.open('', '_blank'); if (!w) return N().toast('اسمح بالنوافذ المنبثقة لعرض البطاقة', true);
     w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بطاقة</title><base href="${location.origin}${location.pathname.replace(/[^/]*$/, '')}">${FONTS}
