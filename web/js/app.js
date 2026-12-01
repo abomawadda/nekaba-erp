@@ -16,6 +16,7 @@ async function call(action, payload = {}) {
     r = await res.json();
   } catch (_) { r = { success: false, message: 'تعذّر الاتصال. تأكد من الإنترنت وحاول تاني.' }; }
   if (r && r.expired) { logout(true); }
+  if (r && r.success && r.token && !/^LOGIN_/.test(action)) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
   return r || { success: false, message: 'رد غير متوقع.' };
 }
 function toast(msg, bad = false) {
@@ -452,6 +453,7 @@ function loginView() {
         <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر 4 أرقام من الرقم القومي أو رقم الموبايل'}</span>
           <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric"'}>
           <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">👁</button></div></label>
+        ${isAdm ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
         <label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
@@ -506,9 +508,12 @@ function bindLogin() {
     const kind = t === 'adm' ? (loginKind(id) === 'staff' ? 'staff' : 'member') : /^g-/i.test(id) ? 'guest' : (t === 'emp' || t === 'retiree') && /^\d+$/.test(id) ? 'member' : 'guest';
     const btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
     const r = await busy(btn, () => call(kind === 'staff' ? 'LOGIN_ADMIN' : kind === 'member' ? 'LOGIN_MEMBER' : 'LOGIN_GUEST',
-      kind === 'staff' ? { username: id, password: secret } : kind === 'member' ? { jobId: id, secret } : { memberNo: id.toUpperCase(), secret }));
+      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret } : { memberNo: id.toUpperCase(), secret }));
     btn.textContent = 'دخول';
+    if (!r.success && r.need2fa) { const bx = $('#lfOtpBox'); if (bx) { bx.hidden = false; setTimeout(() => $('#lfOtp') && $('#lfOtp').focus(), 50); } return err(r.message); }
     if (!r.success) return err(r.message || 'تعذّر الدخول. حاول مرة أخرى.');
+    if (r.newDevice) setTimeout(() => toast('⚠️ دخول من جهاز جديد — سُجّل في «حسابي ← الأمان». لو لم تكن أنت غيّر كلمة المرور فوراً.', true), 1500);
+    S.need2faSetup = !!r.need2faSetup;
     saveSession(r.token, kind, remember);
     S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
     location.hash = kind === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
@@ -671,7 +676,7 @@ function dashView() {
     ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')],
   ].filter(x => x[3]);
   const surplus = +rf.revenue - +rf.expense;
-  return `<div class="hello"><div><h1>أهلاً${S.me.username ? '، ' + esc(S.me.username) : ''} 👋</h1><div class="muted">ملخص المنظومة لسنة ${y} — ${dt(new Date().toISOString().slice(0, 10))}</div></div></div>
+  return (S.need2faSetup ? '<a class="alert warn sec-nudge" href="#/account">🔐 حسابك يملك صلاحيات مالية/إدارية — فعّل <b>التحقق بخطوتين</b> المجاني الآن من «حسابي ← الأمان».</a>' : '') + `<div class="hello"><div><h1>أهلاً${S.me.username ? '، ' + esc(S.me.username) : ''} 👋</h1><div class="muted">ملخص المنظومة لسنة ${y} — ${dt(new Date().toISOString().slice(0, 10))}</div></div></div>
     <div class="kpis">
       ${r.members ? kpi('👥', numAr(m.total), 'عضو مسجّل', '#/admin') : ''}
       ${f.bank !== undefined ? kpi('🏦', money(f.bank), 'رصيد البنك الدفتري', '#/ledger/1102') : ''}
@@ -1597,8 +1602,58 @@ function accountView() {
         <label class="f"><span>كلمة المرور الجديدة (8 أحرف على الأقل)</span><input class="input" type="password" name="newPassword" minlength="8" required></label>
         <div id="ferr"></div><button class="btn" type="submit">تغيير كلمة المرور</button></form>`
       : ''}
+      ${isStaff() ? secView() : ''}
       <a class="btn sec block" href="#/help" style="margin-top:14px;display:block;text-align:center;text-decoration:none">❓ مركز المساعدة</a>
       <button class="btn bad block" style="margin-top:10px" data-act="logout">تسجيل الخروج</button></div>`;
+}
+
+// ───────── الأمان: التحقق بخطوتين (TOTP مجاني) · الجلسات · سجل الدخول ─────────
+function secView() {
+  const x = S.sec;
+  if (!x) return '<div class="sec-box"><div class="spin"></div></div>';
+  const dev = d => { const u = String(d || ''); return /iPhone|iPad/.test(u) ? '📱 iPhone' : /Android/.test(u) ? '📱 Android' : /Windows/.test(u) ? '💻 Windows' : /Mac OS/.test(u) ? '💻 Mac' : u ? '🖥️ جهاز' : '—'; };
+  const row = l => `<tr class="${l.ok ? '' : 'bad-row'}"><td>${esc(String(l.at).slice(0, 16).replace('T', ' '))}</td>${l.account !== undefined ? `<td dir="ltr">${esc(l.account || '')}</td>` : ''}<td>${l.ok ? '✅' : '❌'} ${esc(l.note || '')}${l.new ? ' <span class="pill warn">جهاز جديد</span>' : ''}</td><td>${dev(l.device)}</td><td dir="ltr">${esc(l.ip || '')}</td></tr>`;
+  return `<div class="sec-box">
+    <h2>🛡️ الأمان</h2>
+    <div class="sec-2fa ${x.totp ? 'on' : ''}"><div><b>🔐 التحقق بخطوتين</b><small>${x.totp ? 'مفعّل — يُطلب رمز من تطبيق المصادقة عند كل دخول.' : 'غير مفعّل' + (x.recommended ? ' — <b style="color:var(--bad)">مطلوب لحسابك لأنه يملك صلاحيات مالية/إدارية</b>' : '')}</small>
+      <small class="muted">مجاني: Google Authenticator أو Microsoft Authenticator أو Aegis (بدون رسائل SMS).</small></div>
+      ${x.totp ? '<button class="btn sm sec" data-sec="off">إيقاف</button>' : '<button class="btn sm gold" data-sec="setup">تفعيل الآن</button>'}</div>
+    <div id="secSetup"></div>
+    <div class="row" style="gap:6px;margin:10px 0"><button class="btn sm sec" data-sec="others">🚪 خروج من كل الأجهزة الأخرى</button></div>
+    <h3 class="sec-h">🕓 آخر عمليات دخولك</h3>
+    <div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${(x.mine || []).map(row).join('') || '<tr><td colspan="4" class="muted">لا يوجد بعد</td></tr>'}</tbody></table></div>
+    ${x.users2fa ? `<h3 class="sec-h">👥 التحقق بخطوتين لحسابات الإدارة</h3><div class="gtw"><table class="bt"><thead><tr><th>المستخدم</th><th>الحالة</th><th>آخر دخول</th><th></th></tr></thead><tbody>
+      ${x.users2fa.map(u => `<tr><td dir="ltr">${esc(u.username)}</td><td>${u.totp ? '<span class="pill ok">مفعّل</span>' : '<span class="pill warn">غير مفعّل</span>'}</td><td>${u.last ? esc(String(u.last).slice(0, 16).replace('T', ' ')) : '—'}</td>
+        <td>${u.totp ? `<button class="btn sm sec" data-secreset="${esc(u.username)}" title="لمن فقد موبايله">إعادة ضبط</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${x.all ? `<details class="sec-all"><summary>📜 سجل دخول كل الحسابات (آخر 200)</summary><div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحساب</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${x.all.map(row).join('')}</tbody></table></div></details>` : ''}
+  </div>`;
+}
+async function loadSec() {
+  const r = await call('SEC_STATUS'); if (!r.success) return;
+  S.sec = r; const box = document.querySelector('.sec-box'); if (box) { box.outerHTML = secView(); bindSec(); }
+}
+function bindSec() {
+  const go = async (a, p = {}) => { const r = await call(a, p); if (!r.success) { toast(r.message, true); return null; } return r; };
+  document.querySelectorAll('[data-sec=setup]').forEach(b => b.onclick = async () => {
+    const r = await go('SEC_2FA_SETUP'); if (!r) return;
+    const box = $('#secSetup');
+    box.innerHTML = `<div class="sec-setup"><ol><li>ثبّت تطبيق مصادقة مجاني على موبايلك (Google Authenticator / Microsoft Authenticator / Aegis).</li>
+      <li>امسح الرمز التالي من التطبيق، أو أدخل المفتاح يدوياً.</li><li>اكتب الرمز المكوّن من 6 أرقام الظاهر في التطبيق ثم «تأكيد».</li></ol>
+      <div class="sec-qr" id="secQr"></div><div class="docpath" dir="ltr" style="text-align:center;letter-spacing:2px">${esc(r.secret.replace(/(.{4})/g, '$1 ').trim())}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><input class="input" id="secCode" inputmode="numeric" maxlength="6" dir="ltr" placeholder="123456" style="flex:1"><button class="btn" id="secOk">تأكيد وتفعيل</button></div></div>`;
+    loadQR().then(Q => { try { const q = Q(0, 'M'); q.addData(r.uri); q.make(); $('#secQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (_) {} }).catch(() => {});
+    $('#secOk').onclick = async () => { const x = await go('SEC_2FA_ENABLE', { code: toEnDigits($('#secCode').value.trim()) }); if (!x) return;
+      toast('✅ تفعّل التحقق بخطوتين — وأُغلقت جلساتك على الأجهزة الأخرى'); S.need2faSetup = false; loadSec(); };
+  });
+  document.querySelectorAll('[data-sec=off]').forEach(b => b.onclick = async () => {
+    const code = await uiPrompt({ title: 'إيقاف التحقق بخطوتين', msg: 'غير مستحسن لحسابات المالية والإدارة. أدخل رمزاً حالياً من التطبيق للتأكيد.', label: 'رمز التحقق', tone: 'bad', okText: 'إيقاف' });
+    if (!code) return; if (await go('SEC_2FA_DISABLE', { code: toEnDigits(code) })) { toast('أُوقف التحقق بخطوتين'); loadSec(); } });
+  document.querySelectorAll('[data-sec=others]').forEach(b => b.onclick = async () => {
+    if (!await uiConfirm({ title: 'خروج من كل الأجهزة الأخرى', msg: 'ستُغلق كل جلساتك المفتوحة على الأجهزة الأخرى، ويبقى هذا الجهاز متصلاً.', okText: 'تنفيذ' })) return;
+    if (await go('SEC_LOGOUT_ALL')) { toast('✅ أُغلقت الجلسات الأخرى'); loadSec(); } });
+  document.querySelectorAll('[data-secreset]').forEach(b => b.onclick = async () => {
+    if (!await uiConfirm({ title: 'إعادة ضبط التحقق بخطوتين', msg: `سيُلغى التحقق بخطوتين للمستخدم ${b.dataset.secreset} وتُغلق جلساته، ويعيد تفعيله من حسابه. استخدمها فقط لمن فقد موبايله بعد التأكد من هويته.`, tone: 'warn', okText: 'إعادة الضبط' })) return;
+    if (await go('SEC_2FA_RESET', { username: b.dataset.secreset })) { toast('تمت إعادة الضبط'); loadSec(); } });
 }
 
 // ───────── الإدارة ─────────
@@ -6094,7 +6149,7 @@ async function render() {
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
   else if (h.startsWith('#/profile')) { title = 'ملفي'; body = profileBody(S.me.profile, false); }
   else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
-  else if (h.startsWith('#/account')) { title = 'حسابي'; body = accountView(); }
+  else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
     if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
     body = adminView(); }
@@ -8206,7 +8261,7 @@ function bindPage(gridOnly) {
   if (pw) pw.onsubmit = async e => { e.preventDefault();
     const r = await busy(pw.querySelector('button'), () => call('CHANGE_PASSWORD', formData(pw)));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-    toast('اتغيرت كلمة المرور ✓'); S.me.mustChange = false; location.hash = '#/admin'; };
+    toast('اتغيرت كلمة المرور ✓ — وأُغلقت جلساتك على الأجهزة الأخرى'); S.me.mustChange = false; location.hash = '#/admin'; };
 }
 
 window.addEventListener('hashchange', () => {

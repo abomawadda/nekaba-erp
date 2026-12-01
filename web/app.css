@@ -1292,3 +1292,11 @@ html,body{overflow-x:hidden}
 .bnk-a4 td.bnk-desc{font-size:10.5px;color:#334155}
 .bnk-a4{table-layout:fixed}
 .bnk-a4 td{padding-inline:4px}.bnk-a4 .dt{font-size:10px;letter-spacing:-.2px}.bnk-a4 td.c{font-size:10.5px}
+/* الأمان */
+.sec-box{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.sec-box h2{margin:0 0 8px}
+.sec-2fa{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff7e6;border:1px solid #f2d194;border-radius:12px;padding:10px 12px}
+.sec-2fa.on{background:#e7f6ee;border-color:#a7e0c0}.sec-2fa small{display:block;font-size:12.5px;margin-top:2px}
+.sec-setup{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}.sec-setup ol{margin:0 0 8px;padding-inline-start:18px;font-size:13.5px}
+.sec-qr{width:180px;height:180px;margin:6px auto;background:#fff}.sec-qr svg{width:100%;height:100%}
+.sec-h{font-size:15px;margin:12px 0 6px}.sec-log{font-size:12.5px}.sec-log .bad-row td{background:#fdecea}
+.sec-all summary{cursor:pointer;font-weight:700;margin-top:10px}.sec-nudge{display:block;text-decoration:none;margin-bottom:10px}
