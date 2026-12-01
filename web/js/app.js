@@ -3587,6 +3587,7 @@ function chequesView() {
     { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
     { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
     { t: 'الصرف من البنك', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">منصرف ${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date ? 'منصرف' : 'لم يُصرف' },
+    ...(can('treasury.cheque.issue') || can('finance.journal') ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / لم يُصرف / إلغاء">⚙️</button>`, raw: () => '' }] : []),
   ], (S.cheques || []).slice().sort((a, b) => String(a.issue_date || '').localeCompare(String(b.issue_date || '')) || ((parseFloat(a.cheque_no) || Infinity) - (parseFloat(b.cheque_no) || Infinity)) || String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999')) || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar')), { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
     foot: `<tr><td colspan="5"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td></td><td></td></tr>` });
 }
@@ -5165,10 +5166,10 @@ function duesView() {
     ${(S.duesRecon || []).length ? `<div class="card"><h2>📊 تحويلات النقابة العامة حسب السنة (مع مرجع استرشادي)</h2>
       <div class="muted" style="margin-bottom:8px">المرجع = الأعضاء النشطون منتصف السنة × ${numAr(sp.local)} ج × الشهور — للاسترشاد فقط ولا يدخل في أي قيد أو تقرير مالي.</div>
       <div class="gtw"><table class="bt"><thead><tr><th>السنة</th><th>الأعضاء</th><th>الشهور</th><th class="n">المحوَّل فعلاً (4101)</th><th class="n">المرجع الاسترشادي</th><th class="n">الفرق عن المرجع</th><th>عدد التحويلات</th></tr></thead><tbody>
-      ${S.duesRecon.map(x => { const diff = +x.transfers - +x.expected, open = S.duesYr === x.year; return `<tr data-duesyr="${x.year}" style="cursor:pointer" title="اضغط لعرض بيان تحويلات السنة"><td><b>${open ? '▾' : '▸'} ${esc(x.year)}</b></td><td>${numAr(x.members)}</td><td>${numAr(x.months)}</td><td class="n"><b>${money(x.transfers)}</b></td><td class="n muted">${money(x.expected)}</td>
-        <td class="n"><span class="pill ${Math.abs(diff) < 1 ? 'ok' : diff > 0 ? '' : 'warn'}">${diff > 0 ? '+' : ''}${money(diff)}</span></td><td>${numAr(x.count)}</td></tr>${open ? `<tr class="dues-det"><td colspan="7">${(x.items || []).length ? `<table class="bt dues-items"><thead><tr><th>م</th><th>التاريخ</th><th>رقم القيد</th><th>الإيصال</th><th>البيان</th><th class="n">المبلغ</th></tr></thead><tbody>
+      ${S.duesRecon.map(x => { const diff = +x.transfers - +x.expected, open = S.duesYr === x.year; return `<tr data-duesyr="${x.year}" style="cursor:pointer" title="اضغط لعرض بيان تحويلات السنة"><td><b><span class="dues-ar">${open ? '▾' : '▸'}</span> ${esc(x.year)}</b></td><td>${numAr(x.members)}</td><td>${numAr(x.months)}</td><td class="n"><b>${money(x.transfers)}</b></td><td class="n muted">${money(x.expected)}</td>
+        <td class="n"><span class="pill ${Math.abs(diff) < 1 ? 'ok' : diff > 0 ? '' : 'warn'}">${diff > 0 ? '+' : ''}${money(diff)}</span></td><td>${numAr(x.count)}</td></tr>${`<tr class="dues-det" data-duesdet="${x.year}"${open ? '' : ' hidden'}><td colspan="7">${(x.items || []).length ? `<table class="bt dues-items"><thead><tr><th>م</th><th>التاريخ</th><th>رقم القيد</th><th>الإيصال</th><th>البيان</th><th class="n">المبلغ</th></tr></thead><tbody>
           ${x.items.map((it, i) => `<tr><td>${numAr(i + 1)}</td><td>${dt(it.date)}</td><td>${esc(it.no || '')}</td><td>${esc(it.receipt || '—')}</td><td>${esc(cleanDesc(it.desc || it.source || ''))}</td><td class="n"><b>${money(it.amount)}</b></td></tr>`).join('')}
-          </tbody><tfoot><tr><th colspan="5">إجمالي ${esc(x.year)}</th><th class="n">${money(x.transfers)}</th></tr></tfoot></table>` : '<div class="muted">لا تحويلات مسجّلة في هذه السنة.</div>'}</td></tr>` : ''}`; }).join('')}</tbody></table></div>
+          </tbody><tfoot><tr><th colspan="5">إجمالي ${esc(x.year)}</th><th class="n">${money(x.transfers)}</th></tr></tfoot></table>` : '<div class="muted">لا تحويلات مسجّلة في هذه السنة.</div>'}</td></tr>`}`; }).join('')}</tbody></table></div>
       <div class="muted" style="margin-top:4px;font-size:12.5px">🛡️ تسجيل تحويل بنفس التاريخ ونفس المبلغ مرة ثانية يُرفض تلقائياً، فلا يُحتسب مرتين.</div>
       <div class="muted" style="margin-top:6px;font-size:12.5px">الفرق مؤشر للمتابعة مع النقابة العامة فقط، وليس مستحقاً محاسبياً.</div></div>` : ''}
     <div class="card"><h2>📥 التحويلات الواردة</h2>${(d.receipts || []).map(r => kvh(`${dt(r.date)} <small class="muted">${esc(r.no)}${r.notes ? ' · ' + esc(r.notes) : ''}</small>`, money(r.amount))).join('') || '<div class="empty">لا تحويلات مسجّلة</div>'}</div>`;
@@ -7548,6 +7549,32 @@ function bindPage(gridOnly) {
 
   // ── المالية ──
   app.querySelectorAll('[data-chq]').forEach(li => li.onclick = () => { location.hash = '#/cheque/' + li.dataset.chq; });
+  // إجراءات سريعة على الشيك من نفس الجدول: تعديل تاريخ الصرف · لم يُصرف · إلغاء الشيك
+  app.querySelectorAll('[data-chqq]').forEach(b => b.onclick = ev => { ev.stopPropagation();
+    const c = (S.cheques || []).find(x => x.id === b.dataset.chqq); if (!c) return;
+    const canVoid = can('treasury.cheque.issue') && c.status === 'صادر';
+    openModal(`<h3>⚙️ شيك ${esc(c.cheque_no || 'بدون رقم')} — ${esc(c.payee_name)}</h3>
+      <div class="muted" style="margin-bottom:8px">صادر ${dt(c.issue_date)} · ${money(c.amount)} ج · ${c.cleared_date ? 'منصرف ' + dt(c.cleared_date) : 'لم يُصرف بعد'}</div>
+      <label class="f"><span>تاريخ الصرف من البنك</span><input class="input" type="date" id="cqDate" value="${esc(c.cleared_date || new Date().toISOString().slice(0, 10))}" min="${esc(c.issue_date)}"></label>
+      <div class="acts" style="flex-wrap:wrap">
+        <button class="btn" id="cqSave">💾 ${c.cleared_date ? 'تعديل تاريخ الصرف' : 'تأكيد الصرف بهذا التاريخ'}</button>
+        ${c.cleared_date ? '<button class="btn sec" id="cqUn">↩️ لم يُصرف</button>' : ''}
+        ${canVoid ? '<button class="btn bad" id="cqVoid">✗ إلغاء الشيك</button>' : ''}
+        <button class="btn sec" data-close>إغلاق</button></div>
+      ${canVoid && c.cleared_date ? '<div class="muted" style="font-size:12px;margin-top:6px">لإلغاء شيك منصرف: اضغط «لم يُصرف» أولاً.</div>' : ''}`, m => {
+      const done = (msg, patch) => { Object.assign(c, patch); closeModal(); toast(msg); render(); };
+      m.querySelector('[data-close]').onclick = closeModal;
+      m.querySelector('#cqSave').onclick = async () => { const d = m.querySelector('#cqDate').value; if (!d) return toast('حدد التاريخ', true);
+        const r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: d }); if (!r.success || !r.updated) return toast(r.message || 'تاريخ الصرف قبل تاريخ الإصدار', true); done('اتحفظ تاريخ الصرف ✓', { cleared_date: d }); };
+      const un = m.querySelector('#cqUn'); if (un) un.onclick = async () => {
+        const r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: '' }); if (!r.success) return toast(r.message, true); done('اتعلّم «لم يُصرف» ✓', { cleared_date: null }); };
+      const vd = m.querySelector('#cqVoid'); if (vd) vd.onclick = async () => {
+        if (c.cleared_date) return toast('الشيك منصرف — اضغط «لم يُصرف» أولاً', true);
+        const reason = await uiPrompt({ title: 'إلغاء الشيك', msg: 'سيُنشأ قيد عكسي يعيد المبلغ للبنك، وتُلغى أي ميزة عنه، ويعود الطلب المرتبط «معتمد».', label: 'سبب الإلغاء', tone: 'bad', okText: 'تأكيد الإلغاء' });
+        if (!reason) return;
+        const r = await call('BANK_VOID', { id: c.id, reason }); if (!r.success) return toast(r.message, true); done('اتلغى الشيك ✓', { status: 'ملغى' }); };
+    });
+  });
   app.querySelectorAll('[data-ledger]').forEach(li => li.onclick = () => { location.hash = '#/ledger/' + li.dataset.ledger; });
   app.querySelectorAll('[data-entry]').forEach(li => li.onclick = async ev => { ev.stopPropagation();
     const r = await call('FIN_ENTRY', { id: li.dataset.entry }); if (!r.success || !r.entry) return toast(r.message || 'غير موجود', true);
@@ -7808,7 +7835,9 @@ function bindPage(gridOnly) {
     if (!r.success) return toast(r.message, true);
     toast('تم حذف الميزة من سجل العضو ✓'); refreshMemberBen();
   });
-  app.querySelectorAll('[data-duesyr]').forEach(r => r.onclick = () => { const y = +r.dataset.duesyr; S.duesYr = S.duesYr === y ? null : y; render(); });
+  app.querySelectorAll('[data-duesyr]').forEach(r => r.onclick = () => { const y = +r.dataset.duesyr; S.duesYr = S.duesYr === y ? null : y;
+    app.querySelectorAll('[data-duesdet]').forEach(d => { d.hidden = +d.dataset.duesdet !== S.duesYr; });
+    app.querySelectorAll('[data-duesyr]').forEach(t => { const a = t.querySelector('.dues-ar'); if (a) a.textContent = +t.dataset.duesyr === S.duesYr ? '▾' : '▸'; }); });
   on('duesRcpt', () => { finForm(receiptForm(), '#rcf', f => formData(f), 'FIN_RECEIPT', 'اتسجّل الوارد واترحّل القيد ✓', () => render());
     const k = $('#modal [name=kind]'); if (k) k.value = 'حصة الاشتراكات'; const pt = $('#modal [name=party]'); if (pt) pt.value = 'النقابة العامة'; });
   on('rcptNew', () => finForm(receiptForm(), '#rcf', f => formData(f), 'FIN_RECEIPT', 'اتسجّل واترحّل القيد ✓',
