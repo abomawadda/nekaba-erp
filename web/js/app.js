@@ -5499,8 +5499,8 @@ function ledgerView() {
           <th class="c" data-ldgs="issue" style="width:104px;cursor:pointer">تاريخ الإصدار${ldgArrow('issue')}</th>
           <th class="c" data-ldgs="docNo" style="width:108px;cursor:pointer">رقم الشيك${ldgArrow('docNo')}</th>
           <th class="c" data-ldgs="cleared" style="width:104px;cursor:pointer">تاريخ الصرف${ldgArrow('cleared')}</th>
-          <th data-ldgs="who" style="width:21%;cursor:pointer">الاسم${ldgArrow('who')}</th>
-          <th data-ldgs="desc" style="width:27%;cursor:pointer">البيان${ldgArrow('desc')}</th>
+          <th data-ldgs="who" style="width:30%;cursor:pointer">الاسم${ldgArrow('who')}</th>
+          <th data-ldgs="desc" style="width:18%;cursor:pointer">البيان${ldgArrow('desc')}</th>
           <th class="n" data-ldgs="debit" style="width:88px;cursor:pointer">وارد (+)${ldgArrow('debit')}</th>
           <th class="n" data-ldgs="credit" style="width:88px;cursor:pointer">منصرف (−)${ldgArrow('credit')}</th>
           <th class="n" data-ldgs="bal" style="width:98px;cursor:pointer">الرصيد${ldgArrow('bal')}</th>
@@ -5513,7 +5513,7 @@ function ledgerView() {
             <td class="c" style="white-space:nowrap">${x.docNo !== '—' ? `<span class="bnk-chq">${esc(x.docNo)}</span>` : '—'}</td>
             <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
             <td class="ldg-who"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
-            <td class="ldg-desc">${esc(x.desc)}</td>
+            <td class="ldg-desc">${esc(cleanDesc(x.desc, x.who))}</td>
             <td class="n bnk-in" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
             <td class="n bnk-out" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
             <td class="n bnk-bal" style="white-space:nowrap">${money(x._bal)}</td>
@@ -5536,8 +5536,8 @@ function ledgerStatementHTML() {
   return erpDoc({
     dept: 'الإدارة المالية والخزينة · حسابات البنوك والخزينة',
     kind: 'كشف حساب بنكي مؤسسي', code: 'STMT-' + (acc.code || 'ACC'),
-    refLbl: 'رقم الحساب', refNo: acc.code || '1102', date: today,
-    ctrl: [['الفترة', yr ? `عام ${yr}` : 'كامل الدورة'], ['عدد الحركات', `${numAr(rows.length)} حركة`]],
+    refLbl: S.bankNo ? 'رقم الحساب البنكي' : 'رقم الحساب', refNo: S.bankNo ? S.bankNo.no : (acc.code || '1102'), date: today,
+    ctrl: [...(S.bankNo && S.bankNo.bank ? [['البنك', S.bankNo.bank]] : []), ['الفترة', yr ? `عام ${yr}` : 'كامل الدورة'], ['عدد الحركات', `${numAr(rows.length)} حركة`]],
     title: `كشف حساب — ${esc(acc.name || '')} (${esc(acc.code || '')})`,
     sub: yr ? `كشف الحركة التفصيلي بالرصيد المتحرك عن عام ${yr}` : 'كشف الحركة التفصيلي بالرصيد المتحرك عن كامل الفترة',
     status: `${numAr(rows.length)} حركة`, statusCls: 'ok',
@@ -5550,14 +5550,14 @@ function ledgerStatementHTML() {
       <table class="ed-tbl bnk-a4">
         <thead><tr>
           <th class="c" style="width:3.5%">م</th>
-          <th class="c" style="width:9%">تاريخ الإصدار</th>
-          <th class="c" style="width:9.5%">رقم الشيك</th>
-          <th class="c" style="width:9%">تاريخ الصرف</th>
-          <th style="width:17.5%">الاسم</th>
-          <th style="width:19%">البيان</th>
-          <th class="n" style="width:9%">وارد (+)</th>
-          <th class="n" style="width:9%">منصرف (−)</th>
-          <th class="n" style="width:10%">الرصيد</th>
+          <th class="c" style="width:8.5%">الإصدار</th>
+          <th class="c" style="width:11.5%">رقم الشيك</th>
+          <th class="c" style="width:8.5%">الصرف</th>
+          <th style="width:28.5%">الاسم</th>
+          <th style="width:13.5%">البيان</th>
+          <th class="n" style="width:8.5%">وارد (+)</th>
+          <th class="n" style="width:8.5%">منصرف (−)</th>
+          <th class="n" style="width:9.5%">الرصيد</th>
         </tr></thead>
         <tbody>
           <tr style="background:#ecfdf5;font-weight:800"><td colspan="8" style="color:#065f46">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n ed-in">${money(openBal)}</td></tr>
@@ -5566,8 +5566,8 @@ function ledgerStatementHTML() {
             <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
             <td class="c" style="white-space:nowrap"><span class="dt">${esc(x.docNo)}</span></td>
             <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
-            <td><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' [معكوس]' : ''}</td>
-            <td>${esc(x.desc)}</td>
+            <td class="bnk-who"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' [معكوس]' : ''}</td>
+            <td class="bnk-desc">${esc(cleanDesc(x.desc, x.who))}</td>
             <td class="n ${+x.debit ? 'ed-in' : ''}" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
             <td class="n ${+x.credit ? 'ed-out' : ''}" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
             <td class="n ed-bal" style="white-space:nowrap">${money(x._bal)}</td>
@@ -6323,7 +6323,26 @@ function bindPage(gridOnly) {
     S.bud = r.report; toast(`اتحفظ ${r.saved} بند ✓`); render(); });
   app.querySelectorAll('[data-act=stPrint]').forEach(b => b.onclick = () => printDoc(financialStatementsReportHTML()));
   app.querySelectorAll('[data-act=tbPrint]').forEach(b => b.onclick = () => printDoc(trialBalanceReportHTML()));
-  on('ledgerPrint', () => printDoc(ledgerStatementHTML()));
+  on('ledgerPrint', async () => {
+    // اختيار رقم الحساب البنكي الذي يظهر أعلى الكشف (من سجل الحسابات البنكية أو يدوياً)
+    if (!S.baccts) { const r = await call('BANK_ACCTS'); if (r.success) S.baccts = r.items; }
+    const list = S.baccts || [], cur = S.bankNo || {};
+    openModal(`<h3>🏦 رقم الحساب البنكي أعلى الكشف</h3>
+      <label class="f"><span>من سجل الحسابات البنكية</span><select class="input" id="bnSel"><option value="">— بدون رقم بنكي —</option>
+        ${list.map((a, i) => `<option value="${i}" ${cur.no === a.account_no ? 'selected' : ''}>${esc(a.bank_name)}${a.branch ? ' — ' + esc(a.branch) : ''} · ${esc(a.account_no)}</option>`).join('')}<option value="m" ${cur.no && !list.some(a => a.account_no === cur.no) ? 'selected' : ''}>✍️ إدخال يدوي</option></select></label>
+      <div class="row" id="bnMan" style="gap:6px"><input class="input" id="bnBank" placeholder="اسم البنك / الفرع" value="${esc(cur.bank || '')}" style="flex:1"><input class="input" id="bnNo" dir="ltr" placeholder="رقم الحساب" value="${esc(cur.no || '')}" style="flex:1"></div>
+      <div class="acts"><button class="btn gold" id="bnGo">🖨️ معاينة الطباعة</button><button class="btn sec" data-close>إلغاء</button></div>`, m => {
+      const sel = m.querySelector('#bnSel'), man = m.querySelector('#bnMan');
+      const sync = () => { man.style.display = sel.value === 'm' ? '' : 'none'; }; sel.onchange = sync; sync();
+      m.querySelector('[data-close]').onclick = closeModal;
+      m.querySelector('#bnGo').onclick = () => {
+        const v = sel.value, a = list[+v];
+        S.bankNo = v === '' ? null : v === 'm' ? (m.querySelector('#bnNo').value.trim() ? { no: m.querySelector('#bnNo').value.trim(), bank: m.querySelector('#bnBank').value.trim() } : null)
+          : { no: a.account_no, bank: a.bank_name + (a.branch ? ' — ' + a.branch : '') };
+        closeModal(); printDoc(ledgerStatementHTML());
+      };
+    });
+  });
   on('ledgerExcel', () => {
     const { l, rows } = ledgerPrepared();
     const acc = (l.account && l.account.code) || 'ledger';
