@@ -1246,9 +1246,6 @@ html,body{overflow-x:hidden}
 .ed-mod .ed-crest-ring{box-shadow:none}
 .ed-mod .ed-banner{background:none;border:0;border-bottom:1px solid #dde3ea;border-radius:0;padding:4px 0 10px;margin:16px 0 12px}
 .ed-mod .ed-banner h1{font-size:22px}
-.ed-mod .ed-tbl td,.ed-mod .ed-tbl tbody th{border:0;border-bottom:1px solid #e2e8f0}
-.ed-mod .ed-tbl thead th{border-color:#0f3d5e}
-.ed-mod .ed-tbl tfoot th,.ed-mod .ed-tbl tfoot td{border-inline:0}
 .ed-cls .ed-body :not(.ed-crest-ring):not(.ed-crest-ring img):not(.ed-kind):not(.ed-st),.ed-mod .ed-body :not(.ed-crest-ring):not(.ed-crest-ring img):not(.ed-kind):not(.ed-st){border-radius:0}
 
 .ed-ops{font-size:10.5px}.ed-ops thead th{font-size:9.5px;padding:5px 3px;white-space:normal;line-height:1.25}
@@ -1284,3 +1281,14 @@ html,body{overflow-x:hidden}
 @media(max-width:640px){.pf-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px}.pf-t{padding:7px 8px;gap:7px}.pf-i{width:26px;height:26px;font-size:13px}.pf-b b{font-size:13px}
   .doc-hub{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.doc-fold{padding:7px}.doc-fold span{font-size:17px}.doc-fold b{font-size:12px}}
 @media(max-width:340px){.pf-tiles{grid-template-columns:1fr!important}}
+
+/* حدود داخلية لكل أعمدة التقارير المطبوعة */
+.erp-doc .ed-tbl td,.erp-doc .ed-tbl tbody th,.erp-doc .ed-tbl tfoot th,.erp-doc .ed-tbl tfoot td{border:1px solid #cbd5e1}
+.erp-doc .ed-tbl thead th{border:1px solid #0f3d5e;border-inline-color:#2f5d80;border-bottom:2.5px solid #c9a227}
+.bm-pt td,.bm-pt th{border:1px solid #cbd5e1}
+/* كشف الحساب: الاسم على سطر واحد */
+.bnk-a4 td.bnk-who,.bnk-stmt-tbl td.ldg-who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;letter-spacing:-.15px}
+.ed-ctrl-r b{overflow-wrap:anywhere}
+.bnk-a4 td.bnk-desc{font-size:10.5px;color:#334155}
+.bnk-a4{table-layout:fixed}
+.bnk-a4 td{padding-inline:4px}.bnk-a4 .dt{font-size:10px;letter-spacing:-.2px}.bnk-a4 td.c{font-size:10.5px}
