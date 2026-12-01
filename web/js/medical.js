@@ -20,7 +20,7 @@
     .replace(/[ؤ]/g, 'و').replace(/[ئ]/g, 'ي').replace(/[ً-ْـ]/g, '').replace(/[^0-9a-zء-ي]+/g, ' ').trim();
   const netOf = () => (AUD.find(a => a[0] === M.aud) || AUD[0])[2];
   const inNet = p => !!p[netOf()];
-  const mgr = () => !!(M.data && M.data.mgr);
+  const mgr = () => !!(M.data && M.data.mgr) && N().S.kind === 'staff' && N().S.viewAs !== 'member';   // الإدارة لحسابات الإدارة فقط وليس في «عرض كعضو»
   const visible = p => mgr() || ((p.nd || p.gm) && p.on !== false);
 
   // ── الرسوم الافتراضية: رموز SVG خفيفة في القوائم، ورسوم كرتونية في صفحة الجهة ──

@@ -222,3 +222,7 @@ select core.patch_function('api.handle_medical(text,jsonb,uuid,uuid)'::regproced
   elsif p_action = 'MED_DEL' then$b$);
 revoke all on all functions in schema medical from public, anon, authenticated;
 revoke all on all functions in schema api from public, anon, authenticated;
+
+-- إدارة الدليل لحسابات الإدارة فقط (ليس لجلسات الأعضاء حتى لو كان العضو بمجلس الإدارة)
+select core.patch_function('api.handle_medical(text,jsonb,uuid,uuid)'::regprocedure, $a$declare mgr boolean := core.can(uid, 'medical.manage');$a$, $b$declare mgr boolean := core.can(uid, 'medical.manage') and exists (select 1 from core.users where id = uid and username is not null);$b$);
+revoke all on all functions in schema api from public, anon, authenticated;
