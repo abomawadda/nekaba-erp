@@ -506,7 +506,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .erp-doc.compact-a4 .ed-sealrow{margin-top:6px;padding-top:5px;font-size:10px}
 
 @media print{
-  @page{size:A4;margin:6mm}
+  @page{size:A4;margin:6mm 6mm 9mm;@bottom-center{content:"صفحة " counter(page) " من " counter(pages);font:9px Cairo,sans-serif;color:#64748b}}
   body[data-print-voucher] #app,body[data-print-voucher] .noprint,body[data-print-voucher] .ds-bar{display:none!important}
   body[data-print-voucher] .modal.doc-studio{position:static;background:none!important;backdrop-filter:none;display:block;padding:0}
   body[data-print-voucher] .modal.doc-studio .sheet,body[data-print-voucher] .ds-stage{height:auto;max-height:none;overflow:visible;padding:0;display:block}
@@ -1222,3 +1222,31 @@ html,body{overflow-x:hidden}
   table.mc td>*{min-width:0;overflow-wrap:anywhere}
   table.mc tfoot tr{background:#f6f9fc;font-weight:800}
 }
+
+/* ───────── نمطا إطارات المستندات: (أ) كلاسيكي رسمي · (ب) حديث مسطّح ───────── */
+.erp-doc.ed-cls,.erp-doc.ed-mod{position:relative}
+.ed-cls .ed-crown,.ed-mod .ed-crown{display:none}
+.ed-cls .ed-ctrl,.ed-cls .ed-box,.ed-cls .ed-grid,.ed-cls .ed-moneybox,.ed-cls .ed-org .ed-dept,
+.ed-mod .ed-ctrl,.ed-mod .ed-box,.ed-mod .ed-grid,.ed-mod .ed-moneybox,.ed-mod .ed-org .ed-dept{border-radius:0;box-shadow:none}
+/* (أ) */
+.ed-cls .ed-inner{margin:14px;border:2.5px solid #0f3d5e;padding:24px 28px 18px}
+.ed-cls .ed-inner::before{inset:4px;border:1px solid #c9a227}
+.ed-cls .ed-cn{position:absolute;width:20px;height:20px;border:2px solid #c9a227;z-index:2;pointer-events:none}
+.ed-cls .c1{top:6px;right:6px;border-left:0;border-bottom:0}.ed-cls .c2{top:6px;left:6px;border-right:0;border-bottom:0}
+.ed-cls .c3{bottom:6px;right:6px;border-left:0;border-top:0}.ed-cls .c4{bottom:6px;left:6px;border-right:0;border-top:0}
+.ed-cls .ed-mast{border-bottom:3px double #0f3d5e}
+.ed-cls .ed-wm{opacity:.05;width:300px;height:300px}
+.ed-cls .ed-banner{background:none;border:0;border-radius:0;justify-content:center;text-align:center;flex-direction:column;gap:4px;margin:14px 0 10px;padding:0}
+.ed-cls .ed-banner h1{font-size:20px}.ed-cls .ed-banner small{color:#8a6d12}
+/* (ب) */
+.ed-mod .ed-inner{margin:0;border:0;border-inline-start:12px solid #0f3d5e;border-image:linear-gradient(#0f3d5e 0 70%,#c9a227 70% 100%) 1;padding:26px 30px 18px}
+.ed-mod .ed-inner::before{display:none}
+.ed-mod .ed-wm{display:none}
+.ed-mod .ed-mast{border-bottom:1px solid #dde3ea}
+.ed-mod .ed-crest-ring{box-shadow:none}
+.ed-mod .ed-banner{background:none;border:0;border-bottom:1px solid #dde3ea;border-radius:0;padding:4px 0 10px;margin:16px 0 12px}
+.ed-mod .ed-banner h1{font-size:22px}
+.ed-mod .ed-tbl td,.ed-mod .ed-tbl tbody th{border:0;border-bottom:1px solid #e2e8f0}
+.ed-mod .ed-tbl thead th{border-color:#0f3d5e}
+.ed-mod .ed-tbl tfoot th,.ed-mod .ed-tbl tfoot td{border-inline:0}
+.ed-cls .ed-body :not(.ed-crest-ring):not(.ed-crest-ring img):not(.ed-kind):not(.ed-st),.ed-mod .ed-body :not(.ed-crest-ring):not(.ed-crest-ring img):not(.ed-kind):not(.ed-st){border-radius:0}
