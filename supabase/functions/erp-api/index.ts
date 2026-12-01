@@ -114,6 +114,8 @@ Deno.serve(async (req: Request) => {
     }
   } catch (err) {
     console.error(body.action, err);
+    // رسائل قواعد العمل المرفوعة صراحةً من قاعدة البيانات (raise exception) تظهر للمستخدم كما هي
+    if ((err as any)?.code === 'P0001' && (err as any)?.message) return reply({ success: false, message: String((err as any).message).slice(0, 300) });
     return reply({ success: false, message: 'حدث خطأ في الخادم. حاول مرة أخرى.' });
   }
 });
