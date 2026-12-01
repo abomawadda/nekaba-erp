@@ -1201,7 +1201,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 img,svg,canvas,video{max-width:100%}
 .tbl-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
 .gst-pay{display:flex;flex-wrap:wrap;gap:6px 14px;background:#f6f9fc;border:1px solid #e2e9f1;border-radius:12px;padding:8px 10px;margin-top:8px;font-size:13px;color:#475569}
 .gst-pay b{color:var(--ink)}.gst-due{color:var(--bad)!important}
 .gst-rq{border:1px solid #e5edf5;border-radius:14px;padding:10px 12px;margin-bottom:10px;min-width:0}
@@ -1322,3 +1322,13 @@ html,body{overflow-x:hidden}
 .pf-row dd[dir=ltr]{text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.2px}
 .pf-row.pf-nil dd{font-weight:500}.pf-na{color:#a3afbf;font-size:12.5px}
 @media(max-width:520px){.pf-row{grid-template-columns:minmax(108px,40%) minmax(0,1fr)}.pf-row dt{font-size:12px;padding:7px 9px}.pf-row dd{font-size:13px;padding:7px 9px}}
+/* الشريط الجانبي: ثابت بطول الشاشة على سطح المكتب أثناء التمرير */
+@media(min-width:1024px){.side{position:sticky;top:0;align-self:flex-start;height:100vh;height:100dvh}}
+/* درج الموبايل: أنحف وأنظف */
+@media(max-width:1023px){
+  body.drawer-open .side{width:258px;max-width:78vw;background:linear-gradient(180deg,#0c314d 0%,var(--brand) 60%,#12466c 100%);border-radius:0 0 0 0;animation:drawerIn .2s ease-out}
+  body.drawer-open .side .brand{padding:12px 12px}body.drawer-open .side .brand img{width:34px;height:34px}
+  body.drawer-open .side .sg{padding:4px 6px 0}body.drawer-open .side .sgt{font-size:10.5px;padding:6px 8px 2px}
+  body.drawer-open .side a{padding:7px 9px;font-size:13px;border-radius:8px}
+}
+@keyframes drawerIn{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
