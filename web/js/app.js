@@ -1467,8 +1467,8 @@ function profileBody(pr, admin, part) {
 }
 // بطاقات بيانات احترافية: [أيقونة، العنوان، القيمة، html؟، أرقام LTR؟، عرض كامل؟]
 function pfTiles(items) {
-  return `<div class="pf-tiles">${items.map(([i, l, v, html, ltr, wide]) => `<div class="pf-t${wide ? ' w' : ''}${v ? '' : ' empty'}"><span class="pf-i">${i}</span><div class="pf-b"><small>${esc(l)}</small>
-    <b${ltr ? ' dir="ltr"' : ''}>${v ? (html ? v : esc(v)) : '<span class="muted">غير مسجّل</span>'}</b></div></div>`).join('')}</div>`;
+  return `<dl class="pf-list">${items.map(([i, l, v, html, ltr]) => `<div class="pf-row${v ? '' : ' pf-nil'}"><dt><span class="pf-i">${i}</span>${esc(l)}</dt>
+    <dd${ltr ? ' dir="ltr"' : ''}>${v ? (html ? v : esc(v)) : '<span class="pf-na">غير مسجّل</span>'}</dd></div>`).join('')}</dl>`;
 }
 const MV_ICON = { member_state: '🔖', union_org: '🏛️', workplace: '📍', job_title: '💼', grade: '🎖️' };
 function movementsHTML(pr) {

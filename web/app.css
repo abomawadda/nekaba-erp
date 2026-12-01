@@ -1311,3 +1311,14 @@ html,body{overflow-x:hidden}
   .m-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
   .member-app .ben-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.member-app .ben-list .ben-card{margin:0}
 }
+
+/* بيانات العضو: قائمة احترافية عمود واحد */
+.pf-list{margin:6px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.pf-row{display:grid;grid-template-columns:minmax(130px,38%) minmax(0,1fr);align-items:center;border-bottom:1px solid #edf1f6;min-height:42px}
+.pf-row:last-child{border-bottom:0}.pf-row:nth-child(even){background:#fafcfe}.pf-row:hover{background:#f2f7fc}
+.pf-row dt{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#64748b;font-size:13px;font-weight:600;background:#f8fafc;border-inline-end:1px solid #edf1f6;height:100%;box-sizing:border-box}
+.pf-row dt .pf-i{width:auto;height:auto;border:0;background:none;font-size:15px;opacity:.85}
+.pf-row dd{margin:0;padding:8px 12px;font-weight:700;font-size:14px;color:#0f172a;overflow-wrap:anywhere;line-height:1.5}
+.pf-row dd[dir=ltr]{text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.pf-row.pf-nil dd{font-weight:500}.pf-na{color:#a3afbf;font-size:12.5px}
+@media(max-width:520px){.pf-row{grid-template-columns:minmax(108px,40%) minmax(0,1fr)}.pf-row dt{font-size:12px;padding:7px 9px}.pf-row dd{font-size:13px;padding:7px 9px}}
