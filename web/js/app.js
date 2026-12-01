@@ -2033,7 +2033,7 @@ function meetingMinutesHTML(m) {
     .map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(a.full_name)}</b></td><td>${esc(a.role || 'عضو مجلس إدارة')}</td><td class="c">${esc(a.status)}</td><td>${esc(a.notes || '')}</td></tr>`).join('');
   const decHtml = (m.decisions || []).map(d => `<div class="ed-box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-      <b style="color:#0f3d5e">قرار رقم (${esc(d.decision_no)}) — [${esc(d.category)}]</b>
+      <b style="color:#3b1f6e">قرار رقم (${esc(d.decision_no)}) — [${esc(d.category)}]</b>
       <small style="font-weight:700;color:#475569">${d.amount != null && +d.amount > 0 ? 'السقف المالي: ' + money(d.amount) + ' ج · ' : ''}${esc(d.status)}</small>
     </div>
     <div>${esc(d.text)}</div>
@@ -2125,7 +2125,7 @@ function decisionExtractHTML(d) {
       [3, 'نتيجة التصويت', d.votes_for != null ? `موافق ${numAr(d.votes_for)} / معترض ${numAr(d.votes_against ?? 0)} / ممتنع ${numAr(d.votes_abstain ?? 0)}` : 'معتمد بالإجماع'],
     ]) + `<div class="ed-sec">منطوق القرار المعتمد</div>
       <div class="ed-box gold" style="font-size:14.5px;padding:14px 16px">
-        <div style="font-weight:800;color:#0f3d5e;margin-bottom:6px">بعد الاطلاع على لائحة النظام الأساسي واللائحة المالية، قرّر مجلس إدارة اللجنة النقابية في جلسته رقم (${numAr(d.meeting_no)}) المنعقدة بتاريخ ${dt(d.meeting_date)} ما يلي:</div>
+        <div style="font-weight:800;color:#3b1f6e;margin-bottom:6px">بعد الاطلاع على لائحة النظام الأساسي واللائحة المالية، قرّر مجلس إدارة اللجنة النقابية في جلسته رقم (${numAr(d.meeting_no)}) المنعقدة بتاريخ ${dt(d.meeting_date)} ما يلي:</div>
         <div style="font-weight:700;color:#0f172a">${esc(d.text)}</div>
       </div>
       <div class="ed-sec">بيانات التنفيذ والمتابعة المالية</div>` + edGrid([
@@ -4183,20 +4183,20 @@ function financialStatementsReportHTML(t = S.trial) {
     ]) + `<div class="ed-sec">أولاً: الحساب الختامي — قائمة الإيرادات والمصروفات (${dt(t.from)} ← ${dt(t.to)})</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الحساب / المجموعة المحاسبية</th><th class="n" style="width:140px">المبلغ (ج.م)</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
       <tbody>
-        <tr style="background:#e8eff7;font-weight:800;color:#0f3d5e"><td colspan="2">١. الإيرادات المحققة خلال الفترة</td><td class="n">${money(revTot)}</td><td class="c">١٠٠٪</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">١. الإيرادات المحققة خلال الفترة</td><td class="n">${money(revTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(rev, revTot, 'لا توجد إيرادات مسجّلة في الفترة')}
-        <tr style="background:#e8eff7;font-weight:800;color:#0f3d5e"><td colspan="2">٢. المصروفات والمنح والأنشطة خلال الفترة</td><td class="n">${money(expTot)}</td><td class="c">١٠٠٪</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">٢. المصروفات والمنح والأنشطة خلال الفترة</td><td class="n">${money(expTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(exp, expTot, 'لا توجد مصروفات مسجّلة في الفترة')}
       </tbody>
       <tfoot><tr><th colspan="2">${surplus >= 0 ? 'صافي فائض الإيرادات عن المصروفات المرحّل لقائمة المركز المالي' : 'صافي عجز الفترة المرحّل لقائمة المركز المالي'}</th><th class="n">${money(Math.abs(surplus))}</th><th class="c">${revTot > 0 ? pct(Math.abs(surplus), revTot) : '—'}</th></tr></tfoot></table>
       <div class="ed-sec">ثانياً: الميزانية العمومية (قائمة المركز المالي) كما في ${dt(t.to)}</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الأصول والخصوم وصافي الأرصدة والصناديق</th><th class="n" style="width:140px">الرصيد (ج.م)</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
       <tbody>
-        <tr style="background:#e8eff7;font-weight:800;color:#0f3d5e"><td colspan="2">أولاً: الأصول (النقدية بالصندوق والبنوك والعُهد والمدينون)</td><td class="n">${money(astTot)}</td><td class="c">١٠٠٪</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">أولاً: الأصول (النقدية بالصندوق والبنوك والعُهد والمدينون)</td><td class="n">${money(astTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(ast, astTot, 'لا توجد أرصدة أصول')}
-        <tr style="background:#e8eff7;font-weight:800;color:#0f3d5e"><td colspan="2">ثانياً: الخصوم والالتزامات المتداولة</td><td class="n">${money(liaTot)}</td><td class="c">${pct(liaTot, rightTot)}</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">ثانياً: الخصوم والالتزامات المتداولة</td><td class="n">${money(liaTot)}</td><td class="c">${pct(liaTot, rightTot)}</td></tr>
         ${renderSec(lia, rightTot, 'لا توجد التزامات قائمة')}
-        <tr style="background:#e8eff7;font-weight:800;color:#0f3d5e"><td colspan="2">ثالثاً: المال الاحتياطي والصناديق والفائض المتراكم</td><td class="n">${money(fndTot + accum)}</td><td class="c">${pct(fndTot + accum, rightTot)}</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">ثالثاً: المال الاحتياطي والصناديق والفائض المتراكم</td><td class="n">${money(fndTot + accum)}</td><td class="c">${pct(fndTot + accum, rightTot)}</td></tr>
         ${renderSec(fnd, rightTot, '—')}
         <tr><td class="c">—</td><td>صافي الفائض / (العجز) المتراكم للنشاط حتى ${dt(t.to)}</td><td class="n"><b>${money(accum)}</b></td><td class="c">${pct(Math.abs(accum), rightTot)}</td></tr>
       </tbody>
@@ -4818,7 +4818,7 @@ function generalAssemblyReportHTML(rep) {
     status: `${numAr(items.length)} عضو بالكشف`, statusCls: 'ok',
     body: edGrid([
       [3, 'أعضاء النقابة العامة النشطون (لهم حق التصويت)', `<b>${numAr(rep.active_voting)} عضو</b>`],
-      [3, 'النصاب القانوني للاجتماع الأول (٥٠٪ + ١)', `<b style="color:#0f3d5e">${numAr(rep.quorum_first)} عضو حاضر</b>`],
+      [3, 'النصاب القانوني للاجتماع الأول (٥٠٪ + ١)', `<b style="color:#3b1f6e">${numAr(rep.quorum_first)} عضو حاضر</b>`],
       [3, 'النصاب القانوني للاجتماع الثاني (٢٥٪)', `<b>${numAr(rep.quorum_second)} عضو حاضر</b>`],
       [3, 'إجمالي المقيدين بالنقابة العامة (نشط + معاش)', `<b>${numAr(rep.total_general_union)} عضو</b>`],
       [4, 'استيفاء الرقم القومي بالكشف', `${numAr(comp.with_nid || 0)} من ${numAr(items.length)}`],
@@ -5001,7 +5001,7 @@ function bankReconReportHTML(r = S.recon) {
         <tr><td>الرصيد الدفتري لحساب البنك بالدفاتر المحاسبية (حـ/ 1102) في ${dt(r.date)}</td><td class="n" style="width:165px"><b>${money(r.book_balance)} ج.م</b></td></tr>
         <tr><td>(+) يُضاف: شيكات صادرة للمستفيدين ولم تُقدّم للصرف بالبنك بعد (${numAr((r.cheques || []).length)} شيك)</td><td class="n">+ ${money(r.outstanding_cheques)} ج.م</td></tr>
         <tr><td>(−) يُخصم: إيداعات وتحصيلات بالطريق لم تظهر بكشف البنك بعد (${numAr((r.deposits || []).length)} إيصال)</td><td class="n">− ${money(r.deposits_in_transit)} ج.م</td></tr>
-        <tr style="background:#eef4fa;font-weight:800"><td>(=) الرصيد المتوقع ظهوره في كشف حساب البنك</td><td class="n">${money(r.adjusted)} ج.م</td></tr>
+        <tr style="background:#f3eefa;font-weight:800"><td>(=) الرصيد المتوقع ظهوره في كشف حساب البنك</td><td class="n">${money(r.adjusted)} ج.م</td></tr>
         ${r.stmt_balance != null ? `<tr><td>الرصيد الفعلي الوارد في كشف حساب البنك المرفق</td><td class="n"><b>${money(r.stmt_balance)} ج.م</b></td></tr>
         <tr style="background:${Math.abs(diff) < 0.01 ? '#f0fdf4' : '#fef2f2'};font-weight:800"><td>الفرق بين الكشف البنكي والرصيد المعدّل</td><td class="n">${money(diff)} ج.م</td></tr>` : ''}
       </tbody></table>
@@ -6052,8 +6052,8 @@ function notificationsView() {
   const r = S.ntf || {}, ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000);
     return m < 60 ? `من ${Math.max(m, 1)} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : dt(String(d).slice(0, 10)); };
   return `${(r.tasks || []).length ? `<div class="card"><h2>📌 مهام مستنياك</h2>${r.tasks.map(t => `<a class="kv task ${t.level || ''}" href="${esc(t.link)}" style="text-decoration:none;color:inherit"><span>${esc(t.title)}</span><span class="pill ${t.level === 'bad' ? 'bad' : 'warn'}">${t.count}</span></a>`).join('')}</div>` : ''}
-    <div class="card list">${(r.items || []).map(n => `<a class="li" href="${esc(n.link || '#/home')}" style="text-decoration:none;color:inherit${n.unread ? ';background:#f3f8fc' : ''}">
-      <div class="av" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#eaf2f8;flex:none">${NTF_ICON[n.kind] || '🔔'}</div>
+    <div class="card list">${(r.items || []).map(n => `<a class="li" href="${esc(n.link || '#/home')}" style="text-decoration:none;color:inherit${n.unread ? ';background:#f7f3fc' : ''}">
+      <div class="av" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f0eaf8;flex:none">${NTF_ICON[n.kind] || '🔔'}</div>
       <div class="nm"><b>${esc(n.title)}${n.unread ? ' <span class="pill ok" style="font-size:10px">جديد</span>' : ''}</b><span class="muted">${esc(n.body || '')} · ${ago(n.at)}</span></div></a>`).join('')
       || '<div class="empty">لا إشعارات</div>'}</div>`;
 }
