@@ -1531,3 +1531,26 @@ html,body{overflow-x:clip}
 #ocF .oc-kinds label,#ocF .md-chk,#prF .md-chk{flex-direction:row;color:var(--ink)}
 @media (max-width:560px){#ocF .grid2,#mdF .grid2,#mdL .grid2,#prF .grid2{grid-template-columns:1fr}}
 .oc-anniv .oc-h{font-size:20px}
+/* المناسبات — تنسيق مضغوط للموبايل */
+.oc-mates{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);grid-template-rows:repeat(2,auto);gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.oc-mates.wrap{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));grid-template-rows:none;overflow:visible}
+.oc-mate{width:auto;flex:initial;flex-direction:row;align-items:center;text-align:start;gap:10px;padding:9px 10px;border-top:0;border-inline-start:4px solid #d9488f;scroll-snap-align:start}
+.oc-mate.anniv{border-inline-start-color:#c9a227;border-top:0}.oc-mate.bday{border-top:0}
+.oc-mate .oc-av{width:38px;height:38px;font-size:20px;flex:none}
+.oc-mi{flex:1;min-width:0;display:flex;flex-direction:column}.oc-mi b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oc-mi small{min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-mate button{flex:none;min-width:44px;height:36px;padding:0 10px;font-size:12.5px;display:flex;align-items:center;gap:4px}
+.oc-mate button em{font-size:11px}
+@media (max-width:560px){.oc-mates.wrap{grid-template-columns:1fr 1fr;gap:7px}.oc-mates.wrap .oc-mate{flex-direction:column;text-align:center;padding:10px 6px;border-inline-start:0;border-top:3px solid #d9488f}
+  .oc-mates.wrap .oc-mate.anniv{border-top-color:#c9a227}.oc-mates.wrap .oc-mi b{font-size:12.5px}.oc-mates.wrap .oc-mate button{width:100%;justify-content:center;height:32px}
+  .oc-mates:not(.wrap){grid-auto-columns:82%}.oc-hero h2{font-size:18px}.oc-hero{padding:16px}}
+.oc-hb{display:flex;gap:8px;flex-wrap:wrap}.oc-hero .btn.ghost{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)}
+.oc-sheet textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;font:500 14px Cairo;margin-top:8px}
+.oc-presets{display:flex;flex-wrap:wrap;gap:6px}.oc-presets button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font:600 13px Cairo;cursor:pointer}
+.oc-presets button.on{border-color:var(--brand2);background:#f1ebfb;color:var(--brand)}
+.oc-cnt{display:block;text-align:left;color:var(--mute);font-size:11px}.oc-note{font-size:11.5px;color:var(--mute);margin-top:8px}
+.oc-wall{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto}
+.oc-msg{display:flex;gap:10px;align-items:flex-start;background:#faf8fd;border:1px solid var(--line);border-radius:14px;padding:10px}.oc-msg.hid{opacity:.45}
+.oc-msg>div{flex:1;min-width:0;display:flex;flex-direction:column}.oc-msg b{font-size:13px;color:var(--brand)}.oc-msg small{font-size:11px;color:var(--mute)}.oc-msg p{margin:4px 0 0;font-size:13.5px}
+.oc-ini{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#8a4fd8,#5a2d9c);color:#fff;font:700 12px Cairo}
+.oc-ma{display:flex;gap:4px}.oc-ma button{border:0;background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font:600 12px Cairo;color:var(--brand2)}
+.oc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.oc-stats div{background:#f6f4fa;border-radius:12px;padding:8px;text-align:center}.oc-stats b{display:block;font-size:20px;color:var(--brand)}.oc-stats small{font-size:11px;color:var(--mute)}

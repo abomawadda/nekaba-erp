@@ -34,9 +34,9 @@
   const fmtD = d => { try { return new Date(d).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_) { return d; } };
 
   function mateCard(x) {
-    return `<div class="oc-mate ${x.k}"><span class="oc-av">${x.k === 'bday' ? '🎂' : '🏅'}</span><b>${esc(short(x.name))}</b>
-      <small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE` : 'عيد ميلاد'} · ${esc(x.wp || '')}</small>
-      <button type="button" class="${x.mine ? 'done' : ''}" data-greet="${x.k}|${x.id}" ${x.mine ? 'disabled' : ''}>${x.mine ? '✓ هنّأته' : (x.k === 'bday' ? '🎉 هنّئه' : '👏 هنّئه')}${x.n ? ` <em>${num(x.n)}</em>` : ''}</button></div>`;
+    return `<div class="oc-mate ${x.k}"><span class="oc-av">${x.k === 'bday' ? '🎂' : '🏅'}</span>
+      <div class="oc-mi"><b>${esc(short(x.name))}</b><small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE` : 'عيد ميلاد'}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
+      <button type="button" class="${x.mine ? 'done' : ''}" data-greet="${x.k}|${x.id}" ${x.mine ? 'disabled' : ''} aria-label="هنّئ">${x.mine ? '✓ هنّأته' : (x.k === 'bday' ? '🎉 هنّئ' : '👏 هنّئ')}${x.n ? `<em>${num(x.n)}</em>` : ''}</button></div>`;
   }
   function feedItem(e, full) {
     const K = KIND[e.k] || KIND.other, d = Array.isArray(e.d) ? e.d.filter(x => x && x.v) : [];
@@ -47,6 +47,7 @@
       ${e.b ? `<p>${esc(e.b)}</p>` : ''}
       ${full && d.length ? `<dl class="oc-det">${d.map(x => `<div><dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl>` : ''}
       <div class="oc-evf"><button type="button" class="${e.mine ? 'done' : ''}" data-react="${e.id}" ${e.mine ? 'disabled' : ''}>${K[3]} ${K[2]}${e.n ? ` <em>${num(e.n)}</em>` : ''}</button>
+        <button type="button" data-wall="${e.id}">💬 الرسائل</button>
         <button type="button" data-evcard="${e.id}">🖼️ ${e.k === 'death' ? 'بطاقة النعي' : 'البطاقة'}</button>
         ${!full ? `<a href="#/occasions">التفاصيل</a>` : ''}
         ${full && M.feed && M.feed.mgr ? `${e.status === 'pending' ? `<button type="button" data-evst="published|${e.id}">✓ نشر</button><button type="button" data-evst="rejected|${e.id}">رفض</button>` : ''}<button type="button" data-evedit="${e.id}">✏️</button><button type="button" data-evst="delete|${e.id}">🗑</button>` : ''}</div></article>`;
@@ -71,7 +72,7 @@
     const me = (h && h.me) || {}, mates = (h && h.mates) || [], items = M.feed.items || [];
     return `<div class="oc-page">
       <div class="oc-hero"><div><small>المناسبات والتهاني</small><h2>نشارك زملاءنا أفراحهم وأحزانهم</h2></div>
-        <button type="button" class="btn" data-evnew>➕ ${M.feed.mgr ? 'نشر مناسبة' : 'إبلاغ عن مناسبة'}</button></div>
+        <div class="oc-hb"><button type="button" class="btn" data-evnew>➕ ${M.feed.mgr ? 'نشر مناسبة' : 'طلب نشر مناسبة'}</button>${M.feed.mgr ? '<button type="button" class="btn ghost" data-modtab>🛡️ الإشراف</button>' : ''}</div></div>
       ${me.bday ? bdayCard(me) : ''}${me.anniv ? annivCard(me) : ''}
       <div class="m-sec"><div class="m-sec-hd"><h3>🎈 مناسبات اليوم</h3><span class="muted">${num(mates.length)}</span></div>
         ${mates.length ? `<div class="oc-mates wrap">${mates.map(mateCard).join('')}</div>` : '<div class="muted">لا توجد أعياد ميلاد أو ذكرى تعيين اليوم.</div>'}</div>
@@ -168,24 +169,75 @@
       <p>${e.k === 'wedding' ? 'بارك الله لكما وبارك عليكما وجمع بينكما في خير' : 'جعله الله من الذرية الصالحة وقرة عين لوالديه'}</p>${signs(s)}</div>`;
   }
 
+  // ── رسالة مع التهنئة/المواساة: اقتراحات جاهزة أو نص قصير ──
+  const PRESET = {
+    bday: ['كل سنة وأنت طيب 🎂', 'عقبال 100 سنة بالصحة والسعادة', 'سنة سعيدة مليانة نجاح', 'ربنا يجعلها سنة خير عليك'],
+    anniv: ['ألف مبروك ومزيد من العطاء 👏', 'شكراً على مشوارك المشرّف', 'ربنا يبارك في صحتك ومجهودك', 'قدوة لكل زملائك'],
+    joy: ['ألف مبروك 🎉', 'بالرفاء والبنين', 'ربنا يتمم بخير', 'يتربى في عزكم'],
+    death: ['البقاء لله', 'إنا لله وإنا إليه راجعون', 'الله يرحمه ويغفر له ويصبّركم', 'خالص العزاء والمواساة'] };
+  function sendSheet(kind, send, done) {
+    const n = N(), dth = kind === 'death';
+    n.openModal(`<h3>${dth ? '🤲 مواساة' : '💐 تهنئة'}</h3><div class="oc-sheet">
+      <p class="muted">${dth ? 'اختر عبارة أو اكتب دعاءك' : 'اختر عبارة أو اكتب تهنئتك'} — اختياري</p>
+      <div class="oc-presets">${PRESET[kind].map(x => `<button type="button" data-pre>${esc(x)}</button>`).join('')}</div>
+      <textarea id="ocMsg" rows="2" maxlength="200" placeholder="${dth ? 'اكتب دعاءً للفقيد…' : 'اكتب رسالة قصيرة…'}"></textarea><small class="oc-cnt"><span id="ocCnt">0</span>/200</small>
+      <div class="md-ra"><button type="button" class="btn" id="ocSend">${dth ? 'أرسل المواساة' : 'أرسل التهنئة'}</button><button type="button" class="btn ghost" id="ocQuick">${dth ? 'مواساة بدون رسالة' : 'تهنئة بدون رسالة'}</button></div>
+      <p class="oc-note">🔒 تظهر رسالتك باسمك لصاحب المناسبة، ويمكنه إخفاؤها. يُمنع نشر الروابط وأرقام الهواتف.</p></div>`, m => {
+      const ta = m.querySelector('#ocMsg'), cnt = m.querySelector('#ocCnt');
+      ta.oninput = () => cnt.textContent = ta.value.length;
+      m.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { ta.value = b.textContent; ta.oninput(); m.querySelectorAll('[data-pre]').forEach(x => x.classList.toggle('on', x === b)); });
+      const go = async msg => { const r = await send({ msg }); if (!r.success) return n.toast(r.message, true); n.closeModal(); n.toast(dth ? 'وصلت مواساتك 🤲' : 'وصلت تهنئتك 💐'); M.at = 0; done(r); };
+      m.querySelector('#ocSend').onclick = () => go(ta.value.trim());
+      m.querySelector('#ocQuick').onclick = () => go('');
+    });
+  }
+  const ini = s => String(s || '؟').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join(' ');
+  async function openWall(q) {
+    const n = N(), r = await n.call('SOC_WALL', q); if (!r.success) return n.toast(r.message, true);
+    const it = r.items || [], ev = q.id;
+    const row = x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(short(x.who))}</b><small>${esc(x.wp || '')} · ${esc(new Date(x.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }))}</small>${x.msg ? `<p>${esc(x.msg)}</p>` : `<p class="muted">${x.k === 'anniv' ? '👏 هنّأك بذكرى تعيينك' : '🎉 هنّأك'}</p>`}</div>
+      <span class="oc-ma">${r.owner || (M.feed && M.feed.mgr) ? `<button type="button" data-mh="${esc(x.ref)}" title="إخفاء">${x.hidden ? '↺' : '🙈'}</button>` : ''}${!x.mine && !r.owner ? `<button type="button" data-mf="${esc(x.ref)}" title="إبلاغ">⚑</button>` : ''}</span></div>`;
+    n.openModal(`<h3>${ev ? '💬 رسائل الزملاء' : '💌 تهاني الزملاء لك'}</h3>
+      ${r.private && !r.owner ? '<p class="muted">صاحب المناسبة جعل رسائل التهنئة خاصة به.</p>' : ''}
+      <div class="oc-wall">${it.map(row).join('') || '<p class="muted">لا توجد رسائل بعد.</p>'}</div>
+      ${r.owner && !ev ? `<label class="oc-priv"><input type="checkbox" id="ocPriv" ${r.private ? 'checked' : ''}> اجعل رسائل التهنئة لي خاصة (لا يراها غيري)</label>` : ''}`, m => {
+      m.querySelectorAll('[data-mh]').forEach(b => b.onclick = async () => { const hid = b.textContent === '↺'; await n.call(hid ? 'SOC_MSG_SHOW' : 'SOC_MSG_HIDE', { ref: b.dataset.mh, target: q.target }); openWall(q); });
+      m.querySelectorAll('[data-mf]').forEach(b => b.onclick = async () => { if (!confirm('الإبلاغ عن هذه الرسالة؟ ستُخفى حتى تراجعها الإدارة.')) return; await n.call('SOC_MSG_FLAG', { ref: b.dataset.mf, target: q.target }); n.toast('شكراً، وصل البلاغ'); openWall(q); });
+      const pv = m.querySelector('#ocPriv'); if (pv) pv.onchange = async () => { await n.call('SOC_PRIVATE', { on: pv.checked }); n.toast(pv.checked ? 'أصبحت رسائلك خاصة' : 'رسائلك ظاهرة لزملائك'); };
+    });
+  }
+  async function openMod() {
+    const n = N(), r = await n.call('SOC_MOD', {}); if (!r.success) return n.toast(r.message, true);
+    const st = r.stats || {};
+    n.openModal(`<h3>🛡️ إشراف المناسبات</h3>
+      <div class="oc-stats"><div><b>${num(st.greets)}</b><small>تهنئة هذا الشهر</small></div><div><b>${num(st.reacts)}</b><small>تهنئة/مواساة على المناسبات</small></div><div><b>${num(st.pending)}</b><small>بانتظار الاعتماد</small></div></div>
+      <h4>الرسائل المبلّغ عنها</h4><div class="oc-wall">${(r.flagged || []).map(x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(short(x.who))} ← ${esc(short(x.to))}</b><p>${esc(x.msg || '—')}</p></div>
+        <span class="oc-ma"><button type="button" data-ms="${esc(x.ref)}|${esc(x.target || '')}|${x.hidden ? 1 : 0}">${x.hidden ? 'إظهار' : 'إخفاء'}</button><button type="button" data-mu="${esc(x.from)}">إيقاف الكاتب</button></span></div>`).join('') || '<p class="muted">لا توجد بلاغات.</p>'}</div>
+      <h4>الموقوفون عن الكتابة</h4>${(r.muted || []).map(x => `<div class="oc-msg"><div><b>${esc(x.name)}</b></div><span class="oc-ma"><button type="button" data-um="${esc(x.id)}">إلغاء الإيقاف</button></span></div>`).join('') || '<p class="muted">لا أحد.</p>'}`, m => {
+      m.querySelectorAll('[data-ms]').forEach(b => b.onclick = async () => { const [ref, tg, h] = b.dataset.ms.split('|'); await n.call(h === '1' ? 'SOC_MSG_SHOW' : 'SOC_MSG_HIDE', { ref, target: tg }); openMod(); });
+      m.querySelectorAll('[data-mu]').forEach(b => b.onclick = async () => { await n.call('SOC_MUTE', { id: b.dataset.mu, on: true }); n.toast('تم إيقافه عن الكتابة'); openMod(); });
+      m.querySelectorAll('[data-um]').forEach(b => b.onclick = async () => { await n.call('SOC_MUTE', { id: b.dataset.um, on: false }); openMod(); });
+    });
+  }
+
   function bind(root) {
     const n = N(), on = (sel, fn) => root.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => fn(el, e)));
+    const findEv = id => ((M.feed && M.feed.items) || []).concat((M.home && M.home.feed) || []).find(x => x.id === +id);
     const sg = () => (M.home && M.home.signers) || (M.feed && M.feed.signers) || {};
-    on('[data-greet]', async b => { const [k, id] = b.dataset.greet.split('|'); b.disabled = true; const r = await n.call('SOC_GREET', { kind: k, target: id });
-      if (!r.success) { b.disabled = false; return n.toast(r.message, true); } b.classList.add('done'); b.innerHTML = `✓ هنّأته <em>${num(r.n)}</em>`; n.toast('وصلت تهنئتك 💐'); M.at = 0; });
-    on('[data-react]', async b => { b.disabled = true; const r = await n.call('SOC_REACT', { id: +b.dataset.react }); if (!r.success) { b.disabled = false; return n.toast(r.message, true); }
-      b.classList.add('done'); b.querySelector('em') ? b.querySelector('em').textContent = num(r.n) : b.insertAdjacentHTML('beforeend', ` <em>${num(r.n)}</em>`); M.at = 0; });
+    on('[data-greet]', b => { const [k, id] = b.dataset.greet.split('|'); sendSheet(k === 'bday' ? 'bday' : 'anniv', p => n.call('SOC_GREET', { kind: k, target: id, ...p }), r => { b.classList.add('done'); b.innerHTML = `✓ هنّأته <em>${num(r.n)}</em>`; }); });
+    on('[data-react]', b => { const e = findEv(b.dataset.react); sendSheet(e && e.k === 'death' ? 'death' : 'joy', p => n.call('SOC_REACT', { id: +b.dataset.react, ...p }), r => { b.classList.add('done'); b.innerHTML = `✓ ${e && e.k === 'death' ? 'واسيت' : 'هنّأت'} <em>${num(r.n)}</em>`; }); });
+    on('[data-wall]', b => openWall(b.dataset.wall ? { id: +b.dataset.wall } : {}));
     on('[data-ocert]', () => sheet(certHTML(M.home.me, sg()), true));
     on('[data-ocard]', () => sheet(bdayHTML(M.home.me, sg())));
     on('[data-ocshare]', async b => { const me = M.home.me, t = b.dataset.ocshare === 'bday' ? `🎂 كل سنة وأنا طيب! تهنئة من ${ORG()} — تطبيق نقابتي` : `🏅 ${me.anniv} ${ord(me.anniv)} من العطاء في WE — شهادة تقدير من ${ORG()}`;
       try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); n.toast('تم النسخ'); } } catch (_) { } });
-    on('[data-ocmine]', async () => { const r = await n.call('SOC_MY_GREETS', {}); n.openModal(`<h3>💌 تهاني الزملاء</h3>${(r.items || []).map(x => `<div class="oc-gr"><span>${x.k === 'bday' ? '🎂' : '🏅'}</span><b>${esc(x.name)}</b><small>${esc(x.wp || '')}</small></div>`).join('') || '<p class="muted">لا يوجد بعد.</p>'}`); });
-    const findEv = id => ((M.feed && M.feed.items) || []).concat((M.home && M.home.feed) || []).find(x => x.id === +id);
+    on('[data-ocmine]', () => openWall({}));
     on('[data-evcard]', b => { const e = findEv(b.dataset.evcard); if (e) sheet(e.k === 'death' ? obitHTML(e, sg()) : joyHTML(e, sg())); });
     on('[data-evnew]', () => openForm(null));
     on('[data-evedit]', b => openForm(findEv(b.dataset.evedit)));
     on('[data-evst]', async b => { const [st, id] = b.dataset.evst.split('|'); if (st === 'delete' && !confirm('حذف المناسبة؟')) return;
       const r = await n.call('SOC_STATUS', { id: +id, status: st }); if (!r.success) return n.toast(r.message, true); M.at = 0; n.rerender(); });
+    on('[data-modtab]', () => openMod());
     root.querySelectorAll('[data-hide]').forEach(c => c.onchange = async () => { await n.call('SOC_HIDE', { hide: c.checked }); n.toast(c.checked ? 'لن تظهر مناسباتك للزملاء' : 'ستظهر مناسباتك للزملاء'); M.at = 0; });
   }
   window.SOC = { loadHome, homeHTML, route, bind, cards: { certHTML, bdayHTML, obitHTML, joyHTML, bdayCard, annivCard } };
