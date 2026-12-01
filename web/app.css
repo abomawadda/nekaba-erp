@@ -948,10 +948,12 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bm-t thead tr:nth-child(2) th{top:34px}
 .bm-t tbody td.bm-name{background:#fff}.bm-t tbody tr:nth-child(even) td.bm-name{background:#f8fafc}.bm-t tbody tr:hover td.bm-name{background:#fff7e0}
 .bm-t th,.bm-t td{white-space:nowrap}.bm-t td.n,.bm-t th.n{min-width:62px}
-.bm-pt{table-layout:fixed;width:100%;font-size:9px}
+.bm-pt{table-layout:fixed;width:100%;font-size:8.6px;letter-spacing:-.2px}
 .bm-pt th,.bm-pt td{text-align:center;vertical-align:middle;white-space:nowrap;padding:3px 2px;overflow:hidden}
 .bm-pt td.bm-pn{text-align:right;padding-inline:5px;text-overflow:ellipsis}
-.bm-pt thead th{font-size:9px}
+.bm-pt thead th{font-size:8.5px;white-space:normal;line-height:1.2;overflow:visible;word-break:break-word}
+.ed-gtbl{table-layout:auto;width:100%}.ed-gtbl td,.ed-gtbl th{overflow-wrap:break-word}.ed-gtbl .dt{white-space:nowrap}.ed-gtbl td.n,.ed-gtbl th.n{white-space:nowrap}
+.ed-gtbl.ed-wide{font-size:10.5px}.ed-gtbl.ed-wide td,.ed-gtbl.ed-wide th{padding:4px 5px}
 
 /* كشف الحساب: عمود الاسم بعرض يقرأ الاسم في سطر أو سطرين بدل تكسيره كلمة كلمة، والاسم ثابت عند التمرير الأفقي */
 .bnk-stmt-tbl{min-width:940px}
