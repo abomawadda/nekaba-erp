@@ -1881,8 +1881,10 @@ function erpDoc(o) {
   const qrPayload = o.qrData || `NEKABA-ERP|${o.code || 'DOC'}|${encodeURI(refNo).slice(0, 48)}|${docDate}`;
   const ctrlRows = [[o.refLbl || 'رقم المستند', refNo], ['التاريخ', dt(docDate)], ...(o.ctrl || [])];
   const sigCols = o.sigCols ? o.sigCols(getOfficialSigs(o.sigs)) : null;
-  return `<div class="erp-doc${o.compact ? ' compact-a4' : ''}" data-doctitle="${esc(plain(o.title))}">
-    <div class="ed-crown"></div>
+  // نمطان: (أ) كلاسيكي بإطار مزدوج للمستندات الرسمية القصيرة · (ب) حديث مسطّح للكشوف والتقارير الطويلة
+  const style = o.style || (((o.body || '').match(/<tr/g) || []).length > 14 ? 'mod' : 'cls');
+  return `<div class="erp-doc ed-${style}${o.compact ? ' compact-a4' : ''}" data-doctitle="${esc(plain(o.title))}">
+    <div class="ed-crown"></div>${style === 'cls' ? '<i class="ed-cn c1"></i><i class="ed-cn c2"></i><i class="ed-cn c3"></i><i class="ed-cn c4"></i>' : ''}
     <div class="ed-inner">
       <img class="ed-wm" src="img/logo-union.png" alt="">
       <div class="ed-body">
