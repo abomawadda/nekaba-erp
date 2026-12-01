@@ -1300,3 +1300,14 @@ html,body{overflow-x:hidden}
 .sec-qr{width:180px;height:180px;margin:6px auto;background:#fff}.sec-qr svg{width:100%;height:100%}
 .sec-h{font-size:15px;margin:12px 0 6px}.sec-log{font-size:12.5px}.sec-log .bad-row td{background:#fdecea}
 .sec-all summary{cursor:pointer;font-weight:700;margin-top:10px}.sec-nudge{display:block;text-decoration:none;margin-bottom:10px}
+/* تطبيق العضو على سطح المكتب: يملأ الشاشة */
+.ben-mv{display:flex;justify-content:space-between;align-items:center;background:#f1f6fb;border-radius:12px;padding:10px 14px}.ben-mv b{font-size:22px;color:var(--brand)}.ben-mv small{font-size:12px}
+@media(min-width:1024px){
+  .member-app .wrap{max-width:1280px;padding:22px 30px 40px}
+  .member-app .m-hero{padding:24px 26px 20px}.member-app .m-hero h2{font-size:24px}.member-app .m-av{width:64px;height:64px;font-size:28px}
+  .member-app .m-stats{grid-template-columns:repeat(3,minmax(0,220px));justify-content:start;gap:12px}.member-app .m-stats b{font-size:22px}
+  .member-app .qa-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.member-app .qa-grid.qa-full{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .member-app .qa{padding:18px 8px}.member-app .qa-ic{width:56px;height:56px;font-size:28px}.member-app .qa b{font-size:14px}
+  .m-cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+  .member-app .ben-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.member-app .ben-list .ben-card{margin:0}
+}

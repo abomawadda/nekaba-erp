@@ -1178,11 +1178,13 @@ function homeView() {
       <div class="m-stats"><a href="#/mybenefits"><b>${money(ms.ben || 0)}</b><small>إجمالي استفاداتي (ج)</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
+    <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
       ${S.homeTrack == null ? '<div class="skel-card"></div>' : open.length ? open.slice(0, 3).map(trackItem).join('') : '<div class="m-empty"><span>✅</span><b>لا توجد طلبات جارية</b><small>أي منحة أو حجز تقدّمه يظهر هنا بمراحله</small></div>'}</div>
+    </div><div class="m-col">
     ${c.percent < 100 ? `<a class="m-note" href="#/profile"><span>🪪</span><div><b>أكمل ملفك (${numAr(c.percent)}%)</b><small>${c.missing.slice(0, 3).map(esc).join('، ')}${c.missing.length > 3 ? '…' : ''}</small></div><i>‹</i></a>` : ''}
     ${installCard()}
-    ${(S.homeNews || []).length ? `<div class="m-sec"><div class="m-sec-hd"><h3>أحدث الأخبار</h3><a href="#/news">الكل</a></div><div class="card" style="margin:0">${S.homeNews.map(n => newsItem(n, false)).join('')}</div></div>` : ''}`;
+    ${(S.homeNews || []).length ? `<div class="m-sec"><div class="m-sec-hd"><h3>أحدث الأخبار</h3><a href="#/news">الكل</a></div><div class="card" style="margin:0">${S.homeNews.map(n => newsItem(n, false)).join('')}</div></div>` : ''}</div></div>`;
 }
 function servicesView() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
@@ -3061,10 +3063,17 @@ function reportsView() {
 
 // ───────── سجل المزايا ─────────
 const KIND_ICON = { 'منحة': '🎁', 'بدل': '💼', 'جائزة': '🏆', 'دعم': '🤝', 'إعفاء': '🎟️', 'خصم': '📚', 'ميزة عينية': '📦' };
+// وصف الميزة كما يراه العضو: يُحذف أي مرجع مالي (شيك، قيد، سند، مصروف، خصم مسجّل، أكواد) ويبقى الوصف المفيد
+const BEN_FIN_RE = /شيك|قيد|سند|إيصال|مصروف|خصم المسجل|المسجل سابق|بيان دعم|مجمع|XLS|الخزينة|يدوي|\d{5,}/;
+function memBenText(x) {
+  const parts = cleanDesc([x.basis, x.notes].filter(Boolean).join(' — '), x.category).split(' — ').map(t => t.trim()).filter(t => t && !BEN_FIN_RE.test(t));
+  return parts.join(' — ');
+}
 function benefitsBody(b, title, admin) {
   if (!b) return '<div class="spin"></div>';
   S._benItems = sortBenefits(b.items, 'desc');
   const canEdit = !!(admin && can('benefits.manage'));
+  const mem = !isStaff() || location.hash.startsWith('#/mybenefits');   // عرض العضو: بلا أرقام شيكات أو مصادر أو ارتباطات مالية
   const kinds = Object.entries(b.byKind || {});
   return `<div class="card"><h2>${title}</h2>${admin ? '<button class="btn sm" style="float:left" data-act="benAdd">+ ميزة مباشرة</button>' : ''}
       <div style="font-size:28px;font-weight:800;color:var(--brand)">${money(b.total)} <small style="font-size:14px">ج</small></div>
@@ -3080,15 +3089,15 @@ function benefitsBody(b, title, admin) {
           <div class="ben-info">
             <div class="ben-title">
               <b>${esc(x.category)}</b>
-              <span class="pill">${esc(x.kind)}</span>
-              <span class="pill" style="background:#f1f5f9;color:#475569">${esc(x.source === 'MyNekaba' ? 'سجل سابق' : x.source)}</span>
+              ${mem ? '' : `<span class="pill">${esc(x.kind)}</span>
+              <span class="pill" style="background:#f1f5f9;color:#475569">${esc(x.source === 'MyNekaba' ? 'سجل سابق' : x.source)}</span>`}
             </div>
             <div class="ben-meta">
               <span>📅 ${dt(x.date)}</span>
-              ${x.basis && cleanDesc(x.basis, x.category) ? `<span>📄 ${esc(cleanDesc(x.basis, x.category))}</span>` : ''}
+              ${mem ? (memBenText(x) ? `<span>📝 ${esc(memBenText(x))}</span>` : '') : x.basis && cleanDesc(x.basis, x.category) ? `<span>📄 ${esc(cleanDesc(x.basis, x.category))}</span>` : ''}
               ${x.board_role ? `<span>🏛️ بصفته ${esc(x.board_role)}</span>` : ''}
             </div>
-            ${x.notes && cleanDesc(x.notes, x.category + ' — ' + (x.basis || '')) ? `<div class="ben-notes">${esc(cleanDesc(x.notes, x.category + ' — ' + (x.basis || '')))}</div>` : ''}
+            ${!mem && x.notes && cleanDesc(x.notes, x.category + ' — ' + (x.basis || '')) ? `<div class="ben-notes">${esc(cleanDesc(x.notes, x.category + ' — ' + (x.basis || '')))}</div>` : ''}
           </div>
         </div>
         <div class="ben-side">
@@ -7834,6 +7843,21 @@ function bindPage(gridOnly) {
   });
   on('benView', b => {
     const x = (S._benItems || [])[+b.dataset.bidx]; if (!x) return;
+    if (!isStaff() || location.hash.startsWith('#/mybenefits')) {
+      const yr = String(x.date || '').slice(0, 4), t = memBenText(x);
+      const sameYr = (S._benItems || []).filter(y => String(y.date || '').slice(0, 4) === yr);
+      return openModal(`<h3>${KIND_ICON[x.kind] || '🎁'} ${esc(x.category)}</h3>
+        <div class="ben-mv"><b>${money(x.amount)} <small>ج.م</small></b><span>📅 ${dt(x.date)}</span></div>
+        <div style="display:grid;gap:6px;margin-top:8px">
+          ${t ? kvh('التفاصيل', esc(t)) : ''}
+          ${x.board_role ? kvh('صفتك وقت الاستفادة', esc(x.board_role)) : ''}
+          ${kvh('استفاداتك في ' + esc(yr), `${numAr(sameYr.length)} ميزة بإجمالي ${money(sameYr.reduce((a, y) => a + +y.amount, 0))} ج`)}
+          ${kvh('ترتيبها بين استفاداتك', `رقم ${numAr((S._benItems || []).length - (S._benItems || []).indexOf(x))} من ${numAr((S._benItems || []).length)}`)}
+        </div>
+        <div class="muted" style="font-size:12.5px;margin-top:10px">لأي استفسار عن هذه الميزة تواصل مع اللجنة النقابية من «الشكاوى والمقترحات».</div>
+        <div class="acts"><a class="btn sec" href="#/tickets" style="text-decoration:none;text-align:center">💬 استفسار</a><button class="btn sec" type="button" data-close>إغلاق</button></div>`, m => {
+        m.querySelector('[data-close]').onclick = closeModal; m.querySelector('a').onclick = closeModal; });
+    }
     openModal(`<h3>${KIND_ICON[x.kind] || '🎁'} تفاصيل الميزة الكاملة</h3>
       <div style="display:grid;gap:6px">
         ${kvh('البند', `<b>${esc(x.category)}</b>`)}
