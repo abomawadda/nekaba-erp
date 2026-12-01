@@ -566,7 +566,7 @@ function navModel() {
     ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
-    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true]]],
+    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true], ['#/promotions', '📈', 'الترقيات', can('promo.manage')]]],
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'المستندات', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -1166,12 +1166,29 @@ function trackItem(x) {
     <div class="trk-bar"><i style="width:${pct}%"></i></div>
     <div class="trk-steps">${st.map((t, k) => `<span class="${k < idx ? 'done' : k === idx ? 'cur' : ''}">${esc(t)}</span>`).join('')}</div></a>`;
 }
+// ── الترقيات (المرحلة 1): المستوفون للمدة البينية حتى تاريخ القطع ──
+function promoAdminView() {
+  const A = S.promoAdm, r = A.round, it = A.items || [];
+  const by = it.reduce((m, x) => ((m[x.grade + ' ← ' + x.next] = (m[x.grade + ' ← ' + x.next] || 0) + 1), m), {});
+  return `<div class="card"><h3>حركة الترقيات</h3><form id="prF" class="form"><div class="grid2">
+      <label>اسم الحركة<input name="title" required value="${esc(r ? r.title : 'حركة ترقيات يناير 2027')}"></label>
+      <label>تاريخ القطع (استكمال المدة حتى)<input name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label></div>
+      ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>` : ''}
+      <button class="btn">${r ? 'حفظ' : 'إنشاء الحركة'}</button></form>
+      ${(A.unknown || []).length ? `<div class="alert warn">درجات بالمنظومة غير موجودة في الجدول (لا تُحسب): ${A.unknown.map(esc).join('، ')}</div>` : ''}</div>
+    ${r ? `<div class="card"><h3>المستوفون للمدة البينية: ${numAr(it.length)}</h3>
+      <div class="md-chips wrap">${Object.entries(by).map(([k, v]) => `<span class="md-chip">${esc(k)} (${numAr(v)})</span>`).join('')}</div>
+      <div class="tbl-wrap"><table class="tbl"><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>الدرجة الحالية</th><th>منذ</th><th>الدرجة المستحقة</th><th>تاريخ الاستيفاء</th><th>جهة العمل</th></tr>
+      ${it.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.job || '')}</td><td>${esc(x.grade)}</td><td>${esc(x.since)}</td><td><b>${esc(x.next)}</b></td><td>${esc(x.due)}</td><td>${esc(x.wp || '')}</td></tr>`).join('')}</table></div></div>` : ''}`;
+}
 function homeView() {
   const pr = S.me.profile, p = pr.person, c = pr.completeness;
   const elig = pr.eligibleToday, ms = S.mySum || { ben: 0, fam: (pr.family || []).length };
   const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
   const quick = QUICK.map(k => k === 'profile' ? { i: '🪪', b: 'ملفي', href: '#/profile' } : MEMBER_SERVICES.find(x => x.key === k));
-  return `<div class="m-hero">
+  const pm = S.promo || {}, promoBox = pm.won ? `<div class="promo-box won">🎉 <div><b>مبروك! صدر قرار ترقيتك إلى «${esc(pm.won.to)}»</b><small>${esc(pm.round.title)}${pm.won.eff ? ' · اعتباراً من ' + esc(pm.won.eff) : ''}</small></div></div>`
+    : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة (الترقية بالأقدمية والاختيار وفق اللائحة)</small></div></div>` : '';
+  return promoBox + `<div class="m-hero">
       <div class="m-hero-row"><div class="m-av">${esc((p.full_name || '؟').trim()[0])}</div>
         <div style="flex:1;min-width:0"><div class="m-hi">أهلاً بك</div><h2>${esc((p.full_name || '').split(' ').slice(0, 3).join(' '))}</h2>
           <div class="m-tags"><span class="m-tag ${elig ? 'ok' : ''}">${elig ? '✓ مستحق الدعم' : esc(p.union_org || 'التنظيم غير محدد')}</span>${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}</span></div></div></div>
@@ -6145,11 +6162,16 @@ async function render() {
         grt: gr.success ? gr.items.filter(x => open(x.status)).length : 0, fam: (S.me.profile.family || []).length }; S.mySumAt = Date.now();
     }
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
+    if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
     if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const t = await call('NTF_MINE'); S.homeTrack = t.success ? t.items || [] : []; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
+  else if (h.startsWith('#/promotions')) {
+    title = 'الترقيات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const r = await call('PROMO_ADMIN'); if (!r.success) return toast(r.message, true); S.promoAdm = r; body = promoAdminView();
+  }
   else if (h.startsWith('#/medical')) {
     title = window.MED.titleOf(h); if (!S.medOnce) { app.innerHTML = shell(title, '<div class="spin"></div>'); S.medOnce = 1; }
     body = await window.MED.route(h);
@@ -6372,6 +6394,8 @@ function openBacct(a) {
 }
 // ───────── الأحداث ─────────
 function bindPage(gridOnly) {
+  const prF = $('#prF'); if (prF) prF.onsubmit = async e => { e.preventDefault(); const f = formData(prF); if (S.promoAdm.round) f.id = S.promoAdm.round.id;
+    const r = await call('PROMO_ROUND_SAVE', f); if (!r.success) return toast(r.message, true); toast('تم الحفظ'); render(); };
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   if (!gridOnly) bindGrids();
