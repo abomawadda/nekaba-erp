@@ -566,7 +566,7 @@ function navModel() {
     ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
-    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')]]],
+    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true]]],
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'المستندات', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -6150,7 +6150,10 @@ async function render() {
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
-  else if (h.startsWith('#/medical')) { title = 'الرعاية الطبية'; body = S.me.profile ? medicalView() : '<div class="m-empty"><span>🩺</span><b>الحساب غير مربوط بملف عضو</b></div>'; }
+  else if (h.startsWith('#/medical')) {
+    title = window.MED.titleOf(h); if (!S.medOnce) { app.innerHTML = shell(title, '<div class="spin"></div>'); S.medOnce = 1; }
+    body = await window.MED.route(h);
+  }
   else if (h.startsWith('#/news')) {
     title = 'أخبار النقابة'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('NEWS_LIST', { all: true, limit: 50 }); S.news = r.success ? r.items : []; S.newsManage = r.canManage; body = newsView();
@@ -6351,6 +6354,7 @@ async function render() {
   closeDP();
   app.innerHTML = shell(title, body);
   bindPage();
+  if (h.startsWith('#/medical')) window.MED.bind(app);
   enhanceUI(app);
 }
 
@@ -8288,6 +8292,8 @@ function bindPage(gridOnly) {
     toast('اتغيرت كلمة المرور ✓ — وأُغلقت جلساتك على الأجهزة الأخرى'); S.me.mustChange = false; location.hash = '#/admin'; };
 }
 
+// جسر للوحدات المنفصلة (الدليل الطبي js/medical.js)
+window.NKB = { call, esc, toast, numAr, openModal, closeModal, busy, formData, S, rerender: () => render() };
 window.addEventListener('hashchange', () => {
   document.body.classList.remove('drawer-open');
   closeDP();

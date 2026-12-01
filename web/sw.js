@@ -2,7 +2,7 @@
 // القاعدة: لا تخزين لأي طلب للخادم (erp-api / أي POST) — البيانات دائماً حية من الخادم.
 // ملفات الواجهة: الشبكة أولاً ثم النسخة المحفوظة (علشان التحديثات توصل فوراً)؛ الخطوط والصور: المحفوظ أولاً.
 const VERSION = 'nekaba-v18';
-const SHELL = ['/', '/index.html', '/app.css', '/js/app.js', '/js/config.js', '/js/reayati.js', '/manifest.webmanifest',
+const SHELL = ['/', '/index.html', '/app.css', '/js/app.js', '/js/config.js', '/js/reayati.js', '/js/medical.js', '/img/medical/art-m.webp', '/img/medical/art-f.webp', '/img/medical/art-hosp.webp', '/img/medical/art-pharm.webp', '/manifest.webmanifest',
   '/img/logo-union.png', '/img/icon-192.png', '/img/icon-512.png'];
 
 self.addEventListener('install', e => {
