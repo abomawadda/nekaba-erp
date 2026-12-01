@@ -79,15 +79,16 @@ async function throttled(k: string, max: number) {
 const run = (action: string, payload: unknown, session: unknown) =>
   sql.begin(async (tx: any) => (await tx`select api.handle(${action}, ${tx.json(payload ?? {})}, ${session ? tx.json(session) : null}) as r`)[0].r);
 
-async function handle(action: string, payload: any, token: string, ip: string) {
+async function handle(action: string, payload: any, token: string, ip: string, ua: string) {
   if (action === 'LOGIN_MEMBER' || action === 'LOGIN_ADMIN' || action === 'LOGIN_GUEST') {
     const k = action === 'LOGIN_ADMIN' ? 'ADM:' + String(payload?.username || '').toLowerCase().trim()
             : action === 'LOGIN_GUEST' ? 'GST:' + String(payload?.memberNo || '').toUpperCase().trim()
                                        : 'MEM:' + String(payload?.jobId || '').trim();
     if (await isLocked(k) || await isLocked('IP:' + ip)) return LOCKED;
-    const res = await run(action, payload, null);
+    // عنوان الجهاز ومتصفحه يضيفهما الخادم (لا يُقبلان من المتصفح) لسجل الدخول وتنبيه الجهاز الجديد
+    const res = await run(action, { ...(payload || {}), _ip: ip, _ua: ua.slice(0, 300) }, null);
     if (res.success) { await clear(k); res.token = await issue(res.session); delete res.session; }
-    else { await fail(k); await fail('IP:' + ip).catch(() => {}); }
+    else if (!(res.need2fa && !payload?.otp)) { await fail(k); await fail('IP:' + ip).catch(() => {}); }   // طلب رمز التحقق لأول مرة ليس محاولة خاطئة
     return res;
   }
   if (RATE[action] && await throttled('RL:' + action + ':' + ip, RATE[action]))
@@ -96,20 +97,25 @@ async function handle(action: string, payload: any, token: string, ip: string) {
   if (RATE[action]) return await run(action, payload, null);
   const session = await verify(token);
   if (!session) return { success: false, expired: true, message: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' };
-  return await run(action, payload, session);
+  const res = await run(action, payload, session);
+  // تغيير كلمة المرور / تفعيل التحقق بخطوتين / الخروج من الأجهزة الأخرى: جلسة جديدة لهذا الجهاز فقط
+  if (res && res.success && res.session && (action === 'CHANGE_PASSWORD' || action.startsWith('SEC_'))) { res.token = await issue(res.session); }
+  if (res) delete res.session;
+  return res;
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply({ success: true, service: 'nekaba-erp', version: '1.0' });
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'x';
+  const ua = req.headers.get('user-agent') || '';
   let body: any;
   try { body = JSON.parse(await req.text()); } catch { return reply({ success: false, message: 'طلب غير صالح.' }, 400); }
   if (!body || typeof body.action !== 'string' || body.action.length > 64) return reply({ success: false, message: 'طلب غير صالح.' }, 400);
   const busy = (e: any) => e && (['53300', '57P03', '40001', '40P01'].includes(e.code) || /too many clients|CONNECT_TIMEOUT/i.test(String(e.message)));
   try {
     for (let i = 0; ; i++) {
-      try { return await reply(await handle(body.action, body.payload, body.token, ip), 200, /\bgzip\b/.test(req.headers.get('accept-encoding') || '')); }
+      try { return await reply(await handle(body.action, body.payload, body.token, ip, ua), 200, /\bgzip\b/.test(req.headers.get('accept-encoding') || '')); }
       catch (e) { if (!busy(e) || i >= 6) throw e; await new Promise(r => setTimeout(r, Math.min(4000, 150 * 2 ** i))); }
     }
   } catch (err) {
