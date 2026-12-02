@@ -573,7 +573,7 @@ function navModel() {
   return [
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
-    ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/mybenefits', '🏅', 'استفاداتي', true]]],
+    ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
     ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -1168,18 +1168,28 @@ function trackItem(x) {
 }
 // ── الترقيات (المرحلة 1): المستوفون للمدة البينية حتى تاريخ القطع ──
 function promoAdminView() {
-  const A = S.promoAdm, r = A.round, it = A.items || [];
-  const by = it.reduce((m, x) => ((m[x.grade + ' ← ' + x.next] = (m[x.grade + ' ← ' + x.next] || 0) + 1), m), {});
-  return `<div class="card"><h3>حركة الترقيات</h3><form id="prF" class="form"><div class="grid2">
+  const A = S.promoAdm, r = A.round, it = A.items || [], F = S.promoF || (S.promoF = { k: '', q: '' });
+  const key = x => x.grade + ' ← ' + x.next;
+  const by = it.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {});
+  const q = F.q.trim(), rows = it.filter(x => (!F.k || key(x) === F.k) && (!q || [x.name, x.job, x.wp].join(' ').includes(q)));
+  return `<div class="card pr-head"><form id="prF" class="form"><div class="pr-hrow">
       <label>اسم الحركة<input name="title" required value="${esc(r ? r.title : 'حركة ترقيات يناير 2027')}"></label>
-      <label>تاريخ القطع (استكمال المدة حتى)<input name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label></div>
-      ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>` : ''}
-      <button class="btn">${r ? 'حفظ' : 'إنشاء الحركة'}</button></form>
+      <label>تاريخ القطع<input name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label>
+      <button class="btn">${r ? 'حفظ' : 'إنشاء الحركة'}</button></div>
+      ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>` : ''}</form>
       ${(A.unknown || []).length ? `<div class="alert warn">درجات بالمنظومة غير موجودة في الجدول (لا تُحسب): ${A.unknown.map(esc).join('، ')}</div>` : ''}</div>
-    ${r ? `<div class="card"><h3>المستوفون للمدة البينية: ${numAr(it.length)}</h3>
-      <div class="md-chips wrap">${Object.entries(by).map(([k, v]) => `<span class="md-chip">${esc(k)} (${numAr(v)})</span>`).join('')}</div>
-      <div class="tbl-wrap"><table class="tbl"><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>الدرجة الحالية</th><th>منذ</th><th>الدرجة المستحقة</th><th>تاريخ الاستيفاء</th><th>جهة العمل</th></tr>
-      ${it.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.job || '')}</td><td>${esc(x.grade)}</td><td>${esc(x.since)}</td><td><b>${esc(x.next)}</b></td><td>${esc(x.due)}</td><td>${esc(x.wp || '')}</td></tr>`).join('')}</table></div></div>` : ''}`;
+    ${r ? `<div class="pr-kpi"><button type="button" class="${!F.k ? 'on' : ''}" data-prk=""><b>${numAr(it.length)}</b><small>إجمالي المستوفين</small></button>
+      ${Object.entries(by).map(([k, v]) => { const [a, b2] = k.split(' ← '); return `<button type="button" class="${F.k === k ? 'on' : ''}" data-prk="${esc(k)}"><b>${numAr(v)}</b><small>${esc(a)} <i>←</i> ${esc(b2)}</small></button>`; }).join('')}</div>
+    <div class="card pr-list"><div class="pr-tools"><input id="prQ" type="search" placeholder="🔍 بحث بالاسم أو الرقم أو جهة العمل" value="${esc(F.q)}"><span class="muted">${numAr(rows.length)} عضو</span></div>
+      <div class="pr-th"><span>العضو</span><span>الدرجة الحالية</span><span>المستحقة</span><span>تاريخ الاستيفاء</span></div>
+      ${rows.slice(0, 400).map(x => `<div class="pr-row"><div class="pr-nm"><b>${esc(x.name)}</b><small>${esc(x.job || '')}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
+        <div class="pr-g"><span>${esc(x.grade)}</span><small>منذ ${esc(x.since)}</small></div><div class="pr-n"><b>${esc(x.next)}</b></div><div class="pr-d">${esc(x.due)}</div></div>`).join('') || '<div class="muted">لا نتائج.</div>'}</div>` : ''}`;
+}
+function bindPromoFilters() {
+  const redraw = () => { const v = $('#prV'); if (!v) return; const ae = document.activeElement && document.activeElement.id; v.innerHTML = promoAdminView(); bindPromoFilters();
+    const pf = $('#prF'); if (pf && S.promoSubmit) pf.onsubmit = S.promoSubmit; if (ae === 'prQ') { const n = $('#prQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
+  document.querySelectorAll('[data-prk]').forEach(b => b.onclick = () => { S.promoF.k = b.dataset.prk; redraw(); });
+  const q = $('#prQ'); if (q) { let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.promoF.q = q.value; redraw(); }, 250); }; }
 }
 function homeView() {
   const pr = S.me.profile, p = pr.person, c = pr.completeness;
@@ -1188,12 +1198,15 @@ function homeView() {
   const quick = QUICK.map(k => k === 'profile' ? { i: '🪪', b: 'ملفي', href: '#/profile' } : MEMBER_SERVICES.find(x => x.key === k));
   const pm = S.promo || {}, promoBox = pm.won ? `<div class="promo-box won">🎉 <div><b>مبروك! صدر قرار ترقيتك إلى «${esc(pm.won.to)}»</b><small>${esc(pm.round.title)}${pm.won.eff ? ' · اعتباراً من ' + esc(pm.won.eff) : ''}</small></div></div>`
     : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة (الترقية بالأقدمية والاختيار وفق اللائحة)</small></div></div>` : '';
-  return promoBox + (window.SOC ? window.SOC.homeHTML() : '') + `<div class="m-hero">
+  const bd = (pr.board || []).find(x => !x.to_date), sub = [p.grade, p.workplace].filter(Boolean);
+  return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="m-hero">
       <div class="m-hero-row"><div class="m-av">${esc((p.full_name || '؟').trim()[0])}</div>
-        <div style="flex:1;min-width:0"><div class="m-hi">أهلاً بك</div><h2>${esc((p.full_name || '').split(' ').slice(0, 3).join(' '))}</h2>
-          <div class="m-tags"><span class="m-tag ${elig ? 'ok' : ''}">${elig ? '✓ مستحق الدعم' : esc(p.union_org || 'التنظيم غير محدد')}</span>${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}</span></div></div></div>
-      <div class="m-stats"><a href="#/mybenefits"><b>${money(ms.ben || 0)}</b><small>إجمالي استفاداتي (ج)</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
+        <div style="flex:1;min-width:0"><div class="m-hi">${esc(C.ORG_NAME)}</div><h2>${esc((p.full_name || '').split(' ').slice(0, 3).join(' '))}</h2>
+          ${sub.length ? `<div class="m-sub">${sub.map(esc).join(' · ')}</div>` : ''}
+          <div class="m-tags">${bd ? `<span class="m-tag ok">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}</span></div></div></div>
+      <div class="m-stats"><a href="#/mybenefits"><b>${money(ms.ben || 0)}</b><small>النقابة جنبك بـ</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
+    ${promoBox}${window.SOC ? window.SOC.homeHTML() : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
     <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
@@ -1210,9 +1223,9 @@ function moreView() {
   const row = (href, ic, t, sub, act) => act ? `<button type="button" class="m-row" data-act="${act}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></button>`
     : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
   return `<div class="m-list"><div class="m-list-hd">حسابي</div>
-      ${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🏅', 'استفاداتي')}</div>
+      ${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
     <div class="m-list"><div class="m-list-hd">المستندات</div>
-      ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف استفاداتي المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
+      ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
       ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
     <div class="m-list">${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
@@ -6172,7 +6185,7 @@ async function render() {
   else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; app.innerHTML = shell(title, '<div class="spin"></div>'); body = await window.SOC.route(); }
   else if (h.startsWith('#/promotions')) {
     title = 'الترقيات'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const r = await call('PROMO_ADMIN'); if (!r.success) return toast(r.message, true); S.promoAdm = r; body = promoAdminView();
+    const r = await call('PROMO_ADMIN'); if (!r.success) return toast(r.message, true); S.promoAdm = r; body = `<div id="prV">${promoAdminView()}</div>`;
   }
   else if (h.startsWith('#/medical')) {
     title = window.MED.titleOf(h); if (!S.medOnce) { app.innerHTML = shell(title, '<div class="spin"></div>'); S.medOnce = 1; }
@@ -6275,7 +6288,7 @@ async function render() {
     S.season = g.season; S.sumApps = b.items; S.sumSum = b.summary; S.sumSwaps = b.swaps; body = sumAdminView();
   }
   else if (h.startsWith('#/mybenefits')) {
-    title = 'استفاداتي'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'النقابة جنبك'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true);
     body = benefitsBody(r.benefits, '🎁 كل ما استفدت به من النقابة');
   }
@@ -6379,7 +6392,7 @@ async function render() {
   app.innerHTML = shell(title, body);
   bindPage();
   if (h.startsWith('#/medical')) window.MED.bind(app);
-  if ((h.startsWith('#/home') || h.startsWith('#/occasions')) && window.SOC) window.SOC.bind(app);
+  if ((h.startsWith('#/home') || h.startsWith('#/occasions')) && window.SOC) { window.SOC.bind(app); if (h.startsWith('#/home') && window.SOC.popup) window.SOC.popup(); }
   enhanceUI(app);
 }
 
@@ -6397,7 +6410,8 @@ function openBacct(a) {
 }
 // ───────── الأحداث ─────────
 function bindPage(gridOnly) {
-  const prF = $('#prF'); if (prF) prF.onsubmit = async e => { e.preventDefault(); const f = formData(prF); if (S.promoAdm.round) f.id = S.promoAdm.round.id;
+  bindPromoFilters();
+  const prF = $('#prF'); if (prF) prF.onsubmit = S.promoSubmit = async e => { e.preventDefault(); const f = formData(e.target); if (S.promoAdm.round) f.id = S.promoAdm.round.id;
     const r = await call('PROMO_ROUND_SAVE', f); if (!r.success) return toast(r.message, true); toast('تم الحفظ'); render(); };
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
