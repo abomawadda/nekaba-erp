@@ -39,7 +39,7 @@ $$;
 
 -- تحسين SEARCH_PERSONS لدعم البحث بأي جزء من رقم العضو وأي أجزاء من الاسم
 select core.patch_function_re('api.handle_core(text,jsonb,jsonb)'::regprocedure,
-  $re$where api\.t\(p,\s*'q'\) is null or job_id = api\.t\(p,\s*'q'\) or full_name ilike '%' \|\| api\.t\(p,\s*'q'\) \|\| '%'\s+or phone = api\.t\(p,\s*'q'\) or national_id = api\.t\(p,\s*'q'\)$re$,
+  $re$(?i)where\s+api\.t\(p,\s*'q'\)\s+is\s+null\s+or\s+job_id\s*=\s*api\.t\(p,\s*'q'\)\s+or\s+full_name\s+ilike\s+'%'\s*\|\|\s*api\.t\(p,\s*'q'\)\s*\|\|\s*'%'\s+or\s+phone\s*=\s*api\.t\(p,\s*'q'\)\s+or\s+national_id\s*=\s*api\.t\(p,\s*'q'\)$re$,
   $rep$where api.t(p,'q') is null
          or job_id ilike '%' || api.t(p,'q') || '%'
          or coalesce((select bool_and(core.norm_ar(full_name) like '%' || core.norm_ar(tok) || '%')
@@ -118,11 +118,10 @@ language sql stable set search_path to 'core','public','extensions','pg_temp' as
 $$;
 
 -- ── 4) حفظ الرقم القومي والموبايل الاختياريين للمرافق عند الحجز العادي ──
-select core.patch_function('activities.book(uuid,jsonb,text)'::regprocedure,
-  $a$INSERT INTO activities.booking_people(booking_id, seq, full_name, relation, family_member_id, category, age, price, full_price, takes_seat)
-    VALUES (v_id, i, v_name, v_rel, fm.id, cat.code, v_age, v_price, v_eff_full, cat.takes_seat);$a$,
-  $b$INSERT INTO activities.booking_people(booking_id, seq, full_name, relation, family_member_id, category, age, price, full_price, takes_seat, national_id, phone)
-    VALUES (v_id, i, v_name, v_rel, fm.id, cat.code, v_age, v_price, v_eff_full, cat.takes_seat, nullif(trim(f->>'national_id'), ''), nullif(trim(f->>'phone'), ''));$b$);
+select core.patch_function_re('activities.book(uuid,jsonb,text)'::regprocedure,
+  $re$(?i)insert\s+into\s+activities\.booking_people\s*\(\s*booking_id,\s*seq,\s*full_name,\s*relation,\s*family_member_id,\s*category,\s*age,\s*price,\s*full_price,\s*takes_seat\s*\)\s*values\s*\(\s*v_id,\s*i,\s*v_name,\s*v_rel,\s*fm\.id,\s*cat\.code,\s*v_age,\s*v_price,\s*([^,]+),\s*cat\.takes_seat\s*\);$re$,
+  $rep$insert into activities.booking_people(booking_id, seq, full_name, relation, family_member_id, category, age, price, full_price, takes_seat, national_id, phone)
+    values (v_id, i, v_name, v_rel, fm.id, cat.code, v_age, v_price, \1, cat.takes_seat, nullif(trim(f->>'national_id'), ''), nullif(trim(f->>'phone'), ''));$rep$);
 
 -- ── 5) تسجيل كشف الأعضاء ومزاياهم (الإصدار الموسّع: بحث + تحصيل مباشر خارج الصندوق + مرافقين ببيانات اختيارية) ──
 create or replace function activities.bulk_record_members_v2(
@@ -257,7 +256,7 @@ $function$;
 -- ── 6) تحديث api.handle_activities لدعم العمليات الجديدة ──
 -- 6.أ) ترقية ACT_BULK_BENEFITS لاستدعاء bulk_record_members_v2
 select core.patch_function_re('api.handle_activities(text,jsonb,uuid,uuid)'::regprocedure,
-  $re$elsif p_action = 'ACT_BULK_BENEFITS' then.*?elsif p_action = 'ACT_DELETE' then$re$,
+  $re$(?i)elsif\s+p_action\s*=\s*'ACT_BULK_BENEFITS'\s+then.*?elsif\s+p_action\s*=\s*'ACT_DELETE'\s+then$re$,
   $rep$elsif p_action = 'ACT_BULK_BENEFITS' then
     return api.ok(jsonb_build_object(
       'result', activities.bulk_record_members_v2(v_act, p, a),
