@@ -1182,7 +1182,7 @@ function promoAdminView() {
       ${Object.entries(by).map(([k, v]) => { const [a, b2] = k.split(' ← '); return `<button type="button" class="${F.k === k ? 'on' : ''}" data-prk="${esc(k)}"><b>${numAr(v)}</b><small>${esc(a)} <i>←</i> ${esc(b2)}</small></button>`; }).join('')}</div>
     <div class="card pr-list"><div class="pr-tools"><input id="prQ" type="search" placeholder="🔍 بحث بالاسم أو الرقم أو جهة العمل" value="${esc(F.q)}"><span class="muted">${numAr(rows.length)} عضو</span></div>
       <div class="pr-th"><span>العضو</span><span>الدرجة الحالية</span><span>المستحقة</span><span>تاريخ الاستيفاء</span></div>
-      ${rows.slice(0, 400).map(x => `<div class="pr-row"><div class="pr-nm"><b>${esc(x.name)}</b><small>${esc(x.job || '')}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
+      ${rows.slice(0, 400).map(x => `<div class="pr-row"><div class="pr-nm"><a href="#/person/${esc(x.id)}"><b>${esc(x.name)}</b></a><small>${esc(x.job || '')}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
         <div class="pr-g"><span>${esc(x.grade)}</span><small>منذ ${esc(x.since)}</small></div><div class="pr-n"><b>${esc(x.next)}</b></div><div class="pr-d">${esc(x.due)}</div></div>`).join('') || '<div class="muted">لا نتائج.</div>'}</div>` : ''}`;
 }
 function bindPromoFilters() {

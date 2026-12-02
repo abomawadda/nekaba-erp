@@ -1583,3 +1583,4 @@ html,body{overflow-x:clip}
   .pr-nm{grid-area:nm}.pr-n{grid-area:n}.pr-g{grid-area:g;display:flex;gap:6px;align-items:baseline}.pr-g span{display:inline}.pr-d{grid-area:d;text-align:end}
 }
 input[type=date]{direction:ltr;text-align:end}
+.pr-nm a{color:inherit;text-decoration:none}.pr-nm a:hover b{color:var(--brand2);text-decoration:underline}
