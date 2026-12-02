@@ -6519,7 +6519,7 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-ldgs]').forEach(h => h.onclick = () => { const k = h.dataset.ldgs, c = S.ldgSort || { key: 'issue', dir: 1 };
     S.ldgSort = c.key === k ? { key: k, dir: -c.dir } : { key: k, dir: 1 }; render(); });
   const lyr = $('#ldgYear'); if (lyr) lyr.onchange = () => { S.ldgYear = lyr.value; render(); };
-  const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; render(); const nq = $('#ldgQ'); if (nq) { nq.focus(); nq.setSelectionRange(pos, pos); } }, 180); }; }
+  const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; render().then(() => { const nq = $('#ldgQ'); if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (_) { } } }); }, 180); }; }
   const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; render(); };
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));

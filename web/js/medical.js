@@ -136,20 +136,23 @@
     const f = all.filter(p => match(p) && (!M.sp || p.sp === M.sp) && (!M.city || (p.s || []).some(s => s.c === M.city)));
     return { mine: f.filter(p => p[net] || (mgr() && !p.nd && !p.gm)), other: f.filter(p => !p[net] && (p.nd || p.gm)), base: all };
   }
+  function listBody(mine, other) {
+    return `<div class="md-list">${mine.slice(0, 150).map(p => card(p)).join('') || `<div class="m-empty"><span>🔎</span><b>لا توجد نتائج في شبكتك</b><small>جرّب كلمة أخرى أو غيّر الفلاتر</small></div>`}</div>`
+      + (other.length ? `<div class="md-h sm">خارج شبكتك (${NETS[netOf()][0]}) · ${N().numAr(other.length)}</div><div class="md-list">${other.slice(0, 20).map(p => card(p, true)).join('')}</div>` : '');
+  }
   function listView(kind) {
     const { mine, other, base } = filterList(kind);
     const sps = [...new Set(base.map(p => p.sp).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
     const cities = [...new Set(base.flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
     const chip = (v, cur, attr, lbl) => `<button type="button" class="md-chip${cur === v ? ' on' : ''}" ${attr}="${esc(v)}">${esc(lbl || v || 'الكل')}</button>`;
-    if (M.q && !mine.length && !other.length) missLog(M.q);
+    if (M.q.trim() && !mine.length && !other.length) missLog(M.q.trim());
     return `<div class="md">
-      <div class="md-bar"><a href="#/medical" class="md-back">→</a><b>${kind ? KN[kind][1] : 'نتائج البحث'}</b><small>${N().numAr(mine.length)} نتيجة</small></div>
+      <div class="md-bar"><a href="#/medical" class="md-back">→</a><b>${kind ? KN[kind][1] : 'نتائج البحث'}</b><small data-mdcnt>${N().numAr(mine.length)} نتيجة</small></div>
       ${searchBox()}
       ${seg()}
       ${sps.length > 1 ? `<div class="md-chips">${chip('', M.sp, 'data-sp', 'كل التخصصات')}${sps.map(s => chip(s, M.sp, 'data-sp')).join('')}</div>` : ''}
       ${cities.length > 1 ? `<div class="md-chips">${chip('', M.city, 'data-city', 'كل المدن')}${cities.map(s => chip(s, M.city, 'data-city')).join('')}</div>` : ''}
-      <div class="md-list">${mine.slice(0, 150).map(p => card(p)).join('') || `<div class="m-empty"><span>🔎</span><b>لا توجد نتائج في شبكتك</b><small>جرّب كلمة أخرى أو غيّر الفلاتر</small></div>`}</div>
-      ${other.length ? `<div class="md-h sm">خارج شبكتك (${NETS[netOf()][0]}) · ${N().numAr(other.length)}</div><div class="md-list">${other.slice(0, 20).map(p => card(p, true)).join('')}</div>` : ''}
+      <div data-mdres>${listBody(mine, other)}</div>
       ${mgr() ? `<button type="button" class="btn ghost md-admin-btn" data-mdnew="${kind || 'doctor'}">➕ إضافة جهة</button>` : ''}
     </div>`;
   }
@@ -376,18 +379,37 @@
   function bind(root) {
     const n = N(), on = (sel, fn) => root.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => fn(el, e)));
     const redraw = () => n.rerender();
+    const bindCards = box => {
+      box.querySelectorAll('[data-mdp]').forEach(c => c.addEventListener('click', e => { if (e.target.closest('[data-stop]')) return; M.site = 0; location.hash = '#/medical/p/' + c.dataset.mdp; }));
+      box.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); const id = +b.dataset.fav; M.fav = M.fav.includes(id) ? M.fav.filter(x => x !== id) : [id, ...M.fav]; LS.set('med:fav', M.fav); redraw(); }));
+    };
     on('[data-aud]', b => { M.aud = b.dataset.aud; LS.set('med:aud', M.aud); redraw(); });
     root.querySelectorAll('[data-mdsearch]').forEach(f => {
       const i = f.querySelector('input');
       f.onsubmit = e => { e.preventDefault(); M.q = i.value.trim(); M.sp = M.city = ''; if (location.hash.startsWith('#/medical/list') || location.hash.startsWith('#/medical/search')) redraw(); else location.hash = '#/medical/search'; };
       if (location.hash.startsWith('#/medical/list') || location.hash.startsWith('#/medical/search')) {
-        let t; i.oninput = () => { clearTimeout(t); t = setTimeout(() => { M.q = i.value.trim(); const pos = i.selectionStart; redraw(); const ni = document.querySelector('[data-mdsearch] input'); if (ni) { ni.focus(); try { ni.setSelectionRange(pos, pos); } catch (_) { } } }, 250); };
+        let t;
+        i.oninput = () => {
+          clearTimeout(t);
+          t = setTimeout(() => {
+            M.q = i.value;
+            const res = root.querySelector('[data-mdres]');
+            if (!res) return redraw();
+            const parts = ('#' + (location.hash.split('#')[1] || '')).split('/');
+            const kind = parts[2] === 'list' ? (parts[3] || '') : '';
+            const { mine, other } = filterList(kind);
+            if (M.q.trim() && !mine.length && !other.length) missLog(M.q.trim());
+            const cnt = root.querySelector('[data-mdcnt]');
+            if (cnt) cnt.textContent = `${n.numAr(mine.length)} نتيجة`;
+            res.innerHTML = listBody(mine, other);
+            bindCards(res);
+          }, 180);
+        };
       }
     });
     on('[data-sp]', b => { M.sp = b.dataset.sp; redraw(); });
     on('[data-city]', b => { M.city = b.dataset.city; redraw(); });
-    on('[data-mdp]', (c, e) => { if (e.target.closest('[data-stop]')) return; M.site = 0; location.hash = '#/medical/p/' + c.dataset.mdp; });
-    on('[data-fav]', (b, e) => { e.stopPropagation(); e.preventDefault(); const id = +b.dataset.fav; M.fav = M.fav.includes(id) ? M.fav.filter(x => x !== id) : [id, ...M.fav]; LS.set('med:fav', M.fav); redraw(); });
+    bindCards(root);
     on('[data-site]', b => { M.site = +b.dataset.site; redraw(); });
     on('[data-same]', b => { M.q = b.dataset.place; M.sp = b.dataset.same; location.hash = '#/medical/search'; });
     on('[data-share]', async b => {
