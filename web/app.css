@@ -1554,3 +1554,33 @@ html,body{overflow-x:clip}
 .oc-ini{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#8a4fd8,#5a2d9c);color:#fff;font:700 12px Cairo}
 .oc-ma{display:flex;gap:4px}.oc-ma button{border:0;background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font:600 12px Cairo;color:var(--brand2)}
 .oc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.oc-stats div{background:#f6f4fa;border-radius:12px;padding:8px;text-align:center}.oc-stats b{display:block;font-size:20px;color:var(--brand)}.oc-stats small{font-size:11px;color:var(--mute)}
+/* ── الرئيسية: سطر الدرجة/جهة العمل + كتلة المناسبات ── */
+.m-sub{font-size:12.5px;opacity:.9;margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-hi{font-size:11.5px;opacity:.8}
+.oc-pin{margin-bottom:12px}.oc-pin>*{margin-bottom:8px}
+.oc-pop{display:grid;gap:10px;text-align:center}.oc-pop .oc-btns{display:none}
+.oc-home{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:14px}
+.oc-home-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.oc-home-hd h3{margin:0;font-size:15.5px}.oc-home-hd a{font-size:12.5px;color:var(--brand2);text-decoration:none;font-weight:700}
+.oc-sub{font-size:12px;font-weight:700;color:#6b5a86;margin:8px 0 6px}.oc-sub span{background:#efe9f8;border-radius:999px;padding:0 8px;margin-inline-start:4px}
+.oc-home .oc-ev{margin-bottom:8px}
+.oc-kinds.sm span{padding:6px 12px}
+/* ── الترقيات (إدارة) ── */
+.pr-hrow{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:end}
+.pr-kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+.pr-kpi button{font:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:start;cursor:pointer;display:grid;gap:2px}
+.pr-kpi button b{font-size:20px;color:var(--brand)}.pr-kpi button small{font-size:12px;color:#5b4d70}.pr-kpi button i{font-style:normal;color:var(--brand2)}
+.pr-kpi button.on{background:var(--brand);border-color:var(--brand)}.pr-kpi button.on b,.pr-kpi button.on small,.pr-kpi button.on i{color:#fff}
+.pr-tools{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pr-tools input{flex:1}
+.pr-th,.pr-row{display:grid;grid-template-columns:2.4fr 1.3fr 1.1fr .9fr;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line)}
+.pr-th{font-size:12px;font-weight:700;color:#6b5a86;background:#f6f4fa;border-radius:10px;border:0}
+.pr-nm{min-width:0}.pr-nm b{display:block;font-size:14px}.pr-nm small,.pr-g small{color:#7a6e8c;font-size:11.5px}
+.pr-g span{display:block;font-size:13px}.pr-n b{background:#efe9f8;color:var(--brand);border-radius:999px;padding:3px 10px;font-size:12.5px;display:inline-block}.pr-d{font-size:12.5px;color:#5b4d70}
+@media (max-width:640px){
+  .pr-hrow{grid-template-columns:1fr 1fr}.pr-hrow label:first-child{grid-column:1/-1}
+  .pr-kpi{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.pr-kpi button{min-width:138px;scroll-snap-align:start}
+  .pr-th{display:none}
+  .pr-row{grid-template-columns:1fr auto;grid-template-areas:"nm n" "g d";row-gap:4px}
+  .pr-nm{grid-area:nm}.pr-n{grid-area:n}.pr-g{grid-area:g;display:flex;gap:6px;align-items:baseline}.pr-g span{display:inline}.pr-d{grid-area:d;text-align:end}
+}
+input[type=date]{direction:ltr;text-align:end}
+.pr-nm a{color:inherit;text-decoration:none}.pr-nm a:hover b{color:var(--brand2);text-decoration:underline}

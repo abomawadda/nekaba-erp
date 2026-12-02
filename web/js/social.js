@@ -53,16 +53,26 @@
         ${full && M.feed && M.feed.mgr ? `${e.status === 'pending' ? `<button type="button" data-evst="published|${e.id}">✓ نشر</button><button type="button" data-evst="rejected|${e.id}">رفض</button>` : ''}<button type="button" data-evedit="${e.id}">✏️</button><button type="button" data-evst="delete|${e.id}">🗑</button>` : ''}</div></article>`;
   }
 
-  // ── كتلة الرئيسية ──
+  // ── كتلة الرئيسية: مناسبة العضو نفسه مثبّتة أعلى الصفحة طوال اليوم + مناسبات الزملاء تحت بياناته ──
+  function pinnedHTML() {
+    const me = (M.home && M.home.me) || {};
+    return (me.bday || me.anniv) ? `<div class="oc-pin">${me.bday ? bdayCard(me) : ''}${me.anniv ? annivCard(me) : ''}</div>` : '';
+  }
+  function popup() {
+    const me = (M.home && M.home.me) || {}; if (!me.bday && !me.anniv) return;
+    const key = 'oc-pop-' + (M.home.today || new Date().toISOString().slice(0, 10));
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (_) { }
+    setTimeout(() => N().openModal(`<div class="oc-pop">${me.bday ? bdayCard(me) : ''}${me.anniv ? annivCard(me) : ''}
+      <button type="button" class="btn" data-close>شكراً ❤️</button><small class="muted">تظل التهنئة مثبّتة أعلى الرئيسية طوال اليوم</small></div>`,
+      m => m.querySelector('[data-close]').onclick = () => N().closeModal()), 400);
+  }
   function homeHTML() {
     const H = M.home; if (!H) return '';
-    const me = H.me || {}, mates = H.mates || [], feed = H.feed || [];
-    let out = '';
-    if (me.bday) out += bdayCard(me);
-    if (me.anniv) out += annivCard(me);
-    if (mates.length) out += `<div class="m-sec"><div class="m-sec-hd"><h3>🎈 مناسبات الزملاء اليوم</h3><a href="#/occasions">الكل</a></div><div class="oc-mates">${mates.slice(0, 20).map(mateCard).join('')}</div></div>`;
-    if (feed.length) out += `<div class="m-sec"><div class="m-sec-hd"><h3>المناسبات</h3><a href="#/occasions">عرض الكل</a></div>${feed.slice(0, 3).map(e => feedItem(e)).join('')}</div>`;
-    return out;
+    const mates = H.mates || [], feed = H.feed || [];
+    if (!mates.length && !feed.length) return '';
+    return `<section class="oc-home"><div class="oc-home-hd"><h3>🎈 المناسبات والتهاني</h3><a href="#/occasions">عرض الكل ‹</a></div>
+      ${mates.length ? `<div class="oc-sub">مناسبات الزملاء اليوم <span>${num(mates.length)}</span></div><div class="oc-mates">${mates.slice(0, 20).map(mateCard).join('')}</div>` : ''}
+      ${feed.length ? `${mates.length ? '<div class="oc-sub">آخر المناسبات</div>' : ''}${feed.slice(0, 2).map(e => feedItem(e)).join('')}` : ''}</section>`;
   }
 
   // ── صفحة المناسبات ──
@@ -82,37 +92,49 @@
   }
 
   // ── النماذج ──
+  const FORM = {
+    death: { rels: RELS, subj: 'اسم المتوفى', date: 'تاريخ الوفاة', det: DEATH_FIELDS, style: true, hint: 'موعد الجنازة ومكان الدفن والعزاء — أضف أو احذف ما يناسب' },
+    wedding: { rels: ['الزميل نفسه', 'الزميلة نفسها', 'نجل الزميل', 'كريمة الزميل', 'شقيق الزميل', 'شقيقة الزميل'], subj: 'اسم العروسين', ph: 'مثال: أحمد ومريم', date: 'تاريخ الزفاف', det: ['مكان الحفل', 'موعد الحفل'], hint: 'مكان وموعد الحفل (اختياري)' },
+    birth: { rels: ['رُزق الزميل', 'رُزقت الزميلة'], subj: 'اسم المولود', date: 'تاريخ الولادة', det: [], sex: true },
+    other: { subj: null, date: 'التاريخ', det: [], title: true, hint: 'أي تفاصيل إضافية' } };
+  const drow = x => `<div class="oc-drow"><input data-dk value="${esc(x.k)}" placeholder="البند"><input data-dv value="${esc(x.v)}" placeholder="التفاصيل"><button type="button" class="linkbtn" data-ddel>✕</button></div>`;
+  function dynHTML(k, e) {
+    const F = FORM[k] || FORM.other, same = e.k === k, det = same && Array.isArray(e.d) && e.d.length ? e.d : F.det.map(x => ({ k: x, v: '' }));
+    const sex = same ? ((e.d || []).find(x => x.k === 'النوع') || {}).v : '';
+    return `${F.rels ? `<div class="grid2"><label>صاحب المناسبة<select name="relation">${F.rels.map(r => `<option ${same && e.rel === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+        <label>${F.subj}<input name="subject" ${F.ph ? `placeholder="${F.ph}"` : ''} value="${esc(same ? e.sub || '' : '')}" ${k === 'other' ? '' : 'required'}></label></div>` : ''}
+      ${F.sex ? `<div class="oc-kinds sm"><label><input type="radio" name="sex" value="ولد" ${sex !== 'بنت' ? 'checked' : ''}><span>👦 ولد</span></label><label><input type="radio" name="sex" value="بنت" ${sex === 'بنت' ? 'checked' : ''}><span>👧 بنت</span></label></div>` : ''}
+      ${F.title ? `<label>عنوان المناسبة<input name="title" required value="${esc(same ? e.t || '' : '')}" placeholder="مثال: حصول نجل الزميل على الدكتوراه"></label>` : ''}
+      <div class="grid2"><label>${F.date}<input type="date" name="date" value="${esc(e.date || new Date().toISOString().slice(0, 10))}"></label>
+        ${F.style ? `<label>صيغة بطاقة النعي<select name="style"><option value="islamic" ${e.st !== 'neutral' ? 'selected' : ''}>إسلامية (آية قرآنية)</option><option value="neutral" ${e.st === 'neutral' ? 'selected' : ''}>عامة محايدة</option></select></label>` : ''}</div>
+      <label>${k === 'death' ? 'كلمة النعي (اختياري)' : 'رسالة قصيرة (اختياري)'}<textarea name="body" rows="2">${esc(same ? e.b || '' : '')}</textarea></label>
+      ${F.hint ? `<div class="oc-dh"><b>التفاصيل</b><small>${F.hint}</small></div><div id="ocDet">${det.filter(x => x.k !== 'النوع').map(drow).join('')}</div><button type="button" class="btn ghost sm" id="ocAddD">➕ بند</button>` : '<div id="ocDet"></div>'}`;
+  }
   function evForm(e) {
-    e = e || { k: 'death', d: DEATH_FIELDS.map(k => ({ k, v: '' })), st: 'islamic' };
-    const mgr = M.feed && M.feed.mgr, det = Array.isArray(e.d) && e.d.length ? e.d : DEATH_FIELDS.map(k => ({ k, v: '' }));
-    const row = x => `<div class="oc-drow"><input data-dk value="${esc(x.k)}" placeholder="البند"><input data-dv value="${esc(x.v)}" placeholder="التفاصيل"><button type="button" class="linkbtn" data-ddel>✕</button></div>`;
+    const mgr = M.feed && M.feed.mgr;
     return `<h3>${e.id ? 'تعديل مناسبة' : mgr ? 'نشر مناسبة' : 'إبلاغ عن مناسبة'}</h3><form id="ocF" class="form">
       <div class="oc-kinds">${Object.entries(KIND).filter(([k]) => k !== 'promo').map(([k, v]) => `<label><input type="radio" name="kind" value="${k}" ${e.k === k ? 'checked' : ''}><span>${v[0]} ${v[1]}</span></label>`).join('')}</div>
-      ${mgr ? `<label>الزميل صاحب المناسبة<input id="ocFind" placeholder="ابحث بالاسم أو الرقم الوظيفي" value="${esc(e.name || '')}" autocomplete="off"><input type="hidden" name="person" value="${esc(e.person || '')}"><div id="ocFindR" class="oc-find"></div></label>` : '<p class="muted">ستُنشر بعد مراجعة الإدارة.</p>'}
-      <div class="grid2"><label>صلة القرابة<input name="relation" list="ocRels" value="${esc(e.rel || '')}"><datalist id="ocRels">${RELS.map(r => `<option>${r}</option>`).join('')}</datalist></label>
-        <label>اسم المتوفى / العروسين / المولود<input name="subject" value="${esc(e.sub || '')}"></label></div>
-      <div class="grid2"><label>التاريخ<input type="date" name="date" value="${esc(e.date || new Date().toISOString().slice(0, 10))}"></label>
-        <label>صيغة بطاقة النعي<select name="style"><option value="islamic" ${e.st !== 'neutral' ? 'selected' : ''}>إسلامية (آية قرآنية)</option><option value="neutral" ${e.st === 'neutral' ? 'selected' : ''}>عامة محايدة</option></select></label></div>
-      <label>عنوان مخصص (اختياري)<input name="title" value="${esc(e.t || '')}"></label>
-      <label>نص الإعلان<textarea name="body" rows="2">${esc(e.b || '')}</textarea></label>
-      <div class="oc-dh"><b>التفاصيل</b><small>أضف أو احذف ما يناسب: موعد الجنازة، مكان الدفن، العزاء…</small></div>
-      <div id="ocDet">${det.map(row).join('')}</div><button type="button" class="btn ghost sm" id="ocAddD">➕ بند</button>
+      ${mgr ? `<label>الزميل صاحب المناسبة<input id="ocFind" placeholder="ابحث بالاسم أو الرقم الوظيفي" value="${esc(e.name || '')}" autocomplete="off"><input type="hidden" name="person" value="${esc(e.person || '')}"><div id="ocFindR" class="oc-find"></div></label>` : '<p class="muted">باسمك كصاحب المناسبة، وتُنشر بعد مراجعة الإدارة.</p>'}
+      <div id="ocDyn">${dynHTML(e.k, e)}</div>
       <div class="md-ra"><button class="btn">${mgr ? 'نشر' : 'إرسال للمراجعة'}</button></div></form>`;
   }
   function openForm(e) {
-    const n = N();
+    const n = N(); e = e || { k: 'death', st: 'islamic' };
     n.openModal(evForm(e), m => {
-      const det = m.querySelector('#ocDet'), bindDel = () => det.querySelectorAll('[data-ddel]').forEach(b => b.onclick = () => b.parentElement.remove());
-      bindDel();
-      m.querySelector('#ocAddD').onclick = () => { det.insertAdjacentHTML('beforeend', '<div class="oc-drow"><input data-dk placeholder="البند"><input data-dv placeholder="التفاصيل"><button type="button" class="linkbtn" data-ddel>✕</button></div>'); bindDel(); };
-      m.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { if (r.value !== 'death') det.innerHTML = ''; });
+      const dyn = m.querySelector('#ocDyn');
+      const wire = () => { const det = m.querySelector('#ocDet'), bindDel = () => det.querySelectorAll('[data-ddel]').forEach(b => b.onclick = () => b.parentElement.remove());
+        bindDel(); const add = m.querySelector('#ocAddD'); if (add) add.onclick = () => { det.insertAdjacentHTML('beforeend', drow({ k: '', v: '' })); bindDel(); }; };
+      wire();
+      m.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { dyn.innerHTML = dynHTML(r.value, e); wire(); });
       const fi = m.querySelector('#ocFind');
       if (fi) { let t; fi.oninput = () => { clearTimeout(t); t = setTimeout(async () => { if (fi.value.trim().length < 2) return; const r = await n.call('SOC_FIND', { q: fi.value });
         m.querySelector('#ocFindR').innerHTML = (r.items || []).map(x => `<button type="button" data-pick="${x.id}" data-nm="${esc(x.name)}">${esc(x.name)} <small>${esc(x.wp || '')}</small></button>`).join('');
         m.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { m.querySelector('[name=person]').value = b.dataset.pick; fi.value = b.dataset.nm; m.querySelector('#ocFindR').innerHTML = ''; }); }, 300); }; }
       m.querySelector('#ocF').onsubmit = async ev => {
-        ev.preventDefault(); const f = n.formData(ev.target); f.kind = (m.querySelector('[name=kind]:checked') || {}).value; if (e && e.id) f.id = e.id;
-        f.details = [...det.querySelectorAll('.oc-drow')].map(r => ({ k: r.querySelector('[data-dk]').value.trim(), v: r.querySelector('[data-dv]').value.trim() })).filter(x => x.k && x.v);
+        ev.preventDefault(); const f = n.formData(ev.target); f.kind = (m.querySelector('[name=kind]:checked') || {}).value; if (e.id) f.id = e.id;
+        f.details = [...m.querySelectorAll('#ocDet .oc-drow')].map(r => ({ k: r.querySelector('[data-dk]').value.trim(), v: r.querySelector('[data-dv]').value.trim() })).filter(x => x.k && x.v);
+        if (f.sex) { f.details.unshift({ k: 'النوع', v: f.sex }); delete f.sex; }
+        if (f.kind !== 'death') f.style = 'islamic';
         const r = await n.call('SOC_SAVE', f); if (!r.success) return n.toast(r.message, true);
         n.closeModal(); n.toast(r.pending ? 'وصل طلبك وسيُنشر بعد المراجعة' : 'تم النشر'); M.at = 0; n.rerender();
       };
@@ -240,5 +262,5 @@
     on('[data-modtab]', () => openMod());
     root.querySelectorAll('[data-hide]').forEach(c => c.onchange = async () => { await n.call('SOC_HIDE', { hide: c.checked }); n.toast(c.checked ? 'لن تظهر مناسباتك للزملاء' : 'ستظهر مناسباتك للزملاء'); M.at = 0; });
   }
-  window.SOC = { loadHome, homeHTML, route, bind, cards: { certHTML, bdayHTML, obitHTML, joyHTML, bdayCard, annivCard } };
+  window.SOC = { loadHome, homeHTML, pinnedHTML, popup, route, bind, cards: { certHTML, bdayHTML, obitHTML, joyHTML, bdayCard, annivCard } };
 })();
