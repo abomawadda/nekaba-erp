@@ -2596,20 +2596,29 @@ function myTripsView() {
      || '<div class="card empty">لا توجد حجوزات</div>');
 }
 function actAdminView() {
-  const a = S.trip, s = S.actSum || {}, items = S.actBk || []; if (!a) return '';
+  const a = S.trip, s = S.actSum || {}, items = S.actBk || [], invs = a?.invitees || []; if (!a) return '';
   const next = { 'مسودة': ['الحجز مفتوح'], 'الحجز مفتوح': ['الحجز مقفول'], 'الحجز مقفول': ['الحجز مفتوح'] }[a.status] || [];
+  const hasDir = +(s.direct_collected || 0) > 0, hasCol = +(s.collected || 0) > 0;
+  const colVal = hasCol ? money(s.collected) : hasDir ? money(s.direct_collected) : money(0);
+  const colLbl = hasCol && hasDir ? `محصّل صندوق (+ ${money(s.direct_collected)} خارج الصندوق)` : hasDir ? 'محصّل من الأعضاء (خارج الصندوق)' : 'محصّل';
+  const paxLine = (b, p) => {
+    const extra = [p.relation && p.relation !== 'العضو' ? p.relation : '', p.seat_no ? 'كرسي ' + p.seat_no : '', p.national_id ? 'قومي: ' + p.national_id : '', p.phone ? '📱 ' + p.phone : ''].filter(Boolean).join(' · ');
+    const delBtn = p.relation !== 'العضو' && b.status !== 'ملغى' ? ` <button class="btn sm sec" style="padding:1px 6px;font-size:11px;margin-inline-start:3px" type="button" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف المرافق">×</button>` : '';
+    return `<span style="display:inline-flex;align-items:center;margin-inline-end:8px">${esc(p.full_name)}${extra ? ` <small class="muted">(${esc(extra)})</small>` : ''}${delBtn}</span>`;
+  };
   return `<a href="#/trip/${a.id}" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ صفحة النشاط</a>
   <div class="card"><h2>⚙️ ${esc(a.title)} <small class="muted">${esc(a.code)}</small><span class="sp"></span>${a.no_fund ? '<span class="pill warn" style="margin-inline-end:6px">🏷️ بدون دعم من الصندوق</span>' : ''}<span class="pill">${esc(a.status)}</span></h2>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
-      <div class="tile"><b>${s.used}/${s.seats}</b><small>مقاعد</small></div><div class="tile"><b>${s.confirmed}</b><small>مؤكد</small></div>
-      <div class="tile"><b>${s.pending}+${s.waitlist}</b><small>سداد/انتظار</small></div>
-      <div class="tile"><b>${money(s.collected)}</b><small>محصّل</small></div><div class="tile"><b>${money(s.subsidy)}</b><small>دعم</small></div>
+      <div class="tile"><b>${s.used || 0}/${s.seats || a.capacity}</b><small>مقاعد${invs.length ? ` (منها ${invs.length} مدعو)` : ''}</small></div><div class="tile"><b>${s.confirmed || 0}</b><small>مؤكد</small></div>
+      <div class="tile"><b>${s.pending || 0}+${s.waitlist || 0}</b><small>سداد/انتظار</small></div>
+      <div class="tile"><b>${colVal}</b><small>${colLbl}</small></div><div class="tile"><b>${money(s.subsidy)}</b><small>دعم</small></div>
       <div class="tile"><b>${money(s.expenses)}</b><small>مصروفات</small></div></div>
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">${next.map(x => `<button class="btn sm" data-act="actStatus" data-s="${x}">${x === 'الحجز مفتوح' ? 'فتح الحجز' : 'قفل الحجز'}</button>`).join('')}
       <button class="btn sm sec" data-act="actEdit">✏️ تعديل</button>
       <button class="btn sm gold" data-act="actBulkBen">📋 تسجيل كشف الأعضاء ومزاياهم</button>
       <button class="btn sm sec" data-act="actSeats">توزيع الكراسي</button>
-      <button class="btn sm sec" data-act="actSup">+ مشرف</button>
+      <button class="btn sm sec" data-act="actSup">🧑‍✈️ الإشراف</button>
+      <button class="btn sm sec" data-act="actInvAdd">🎖️ + مدعو للحفل</button>
       ${['الحجز مفتوح', 'الحجز مقفول'].includes(a.status) ? '<button class="btn sm gold" data-act="actClose">إقفال بعد الرحلة</button>' : ''}
       ${!['انتهى', 'مغلق', 'ملغى'].includes(a.status) ? '<button class="btn sm sec" data-act="actCancelAll">إلغاء النشاط</button>' : ''}
       <button class="btn sm bad" data-act="actDelete">🗑️ حذف النشاط</button></div>
@@ -2619,11 +2628,13 @@ function actAdminView() {
       <button class="btn sm sec" type="button" data-act="actRepBus">🚌 كشف المقاعد وتفقد المشرف</button>
       <button class="btn sm sec" type="button" data-act="actRepUnpaid">⚠️ كشف متابعة المتأخرات</button>
     </div></div>
-  ${(a.supervisors || []).length ? `<div class="card"><h2>🧑‍✈️ المشرفون</h2>${a.supervisors.map(x => kvh(esc(x.full_name) + ' <small class="muted">' + esc(x.task) + '</small>', 'إعفاء ' + x.self_exempt_pct + '%')).join('')}</div>` : ''}
+  ${(a.supervisors || []).length ? `<div class="card"><h2>🧑‍✈️ المشرفون (${a.supervisors.length})<span class="sp"></span><button class="btn sm sec" type="button" data-act="actSup">تعديل الإشراف</button></h2>${a.supervisors.map(x => kvh(esc(x.full_name) + ' <small class="muted">' + esc(x.task) + '</small>', `إعفاء ${x.self_exempt_pct}% <button class="btn sm sec" style="padding:1px 7px;margin-inline-start:6px" type="button" data-act="actSupDel" data-pid="${x.person_id}" title="إزالة المشرف">×</button>`)).join('')}</div>` : ''}
+  ${invs.length ? `<div class="card"><h2>🎖️ المدعوون للحفل (${invs.length}) <small class="muted">بدون تحمل أو ميزة</small><span class="sp"></span><button class="btn sm sec" type="button" data-act="actInvAdd">+ مدعو</button></h2>${invs.map(iv => `<div class="kv" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>${esc(iv.full_name)}</b> <span class="pill" style="margin-inline-start:4px">${esc(iv.job_title)}</span>${iv.organization ? ` <small class="muted">· ${esc(iv.organization)}</small>` : ''}${iv.phone ? ` <small class="muted" dir="ltr">· ${esc(iv.phone)}</small>` : ''}${iv.notes ? `<div class="muted" style="font-size:12px">${esc(iv.notes)}</div>` : ''}</div><span class="pill ok">بدون تحمل أو ميزة</span><button class="btn sm bad" style="padding:2px 8px" type="button" data-act="actInvDel" data-id="${iv.id}" title="حذف المدعو">×</button></div>`).join('')}</div>` : ''}
   <div class="card"><h2>🎫 الحجوزات والمشاركون (${items.length})</h2>${items.map(b => `<div class="kv" style="display:block">
       <div class="row"><b style="flex:1">${esc(b.person.full_name)} <small class="muted">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</small></b>${bkPill(b.status)}</div>
-      <div class="muted">${b.people.map(p => esc(p.full_name) + (p.seat_no ? ' [' + p.seat_no + ']' : '')).join('، ')}</div>
-      <div class="row" style="margin-top:4px"><span>المطلوب ${money(b.total)} · مدفوع ${money(b.paid)}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}${b.eligible ? '' : ' · <span class="pill warn">سعر كامل</span>'}</span><span class="sp" style="flex:1"></span>
+      <div class="muted" style="margin:3px 0;line-height:1.7">${(b.people || []).map(p => paxLine(b, p)).join('')}</div>
+      <div class="row" style="margin-top:4px;flex-wrap:wrap;gap:6px"><span>المطلوب ${money(b.total)} · مدفوع ${money(b.paid)}${+b.direct_paid > 0 ? ` · <span class="pill ok">محصّل خارج الصندوق: ${money(b.direct_paid)} ج</span>` : ''}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}${b.eligible ? '' : ' · <span class="pill warn">سعر كامل</span>'}</span><span class="sp" style="flex:1"></span>
+        ${b.status !== 'ملغى' ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button><button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
         ${['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
         ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء</button>` : ''}</div></div>`).join('') || '<div class="empty">لا حجوزات بعد — يمكنك تسجيل كشف الأعضاء ومزاياهم من الزر بالأعلى</div>'}</div>`;
 }
@@ -4937,13 +4948,18 @@ function generalAssemblyReportHTML(rep) {
 function tripManifestReportHTML(a, items, sum, mode = 'full') {
   if (!a) return '';
   const active = (items || []).filter(b => b.status !== 'ملغى');
-  const confirmed = active.filter(b => ['مؤكد', 'معلق الدفع'].includes(b.status));
+  const confirmed = active.filter(b => ['مؤكد', 'منتهٍ', 'بانتظار السداد', 'معلق الدفع'].includes(b.status));
   const wait = active.filter(b => b.status === 'قائمة انتظار');
+  const invs = a.invitees || [];
   const totReq = confirmed.reduce((s, b) => s + (+b.total || 0), 0);
   const totPaid = confirmed.reduce((s, b) => s + (+b.paid || 0), 0);
+  const totDirect = confirmed.reduce((s, b) => s + (+b.direct_paid || 0), 0);
   const totSub = confirmed.reduce((s, b) => s + (+b.subsidy || 0), 0);
   const totRest = Math.max(0, totReq - totPaid);
   const sups = (a.supervisors || []).map(s => `${esc(s.full_name)} (${esc(s.task || 'مشرف')})`).join(' · ') || 'لم يُحدد بعد';
+  const invSecHTML = invs.length ? `<div class="ed-sec">المدعوون للحفل بدون تحمل مالي أو ميزة (${numAr(invs.length)} مدعو)</div>
+    <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>اسم المدعو</th><th>الصفة الوظيفية</th><th>الجهة</th><th class="c" style="width:95px">الموبايل</th><th>ملاحظات</th></tr></thead>
+    <tbody>${invs.map((iv, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(iv.full_name)}</b></td><td>${esc(iv.job_title)}</td><td>${esc(iv.organization || '—')}</td><td class="c"><span class="dt">${esc(iv.phone || '—')}</span></td><td>${esc(iv.notes || 'بدون تحمل أو ميزة')}</td></tr>`).join('')}</tbody></table>` : '';
 
   if (mode === 'bus') {
     const pax = [];
@@ -4954,9 +4970,11 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
           pax_name: p.full_name,
           relation: p.relation || 'عضو',
           age: p.age,
+          national_id: p.national_id || '',
+          pax_phone: p.phone || '',
           member_name: b.person?.full_name || '',
           job_id: b.person?.job_id || '',
-          phone: b.person?.phone || '',
+          phone: p.phone || b.person?.phone || '',
           paid_ok: (+b.paid || 0) >= (+b.total || 0) - 0.01,
           rest: Math.max(0, (+b.total || 0) - (+b.paid || 0))
         });
@@ -4966,7 +4984,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     const pRows = pax.map((p, i) => `<tr>
       <td class="c"><b>${p.seat_no ? numAr(p.seat_no) : '—'}</b></td>
       <td class="c">${numAr(i + 1)}</td>
-      <td><b>${esc(p.pax_name)}</b></td>
+      <td><b>${esc(p.pax_name)}</b>${p.national_id ? `<div class="dt" style="font-size:10px;color:#64748b">قومي: ${esc(p.national_id)}</div>` : ''}</td>
       <td class="c">${esc(p.relation)}${p.age ? ' (' + numAr(p.age) + ')' : ''}</td>
       <td>${esc(p.member_name)} <small class="muted">(${esc(p.job_id)})</small></td>
       <td class="c"><span class="dt">${esc(p.phone || '—')}</span></td>
@@ -4978,28 +4996,36 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
       dept: 'لجنة الأنشطة والرحلات · التشغيل الميداني وتفقد الأفواج',
       kind: 'كشف تسكين وتفقد الرحلة', code: 'TRIP-BUS',
       refLbl: 'تاريخ الرحلة', refNo: String(a.start_date || ''), date: a.start_date,
-      ctrl: [['الوجهة', a.location || '—'], ['إجمالي الركاب', `${numAr(pax.length)} راكب`]],
+      ctrl: [['الوجهة', a.location || '—'], ['إجمالي المشاركين', `${numAr(pax.length + invs.length)} فرد`]],
       title: `كشف تسكين المقاعد وتفقد المشرفين — ${esc(a.title)}`,
       sub: `الوجهة: ${esc(a.location || '—')} · من ${dt(a.start_date)} إلى ${dt(a.end_date || a.start_date)} · المشرفون: ${sups}`,
-      status: `${numAr(pax.length)} مقعد / مشارك`, statusCls: 'ok',
+      status: `${numAr(pax.length + invs.length)} مقعد / مشارك`, statusCls: 'ok',
       body: edGrid([
-        [4, 'إجمالي السعة المقررة / المشغول', `${numAr(a.capacity)} / <b>${numAr(pax.length)} مقعد</b>`],
+        [4, 'إجمالي السعة المقررة / المشغول', `${numAr(a.capacity)} / <b>${numAr(pax.length + invs.length)} مقعد</b>`],
         [4, 'نقطة وموعد التجمع والانطلاق', esc((a.program && a.program[0] && (a.program[0].time ? a.program[0].time + ' — ' + a.program[0].text : a.program[0].text)) || a.location || 'مقر اللجنة النقابية')],
         [4, 'مشرفو الفوج المعتمدون', sups],
       ]) + `<div class="ed-sec">قائمة تسكين المقاعد وتفقد الركاب (ذهاباً وعودةً)</div>
         <table class="ed-tbl">
           <thead><tr><th class="c" style="width:46px">المقعد</th><th class="c" style="width:32px">م</th><th>اسم الراكب / المشارك</th><th class="c" style="width:76px">الصلة</th><th>العضو المسئول</th><th class="c" style="width:90px">موبايل التواصل</th><th class="c" style="width:82px">موقف السداد</th><th class="c" style="width:110px">تفقد المشرف</th></tr></thead>
           <tbody>${pRows}</tbody>
-        </table>`
+        </table>` + invSecHTML
     });
   }
 
   const list = mode === 'unpaid' ? confirmed.filter(b => (+b.total - +b.paid) > 0.01) : confirmed;
   const rows = list.map((b, i) => {
     const rest = Math.max(0, (+b.total || 0) - (+b.paid || 0));
-    const rcpts = (b.payments || []).filter(p => +p.amount > 0).map(p => p.receipt_no).filter(Boolean).join('، ') || '—';
+    const rcpts = (b.payments || []).filter(p => +p.amount > 0).map(p => p.receipt_no).filter(Boolean).join('، ') || (+b.direct_paid > 0 ? 'تحصيل مباشر' : '—');
     const seats = (b.people || []).map(p => p.seat_no).filter(Boolean).join('، ') || '—';
-    const names = (b.people || []).map(p => `${esc(p.full_name)} (${esc(p.relation || 'عضو')})`).join(' · ');
+    const names = (b.people || []).map(p => {
+      const info = [p.relation || 'عضو', p.national_id ? 'قومي ' + p.national_id : '', p.phone ? '📱 ' + p.phone : ''].filter(Boolean).join(' · ');
+      return `${esc(p.full_name)} (${esc(info)})`;
+    }).join(' · ');
+    const paidCell = +b.direct_paid > 0 && +b.paid <= 0
+      ? `<b>${money(b.direct_paid)}</b><div style="font-size:9.5px;color:#64748b">خارج الصندوق</div>`
+      : +b.direct_paid > 0
+        ? `<b>${money(b.paid)}</b><div style="font-size:9.5px;color:#64748b">+ ${money(b.direct_paid)} مباشر</div>`
+        : `<b>${money(b.paid)}</b>`;
     return `<tr>
       <td class="c">${numAr(i + 1)}</td>
       <td class="c"><span class="dt">${esc(b.booking_no || '')}</span></td>
@@ -5008,14 +5034,14 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
         ${b.person?.phone ? `<div class="dt" style="font-size:10.5px;color:#64748b">📱 ${esc(b.person.phone)}</div>` : ''}</td>
       <td class="c">${esc(seats)}</td>
       <td class="n">${money(b.total)}</td>
-      <td class="n"><b>${money(b.paid)}</b></td>
+      <td class="n">${paidCell}</td>
       <td class="n" style="${rest > 0.01 ? 'color:#b91c1c;font-weight:800' : 'color:#166534'}">${rest > 0.01 ? money(rest) : 'خالص ✓'}</td>
       <td class="c"><span class="dt">${esc(rcpts)}</span></td>
       <td class="c">${esc(b.status)}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="9" class="c">${mode === 'unpaid' ? 'جميع الحجوزات مسدّدة بالكامل ولا توجد متأخرات 👌' : 'لا توجد حجوزات مسجّلة حتى الآن'}</td></tr>`;
 
-  const waitRows = mode === 'full' && wait.length ? `<div class="ed-sec">ثانياً: قائمة الانتظار الاحتياطية (${numAr(wait.length)} طلب)</div>
+  const waitRows = mode === 'full' && wait.length ? `<div class="ed-sec">قائمة الانتظار الاحتياطية (${numAr(wait.length)} طلب)</div>
     <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>رقم الحجز</th><th>اسم العضو</th><th class="c">الرقم الوظيفي</th><th class="c">عدد الأفراد</th><th class="c">التليفون</th><th class="n">قيمة الاشتراك</th></tr></thead>
     <tbody>${wait.map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(b.booking_no)}</td><td><b>${esc(b.person?.full_name || '')}</b></td><td class="c">${esc(b.person?.job_id || '')}</td><td class="c">${numAr((b.people || []).length)}</td><td class="c"><span class="dt">${esc(b.person?.phone || '—')}</span></td><td class="n">${money(b.total)}</td></tr>`).join('')}</tbody></table>` : '';
 
@@ -5031,10 +5057,10 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     sub: `الوجهة: ${esc(a.location || '—')} · الفترة: ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''} · المشرفون: ${sups}`,
     status: totRest > 0.01 ? `متبقي للتحصيل ${money(totRest)} ج.م` : 'مكتمل التحصيل ✓',
     statusCls: totRest > 0.01 ? 'warn' : 'ok',
-    body: edMoney(mode === 'unpaid' ? totRest : totPaid, mode === 'unpaid' ? 'إجمالي المبالغ المتبقية المطلوب تحصيلها قبل الرحلة' : 'إجمالي الاشتراكات المحصّلة فعلياً بإيصالات رسمية') + edGrid([
-      [3, 'السعة / المقاعد المحجوزة', `${numAr(a.capacity)} / <b>${numAr(sum?.seats_used ?? confirmed.reduce((x, b) => x + (b.seats || 0), 0))} مقعد</b>`],
+    body: edMoney(mode === 'unpaid' ? totRest : (totPaid > 0 ? totPaid : totDirect), mode === 'unpaid' ? 'إجمالي المبالغ المتبقية المطلوب تحصيلها قبل الرحلة' : (totPaid > 0 ? 'إجمالي الاشتراكات المحصّلة فعلياً بإيصالات رسمية' : 'إجمالي المبالغ المحصّلة من الأعضاء (خارج الصندوق — بدون ترحيل للخزينة)')) + edGrid([
+      [3, 'السعة / المقاعد المحجوزة', `${numAr(a.capacity)} / <b>${numAr(sum?.used ?? sum?.seats_used ?? confirmed.reduce((x, b) => x + (b.people || []).length, 0) + invs.length)} مقعد</b>`],
       [3, 'إجمالي الاشتراكات المطلوبة', `<b>${money(totReq)} ج.م</b>`],
-      [3, 'المحصّل الفعلي / المتبقي', `<b style="color:#166534">${money(totPaid)}</b> / <b style="color:#b91c1c">${money(totRest)}</b>`],
+      [3, totDirect > 0 ? 'تحصيل مباشر (خارج الصندوق)' : 'المحصّل الفعلي / المتبقي', totDirect > 0 ? `<b style="color:#166534">${money(totDirect)} ج.م</b>` : `<b style="color:#166534">${money(totPaid)}</b> / <b style="color:#b91c1c">${money(totRest)}</b>`],
       [3, 'إجمالي دعم اللجنة النقابية', `<b>${money(totSub)} ج.م</b>`],
     ]) + `<div class="ed-sec">${mode === 'unpaid' ? 'بيان الحجوزات التي عليها مبالغ متبقية للسداد' : 'أولاً: كشف الحجوزات والمشتركين والموقف المالي وأرقام الإيصالات'} (${numAr(list.length)} حجز)</div>
       <table class="ed-tbl">
@@ -5056,12 +5082,12 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
           <tr>
             <th colspan="4">الإجمالي المالي للكشف</th>
             <th class="n">${money(list.reduce((s, b) => s + +b.total, 0))}</th>
-            <th class="n">${money(list.reduce((s, b) => s + +b.paid, 0))}</th>
+            <th class="n">${money(list.reduce((s, b) => s + (+b.paid || 0) + (+b.direct_paid || 0), 0))}</th>
             <th class="n">${money(list.reduce((s, b) => s + Math.max(0, +b.total - +b.paid), 0))}</th>
             <th colspan="2"></th>
           </tr>
         </tfoot>
-      </table>` + waitRows
+      </table>` + (mode === 'full' ? invSecHTML : '') + waitRows
   });
 }
 
@@ -6923,15 +6949,19 @@ function bindPage(gridOnly) {
 
   // ── الأنشطة ──
   app.querySelectorAll('[data-trip]').forEach(c => c.onclick = () => { location.hash = '#/trip/' + c.dataset.trip; });
-  const compRow = () => `<div class="row" data-comp style="margin:4px 0"><input class="input" style="flex:2" name="c_name" placeholder="اسم المرافق">
-    <input class="input" style="flex:1" name="c_rel" placeholder="صلته"><input class="input" style="flex:1" name="c_age" inputmode="numeric" placeholder="السن"></div>`;
+  const compRow = () => `<div data-comp style="margin:6px 0;padding:8px;border:1px dashed var(--line);border-radius:10px">
+    <div class="row" style="gap:6px"><input class="input" style="flex:2" name="c_name" placeholder="اسم المرافق">
+      <input class="input" style="flex:1" name="c_rel" placeholder="صلته"><input class="input" style="flex:1" name="c_age" inputmode="numeric" placeholder="السن"></div>
+    <div class="row" style="gap:6px;margin-top:6px"><input class="input" style="flex:1" name="c_nid" inputmode="numeric" dir="ltr" placeholder="الرقم القومي (اختياري)">
+      <input class="input" style="flex:1" name="c_phone" inputmode="tel" dir="ltr" placeholder="رقم الموبايل (اختياري)"></div></div>`;
   on('compAdd', () => { const box = $('#comps'); if (box.querySelectorAll('[data-comp]').length >= S.trip.max_companions) return toast('وصلت للحد الأقصى للمرافقين', true);
     box.insertAdjacentHTML('beforeend', compRow()); });
   const bkf = $('#bkf');
   if (bkf) bkf.onsubmit = async e => { e.preventDefault();
     const people = [...bkf.querySelectorAll('[name=fam]:checked')].map(c => ({ family_member_id: c.value }))
       .concat([...bkf.querySelectorAll('[data-comp]')].map(r => ({ full_name: r.querySelector('[name=c_name]').value.trim(),
-        relation: r.querySelector('[name=c_rel]').value.trim() || 'مرافق', age: r.querySelector('[name=c_age]').value.trim() })).filter(x => x.full_name));
+        relation: r.querySelector('[name=c_rel]').value.trim() || 'مرافق', age: r.querySelector('[name=c_age]').value.trim(),
+        national_id: r.querySelector('[name=c_nid]')?.value.trim() || '', phone: r.querySelector('[name=c_phone]')?.value.trim() || '' })).filter(x => x.full_name));
     const r = await busy(bkf.querySelector('[type=submit]'), () => call('ACT_BOOK', { activityId: S.trip.id, people }));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
     toast(r.booking.status === 'قائمة انتظار' ? 'المقاعد اكتملت — اتسجلت في قائمة الانتظار' : 'اتحجز ✓ ادفع خلال المهلة علشان يتأكد'); render(); };
@@ -7007,30 +7037,157 @@ function bindPage(gridOnly) {
   on('actEdit', () => actFormOpen(S.trip));
   on('actBulkBen', () => {
     const a = S.trip; if (!a) return;
+    const existingPids = new Set((S.actBk || []).filter(b => b.status !== 'ملغى').map(b => b.person_id));
+    const selected = []; // [{ id, full_name, job_id, direct_paid, companions: [{ full_name, relation, national_id, phone }] }]
+    let lastResults = [], searchTimer = null;
+
     openModal(`<h3>📋 تسجيل كشف الأعضاء ومزاياهم — ${esc(a.title)}</h3><form id="abkf">
-      
-      <label class="f"><span>الأرقام الوظيفية للأعضاء المشاركين</span><textarea class="input" name="jobs" rows="5" dir="ltr" required placeholder="مثال:\n97117\n103625\n68669"></textarea></label>
-      <div class="grid2">
-        <label class="f"><span>قيمة الميزة لكل عضو (ج.م)</span><input class="input" name="amount" inputmode="decimal" value="${a.no_fund ? '0' : ''}" ${a.no_fund ? 'readonly' : 'required'} placeholder="مثال: 100"></label>
-        <label class="f"><span>بند الميزة في سجل العضو</span><input class="input" name="category" value="دعم ${esc(a.kind)}"></label>
+      <div class="f">
+        <span>🔍 البحث عن عضو (برقم العضو أو أي جزء من الاسم) والضغط لإضافته</span>
+        <div class="row" style="gap:6px">
+          <input class="input" id="abkQ" style="flex:1" placeholder="اكتب رقم العضو أو أي جزء من الاسم…" autocomplete="off">
+          <button class="btn sm sec" type="button" id="abkQBtn">بحث</button>
+        </div>
+        <div id="abkRes" style="margin-top:6px;max-height:190px;overflow-y:auto;border-radius:10px"></div>
       </div>
-      <label class="f"><span>ملاحظات إضافية (اختياري)</span><input class="input" name="notes" placeholder="مثلاً: كشف المشاركين في ${esc(a.title)}"></label>
+
+      <div class="grid2">
+        <label class="f"><span>💵 المبلغ المحصّل من العضو (ج.م) — خارج الصندوق</span>
+          <input class="input" name="direct_paid" id="abkDefDir" inputmode="decimal" value="0" placeholder="مثال: 200">
+          <small class="muted">يُسجَّل بكشف النشاط فقط ولا يظهر في حركة الصندوق أو الاشتراكات أو الإيرادات</small></label>
+        <label class="f"><span>قيمة الميزة لكل عضو (ج.م — اختياري)</span>
+          <input class="input" name="amount" inputmode="decimal" value="${a.no_fund ? '0' : ''}" ${a.no_fund ? 'readonly' : ''} placeholder="0 أو مثال: 100"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>بند الميزة في سجل العضو</span><input class="input" name="category" value="دعم ${esc(a.kind)}"></label>
+        <label class="f"><span>ملاحظات إضافية (اختياري)</span><input class="input" name="notes" placeholder="مثلاً: كشف المشاركين في ${esc(a.title)}"></label>
+      </div>
+
+      <div class="f">
+        <div class="row" style="align-items:center"><span id="abkSelHdr">👥 قائمة المشتركين المختارين (0)</span><span class="sp"></span><small class="muted">يمكنك تعديل المبلغ المحصّل وإضافة مرافقين لكل عضو</small></div>
+        <div id="abkSel" style="margin-top:6px;display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+
+      <details style="margin:6px 0 10px">
+        <summary class="muted" style="cursor:pointer;font-size:13px">أو لصق أرقام وظيفية دفعة واحدة (اختياري)</summary>
+        <textarea class="input" name="jobs" rows="3" dir="ltr" style="margin-top:6px" placeholder="مثال:\n97117\n103625\n68669"></textarea>
+      </details>
+
       <div id="ferr"></div>
-      <div class="acts"><button class="btn gold" type="submit">حفظ الكشف وتسجيل المزايا</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      <div class="acts"><button class="btn gold" type="submit">حفظ الكشف وتسجيل المشاركين</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('[data-close]').onclick = closeModal;
+      const qInp = m.querySelector('#abkQ'), resBox = m.querySelector('#abkRes'), selBox = m.querySelector('#abkSel'), selHdr = m.querySelector('#abkSelHdr'), defDirInp = m.querySelector('#abkDefDir');
+
+      const renderSelected = () => {
+        selHdr.textContent = `👥 قائمة المشتركين المختارين (${selected.length})`;
+        if (!selected.length) {
+          selBox.innerHTML = '<div class="muted" style="padding:10px;border:1px dashed var(--line);border-radius:10px;text-align:center">لم يتم اختيار أعضاء بعد — ابحث بالأعلى واضغط على العضو لإضافته</div>';
+          return;
+        }
+        selBox.innerHTML = selected.map((item, idx) => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg2,rgba(0,0,0,.02))" data-sidx="${idx}">
+          <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">
+            <b style="flex:1">${esc(item.full_name)} <small class="muted">(${esc(item.job_id || '—')})</small></b>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px"><span>محصّل:</span>
+              <input class="input" style="width:92px;padding:4px 6px" inputmode="decimal" data-sdir="${idx}" value="${esc(item.direct_paid)}">
+            </label>
+            <button class="btn sm sec" type="button" data-scomp="${idx}">+ مرافق</button>
+            <button class="btn sm bad" type="button" data-sdel="${idx}" style="padding:2px 8px">×</button>
+          </div>
+          ${item.companions.length ? `<div style="margin-top:6px;display:flex;flex-direction:column;gap:5px">${item.companions.map((c, ci) => `<div class="row" style="gap:5px;flex-wrap:wrap">
+            <input class="input" style="flex:2;min-width:120px;padding:4px 6px" placeholder="اسم المرافق *" data-cf="${idx}:${ci}:full_name" value="${esc(c.full_name)}">
+            <input class="input" style="flex:1;min-width:75px;padding:4px 6px" placeholder="الصلة" data-cf="${idx}:${ci}:relation" value="${esc(c.relation)}">
+            <input class="input" style="flex:1.2;min-width:115px;padding:4px 6px" dir="ltr" inputmode="numeric" placeholder="الرقم القومي (اختياري)" data-cf="${idx}:${ci}:national_id" value="${esc(c.national_id)}">
+            <input class="input" style="flex:1.1;min-width:105px;padding:4px 6px" dir="ltr" inputmode="tel" placeholder="الموبايل (اختياري)" data-cf="${idx}:${ci}:phone" value="${esc(c.phone)}">
+            <button class="btn sm sec" type="button" data-cdel="${idx}:${ci}" style="padding:2px 7px">×</button>
+          </div>`).join('')}</div>` : ''}
+        </div>`).join('');
+
+        selBox.querySelectorAll('[data-sdir]').forEach(el => { el.oninput = () => { selected[+el.dataset.sdir].direct_paid = el.value; }; });
+        selBox.querySelectorAll('[data-sdel]').forEach(el => { el.onclick = () => { selected.splice(+el.dataset.sdel, 1); renderSelected(); renderResults(); }; });
+        selBox.querySelectorAll('[data-scomp]').forEach(el => { el.onclick = () => {
+          selected[+el.dataset.scomp].companions.push({ full_name: '', relation: 'مرافق', national_id: '', phone: '' });
+          renderSelected();
+        }; });
+        selBox.querySelectorAll('[data-cf]').forEach(el => { el.oninput = () => {
+          const [i, ci, k] = el.dataset.cf.split(':');
+          selected[+i].companions[+ci][k] = el.value;
+        }; });
+        selBox.querySelectorAll('[data-cdel]').forEach(el => { el.onclick = () => {
+          const [i, ci] = el.dataset.cdel.split(':');
+          selected[+i].companions.splice(+ci, 1); renderSelected();
+        }; });
+      };
+
+      const renderResults = () => {
+        if (!lastResults.length) { resBox.innerHTML = ''; return; }
+        const selIds = new Set(selected.map(x => x.id));
+        resBox.innerHTML = `<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden">${lastResults.map((p, i) => {
+          const added = selIds.has(p.id), booked = existingPids.has(p.id);
+          return `<div data-pick="${i}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;background:${added ? 'rgba(22,163,74,.08)' : 'transparent'}">
+            <div style="flex:1"><b>${esc(p.full_name)}</b> <small class="muted" dir="ltr">${esc(p.job_id || '')}</small>${p.workplace ? ` <small class="muted">· ${esc(p.workplace)}</small>` : ''}</div>
+            ${added ? '<span class="pill ok">✓ مضاف</span>' : booked ? '<span class="pill warn">مسجّل سابقاً (+ تحديث)</span>' : '<span class="btn sm sec">+ إضافة</span>'}
+          </div>`;
+        }).join('')}</div>`;
+        resBox.querySelectorAll('[data-pick]').forEach(row => {
+          row.onclick = () => {
+            const p = lastResults[+row.dataset.pick];
+            if (!p || selected.some(x => x.id === p.id)) return;
+            selected.push({ id: p.id, full_name: p.full_name, job_id: p.job_id, direct_paid: defDirInp.value || '0', companions: [] });
+            renderSelected(); renderResults();
+          };
+        });
+      };
+
+      const doSearch = async () => {
+        const q = qInp.value.trim();
+        if (!q) { lastResults = []; renderResults(); return; }
+        resBox.innerHTML = '<div class="muted" style="padding:8px;text-align:center">جاري البحث…</div>';
+        const r = await call('SEARCH_PERSONS', { q, limit: 20 });
+        if (!r.success) { resBox.innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        lastResults = r.items || [];
+        if (!lastResults.length) { resBox.innerHTML = '<div class="muted" style="padding:8px;text-align:center">لا توجد نتائج مطابقة</div>'; return; }
+        renderResults();
+      };
+
+      qInp.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 250); };
+      qInp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); doSearch(); } };
+      m.querySelector('#abkQBtn').onclick = () => { clearTimeout(searchTimer); doSearch(); };
+      renderSelected();
+
       m.querySelector('#abkf').onsubmit = async e => {
         e.preventDefault(); const f = e.target;
-        const job_ids = f.jobs.value.split(/[\s,،;]+/).map(s => s.trim()).filter(Boolean);
-        if (!job_ids.length) { m.querySelector('#ferr').innerHTML = '<div class="alert bad">أدخل رقماً وظيفياً واحداً على الأقل.</div>'; return; }
+        const job_ids = (f.jobs?.value || '').split(/[\s,،;]+/).map(s => s.trim()).filter(Boolean);
+        const members = selected.map(s => ({
+          person_id: s.id,
+          job_id: s.job_id,
+          direct_paid: s.direct_paid === '' ? 0 : +s.direct_paid || 0,
+          companions: s.companions.filter(c => c.full_name.trim()).map(c => ({
+            full_name: c.full_name.trim(),
+            relation: c.relation.trim() || 'مرافق',
+            national_id: c.national_id.trim(),
+            phone: c.phone.trim()
+          }))
+        }));
+        if (!members.length && !job_ids.length) {
+          m.querySelector('#ferr').innerHTML = '<div class="alert bad">اختر عضواً واحداً على الأقل من البحث أو أدخل رقماً وظيفياً.</div>';
+          return;
+        }
         const r = await busy(f.querySelector('[type=submit]'), () => call('ACT_BULK_BENEFITS', {
-          activityId: a.id, job_ids, amount: f.amount.value || 0, category: f.category.value, notes: f.notes.value
+          activityId: a.id, members, job_ids,
+          direct_paid: f.direct_paid.value || 0,
+          amount: f.amount.value || 0,
+          category: f.category.value,
+          notes: f.notes.value
         }));
         if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
         const res = r.result || {};
+        const parts = [`${res.added || 0} مشارك`];
+        if (res.companions) parts.push(`${res.companions} مرافق`);
+        if (res.benefits) parts.push(`${res.benefits} ميزة`);
         const miss = (res.missing || []).length ? ` · أرقام غير موجودة: ${res.missing.join(', ')}` : '';
-        closeModal(); toast(`تم تسجيل ${res.added || 0} مشارك و${res.benefits || 0} ميزة ✓${miss}`); render();
+        closeModal(); toast(`تم تسجيل ${parts.join(' و')} ✓${miss}`); render();
       };
-    });
+    }, 'lg');
   });
   on('actDelete', async b => {
     const a = S.trip; if (!a) return;
@@ -7061,24 +7218,131 @@ function bindPage(gridOnly) {
     const ok = await uiConfirm({ title: 'إلغاء النشاط بالكامل', msg: 'سيتم إلغاء النشاط ورد كامل المبالغ المسدّدة لجميع الحاجزين. هل أنت متأكد؟', tone: 'bad', okText: 'إلغاء النشاط ورد المدفوع' });
     if (ok) actDo(b, 'ACT_SET_STATUS', { status: 'ملغى' }, () => 'اتلغى النشاط واترد المدفوع');
   });
-  on('actSup', () => {
-    openModal(`<h3>👤 إضافة مشرف للرحلة / النشاط</h3><form id="supf">
-      <div class="grid2">
-        <label class="f"><span>الرقم الوظيفي للمشرف</span><input class="input" name="jobId" inputmode="numeric" dir="ltr" required placeholder="مثال: 97117"></label>
-        <label class="f"><span>نسبة إعفائه من الاشتراك (%)</span><input class="input" name="pct" type="number" min="0" max="100" value="100"></label>
+  on('actSup', async () => {
+    const a = S.trip; if (!a) return;
+    let board = a.boardMembers || [];
+    if (!board.length) {
+      const g = S.gov?.term?.seats?.length ? S.gov : await call('GOV_OVERVIEW');
+      if (g?.success) S.gov = g;
+      board = (S.gov?.term?.seats || []).filter(s => !s.to_date).map(s => ({ person_id: s.person_id, full_name: s.full_name, job_id: s.job_id, role: s.role }));
+    }
+    const curSups = a.supervisors || [];
+    const curIds = new Set(curSups.map(x => x.person_id));
+    const boardIds = new Set(board.map(x => x.person_id));
+    const extraSups = curSups.filter(x => !boardIds.has(x.person_id)).map(x => ({ person_id: x.person_id, full_name: x.full_name, job_id: x.job_id, role: 'مشرف حالي' }));
+    const allOpts = [...board, ...extraSups];
+    const defTask = (curSups[0] && curSups[0].task) || 'مشرف نشاط';
+    const defPct = curSups[0] ? curSups[0].self_exempt_pct : (a.no_fund ? 0 : 100);
+
+    openModal(`<h3>🧑‍✈️ إشراف النشاط — اختيار من مجلس الإدارة</h3><form id="supf">
+      <div class="f">
+        <div class="row" style="align-items:center"><span>اختر مشرفاً أو أكثر من أعضاء مجلس الإدارة</span><span class="sp"></span><small class="pill" id="supCnt">المختارون: ${curIds.size}</small></div>
+        <div class="rolebox" style="max-height:260px;overflow-y:auto;margin-top:6px">
+          ${allOpts.length ? allOpts.map(bm => `<label style="display:flex;align-items:center;gap:8px;padding:6px 4px">
+            <input type="checkbox" name="sup_pid" value="${bm.person_id}" ${curIds.has(bm.person_id) ? 'checked' : ''}>
+            <span style="flex:1"><b>${esc(bm.full_name)}</b> <small class="muted">(${esc(bm.role || 'عضو مجلس إدارة')}${bm.job_id ? ' · ' + esc(bm.job_id) : ''})</small></span>
+          </label>`).join('') : '<div class="muted">لا توجد بيانات لمجلس الإدارة حالياً.</div>'}
+        </div>
       </div>
-      <label class="f"><span>المهمة المكلّف بها</span><input class="input" name="task" value="مشرف رحلة"></label>
+      <div class="grid2">
+        <label class="f"><span>المهمة المكلّف بها</span><input class="input" name="task" value="${esc(defTask)}"></label>
+        <label class="f"><span>نسبة الإعفاء من الاشتراك (%)</span><input class="input" name="pct" type="number" min="0" max="100" value="${defPct}"></label>
+      </div>
       <div id="ferr"></div>
-      <div class="acts"><button class="btn" type="submit">إضافة المشرف</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      <div class="acts"><button class="btn" type="submit">حفظ المشرفين</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('[data-close]').onclick = closeModal;
+      const syncCnt = () => { m.querySelector('#supCnt').textContent = `المختارون: ${m.querySelectorAll('[name=sup_pid]:checked').length}`; };
+      m.querySelectorAll('[name=sup_pid]').forEach(cb => { cb.onchange = syncCnt; });
       m.querySelector('#supf').onsubmit = async e => {
         e.preventDefault();
-        const d = formData(e.target);
-        const r = await busy(e.target.querySelector('[type=submit]'), () => call('ACT_SUPERVISOR', { activityId: S.trip.id, jobId: d.jobId, task: d.task || 'مشرف', self_exempt_pct: +d.pct || 0 }));
+        const f = e.target;
+        const personIds = [...f.querySelectorAll('[name=sup_pid]:checked')].map(c => c.value);
+        const r = await busy(f.querySelector('[type=submit]'), () => call('ACT_SUPERVISORS_SET', {
+          activityId: a.id, personIds, task: f.task.value.trim() || 'مشرف نشاط', self_exempt_pct: +f.pct.value || 0
+        }));
         if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-        closeModal(); toast('اتضاف المشرف ✓'); render();
+        closeModal(); toast(`تم تحديث الإشراف (${personIds.length} مشرف) ✓`); render();
       };
     });
+  });
+  on('actSupDel', async b => {
+    const ok = await uiConfirm({ title: 'إزالة مشرف', msg: 'هل تريد إزالة هذا المشرف من إشراف النشاط؟', tone: 'warn', okText: 'إزالة' });
+    if (!ok) return;
+    actDo(b, 'ACT_SUPERVISOR', { personId: b.dataset.pid, remove: true }, () => 'تمت إزالة المشرف ✓');
+  });
+  on('bkDirectPay', async b => {
+    const amt = await uiPrompt({
+      title: 'تسجيل مبلغ محصّل من العضو (خارج الصندوق)',
+      msg: 'يُسجَّل هذا المبلغ في كشف النشاط فقط للمتابعة ولا يظهر نهائياً في حركة الصندوق أو الاشتراكات أو الإيرادات:',
+      label: 'المبلغ المحصّل من العضو (ج.م)',
+      kind: 'amount',
+      value: b.dataset.val || '0',
+      okText: 'حفظ المبلغ'
+    });
+    if (amt === null) return;
+    const r = await busy(b, () => call('ACT_DIRECT_PAID', { bookingId: b.dataset.id, direct_paid: amt || 0 }));
+    if (!r.success) return toast(r.message, true);
+    toast('تم حفظ المبلغ المحصّل (خارج الصندوق) ✓'); render();
+  });
+  on('bkCompAdd', b => {
+    openModal(`<h3>👥 إضافة مرافق للعضو</h3><form id="compf">
+      <div class="grid2">
+        <label class="f"><span>اسم المرافق *</span><input class="input" name="full_name" required placeholder="الاسم الكامل للمرافق"></label>
+        <label class="f"><span>الصلة (اختياري)</span><input class="input" name="relation" value="مرافق" placeholder="مرافق / زوجة / ابن..."></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>الرقم القومي (اختياري)</span><input class="input" name="national_id" inputmode="numeric" dir="ltr" placeholder="اختياري"></label>
+        <label class="f"><span>رقم الموبايل (اختياري)</span><input class="input" name="phone" inputmode="tel" dir="ltr" placeholder="اختياري"></label>
+      </div>
+      <label class="f"><span>السن (اختياري)</span><input class="input" name="age" inputmode="numeric" placeholder="اختياري"></label>
+      <div id="ferr"></div>
+      <div class="acts"><button class="btn" type="submit">إضافة المرافق</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      m.querySelector('[data-close]').onclick = closeModal;
+      m.querySelector('#compf').onsubmit = async e => {
+        e.preventDefault();
+        const d = formData(e.target);
+        const r = await busy(e.target.querySelector('[type=submit]'), () => call('ACT_COMPANION_ADD', { bookingId: b.dataset.id, ...d }));
+        if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        closeModal(); toast('تمت إضافة المرافق ✓'); render();
+      };
+    });
+  });
+  on('bkCompDel', async b => {
+    const ok = await uiConfirm({ title: 'حذف مرافق', msg: 'هل تريد حذف هذا المرافق من الحجز؟', tone: 'bad', okText: 'حذف' });
+    if (!ok) return;
+    const r = await busy(b, () => call('ACT_COMPANION_DEL', { bookingId: b.dataset.id, seq: +b.dataset.seq }));
+    if (!r.success) return toast(r.message, true);
+    toast('تم حذف المرافق ✓'); render();
+  });
+  on('actInvAdd', () => {
+    const a = S.trip; if (!a) return;
+    openModal(`<h3>🎖️ إضافة مدعو للحفل — ${esc(a.title)}</h3><form id="invf">
+      <div class="alert ok" style="margin-bottom:10px">يُسجَّل المدعو ضمن كشف الحفل بـ <b>0 ج.م</b> بدون أي تحمل مالي أو ميزة في سجل المزايا.</div>
+      <div class="grid2">
+        <label class="f"><span>اسم المدعو *</span><input class="input" name="full_name" required placeholder="الاسم الكامل للمدعو"></label>
+        <label class="f"><span>الصفة الوظيفية / المنصب *</span><input class="input" name="job_title" required placeholder="مثال: مدير عام القطاع / رئيس النقابة العامة"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>الجهة (اختياري)</span><input class="input" name="organization" placeholder="اختياري"></label>
+        <label class="f"><span>رقم الموبايل (اختياري)</span><input class="input" name="phone" inputmode="tel" dir="ltr" placeholder="اختياري"></label>
+      </div>
+      <label class="f"><span>ملاحظات (اختياري)</span><input class="input" name="notes" placeholder="اختياري"></label>
+      <div id="ferr"></div>
+      <div class="acts"><button class="btn" type="submit">إضافة المدعو</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      m.querySelector('[data-close]').onclick = closeModal;
+      m.querySelector('#invf').onsubmit = async e => {
+        e.preventDefault();
+        const d = formData(e.target);
+        const r = await busy(e.target.querySelector('[type=submit]'), () => call('ACT_INVITEE_SAVE', { activityId: a.id, ...d }));
+        if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        closeModal(); toast('تمت إضافة المدعو للحفل ✓'); render();
+      };
+    });
+  });
+  on('actInvDel', async b => {
+    const ok = await uiConfirm({ title: 'حذف مدعو من الحفل', msg: 'هل تريد حذف هذا المدعو من كشف الحفل؟', tone: 'bad', okText: 'حذف' });
+    if (!ok) return;
+    actDo(b, 'ACT_INVITEE_DEL', { id: b.dataset.id }, () => 'تم حذف المدعو ✓');
   });
   on('bkPay', async b => {
     const amt = await uiPrompt({ title: 'تحصيل اشتراك حجز رحلة', msg: 'أدخل المبلغ المحصّل من العضو لإصدار سند قبض رسمي:', label: 'المبلغ المحصّل (ج.م)', kind: 'amount', value: b.dataset.rest, okText: 'تحصيل وإصدار إيصال' });
