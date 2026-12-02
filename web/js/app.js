@@ -1177,7 +1177,7 @@ function promoAdminView() {
       <label>تاريخ القطع<input name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label>
       <button class="btn">${r ? 'حفظ' : 'إنشاء الحركة'}</button></div>
       ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>` : ''}</form>
-      ${(A.unknown || []).length ? `<div class="alert warn">درجات بالمنظومة غير موجودة في الجدول (لا تُحسب): ${A.unknown.map(esc).join('، ')}</div>` : ''}</div>
+      ${(A.unknown || []).length ? `<div class="alert warn">درجات خارج جدول الترقيات (مستبعدة من الحركة): ${A.unknown.map(esc).join('، ')}</div>` : ''}</div>
     ${r ? `<div class="pr-kpi"><button type="button" class="${!F.k ? 'on' : ''}" data-prk=""><b>${numAr(it.length)}</b><small>إجمالي المستوفين</small></button>
       ${Object.entries(by).map(([k, v]) => { const [a, b2] = k.split(' ← '); return `<button type="button" class="${F.k === k ? 'on' : ''}" data-prk="${esc(k)}"><b>${numAr(v)}</b><small>${esc(a)} <i>←</i> ${esc(b2)}</small></button>`; }).join('')}</div>
     <div class="card pr-list"><div class="pr-tools"><input id="prQ" type="search" placeholder="🔍 بحث بالاسم أو الرقم أو جهة العمل" value="${esc(F.q)}"><span class="muted">${numAr(rows.length)} عضو</span></div>
