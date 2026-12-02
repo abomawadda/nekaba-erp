@@ -534,7 +534,11 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .ann-cover h1{margin:8px 0 4px;font-size:23px;color:var(--brand)}.ann-cover h2{margin:4px 0;font-size:18px;color:#9a7411}
 .annual section{margin-bottom:18px}.annual h3{background:var(--brand);color:#fff;border-bottom:2.5px solid var(--gold);padding:7px 14px;border-radius:6px;font-size:15px}
 .annual p{line-height:1.9}.ann2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
-.annual h3,.annual .fst .sh td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ann-mem-wrap{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.ann-ga-tbl thead th{background:linear-gradient(135deg,var(--brand),#4c1d95);color:#fff;border-bottom:2px solid var(--gold)}
+.ann-ga-tbl tbody td{background:#faf8ff;font-size:14px;padding:10px 12px}
+.ann-st-tbl tfoot th{background:#f3f0fa;color:var(--brand);border-top:2px solid var(--brand)}
+.annual h3,.annual .fst .sh td,.ann-ga-tbl thead th,.ann-st-tbl tfoot th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .annual .fs{grid-template-columns:1fr 1fr}.annual .fs .card{box-shadow:none;border:1px solid var(--line)}
 .ann-sign{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center;margin-top:26px}
 @media(max-width:700px){.ann2,.annual .fs{grid-template-columns:1fr}.annual{padding:14px}}

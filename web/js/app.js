@@ -64,7 +64,13 @@ const FIELD_LBL = { full_name: 'الاسم', national_id: 'الرقم القوم
   job_title: 'الوظيفة', grade: 'الدرجة', workplace: 'جهة العمل', union_org: 'التنظيم النقابي', member_state: 'الحالة',
   phone: 'الموبايل', phone2: 'موبايل 2', email: 'البريد', address: 'العنوان', qualification: 'المؤهل',
   specialization: 'التخصص', marital_status: 'الحالة الاجتماعية', blood_type: 'فصيلة الدم', special_needs: 'احتياجات خاصة' };
-const dt = v => v ? `<span class="dt">${esc(v)}</span>` : '';
+const fmtDate = v => {
+  if (!v) return '';
+  const s = String(v).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ' ' + m[4] : ''}` : s;
+};
+const dt = v => v ? `<span class="dt" dir="ltr">${esc(fmtDate(v))}</span>` : '';
 const relIcon = r => ({ 'ابن': '👦', 'ابنة': '👧', 'زوج': '👨', 'زوجة': '👩', 'أب': '👴', 'أم': '👵', 'حفيد': '🧒', 'حفيدة': '🧒' }[r] || '🧑');
 const ageOf = d => { if (!d) return ''; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear();
   if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a >= 0 ? a + ' سنة' : ''; };
@@ -1102,8 +1108,60 @@ function fixBox(r, f) {
 }
 
 // ───────── التقرير السنوي للجمعية العمومية ─────────
+function annualGenStats(A) {
+  A = A || {};
+  const y = A.year || String(new Date().getFullYear());
+  const m = (A.rep && A.rep.members) || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const yEnd = `${y}-12-31`;
+  const asOf = yEnd < today ? yEnd : today;
+  if (m.general) return m.general;
+  const src = A.memAll || S.memAll;
+  if (Array.isArray(src) && src.length) {
+    const gen = src.filter(x => x.union_org === 'النقابة العامة' && (!x.hire_date || x.hire_date <= asOf));
+    const byState = {};
+    let male = 0, female = 0, nog = 0;
+    gen.forEach(x => {
+      const retiredByAsOf = x.retirement_date && x.retirement_date <= asOf;
+      const st = x.member_state === 'نشط' && retiredByAsOf ? 'معاش' : (x.member_state || 'غير محدد');
+      byState[st] = (byState[st] || 0) + 1;
+      if (st === 'نشط') {
+        if (x.gender === 'ذكر') male++;
+        else if (x.gender === 'أنثى') female++;
+        else nog++;
+      }
+    });
+    return { asOf, total: gen.length, ga: { total: male + female + nog, male, female, nog }, byState };
+  }
+  const st = m.byState || {}, act = +(st['نشط'] || 0);
+  const gTot = +((m.byOrg && m.byOrg['النقابة العامة']) || m.total || 0);
+  return { asOf, total: gTot, ga: { total: act, male: null, female: null, nog: 0 }, byState: st };
+}
+function annualMembershipHTML(A) {
+  const y = (A && A.year) || new Date().getFullYear();
+  const g = annualGenStats(A), ga = g.ga || {}, tot = +g.total || 0;
+  const pct = (n, base) => base > 0 ? numAr(Math.round((n / base) * 1000) / 10) + '%' : '٠%';
+  const states = Object.entries(g.byState || {}).sort((a, b) => (a[0] === 'نشط' ? -1 : b[0] === 'نشط' ? 1 : b[1] - a[1]));
+  const gaTot = +ga.total || 0;
+  const hasGender = ga.male != null && ga.female != null;
+  const gaTbl = `<table class="ed-tbl ann-ga-tbl">
+    <thead><tr><th>الجمعية العمومية (النقابة العامة · نشط)</th><th class="c">ذكور</th><th class="c">إناث</th>${ga.nog ? '<th class="c">غير محدد</th>' : ''}<th class="c">الإجمالي</th></tr></thead>
+    <tbody><tr>
+      <td><b>أعضاء الجمعية العمومية</b></td>
+      <td class="c"><b>${hasGender ? numAr(ga.male) : '—'}</b>${hasGender && gaTot ? ` <small class="muted">(${pct(ga.male, gaTot)})</small>` : ''}</td>
+      <td class="c"><b>${hasGender ? numAr(ga.female) : '—'}</b>${hasGender && gaTot ? ` <small class="muted">(${pct(ga.female, gaTot)})</small>` : ''}</td>
+      ${ga.nog ? `<td class="c">${numAr(ga.nog)}</td>` : ''}
+      <td class="c"><b>${numAr(gaTot)}</b></td>
+    </tr></tbody></table>`;
+  const stTbl = `<table class="ed-tbl ann-st-tbl">
+    <thead><tr><th>حالة العضوية (النقابة العامة)</th><th class="c">العدد</th><th class="c">النسبة</th></tr></thead>
+    <tbody>${states.map(([k, v]) => `<tr><td>${k === 'نشط' ? '<b>نشط</b>' : esc(k)}</td><td class="c"><b>${numAr(v)}</b></td><td class="c">${pct(v, tot)}</td></tr>`).join('') || '<tr><td colspan="3" class="c muted">لا بيانات</td></tr>'}</tbody>
+    <tfoot><tr><th>إجمالي أعضاء النقابة العامة</th><th class="c">${numAr(tot)}</th><th class="c">١٠٠%</th></tr></tfoot></table>`;
+  return `<p>بلغ إجمالي أعضاء <b>النقابة العامة</b> خلال عام <b>${esc(y)}</b> عدد <b>${numAr(tot)}</b> عضواً، منهم <b>${numAr(gaTot)}</b> عضو جمعية عمومية (نشط)${hasGender ? ` (<b>${numAr(ga.male)}</b> ذكور · <b>${numAr(ga.female)}</b> إناث)` : ''}.</p>
+    <div class="ann-mem-wrap">${gaTbl}${stTbl}</div>`;
+}
 function annualView() {
-  const A = S.annual || {}, y = A.year, r = A.rep || {}, m = r.members || {}, b = A.ben || {}, f = r.finance || {};
+  const A = S.annual || {}, y = A.year, r = A.rep || {}, b = A.ben || {}, f = r.finance || {};
   const meets = (A.meetings || []).filter(x => String(x.meeting_date).startsWith(y)), decs = (A.decisions || []).filter(x => String(x.meeting_date).startsWith(y));
   const byCat = {}; decs.forEach(d => { byCat[d.category || 'أخرى'] = (byCat[d.category || 'أخرى'] || 0) + 1; });
   const years = r.years || [];
@@ -1113,11 +1171,9 @@ function annualView() {
       </div>
     <div class="annual">
     <div class="ann-cover"><img src="img/logo-union.png" alt=""><div style="font-size:12px;font-weight:700;color:#64748b;margin-top:6px">النقابة العامة للعاملين بالاتصالات</div><h1>${esc(C.ORG_NAME)}</h1><h2>التقرير السنوي لمجلس الإدارة عن عام ${esc(y)}</h2>
-      <div class="muted">مقدَّم إلى الجمعية العمومية الموقرة — أُعد آلياً من منظومة النقابة في ${new Date().toISOString().slice(0, 10)}</div></div>
+      <div class="muted">مقدَّم إلى الجمعية العمومية الموقرة — أُعد آلياً من منظومة النقابة في ${dt(new Date().toISOString().slice(0, 10))}</div></div>
     <section><h3>أولاً: العضوية</h3>
-      <p>بلغ إجمالي المسجّلين في المنظومة <b>${numAr(m.total)}</b> عضواً، موزّعين كالتالي:</p>
-      <div class="ann2">${tbl(['التنظيم', 'العدد'], Object.entries(m.byOrg || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${numAr(v)}</td></tr>`))}
-        ${tbl(['الحالة', 'العدد'], Object.entries(m.byState || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${numAr(v)}</td></tr>`))}</div></section>
+      ${annualMembershipHTML(A)}</section>
     <section><h3>ثانياً: نشاط مجلس الإدارة</h3>
       <p>عقد المجلس <b>${numAr(meets.length)}</b> اجتماعاً خلال العام، وأصدر <b>${numAr(decs.length)}</b> قراراً.</p>
       <div class="ann2">${tbl(['الاجتماع', 'التاريخ', 'الحضور', 'القرارات'], meets.slice().reverse().map(x => `<tr><td>${esc(x.title)}</td><td>${dt(x.meeting_date)}</td><td class="c">${x.present ? numAr(x.present) + '/' + numAr(x.seats) : '—'}</td><td class="c">${numAr(x.decisions_count)}</td></tr>`))}
@@ -1183,7 +1239,7 @@ function promoAdminView() {
     <div class="card pr-list"><div class="pr-tools"><input id="prQ" type="search" placeholder="🔍 بحث بالاسم أو الرقم أو جهة العمل" value="${esc(F.q)}"><span class="muted">${numAr(rows.length)} عضو</span></div>
       <div class="pr-th"><span>العضو</span><span>الدرجة الحالية</span><span>المستحقة</span><span>تاريخ الاستيفاء</span></div>
       ${rows.slice(0, 400).map(x => `<div class="pr-row"><div class="pr-nm"><a href="#/person/${esc(x.id)}"><b>${esc(x.name)}</b></a><small>${esc(x.job || '')}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
-        <div class="pr-g"><span>${esc(x.grade)}</span><small>منذ ${esc(x.since)}</small></div><div class="pr-n"><b>${esc(x.next)}</b></div><div class="pr-d">${esc(x.due)}</div></div>`).join('') || '<div class="muted">لا نتائج.</div>'}</div>` : ''}`;
+        <div class="pr-g"><span>${esc(x.grade)}</span><small>منذ ${dt(x.since)}</small></div><div class="pr-n"><b>${esc(x.next)}</b></div><div class="pr-d">${dt(x.due)}</div></div>`).join('') || '<div class="muted">لا نتائج.</div>'}</div>` : ''}`;
 }
 function bindPromoFilters() {
   const redraw = () => { const v = $('#prV'); if (!v) return; const ae = document.activeElement && document.activeElement.id; v.innerHTML = promoAdminView(); bindPromoFilters();
@@ -1690,16 +1746,19 @@ function bindSec() {
 
 // ───────── الإدارة ─────────
 const memF = () => (S.memF = S.memF || { seg: 'all', wp: '' });
+const MEM_EXCL = new Set(['معاش', 'وفاة', 'استقالة']);
+const memVisible = x => !MEM_EXCL.has(x.member_state) || !!x.has_dues;
 const MEM_SEGS = [['all', 'الكل', () => true], ['active', 'نشط', x => x.member_state === 'نشط'], ['general', 'النقابة العامة', x => x.union_org === 'النقابة العامة'],
-  ['indep', 'نقابة مستقلة', x => x.union_org === 'نقابة مستقلة'], ['pension', 'معاش', x => x.member_state === 'معاش'], ['other', 'حالات أخرى', x => !['نشط', 'معاش'].includes(x.member_state)]];
+  ['indep', 'نقابة مستقلة', x => x.union_org === 'نقابة مستقلة'], ['other', 'حالات أخرى', x => x.member_state !== 'نشط']];
 function adminView() {
   const f = memF(), searching = !!(S.q && S.results);
   const all = searching ? (S.results || []) : (S.memAll || []);
   if (!searching && !S.memAll) return '<div class="spin"></div>';
+  const visAll = searching ? all : all.filter(memVisible);
   const seg = MEM_SEGS.find(x => x[0] === f.seg) || MEM_SEGS[0];
-  const wps = [...new Set((S.memAll || []).map(x => x.workplace).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
-  const rows = searching ? all : all.filter(x => seg[2](x) && (!f.wp || x.workplace === f.wp));
-  const stPill = st => `<span class="pill ${st === 'نشط' ? 'ok' : st === 'معاش' ? '' : 'warn'}">${esc(st || '—')}</span>`;
+  const wps = [...new Set(visAll.map(x => x.workplace).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  const rows = searching ? all : visAll.filter(x => seg[2](x) && (!f.wp || x.workplace === f.wp));
+  const stPill = x => `<span class="pill ${x.member_state === 'نشط' ? 'ok' : x.member_state === 'معاش' ? '' : 'warn'}">${esc(x.member_state || '—')}</span>${MEM_EXCL.has(x.member_state) && x.has_dues ? ' <span class="pill warn">متعلقات مالية</span>' : ''}`;
   return `<div class="card mem-head">
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;min-width:200px">👥 سجل الأعضاء</h2>
@@ -1708,7 +1767,7 @@ function adminView() {
       </div>
       ${!searching && S.memAll ? gaStatsHTML((S.memAll || []).filter(x => x.union_org === 'النقابة العامة' && x.member_state === 'نشط' && !(x.retirement_date && x.retirement_date <= gaToday()))) : ''}
       ${searching ? `<div class="alert" style="margin:10px 0 0">نتائج البحث عن «<b>${esc(S.q)}</b>»: ${numAr(all.length)} نتيجة <button class="btn sm sec" data-act="memClear" style="margin-inline-start:8px">✕ عرض كل الأعضاء</button></div>`
-      : `<div class="mem-segs">${MEM_SEGS.map(([k, t, fn]) => `<button class="${f.seg === k ? 'on' : ''}" data-memseg="${k}"><b>${numAr((S.memAll || []).filter(fn).length)}</b><span>${t}</span></button>`).join('')}</div>
+      : `<div class="mem-segs">${MEM_SEGS.map(([k, t, fn]) => `<button class="${f.seg === k ? 'on' : ''}" data-memseg="${k}"><b>${numAr(visAll.filter(fn).length)}</b><span>${t}</span></button>`).join('')}</div>
       <div class="row" style="margin-top:8px;gap:8px"><select class="input" id="memWp" style="max-width:260px"><option value="">كل جهات العمل</option>${wps.map(w => `<option ${w === f.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>
         <span class="muted" style="font-size:12.5px">للبحث بالرقم القومي أو الموبايل استخدم مربع البحث أعلى الصفحة.</span></div>`}
     </div>
@@ -1720,8 +1779,8 @@ function adminView() {
       { t: 'الموبايل', v: x => x.phone ? `<span class="dt">${esc(x.phone)}</span>` : '<span class="muted">—</span>', raw: x => x.phone || '' },
       { t: 'البريد الإلكتروني', v: x => x.email ? `<span class="dt" style="font-size:12px">${esc(x.email)}</span>` : '<span class="muted">—</span>', raw: x => x.email || '' },
       { t: 'التنظيم', v: x => `<span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org || '؟')}</span>`, raw: x => x.union_org || '' },
-      { t: 'الحالة', v: x => stPill(x.member_state), raw: x => x.member_state || '' },
-    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون' })}`;
+      { t: 'الحالة', v: x => stPill(x), raw: x => x.member_state || '' },
+    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
 }
 function personView() {
   const pr = S.person; if (!pr) return '<div class="empty">...</div>';
@@ -2043,7 +2102,7 @@ function erpDoc(o) {
             <span class="ed-kind">${esc(plain(o.kind || 'مستند رسمي معتمد'))}</span>
           </div>
           <div class="ed-ctrl">
-            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b>${esc(plain(v || '—'))}</b></div>`).join('')}</div>
+            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^\d{2}\/\d{2}\/\d{4}/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dt" dir="ltr"' : ''}>${esc(pv)}</b></div>`; }).join('')}</div>
             <div class="ed-qr" data-dqr="${esc(qrPayload)}"></div>
           </div>
         </div>
@@ -3222,15 +3281,16 @@ function grid(id, cols, rows, o = {}) {
 const cellRaw = (c, r) => c.raw ? c.raw(r) : plain(c.v(r));
 function gridView(id) {
   const g = G[id], st = S.grid[id], q = st.q.trim().toLowerCase();
-  let rows = g.rows.filter(r => !q || g.cols.some(c => String(cellRaw(c, r)).toLowerCase().includes(q)));
+  const src = q && g.o.searchRows ? g.o.searchRows : g.rows;
+  let rows = src.filter(r => !q || g.cols.some(c => String(cellRaw(c, r)).toLowerCase().includes(q)));
   if (st.sort != null) { const c = g.cols[st.sort];
     rows = rows.slice().sort((a, b) => { const x = cellRaw(c, a), y = cellRaw(c, b);
       return (c.num ? (+x || 0) - (+y || 0) : String(x).localeCompare(String(y), 'ar')) * st.dir; }); }
   return rows;
 }
 function gridRows(id) {
-  const g = G[id], rows = gridView(id);
-  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = rows.length.toLocaleString('ar-EG') + (rows.length !== g.rows.length ? ' من ' + g.rows.length.toLocaleString('ar-EG') : '') + ' سجل'; });
+  const g = G[id], st = S.grid[id], rows = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
+  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? rows.length.toLocaleString('ar-EG') + ' نتيجة' : rows.length.toLocaleString('ar-EG') + (rows.length !== g.rows.length ? ' من ' + g.rows.length.toLocaleString('ar-EG') : '') + ' سجل'; });
   return rows.map(r => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : ''}">${c.v(r) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
@@ -4379,11 +4439,9 @@ function comprehensiveReportHTML() {
 
 function annualReportHTML(A = S.annual) {
   A = A || {};
-  const y = A.year || new Date().getFullYear(), r = A.rep || {}, m = r.members || {}, b = A.ben || {}, f = r.finance || {};
+  const y = A.year || new Date().getFullYear(), r = A.rep || {}, g = annualGenStats(A), b = A.ben || {}, f = r.finance || {};
   const meets = (A.meetings || []).filter(x => String(x.meeting_date).startsWith(y)), decs = (A.decisions || []).filter(x => String(x.meeting_date).startsWith(y));
   const surplus = (+f.revenue || 0) - (+f.expense || 0);
-  const orgRows = Object.entries(m.byOrg || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n"><b>${numAr(v)}</b></td></tr>`).join('') || '<tr><td colspan="2" class="c">—</td></tr>';
-  const stRows = Object.entries(m.byState || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n"><b>${numAr(v)}</b></td></tr>`).join('') || '<tr><td colspan="2" class="c">—</td></tr>';
   const meetRows = meets.slice().reverse().map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(x.title)}</b></td><td class="c">${dt(x.meeting_date)}</td><td class="c">${x.present ? numAr(x.present) + ' / ' + numAr(x.seats) : '—'}</td><td class="c">${numAr(x.decisions_count)}</td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد اجتماعات مسجّلة خلال العام</td></tr>';
   const accRows = (f.byAccount || []).map(a => `<tr><td class="c">${esc(a.code)}</td><td>${esc(a.name)}</td><td class="c">${esc(a.type)}</td><td class="n"><b>${money(a.amount)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="c">لا توجد حركات مالية</td></tr>';
   const benRows = (b.byCategory || []).map(c => `<tr><td><b>${esc(c.category)}</b></td><td class="c">${numAr(c.people)}</td><td class="n">${money(c.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="c">لا توجد مزايا مسجّلة</td></tr>';
@@ -4395,18 +4453,15 @@ function annualReportHTML(A = S.annual) {
     sub: 'مقدّم إلى السادة أعضاء الجمعية العمومية الموقرة للنظر والاعتماد',
     status: `عام ${y}`, statusCls: 'ok',
     body: edGrid([
-      [3, 'إجمالي الأعضاء المسجّلين', `<b>${numAr(m.total)} عضو</b>`],
+      [3, 'أعضاء النقابة العامة', `<b>${numAr(g.total)} عضو</b> <small>(جمعية عمومية: ${numAr((g.ga && g.ga.total) || 0)})</small>`],
       [3, 'إجمالي الإيرادات السنوية', `<b>${money(f.revenue)} ج.م</b>`],
       [3, 'إجمالي المصروفات السنوية', `<b>${money(f.expense)} ج.م</b>`],
       [3, surplus >= 0 ? 'فائض العام' : 'عجز العام', `<b>${money(Math.abs(surplus))} ج.م</b>`],
       [4, 'رصيد البنك الدفتري الحالي', `<b>${money(f.bank)} ج.م</b>`],
       [4, 'العُهد المفتوحة تحت التسوية', `<b>${money(f.custody)} ج.م</b>`],
       [4, 'إجمالي المزايا والمنح للأعضاء', `<b>${money(b.total)} ج.م (${numAr(b.beneficiaries || b.people || 0)} مستفيد)</b>`],
-    ]) + `<div class="ed-sec">أولاً: بيان العضوية والتشكيل النقابي</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <table class="ed-tbl"><thead><tr><th>التنظيم النقابي</th><th class="n">العدد</th></tr></thead><tbody>${orgRows}</tbody></table>
-        <table class="ed-tbl"><thead><tr><th>حالة العضوية</th><th class="n">العدد</th></tr></thead><tbody>${stRows}</tbody></table>
-      </div>
+    ]) + `<div class="ed-sec">أولاً: العضوية — النقابة العامة والجمعية العمومية</div>
+      ${annualMembershipHTML(A)}
       <div class="ed-sec">ثانياً: نشاط مجلس الإدارة والاجتماعات والقرارات (${numAr(meets.length)} جلسة · ${numAr(decs.length)} قرار)</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>عنوان الجلسة</th><th class="c">التاريخ</th><th class="c">الحضور</th><th class="c">القرارات</th></tr></thead><tbody>${meetRows}</tbody></table>
       <div class="ed-sec">ثالثاً: ملخص الحساب الختامي للإيرادات والمصروفات</div>
@@ -6139,10 +6194,12 @@ async function render() {
     title = 'التقرير السنوي'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const y = S.annY || String(new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0));
     const gov = can('governance.view') || can('governance.manage');
-    const [rep, tb, ac, bn, mt, dc] = await Promise.all([call('REP_OVERVIEW', { year: y }), call('FIN_TRIAL_BALANCE', { from: y + '-01-01', to: y + '-12-31' }),
-      S.accts ? null : call('FIN_ACCOUNTS'), can('benefits.view') ? call('BEN_REPORT', { year: y }) : null, gov ? call('GOV_LIST_MEETINGS') : null, gov ? call('GOV_LIST_DECISIONS', {}) : null]);
+    const [rep, tb, ac, bn, mt, dc, ml] = await Promise.all([call('REP_OVERVIEW', { year: y }), call('FIN_TRIAL_BALANCE', { from: y + '-01-01', to: y + '-12-31' }),
+      S.accts ? null : call('FIN_ACCOUNTS'), can('benefits.view') ? call('BEN_REPORT', { year: y }) : null, gov ? call('GOV_LIST_MEETINGS') : null, gov ? call('GOV_LIST_DECISIONS', {}) : null,
+      !S.memAll && can('profile.view') ? call('REP_MEMBERS', {}) : null]);
     if (!rep.success) return toast(rep.message, true); if (ac && ac.success) S.accts = ac.items; S.trial = tb.success ? tb : {};
-    S.annual = { year: y, rep: rep.report, ben: bn && bn.success ? bn : {}, meetings: mt && mt.success ? mt.items : [], decisions: dc && dc.success ? dc.items : [] };
+    if (ml && ml.success && ml.report && ml.report.items) S.memAll = ml.report.items;
+    S.annual = { year: y, rep: rep.report, memAll: S.memAll || null, ben: bn && bn.success ? bn : {}, meetings: mt && mt.success ? mt.items : [], decisions: dc && dc.success ? dc.items : [] };
     body = annualView();
   }
   else if (h.startsWith('#/help')) { title = 'المساعدة'; body = helpView(); }
