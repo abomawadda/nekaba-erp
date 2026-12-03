@@ -1872,41 +1872,49 @@ function profileBody(pr, admin, part) {
     <div class="row"><b>الملف مكتمل ${c.percent}%</b></div>
     ${c.missing.length ? `<div class="chips" style="margin-top:6px">${c.missing.map(m => `<span class="chip">${esc(m)}</span>`).join('')}</div>` : ''}
   </div>`; P.job = `
-  <div class="card pf-pro-card">
-    <div class="pf-pro-hd">
-      <div class="pf-pro-ttl"><span class="pf-pro-ic">🏢</span><div><h2>البيانات الوظيفية والنقابية</h2><small>${esc([p.job_title, p.workplace].filter(Boolean).join(' · ') || 'السجل الوظيفي والنقابي')}</small></div></div>
-      <div class="pf-pro-acts">
-        ${admin && can('profile.edit') ? '<button class="btn sm gold" data-act="editAdmin">✏️ تعديل شامل</button>' : ''}
-        ${admin ? (can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button><button class="btn sm sec" data-act="stateEdit">🔄 الحالة</button>' : '')
+  <div class="card pf-inst">
+    <div class="pf-inst-hd">
+      <h2>البيانات الوظيفية والنقابية</h2>
+      <div class="pf-inst-acts">
+        ${admin && can('profile.edit') ? '<button class="btn sm gold" data-act="editAdmin">تعديل البيانات</button>' : ''}
+        ${admin ? (can('profile.movement') ? '<button class="btn sm sec" data-act="movement">+ حركة</button><button class="btn sm sec" data-act="stateEdit">تغيير الحالة</button>' : '')
                 : '<button class="btn sm sec" data-act="request">طلب تعديل</button>'}
-        ${admin && can('profile.edit') ? '<button class="btn sm bad" data-act="personDel" title="حذف العضو">🗑️</button>' : ''}
+        ${admin && can('profile.edit') ? '<button class="btn sm bad" data-act="personDel" title="حذف العضو">حذف</button>' : ''}
       </div>
     </div>
-    <div class="pf-badges">
-      ${p.union_org ? `<span class="pill ${p.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">🏛️ ${esc(p.union_org)}</span>` : ''}
-      ${p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">🔖 ${esc(p.member_state)}</span>` : ''}
-      ${p.grade ? `<span class="pill">🎖️ ${esc(p.grade)}</span>` : ''}
-      ${p.workplace ? `<span class="pill">📍 ${esc(p.workplace)}</span>` : ''}
-    </div>
-    ${pfTiles([['💼', 'المسمى الوظيفي', p.job_title], ['📍', 'مكان / جهة العمل', p.workplace],
-      ['🎖️', 'الدرجة الوظيفية', p.grade], ['🏛️', 'التنظيم النقابي', p.union_org],
-      ['🪪', 'الرقم القومي', p.national_id, 0, 1], ['🧾', 'الرقم التأميني', p.insurance_no, 0, 1],
-      ['📅', 'تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1],
-      ...(p.retirement_date ? [['🏁', 'تاريخ المعاش', dt(p.retirement_date), 1]] : []),
-      ...(p.monthly_dues != null ? [['💳', 'الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])])}
+    ${pfTiles([
+      ['التنظيم النقابي', p.union_org ? `<span class="pill ${p.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(p.union_org)}</span>` : '', 1],
+      ['الحالة', p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(p.member_state)}</span>` : '', 1],
+      ['المسمى الوظيفي', p.job_title],
+      ['جهة العمل', p.workplace],
+      ['الدرجة الوظيفية', p.grade],
+      ['الرقم القومي', p.national_id, 0, 1],
+      ['الرقم التأميني', p.insurance_no, 0, 1],
+      ['تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1],
+      ...(p.retirement_date ? [['تاريخ المعاش', dt(p.retirement_date), 1]] : []),
+      ...(p.monthly_dues != null ? [['الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])
+    ])}
     ${reqPending.length ? `<div class="alert warn" style="margin-top:10px">طلبات تعديل تحت المراجعة: ${reqPending.map(r => esc(FIELD_LBL[r.field] || r.field) + ' ← ' + esc(r.new_value)).join(' · ')}
-      <button class="btn sm sec" data-act="myCrPrint" style="margin-inline-start:8px">🖨️ طباعة الطلب</button></div>` : ''}
+      <button class="btn sm sec" data-act="myCrPrint" style="margin-inline-start:8px">طباعة الطلب</button></div>` : ''}
   </div>`; P.personal = `
-  <div class="card pf-pro-card">
-    <div class="pf-pro-hd">
-      <div class="pf-pro-ttl"><span class="pf-pro-ic">📇</span><div><h2>${admin ? "البيانات الشخصية والتواصل" : "بياناتي الشخصية"}</h2><small>${esc([p.phone, p.email].filter(Boolean).join(' · ') || 'بيانات الاتصال والمعلومات الشخصية')}</small></div></div>
-      <div class="pf-pro-acts">${(!admin || can('profile.edit')) ? '<button class="btn sm sec" data-act="editSelf">✏️ تعديل</button>' : ''}</div>
+  <div class="card pf-inst">
+    <div class="pf-inst-hd">
+      <h2>${admin ? "البيانات الشخصية والتواصل" : "بياناتي الشخصية"}</h2>
+      <div class="pf-inst-acts">${(!admin || can('profile.edit')) ? '<button class="btn sm sec" data-act="editSelf">تعديل</button>' : ''}</div>
     </div>
-    ${pfTiles([['📱', 'الموبايل', p.phone, 0, 1], ['📞', 'موبايل 2', p.phone2, 0, 1], ['✉️', 'البريد الإلكتروني', p.email, 0, 1], ['🎂', 'تاريخ الميلاد', p.birth_date ? dt(p.birth_date) : '', 1],
-      ['🏠', 'العنوان', p.address, 0, 0, 1],
-      ['🎓', 'المؤهل', p.qualification], ['📚', 'التخصص', p.specialization], ['💍', 'الحالة الاجتماعية', p.marital_status], ['⚧', 'النوع', p.gender],
-      ['🩸', 'فصيلة الدم', p.blood_type],
-      ['🚑', 'للطوارئ', em.name ? `${em.name}${em.relation ? ' (' + em.relation + ')' : ''}${em.phone ? ' · ' + em.phone : ''}` : '', 0, 0, 1]])}
+    ${pfTiles([
+      ['الموبايل', p.phone, 0, 1],
+      ['موبايل إضافي', p.phone2, 0, 1],
+      ['البريد الإلكتروني', p.email, 0, 1],
+      ['العنوان', p.address],
+      ['المؤهل الدراسي', p.qualification],
+      ['التخصص', p.specialization],
+      ['الحالة الاجتماعية', p.marital_status],
+      ['النوع', p.gender],
+      ['تاريخ الميلاد', p.birth_date ? dt(p.birth_date) : '', 1],
+      ['فصيلة الدم', p.blood_type],
+      ...(em.name ? [['جهة اتصال للطوارئ', `${em.name}${em.relation ? ' (' + em.relation + ')' : ''}${em.phone ? ' — ' + em.phone : ''}`]] : [])
+    ])}
   </div>`; P.board = `
   ${(pr.board || []).length ? `<div class="card"><h2>🏛️ ${admin ? 'عضوية المجلس' : 'عضويتي في المجلس'}</h2>
     <div class="tl">${pr.board.map(b => `<div class="it"><b>${esc(b.role)}</b>
@@ -1916,10 +1924,10 @@ function profileBody(pr, admin, part) {
 }
 // بطاقات بيانات احترافية: [أيقونة، العنوان، القيمة، html؟، أرقام LTR؟، عرض كامل؟]
 function pfTiles(items) {
-  return `<div class="pf-grid">${items.map(([i, l, v, html, ltr, full]) => `<div class="pf-tile${v ? '' : ' nil'}${full ? ' full' : ''}">
-    <span class="pf-tic">${i}</span>
-    <div class="pf-tbd"><small>${esc(l)}</small><b${ltr ? ' dir="ltr"' : ''}>${v ? (html ? v : esc(v)) : '<span class="pf-na">غير مسجّل</span>'}</b></div>
-  </div>`).join('')}</div>`;
+  return `<table class="pf-tbl"><tbody>${items.map(([l, v, html, ltr]) => `<tr>
+    <th>${esc(l)}</th>
+    <td${ltr ? ' class="pf-ltr"' : ''}>${v ? (html ? v : esc(v)) : '<span class="pf-na">—</span>'}</td>
+  </tr>`).join('')}</tbody></table>`;
 }
 const MV_ICON = { member_state: '🔖', union_org: '🏛️', workplace: '📍', job_title: '💼', grade: '🎖️' };
 function movementsHTML(pr) {
@@ -7374,37 +7382,58 @@ function bindPage(gridOnly) {
     openModal(adminFieldsForm(pr.person), () => {
     $('#af').onsubmit = async e => {
       e.preventDefault();
+      $('#ferr').innerHTML = '';
       const d = formData(e.target), p0 = pr.person;
       const reason = (d.reason || '').trim() || 'تحديث إداري';
-      const mvDate = d.mv_date || new Date().toISOString().slice(0, 10);
+      const todayISO = new Date().toISOString().slice(0, 10);
+      let mvDate = (d.mv_date || '').trim() || todayISO;
+      if (typeof parseAnyDate === 'function') { const pd = parseAnyDate(mvDate); if (pd) mvDate = pd; }
       delete d.reason; delete d.mv_date;
+
       const mvFields = ['job_title', 'workplace', 'grade', 'union_org', 'member_state'];
       const mvChanges = [];
       mvFields.forEach(k => {
-        const nv = (d[k] || '').trim(), ov = (p0[k] || '').trim();
+        const nv = String(d[k] ?? '').trim(), ov = String(p0[k] ?? '').trim();
         if (nv && nv !== ov) mvChanges.push([k, nv]);
         delete d[k];
       });
-      for (const k of ['phone', 'phone2']) if (d[k] && !/^01\d{9}$/.test(d[k])) {
-        $('#ferr').innerHTML = `<div class="alert bad">${FIELD_LBL[k]} لازم 11 رقم ويبدأ بـ 01</div>`; return;
+
+      const allowed = ['full_name','job_id','national_id','insurance_no','hire_date','retirement_date','monthly_dues','phone','phone2','email','address','qualification','specialization','marital_status','blood_type','special_needs'];
+      const changedD = {};
+      allowed.forEach(k => {
+        if (!(k in d)) return;
+        let nv = String(d[k] ?? '').trim();
+        if ((k === 'hire_date' || k === 'retirement_date') && nv && typeof parseAnyDate === 'function') {
+          const pd = parseAnyDate(nv); if (pd) nv = pd;
+        }
+        const ov = String(p0[k] ?? '').trim();
+        if (nv !== ov) changedD[k] = nv;
+      });
+
+      for (const k of ['phone', 'phone2']) if (changedD[k] && !/^01\d{9}$/.test(changedD[k])) {
+        const msg = `${FIELD_LBL[k]} لازم 11 رقم ويبدأ بـ 01`;
+        $('#ferr').innerHTML = `<div class="alert bad">${msg}</div>`; toast(msg, true); return;
       }
+      if (!Object.keys(changedD).length && !mvChanges.length) {
+        toast('لم يتم تغيير أي بيان'); closeModal(); return;
+      }
+
       const btn = e.target.querySelector('[type=submit]');
       await busy(btn, async () => {
-        let lastProf = null;
-        const allowed = new Set(['full_name','job_id','national_id','insurance_no','hire_date','retirement_date','monthly_dues','phone','phone2','email','address','qualification','specialization','marital_status','blood_type','special_needs']);
-        const safeD = Object.fromEntries(Object.entries(d).filter(([k]) => allowed.has(k)));
-        const r = await call('SAVE_PERSON', { id: pid, fields: safeD, reason });
-        if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-        lastProf = r.profile;
+        if (Object.keys(changedD).length) {
+          const r = await call('SAVE_PERSON', { id: pid, fields: changedD, reason });
+          if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; toast(r.message, true); return; }
+        }
         for (const [field, toValue] of mvChanges) {
           const kind = field === 'workplace' ? 'نقل' : field === 'grade' ? 'ترقية' : field === 'job_title' ? 'تكليف' : 'أخرى';
           const mr = await call('ADD_MOVEMENT', { personId: pid, field, toValue, effectiveDate: mvDate, kind, notes: reason });
-          if (!mr.success) { $('#ferr').innerHTML = `<div class="alert bad">في ${FIELD_LBL[field] || field}: ${esc(mr.message)}</div>`; return; }
-          if (mr.profile) lastProf = mr.profile;
+          if (!mr.success) { const msg = `في ${FIELD_LBL[field] || field}: ${mr.message}`; $('#ferr').innerHTML = `<div class="alert bad">${esc(msg)}</div>`; toast(msg, true); return; }
         }
-        closeModal(); toast('تم حفظ جميع التعديلات بنجاح ✓');
-        if (lastProf) S.person = lastProf;
-        S.memAll = null; S.promoAdm = null; render();
+        // إعادة جلب الملف من الخادم للتأكد من ثبات التعديلات
+        const fresh = await call('GET_PERSON', { id: pid });
+        if (fresh.success && fresh.profile) S.person = fresh.profile;
+        S.memAll = null; S.gaData = null; S.promoAdm = null;
+        closeModal(); toast('تم حفظ جميع التعديلات وتأكيدها ✓'); render();
       });
     };
   }, 'lg'); });
