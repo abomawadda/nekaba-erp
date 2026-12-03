@@ -1434,7 +1434,7 @@ function promoAdminView() {
         <div class="pr-act">${isOk ? `<button type="button" class="btn sm sec" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="0" title="إلغاء الاعتماد">✅ معتمد</button>` : `<button type="button" class="btn sm gold" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="1">✓ اعتماد</button>`}</div></div>`; }).join('') || `<div class="empty">${isApp ? 'لم يُعتمد أعضاء بعد — يمكنك اعتماد المستحقين من تبويب «المستحقون في الانتظار».' : 'لا نتائج.'}</div>`}</div>` : ''}`;
 }
 function bindPromoFilters() {
-  const redraw = () => { const v = $('#prV'); if (!v) return; const ae = document.activeElement && document.activeElement.id; v.innerHTML = promoAdminView(); enhanceDates(v); bindPromoFilters();
+  const redraw = () => { const v = $('#prV'); if (!v) return; const ae = document.activeElement && document.activeElement.id; v.innerHTML = promoAdminView(); enhanceUI(v); bindPromoFilters();
     const pf = $('#prF'); if (pf && S.promoSubmit) pf.onsubmit = S.promoSubmit; if (ae === 'prQ') { const n = $('#prQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
   document.querySelectorAll('[data-prtab]').forEach(b => b.onclick = () => { S.promoF.tab = b.dataset.prtab; S.promoF.k = ''; redraw(); });
   document.querySelectorAll('[data-prk]').forEach(b => b.onclick = () => { S.promoF.k = b.dataset.prk; redraw(); });
