@@ -6087,11 +6087,20 @@ function ledgerPrepared() {
   const l = S.ledger || {};
   const showRev = !!S.ldgShowRev;
   const rawItems = (l.items || []).filter(x => showRev || (x.status !== 'معكوس' && !x.reversal && !/^عكس\s+قيد-/.test(String(x.description || '').trim())));
-  let bal = Number(l.opening || 0);
-  const all = rawItems.map(x => {
+  const parsed = rawItems.map(x => {
     const p = parseLedgerRow(x);
-    bal += Number(x.debit || 0) - Number(x.credit || 0);
-    return { ...x, ...p, docNo: x.cheque_no || p.docNo, issue: x.issue_date || x.date, cleared: x.cleared_date || '', _bal: bal, _yr: String(x.date || '').slice(0, 4) };
+    return { ...x, ...p, docNo: x.cheque_no || p.docNo, issue: x.issue_date || x.date, cleared: x.cleared_date || '', _yr: String(x.date || '').slice(0, 4) };
+  });
+  const numNo = v => { const n = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
+  parsed.sort((a, b) => String(a.issue || '').localeCompare(String(b.issue || ''))
+    || (numNo(a.docNo === '—' ? '' : a.docNo) - numNo(b.docNo === '—' ? '' : b.docNo))
+    || String(a.docNo || '').localeCompare(String(b.docNo || ''))
+    || String(a.cleared || '9999').localeCompare(String(b.cleared || '9999'))
+    || String(a.who || '').localeCompare(String(b.who || ''), 'ar'));
+  let bal = Number(l.opening || 0);
+  const all = parsed.map(x => {
+    bal = +(bal + Number(x.debit || 0) - Number(x.credit || 0)).toFixed(2);
+    return { ...x, _bal: bal };
   });
   const yr = S.ldgYear || '';
   const q = String(S.ldgQ || '').trim().toLowerCase();
