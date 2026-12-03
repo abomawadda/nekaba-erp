@@ -64,6 +64,7 @@ const FIELD_LBL = { full_name: 'الاسم', national_id: 'الرقم القوم
   job_title: 'الوظيفة', grade: 'الدرجة', workplace: 'جهة العمل', union_org: 'التنظيم النقابي', member_state: 'الحالة',
   phone: 'الموبايل', phone2: 'موبايل 2', email: 'البريد', address: 'العنوان', qualification: 'المؤهل',
   specialization: 'التخصص', marital_status: 'الحالة الاجتماعية', blood_type: 'فصيلة الدم', special_needs: 'احتياجات خاصة' };
+const todayEg = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } };
 const fmtDate = v => {
   if (!v) return '';
   const s = String(v).trim();
@@ -688,7 +689,7 @@ const sortBoard = arr => [...(arr || [])].sort((a, b) =>
   || String(a.full_name || '').localeCompare(String(b.full_name || ''), 'ar'));
 const boardOnDate = (dateStr, seats) => {
   const all = seats || (S.gov && S.gov.term && S.gov.term.seats) || [];
-  const d = String(dateStr || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const d = String(dateStr || todayEg()).slice(0, 10);
   return sortBoard(all.filter(s =>
     (!s.from_date || String(s.from_date).slice(0, 10) <= d) &&
     (!s.to_date || String(s.to_date).slice(0, 10) >= d)
@@ -712,7 +713,7 @@ function dashView() {
     ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')],
   ].filter(x => x[3]);
   const surplus = +rf.revenue - +rf.expense;
-  return (S.need2faSetup ? '<a class="alert warn sec-nudge" href="#/account">🔐 حسابك يملك صلاحيات مالية/إدارية — فعّل <b>التحقق بخطوتين</b> المجاني الآن من «حسابي ← الأمان».</a>' : '') + `<div class="hello"><div><h1>أهلاً${S.me.username ? '، ' + esc(S.me.username) : ''} 👋</h1><div class="muted">ملخص المنظومة لسنة ${y} — ${dt(new Date().toISOString().slice(0, 10))}</div></div></div>
+  return (S.need2faSetup ? '<a class="alert warn sec-nudge" href="#/account">🔐 حسابك يملك صلاحيات مالية/إدارية — فعّل <b>التحقق بخطوتين</b> المجاني الآن من «حسابي ← الأمان».</a>' : '') + `<div class="hello"><div><h1>أهلاً${S.me.username ? '، ' + esc(S.me.username) : ''} 👋</h1><div class="muted">ملخص المنظومة لسنة ${y} — ${dt(todayEg())}</div></div></div>
     <div class="kpis">
       ${r.members ? kpi('👥', numAr(m.total), 'عضو مسجّل', '#/admin') : ''}
       ${f.bank !== undefined ? kpi('🏦', money(f.bank), 'رصيد البنك الدفتري', '#/ledger/1102') : ''}
@@ -911,7 +912,7 @@ function memberListsView() {
 
 // ───────── بطاقة العضوية الرقمية ─────────
 function memberCard(pr) {
-  const p = pr.person, b = (pr.board || []).find(x => !x.to_date), elig = pr.eligibleToday, today = new Date().toISOString().slice(0, 10);
+  const p = pr.person, b = (pr.board || []).find(x => !x.to_date), elig = pr.eligibleToday, today = todayEg();
   return `<div class="mcard ${elig ? '' : 'ne'}"><div class="mch"><img src="img/logo-union.png" alt=""><div><b>${esc(C.ORG_NAME)}</b><small>بطاقة عضوية</small></div></div>
     <div class="mcb"><div class="mav">${esc((p.full_name || '؟').trim()[0])}</div><div style="min-width:0">
       <div class="mnm">${esc(p.full_name)}</div><div class="mjob">${esc(p.job_title || '')}${p.workplace ? ' — ' + esc(p.workplace) : ''}</div></div></div>
@@ -1124,7 +1125,7 @@ function fixBox(r, f) {
     <div class="muted">${mode === 'ret' ? 'اكتب تاريخ المعاش لكل عضو (من كشف شئون العاملين) — المنظومة هتسجّله «نشط» من تعيينه لحد تاريخ المعاش، و«معاش» بعده، فمعاملاته القديمة تتقبل صح. اللي مش عارف تاريخه سيبه فاضي.' : 'اكتب الموبايل للي عندك رقمه وسيب الباقي فاضي.'}</div>
     <div class="gtw" style="margin-top:8px"><table class="bt"><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>${mode === 'ret' ? 'تاريخ التعيين' : 'جهة العمل'}</th><th>${mode === 'ret' ? 'تاريخ المعاش' : 'الموبايل'}</th></tr></thead><tbody>
     ${rows.map(x => `<tr><td class="nm" data-l="الاسم"><b>${esc(x.full_name)}</b></td><td data-l="الرقم">${esc(x.job_id || '')}</td><td data-l="${mode === 'ret' ? 'التعيين' : 'الجهة'}">${mode === 'ret' ? dt(x.hire_date) || '<span class="muted">—</span>' : esc(x.workplace || '—')}</td>
-      <td data-l="${mode === 'ret' ? 'المعاش' : 'الموبايل'}"><input class="input fixin" data-fix="${x.id}" ${mode === 'ret' ? `type="date" min="${esc(x.hire_date || '')}" max="${new Date().toISOString().slice(0, 10)}"` : 'inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"'}></td></tr>`).join('')}</tbody></table></div>
+      <td data-l="${mode === 'ret' ? 'المعاش' : 'الموبايل'}"><input class="input fixin" data-fix="${x.id}" ${mode === 'ret' ? `type="date" min="${esc(x.hire_date || '')}" max="${todayEg()}"` : 'inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"'}></td></tr>`).join('')}</tbody></table></div>
     <details class="paste" style="margin-top:10px"><summary><b>📋 لصق من Excel</b> <span class="muted">— انسخ عمودين: الرقم الوظيفي ثم ${mode === 'ret' ? 'تاريخ المعاش' : 'الموبايل'}</span></summary>
       <textarea class="input" id="pasteBox" rows="5" dir="ltr" placeholder="${mode === 'ret' ? '97117   30/06/2020' : '97117   01012345678'}"></textarea>
       <button class="btn sm" data-act="pasteApply" data-mode="${mode}" style="margin-top:6px">مطابقة وتعبئة الجدول</button><div id="pasteRes"></div></details>
@@ -1137,7 +1138,7 @@ function annualGenStats(A) {
   A = A || {};
   const y = A.year || String(new Date().getFullYear());
   const m = (A.rep && A.rep.members) || {};
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const yEnd = `${y}-12-31`;
   const asOf = yEnd < today ? yEnd : today;
   if (m.general) return m.general;
@@ -1196,7 +1197,7 @@ function annualView() {
       </div>
     <div class="annual">
     <div class="ann-cover"><img src="img/logo-union.png" alt=""><div style="font-size:12px;font-weight:700;color:#64748b;margin-top:6px">${ORG_HEAD}</div><h1>${ORG_COMMITTEE}</h1><h2>التقرير السنوي لمجلس الإدارة عن عام ${esc(y)}</h2>
-      <div class="muted">مقدَّم إلى الجمعية العمومية الموقرة — أُعد آلياً من منظومة النقابة في ${dt(new Date().toISOString().slice(0, 10))}</div></div>
+      <div class="muted">مقدَّم إلى الجمعية العمومية الموقرة — أُعد آلياً من منظومة النقابة في ${dt(todayEg())}</div></div>
     <section><h3>أولاً: العضوية</h3>
       ${annualMembershipHTML(A)}</section>
     <section><h3>ثانياً: نشاط مجلس الإدارة</h3>
@@ -1338,7 +1339,7 @@ function promoReportHTML(mode, opts = {}) {
   return erpDoc({
     kind: pub ? (isApp ? 'إعلان ترقيات معتمد' : 'كشف للنشر للأعضاء') : (isApp ? 'كشف ترقيات معتمد' : 'كشف مرشحي الترقيات'),
     code: pub ? 'PROMO-PUB' : (isApp ? 'PROMO-OK' : 'PROMO-DUE'),
-    refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: (r && r.cutoff) || new Date().toISOString().slice(0, 10),
+    refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: (r && r.cutoff) || todayEg(),
     ctrl: [['الحركة', roundTtl], ['تاريخ القطع', (r && r.cutoff) || '—'], ['الفئة', shortFilterLbl || 'جميع الفئات']],
     title: `<span class="pr-ttl-l1">${ttl}</span><span class="pr-ttl-l2">${esc(roundTtl)}</span>`,
     sub: subTxt,
@@ -1400,7 +1401,7 @@ async function exportPromoPNG(mode) {
     { t: isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', w: 175, a: 'center' },
     { t: isApp ? 'تاريخ الاعتماد' : 'تاريخ الأقدمية', w: 160, a: 'center' },
   ];
-  const baseDate = new Date().toISOString().slice(0, 10);
+  const baseDate = todayEg();
   const baseName = isApp ? 'promotions-approved' : 'promotions-waiting';
   const ttl = `${isApp ? 'كشف المعتمدين للدرجات (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)'} — ${(r && r.title) || ''}`;
 
@@ -1664,7 +1665,7 @@ function medicalView() {
 }
 function memberCertHTML(pr) {
   const p = (pr && pr.person) || {};
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const elig = pr && pr.eligibleToday;
   return erpDoc({
     compact: true,
@@ -1738,7 +1739,7 @@ function memberBenefitsPrintHTML(pr, ben) {
 function boardMemberReportHTML(rep) {
   if (!rep || !rep.person) return '';
   const p = rep.person, st = rep.stats || {}, seats = rep.seats || [], mts = rep.meetings || [], ben = rep.benefits || {};
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const curSeat = seats.find(s => !s.to_date) || seats[seats.length - 1] || {};
   const byKind = Object.entries(ben.byKind || {});
   const items = ben.items || [];
@@ -2208,7 +2209,7 @@ function movementForm(pr, preset) {
       <label class="f"><span>السبب / التفاصيل</span><select class="input" id="mfReason"></select></label>
       <label class="f" id="mfReasonOtherW" style="display:none"><span>سبب آخر</span><input class="input" id="mfReasonOther"></label></div>
     <div class="grid2">
-      <label class="f"><span>تاريخ السريان</span><input class="input" type="date" name="effectiveDate" required value="${new Date().toISOString().slice(0, 10)}"></label>
+      <label class="f"><span>تاريخ السريان</span><input class="input" type="date" name="effectiveDate" required value="${todayEg()}"></label>
       <label class="f" id="mfRetW"><span>تاريخ العودة المتوقع</span><input class="input" type="date" name="expectedReturn"></label></div>
     <div class="grid2">
       <label class="f"><span>رقم القرار</span><input class="input" name="decisionRef"></label>
@@ -2253,7 +2254,7 @@ function toValueInput(field) {
                     : `<input class="input" name="toValue" required>`;
 }
 function adminFieldsForm(p) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const wps = [...new Set([...listOpts('workplace'), ...(p.workplace ? [p.workplace] : [])])];
   const jts = listOpts('job_title');
   const grds = [...new Set([...PROMO_ORD, ...listOpts('grade'), ...(p.grade ? [p.grade] : [])])];
@@ -2492,7 +2493,7 @@ const edGrid = cells => `<div class="ed-grid">${cells.map(([sp, lbl, val]) =>
   `<div class="ed-f s${sp}"><span class="ed-fl">${esc(plain(lbl))}</span><div class="ed-fv">${val || '—'}</div></div>`).join('')}</div>`;
 
 function erpDoc(o) {
-  const refNo = String(o.refNo || '—'), docDate = o.date || new Date().toISOString().slice(0, 10);
+  const refNo = String(o.refNo || '—'), docDate = o.date || todayEg();
   const qrPayload = o.qrData || `NEKABA-ERP|${o.code || 'DOC'}|${encodeURI(refNo).slice(0, 48)}|${docDate}`;
   const ctrlRows = [[o.refLbl || 'رقم المستند', refNo], ['التاريخ', docDate], ...(o.ctrl || [])];
   const sigCols = o.sigCols ? o.sigCols(getOfficialSigs(o.sigs)) : null;
@@ -2641,7 +2642,7 @@ function decisionExtractHTML(d) {
 function decisionCardHTML(d, showMeet = true) {
   const hasCeil = d.amount != null && +d.amount > 0, spent = +(d.spent || 0);
   const over = hasCeil && spent > +d.amount + 0.005;
-  const overdue = d.due_date && d.due_date < new Date().toISOString().slice(0, 10) && ['لم يبدأ', 'قيد التنفيذ'].includes(d.exec_status);
+  const overdue = d.due_date && d.due_date < todayEg() && ['لم يبدأ', 'قيد التنفيذ'].includes(d.exec_status);
   const pct = hasCeil ? Math.min(100, Math.round((spent / +d.amount) * 100)) : 0;
   const cls = over || overdue ? 'over' : d.exec_status === 'منفّذ' ? 'done' : d.exec_status === 'قيد التنفيذ' ? 'prog' : '';
   return `<div class="dec-card ${cls}" data-decopen="${d.id}">
@@ -3788,7 +3789,7 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
     ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
     ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = fileBase + '-' + new Date().toISOString().slice(0, 10) + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  a.download = fileBase + '-' + todayEg() + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
 const BM_GROUPS = [
@@ -3858,7 +3859,7 @@ function benMatrixPrintHTML() {
 }
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
 const GA_COLS = [['job', 'الرقم الوظيفي'], ['name', 'الاسم'], ['nid', 'الرقم القومي'], ['wp', 'السنترال / جهة العمل'], ['grade', 'الدرجة'], ['gender', 'النوع'], ['ret', 'تاريخ المعاش'], ['phone', 'الموبايل']];
-const gaToday = () => new Date().toISOString().slice(0, 10);
+const gaToday = () => todayEg();
 const gaPhones = r => r.phone || '';
 const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'job', dir: 1 });
 function gaRows() {
@@ -3910,7 +3911,7 @@ function gaStatsHTML(rows) {
 function gaPrintHTML() {
   const rows = gaRows(), st = gaState(), g = gaStats(rows);
   const flt = [st.wp && `السنترال: ${st.wp}`, st.grade && `الدرجة: ${st.grade}`, st.q && `بحث: ${st.q}`].filter(Boolean).join(' · ');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   return erpDoc({
     kind: 'كشف رسمي معتمد', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: today,
     ctrl: [['التنظيم', 'النقابة العامة'], ['الحالة', 'نشط']],
@@ -4260,7 +4261,7 @@ function budgetView() {
 
 // ───────── البنك: المطابقة ودفاتر الشيكات ─────────
 function bankView() {
-  const r = S.recon || {}, f = S.bankF || {}, ed = can('treasury.cheque.issue'), diff = r.difference == null ? null : +r.difference, today = new Date().toISOString().slice(0, 10);
+  const r = S.recon || {}, f = S.bankF || {}, ed = can('treasury.cheque.issue'), diff = r.difference == null ? null : +r.difference, today = todayEg();
   const rows = (items, kind) => items.map(x => `<tr><td>${ed ? `<input type="checkbox" data-clr="${kind}" value="${x.id}">` : ''}</td>
       <td>${dt(kind === 'cheque' ? x.issue_date : x.receipt_date)}</td><td>${esc(kind === 'cheque' ? (x.cheque_no || '—') : x.receipt_no)}</td>
       <td>${esc(kind === 'cheque' ? x.payee_name : (x.kind + (x.party ? ' — ' + x.party : '')))}${x.stale ? ' <span class="pill bad">متقادم +6 شهور</span>' : ''}</td><td class="n">${money(x.amount)}</td>
@@ -4405,7 +4406,7 @@ function bacctForm(a) {
 function bankAcctsReportHTML() {
   const items = S.baccts || [];
   return erpDoc({ kind: 'سجل الحسابات البنكية', code: 'BNK-ACC', refLbl: 'عدد الحسابات', refNo: numAr(items.length),
-    date: new Date().toISOString().slice(0, 10), title: 'سجل حسابات النقابة لدى البنوك والأرصدة اليدوية للمراجعة', sub: 'الرصيد اليدوي من آخر كشف بنكي مقابل الرصيد الدفتري في نفس التاريخ',
+    date: todayEg(), title: 'سجل حسابات النقابة لدى البنوك والأرصدة اليدوية للمراجعة', sub: 'الرصيد اليدوي من آخر كشف بنكي مقابل الرصيد الدفتري في نفس التاريخ',
     body: `<table class="ed-tbl"><thead><tr><th class="c">م</th><th>البنك / الفرع</th><th class="c">رقم الحساب</th><th class="c">النوع</th><th class="n">رصيد الكشف</th><th class="c">تاريخه</th><th class="n">الرصيد الدفتري</th><th class="n">الفرق</th></tr></thead><tbody>
       ${items.map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td>${esc(a.bank_name)}${a.branch ? ' — ' + esc(a.branch) : ''}</td><td class="c">${esc(a.account_no)}</td><td class="c">${esc(a.account_type || '')}</td>
         <td class="n">${a.manual_balance != null ? money(a.manual_balance) : '—'}</td><td class="c">${a.balance_date ? dt(a.balance_date) : '—'}</td><td class="n">${a.book_balance != null ? money(a.book_balance) : '—'}</td>
@@ -4716,7 +4717,7 @@ function financialStatementsReportHTML(t = S.trial) {
   const accVal = code => +((items.find(x => x.code === code) || {}).closing || 0);
   return erpDoc({
     kind: 'الميزانية العمومية والحساب الختامي', code: 'BS-FS',
-    refLbl: 'تاريخ الميزانية', refNo: t.to || new Date().toISOString().slice(0, 10), date: t.to,
+    refLbl: 'تاريخ الميزانية', refNo: t.to || todayEg(), date: t.to,
     ctrl: [['بداية الفترة', dt(t.from)], ['تاريخ الإقفال', dt(t.to)]],
     title: 'الميزانية العمومية (قائمة المركز المالي) والحساب الختامي للإيرادات والمصروفات',
     sub: `معدّة وفق النظام المحاسبي الموحد من واقع القيود المرحّلة عن الفترة من ${dt(t.from)} حتى ${dt(t.to)}`,
@@ -4771,7 +4772,7 @@ function trialBalanceReportHTML(t = S.trial) {
   const ok = Math.abs(mvDr - mvCr) < 0.01 && Math.abs(clDr - clCr) < 0.01;
   return erpDoc({
     kind: 'ميزان المراجعة المعتمد', code: 'TB',
-    refLbl: 'نهاية الفترة', refNo: t.to || new Date().toISOString().slice(0, 10), date: t.to,
+    refLbl: 'نهاية الفترة', refNo: t.to || todayEg(), date: t.to,
     ctrl: [['بداية الفترة', dt(t.from)], ['عدد الحسابات المتحركة', numAr(items.length)]],
     title: 'ميزان المراجعة بالمجاميع والأرصدة (ستة أعمدة)',
     sub: `شامل أرصدة أول المدة وحركة الفترة والأرصدة الختامية من ${dt(t.from)} إلى ${dt(t.to)}`,
@@ -5244,7 +5245,7 @@ function chqBookReportHTML(b, allCheques) {
   return erpDoc({
     kind: 'تقرير دفتر شيكات رسمي', code: 'CHQ-BK',
     refLbl: 'رقم الدفتر', refNo: b.book_no || `${b.first_no}–${b.last_no}`,
-    date: new Date().toISOString().slice(0, 10),
+    date: todayEg(),
     ctrl: [['النطاق التسلسلي', `${b.first_no} ← ${b.last_no}`], ['عدد الأوراق', `${numAr(b.size)} ورقة`], ['الحالة', b.status]],
     title: `تقرير جرد وحركة دفتر الشيكات (${esc(b.book_no || 'دفتر')})`,
     sub: `النطاق من شيك رقم ${esc(b.first_no)} حتى شيك رقم ${esc(b.last_no)} · تاريخ الاستلام: ${dt(b.received_date)}`,
@@ -5300,9 +5301,9 @@ function allChqBooksReportHTML(books, allCheques) {
   return erpDoc({
     kind: 'تقرير جرد دفاتر الشيكات', code: 'CHQ-BKS',
     refLbl: 'عدد الدفاتر', refNo: String(list.length),
-    date: new Date().toISOString().slice(0, 10),
+    date: todayEg(),
     title: 'التقرير الشامل لجرد ومتابعة جميع دفاتر الشيكات البنكية',
-    sub: `حصر الأوراق المنصرفة والملغاة والتالفة والمعلّقة والمتبقية حتى ${dt(new Date().toISOString().slice(0, 10))}`,
+    sub: `حصر الأوراق المنصرفة والملغاة والتالفة والمعلّقة والمتبقية حتى ${dt(todayEg())}`,
     status: `${numAr(list.length)} دفتر`, statusCls: 'ok',
     body: `<div class="ed-kpi4">
         <div class="ed-kpi"><small>إجمالي الأوراق المستلمة</small><b>${numAr(tSize)} ورقة</b></div>
@@ -5347,7 +5348,7 @@ function generalAssemblyReportHTML(rep) {
 
   return erpDoc({
     kind: 'تقرير وكشف الجمعية العمومية', code: 'GA-GEN',
-    refLbl: 'تاريخ الحصر', refNo: String(rep.as_of || new Date().toISOString().slice(0, 10)), date: rep.as_of,
+    refLbl: 'تاريخ الحصر', refNo: String(rep.as_of || todayEg()), date: rep.as_of,
     ctrl: [['التنظيم النقابي', 'النقابة العامة'], ['نطاق الكشف', stateLbl]],
     title: 'التقرير الإحصائي والكشف الرسمي لأعضاء الجمعية العمومية (النقابة العامة)',
     sub: `${rep.filter_workplace ? 'جهة العمل: ' + esc(rep.filter_workplace) + ' · ' : ''}مرتب بالرقم الوظيفي من الأقل للأكبر · مُعد وفق لائحة النظام الأساسي`,
@@ -5539,7 +5540,7 @@ function bankReconReportHTML(r = S.recon) {
     || '<tr><td colspan="5" class="c">لا توجد إيداعات معلّقة بالطريق</td></tr>';
   return erpDoc({
     kind: 'مذكرة تسوية البنك', code: 'RECON',
-    refLbl: 'تاريخ المطابقة', refNo: String(r.date || new Date().toISOString().slice(0, 10)), date: r.date,
+    refLbl: 'تاريخ المطابقة', refNo: String(r.date || todayEg()), date: r.date,
     ctrl: [['حساب البنك', '1102 — الجاري']],
     title: `مذكرة مطابقة وتسوية حساب البنك المعتمدة كما في ${dt(r.date)}`,
     sub: 'مطابقة الرصيد الدفتري لحساب البنك (1102) مع الرصيد الوارد بكشف حساب البنك الرسمي',
@@ -5899,7 +5900,7 @@ function journalView() {
       <div class="muted">كل عملية تُسجَّل <b>قيداً مرحّلاً متوازناً لا يُعدَّل</b> (التصحيح بقيد عكسي)، وتخضع للائحة المالية، ويُرفق مستندها بعد التسجيل من شاشة القيد/الأرشيف. استخدم القيد الحر للتسويات المحاسبية فقط.</div>
       <div class="chips" style="margin-top:10px">${Object.keys(JTPL).map(k => `<button class="btn sm ${k === t ? '' : 'sec'}" data-jtpl="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>
     <div class="card"><form id="jf">
-      <div class="grid2"><label class="f"><span>التاريخ</span><input class="input" type="date" name="date" required value="${new Date().toISOString().slice(0, 10)}"></label>
+      <div class="grid2"><label class="f"><span>التاريخ</span><input class="input" type="date" name="date" required value="${todayEg()}"></label>
         <label class="f"><span>قرار المجلس (لو البند يشترطه)</span><select class="input" name="decision_id"><option value="">— بدون —</option>${decs}</select></label></div>
       <label class="f"><span>البيان</span><input class="input" name="description" required placeholder="مثال: شراء أدوات مكتبية بفاتورة رقم …"></label>
       ${tpl ? `<div class="grid2"><label class="f"><span>${tpl[0][0] === 'exp' ? 'بند المصروف' : 'من / إلى'}</span>${tpl[0][0] === 'exp' ? `<select class="input" name="exp">${accOpts(null, 'مصروفات')}</select>` : `<input class="input" disabled value="${esc(tpl[0][0])} ⇐ ${esc(tpl[1][0])}">`}</label>
@@ -6176,7 +6177,7 @@ function ledgerView() {
 function ledgerStatementHTML() {
   const { l, yr, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
   const acc = l.account || {};
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   return erpDoc({
     kind: 'كشف حساب بنكي مؤسسي', code: 'STMT-' + (acc.code || 'ACC'),
     refLbl: S.bankNo ? 'رقم الحساب البنكي' : 'رقم الحساب', refNo: S.bankNo ? S.bankNo.no : (acc.code || '1102'), date: today,
@@ -6286,7 +6287,7 @@ function entryModal(e) {
       <button class="btn sec" type="button" data-close>إغلاق</button></div>`;
 }
 function chequeForm(nextNo = '') {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}">${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 65))}</option>`).join('');
   return `<h3>⚡ إصدار شيك بنكي مباشر</h3>
     
@@ -6316,7 +6317,7 @@ function chequeForm(nextNo = '') {
 }
 
 function payReqForm() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}">${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 65))}</option>`).join('');
   const accs = (S.accounts || []).filter(a => a.postable && a.type === 'مصروفات')
     .map(a => `<option value="${a.code}">${a.code} — ${esc(a.name)}</option>`).join('');
@@ -6374,7 +6375,7 @@ function payApproveModalHTML(r) {
 }
 
 function issueChequeModalHTML(o) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const decs = o.allowDecision ? (S.decOpts || []).map(d => `<option value="${d.id}" ${o.decision_id === d.id ? 'selected' : ''}>${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 60))}</option>`).join('') : '';
   return `<h3>🧾 استخراج وإصدار الشيك البنكي (${esc(o.refNo)})</h3>
     <div class="form-sec" style="background:#fffdf7;border-color:#ead89c">
@@ -6396,7 +6397,7 @@ function issueChequeModalHTML(o) {
 }
 
 function staffGrantForm() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const types = S.grtTypes || [];
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}">${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 60))}</option>`).join('');
   return `<h3>🎁 إنشاء طلب استخراج منحة اجتماعية</h3>
@@ -6541,7 +6542,7 @@ function settleRowHTML(l = {}, idx = 1, h = {}) {
 }
 function settleForm(c, h = {}, dr = null) {
   const v = x => esc(x == null ? '' : String(x)), d = dr || {};
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayEg();
   const ids = d.cheque_ids || [];
   const grp = (h.group || []).length ? `<div class="form-sec"><div class="form-sec-hd"><span>🧾 شيكات مجمّعة لنفس صاحب العهدة</span></div>
     ${h.group.map(g => `<label style="display:flex;gap:8px;align-items:center;padding:6px 10px;margin:4px 0;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" name="grp" value="${g.id}" data-amt="${g.amount}" ${ids.includes(g.id) ? 'checked' : ''}>
@@ -6939,7 +6940,7 @@ async function render() {
       S.bud = r.report; S.budEdit = r.canEdit; body = budgetView();
     }
     else if (h.startsWith('#/statements')) {
-      const [t, a] = await Promise.all([call('FIN_TRIAL_BALANCE', { from: (P.from || new Date().getFullYear() + '-01-01'), to: P.to || new Date().toISOString().slice(0, 10) }), S.accts ? null : call('FIN_ACCOUNTS')]);
+      const [t, a] = await Promise.all([call('FIN_TRIAL_BALANCE', { from: (P.from || new Date().getFullYear() + '-01-01'), to: P.to || todayEg() }), S.accts ? null : call('FIN_ACCOUNTS')]);
       if (!t.success) return toast(t.message, true); S.trial = t; if (a && a.success) S.accts = a.items; body = statementsView();
     }
     else if (h.startsWith('#/trial')) { const r = await call('FIN_TRIAL_BALANCE', { from: '2000-01-01', ...P }); S.trial = r.success ? r : {}; body = trialView(); }
@@ -7073,7 +7074,7 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-chqgo]').forEach(b => b.onclick = () => { location.hash = '#/cheque/' + b.dataset.chqgo; });
   app.querySelectorAll('[data-act=clrSel]').forEach(b => b.onclick = async () => { const kind = b.dataset.kind, ids = [...app.querySelectorAll(`[data-clr=${kind}]:checked`)].map(x => x.value);
     if (!ids.length) return toast('حدّد من الجدول الأول', true);
-    const r = await busy(b, () => call('BANK_CLEAR', { kind, ids, date: ($('#clrDate') || {}).value || (S.bankF || {}).date || new Date().toISOString().slice(0, 10) }));
+    const r = await busy(b, () => call('BANK_CLEAR', { kind, ids, date: ($('#clrDate') || {}).value || (S.bankF || {}).date || todayEg() }));
     if (!r.success) return toast(r.message, true); toast(`اتأكد ${r.updated} ✓`); render(); });
   app.querySelectorAll('[data-act=stmtMatch]').forEach(b => b.onclick = matchStatement);
   app.querySelectorAll('[data-act=clrUpto]').forEach(b => b.onclick = async () => { const d = $('#uptoDate').value; if (!d) return toast('حدد التاريخ', true);
@@ -7144,7 +7145,7 @@ function bindPage(gridOnly) {
       const ok = await uiConfirm({ title: 'إلغاء تأكيد الصرف البنكي', msg: 'سيتم إعادة الشيك إلى حالة «لم يُصرف من البنك بعد» في مذكرة التسوية. هل تود المتابعة؟', tone: 'warn', okText: 'إلغاء التأكيد' });
       if (!ok) return;
     } else {
-      d = await uiPrompt({ title: 'تأكيد صرف الشيك من البنك', msg: `حدد تاريخ ظهور الشيك رقم (${c.cheque_no || 'بدون رقم'}) في كشف حساب البنك:`, label: 'تاريخ الصرف البنكي', kind: 'date', value: new Date().toISOString().slice(0, 10), okText: 'تأكيد الصرف' });
+      d = await uiPrompt({ title: 'تأكيد صرف الشيك من البنك', msg: `حدد تاريخ ظهور الشيك رقم (${c.cheque_no || 'بدون رقم'}) في كشف حساب البنك:`, label: 'تاريخ الصرف البنكي', kind: 'date', value: todayEg(), okText: 'تأكيد الصرف' });
       if (d === null) return;
     }
     const r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: d }); if (!r.success || !r.updated) return toast(r.message || 'التاريخ قبل تاريخ الإصدار', true);
@@ -7393,7 +7394,7 @@ function bindPage(gridOnly) {
       $('#ferr').innerHTML = '';
       const d = formData(e.target), p0 = pr.person;
       const reason = (d.reason || '').trim() || 'تحديث إداري';
-      const todayISO = new Date().toISOString().slice(0, 10);
+      const todayISO = todayEg();
       let mvDate = (d.mv_date || '').trim() || todayISO;
       if (typeof parseAnyDate === 'function') { const pd = parseAnyDate(mvDate); if (pd) mvDate = pd; }
       delete d.reason; delete d.mv_date;
@@ -8381,7 +8382,7 @@ function bindPage(gridOnly) {
   on('grtStaffNew', openStaffGrantModal);
   on('grtProxy', openStaffGrantModal);
   on('grtRate', async b => { await loadDecs();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayEg();
     openModal(`<h3>⚙️ إضافة / تعديل فئة ومبلغ منحة</h3><form id="grf">
       <div class="grid2">
         <label class="f"><span>نوع المنحة</span><select class="input" name="type">${(S.grtTypes || []).map(t => `<option value="${t.code}">${esc(t.name)}</option>`).join('')}</select></label>
@@ -8478,7 +8479,7 @@ function bindPage(gridOnly) {
   on('opsRepOpen', () => {
     const yr = (S.rep && S.rep.year) || new Date().getFullYear();
     const defFrom = (S.finP && S.finP.from) || `${yr}-01-01`;
-    const defTo = (S.finP && S.finP.to) || new Date().toISOString().slice(0, 10);
+    const defTo = (S.finP && S.finP.to) || todayEg();
     const defAcc = location.hash.startsWith('#/ledger/1101') ? '1101' : '1102';
     openModal(`<h3>🏦 استخراج كشف حساب العمليات والشيكات</h3>
       
@@ -8563,7 +8564,7 @@ function bindPage(gridOnly) {
   on('hubFsPrint', async b => {
     const yr = (S.rep && S.rep.year) || new Date().getFullYear();
     const [t, a] = await busy(b, () => Promise.all([
-      call('FIN_TRIAL_BALANCE', { from: `${yr}-01-01`, to: S.rep && S.rep.year ? `${yr}-12-31` : new Date().toISOString().slice(0, 10) }),
+      call('FIN_TRIAL_BALANCE', { from: `${yr}-01-01`, to: S.rep && S.rep.year ? `${yr}-12-31` : todayEg() }),
       S.accts ? null : call('FIN_ACCOUNTS')
     ]));
     if (!t.success) return toast(t.message, true);
@@ -8572,7 +8573,7 @@ function bindPage(gridOnly) {
   });
   on('hubTbPrint', async b => {
     const yr = (S.rep && S.rep.year) || new Date().getFullYear();
-    const t = await busy(b, () => call('FIN_TRIAL_BALANCE', { from: `${yr}-01-01`, to: S.rep && S.rep.year ? `${yr}-12-31` : new Date().toISOString().slice(0, 10) }));
+    const t = await busy(b, () => call('FIN_TRIAL_BALANCE', { from: `${yr}-01-01`, to: S.rep && S.rep.year ? `${yr}-12-31` : todayEg() }));
     if (!t.success) return toast(t.message, true);
     S.trial = t; printDoc(trialBalanceReportHTML(t));
   });
@@ -8670,7 +8671,7 @@ function bindPage(gridOnly) {
     const canVoid = can('treasury.cheque.issue') && c.status === 'صادر';
     openModal(`<h3>⚙️ شيك ${esc(c.cheque_no || 'بدون رقم')} — ${esc(c.payee_name)}</h3>
       <div class="muted" style="margin-bottom:8px">صادر ${dt(c.issue_date)} · ${money(c.amount)} ج · ${c.cleared_date ? 'منصرف ' + dt(c.cleared_date) : 'لم يُصرف بعد'}</div>
-      <label class="f"><span>تاريخ الصرف من البنك</span><input class="input" type="date" id="cqDate" value="${esc(c.cleared_date || new Date().toISOString().slice(0, 10))}" min="${esc(c.issue_date)}"></label>
+      <label class="f"><span>تاريخ الصرف من البنك</span><input class="input" type="date" id="cqDate" value="${esc(c.cleared_date || todayEg())}" min="${esc(c.issue_date)}"></label>
       <div class="acts" style="flex-wrap:wrap">
         <button class="btn" id="cqSave">💾 ${c.cleared_date ? 'تعديل تاريخ الصرف' : 'تأكيد الصرف بهذا التاريخ'}</button>
         ${can('users.manage') || can('treasury.cheque.issue') ? '<button class="btn gold" id="cqFullEd">✏️ تعديل الشيك</button>' : ''}
