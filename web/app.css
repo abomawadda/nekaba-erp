@@ -1593,3 +1593,8 @@ input[type=date]{direction:ltr;text-align:end}
 /* إجراءات لوحة القيادة: شبكة مستقلة عن بلاطات العضو */
 .qa.qa-dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:0;border:0;background:none;box-shadow:none;cursor:default;transform:none}
 @media (max-width:640px){.qa.qa-dash{grid-template-columns:repeat(3,1fr)}.qa.qa-dash a,.qa.qa-dash button{font-size:12px;padding:10px 4px}}
+
+/* الأسماء على سطر واحد في جميع التقارير والكشوف */
+td.nm,td.ldg-who,td.bnk-who,td.bm-name,td.bm-pn,.ed-tbl td.nm b{white-space:nowrap}
+td.nm{min-width:max-content}
+.ed-tbl[style*="table-layout:fixed"] td.nm{overflow:hidden;text-overflow:ellipsis;font-size:.95em}

@@ -1115,7 +1115,7 @@ function fixBox(r, f) {
   return `<div class="card fixbox"><h2>✍️ استكمال ${mode === 'ret' ? 'تواريخ المعاش' : 'أرقام الموبايل'} (${numAr(rows.length)})</h2>
     <div class="muted">${mode === 'ret' ? 'اكتب تاريخ المعاش لكل عضو (من كشف شئون العاملين) — المنظومة هتسجّله «نشط» من تعيينه لحد تاريخ المعاش، و«معاش» بعده، فمعاملاته القديمة تتقبل صح. اللي مش عارف تاريخه سيبه فاضي.' : 'اكتب الموبايل للي عندك رقمه وسيب الباقي فاضي.'}</div>
     <div class="gtw" style="margin-top:8px"><table class="bt"><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>${mode === 'ret' ? 'تاريخ التعيين' : 'جهة العمل'}</th><th>${mode === 'ret' ? 'تاريخ المعاش' : 'الموبايل'}</th></tr></thead><tbody>
-    ${rows.map(x => `<tr><td data-l="الاسم"><b>${esc(x.full_name)}</b></td><td data-l="الرقم">${esc(x.job_id || '')}</td><td data-l="${mode === 'ret' ? 'التعيين' : 'الجهة'}">${mode === 'ret' ? dt(x.hire_date) || '<span class="muted">—</span>' : esc(x.workplace || '—')}</td>
+    ${rows.map(x => `<tr><td class="nm" data-l="الاسم"><b>${esc(x.full_name)}</b></td><td data-l="الرقم">${esc(x.job_id || '')}</td><td data-l="${mode === 'ret' ? 'التعيين' : 'الجهة'}">${mode === 'ret' ? dt(x.hire_date) || '<span class="muted">—</span>' : esc(x.workplace || '—')}</td>
       <td data-l="${mode === 'ret' ? 'المعاش' : 'الموبايل'}"><input class="input fixin" data-fix="${x.id}" ${mode === 'ret' ? `type="date" min="${esc(x.hire_date || '')}" max="${new Date().toISOString().slice(0, 10)}"` : 'inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"'}></td></tr>`).join('')}</tbody></table></div>
     <details class="paste" style="margin-top:10px"><summary><b>📋 لصق من Excel</b> <span class="muted">— انسخ عمودين: الرقم الوظيفي ثم ${mode === 'ret' ? 'تاريخ المعاش' : 'الموبايل'}</span></summary>
       <textarea class="input" id="pasteBox" rows="5" dir="ltr" placeholder="${mode === 'ret' ? '97117   30/06/2020' : '97117   01012345678'}"></textarea>
@@ -2134,7 +2134,7 @@ function erpDoc(o) {
 function meetingMinutesHTML(m) {
   const q = m.seats ? m.present >= Math.floor(m.seats / 2) + 1 : false;
   const attRows = sortBoard(m.attendance.length ? m.attendance : (m.board || []).map(b => ({ ...b, status: '—' })))
-    .map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(a.full_name)}</b></td><td>${esc(a.role || 'عضو مجلس إدارة')}</td><td class="c">${esc(a.status)}</td><td>${esc(a.notes || '')}</td></tr>`).join('');
+    .map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(a.full_name)}</b></td><td>${esc(a.role || 'عضو مجلس إدارة')}</td><td class="c">${esc(a.status)}</td><td>${esc(a.notes || '')}</td></tr>`).join('');
   const decHtml = (m.decisions || []).map(d => `<div class="ed-box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
       <b style="color:#3b1f6e">قرار رقم (${esc(d.decision_no)}) — [${esc(d.category)}]</b>
@@ -2166,7 +2166,7 @@ function meetingMinutesHTML(m) {
 }
 function attendanceSheetHTML(m, blank = false) {
   const list = sortBoard(!blank && m.attendance && m.attendance.length ? m.attendance : (m.board || []));
-  const rows = list.map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(a.full_name)}</b></td><td class="c">${esc(a.job_id || '—')}</td><td>${esc(a.role || 'عضو مجلس إدارة')}</td>
+  const rows = list.map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(a.full_name)}</b></td><td class="c">${esc(a.job_id || '—')}</td><td>${esc(a.role || 'عضو مجلس إدارة')}</td>
     <td class="c">${blank ? '' : esc(a.status || '')}</td><td style="width:28%"></td></tr>`).join('');
   return erpDoc({
     compact: true,
@@ -2189,7 +2189,7 @@ function allowanceSheetHTML(m, rateOverride) {
   const share = att.length ? +(tot / att.length).toFixed(2) : rate;
   const rows = att.map((a, i) => {
     const amt = i === att.length - 1 ? +(tot - share * (att.length - 1)).toFixed(2) : share;
-    return `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(a.full_name)}</b></td><td class="c">${esc(a.job_id || '—')}</td><td>${esc(a.role || 'عضو مجلس إدارة')}</td>
+    return `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(a.full_name)}</b></td><td class="c">${esc(a.job_id || '—')}</td><td>${esc(a.role || 'عضو مجلس إدارة')}</td>
       <td class="n"><b>${money(amt)}</b></td><td style="width:26%"></td></tr>`;
   }).join('') || '<tr><td colspan="6" class="c">لم يُسجَّل حاضرون لهذه الجلسة بعد</td></tr>';
   return erpDoc({
@@ -3304,6 +3304,7 @@ function grid(id, cols, rows, o = {}) {
     <div class="gtw"><table class="gt"><thead><tr>${cols.map((c, i) => `<th data-gs="${id}:${i}" class="${c.num ? 'n' : ''}">${esc(c.t)}${st.sort === i ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
     <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div></div>`;
 }
+const isNameCol = c => /^(الاسم|اسم |المستفيد|صاحب العهدة|العضو$)/.test(c.t || '');
 const cellRaw = (c, r) => c.raw ? c.raw(r) : plain(c.v(r));
 function gridView(id) {
   const g = G[id], st = S.grid[id], q = st.q.trim().toLowerCase();
@@ -3317,7 +3318,7 @@ function gridView(id) {
 function gridRows(id) {
   const g = G[id], st = S.grid[id], rows = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
   setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? rows.length.toLocaleString('ar-EG') + ' نتيجة' : rows.length.toLocaleString('ar-EG') + (rows.length !== g.rows.length ? ' من ' + g.rows.length.toLocaleString('ar-EG') : '') + ' سجل'; });
-  return rows.map(r => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : ''}">${c.v(r) ?? ''}</td>`).join('')}</tr>`).join('')
+  return rows.map(r => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
 const gridPrintCols = id => G[id] ? G[id].cols.filter(c => !['سند', 'إجراء', 'إجراءات', '', 'م'].includes(c.t)).length : 0;
@@ -3334,7 +3335,7 @@ function gridReportHTML(id) {
   const foot = hasMoney && rows.length ? `<tfoot><tr><th></th>${cols.map((c, idx) => idx === 0
     ? `<th>الإجمالي المعتمد${activeRows.length !== rows.length ? ' (بدون الملغى)' : ''}</th>`
     : isMoneyCol(c) ? `<th class="n">${money(activeRows.reduce((s, r) => s + (+cellRaw(c, r) || 0), 0))}</th>` : '<th></th>').join('')}</tr></tfoot>` : '';
-  const bodyRows = rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td>${cols.map(c => `<td class="${c.num ? 'n' : ''}">${cleanCell(c.v(r))}</td>`).join('')}</tr>`).join('')
+  const bodyRows = rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td>${cols.map(c => `<td class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${cleanCell(c.v(r))}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${cols.length + 1}" class="c">${esc(g.o.empty || 'لا توجد سجلات مطابقة')}</td></tr>`;
   return erpDoc({
     kind: 'كشف رسمي مستخرج', code: 'GRID',
@@ -3468,7 +3469,7 @@ function gaRows() {
 function gaTable(rows) {
   const st = gaState(), arrow = k => st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : '';
   return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:44px">م</th>${GA_COLS.map(([k, t]) => `<th data-gas="${k}" style="cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td class="nm"><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
       || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
 }
 function gaRosterView() {
@@ -3525,7 +3526,7 @@ function gaPrintHTML() {
         <tfoot><tr><th colspan="5">الإجمالي</th><th class="c">${numAr(g.total)}</th></tr></tfoot></table>
       <div class="ed-sec">ثانياً: الكشف التفصيلي (${numAr(rows.length)} عضو)</div>
       <table class="ed-tbl ga-print"><thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:62px">الرقم الوظيفي</th><th>الاسم</th><th class="c" style="width:112px">الرقم القومي</th><th>السنترال / جهة العمل</th><th>الدرجة</th><th class="c" style="width:42px">النوع</th><th class="c" style="width:74px">تاريخ المعاش</th><th class="c" style="width:88px">الموبايل</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><b>${esc(r.job_id || '—')}</b></td><td><b>${esc(r.full_name)}</b>${r.board ? ' <small style="color:#b45309">(عضو مجلس)</small>' : ''}</td><td class="c" style="font-family:monospace;letter-spacing:.3px">${esc(r.national_id || '—')}</td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c" style="font-family:monospace">${esc(r.phone || '—')}</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><b>${esc(r.job_id || '—')}</b></td><td class="nm"><b>${esc(r.full_name)}</b>${r.board ? ' <small style="color:#b45309">(عضو مجلس)</small>' : ''}</td><td class="c" style="font-family:monospace;letter-spacing:.3px">${esc(r.national_id || '—')}</td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c" style="font-family:monospace">${esc(r.phone || '—')}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th colspan="9">إجمالي أعضاء الجمعية العمومية بالكشف: ${numAr(rows.length)} عضو (ذكور ${numAr(g.male)} · إناث ${numAr(g.female)} · منهم ${numAr(g.board)} أعضاء مجلس)</th></tr></tfoot></table>`
   });
 }
@@ -4157,7 +4158,7 @@ function grantRequestHTML(g) {
 
 function bookingHTML(b, a, p) {
   const rest = Math.max(0, +b.total - +b.paid);
-  const pRows = (b.people || []).map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(x.full_name)}</b></td><td class="c">${esc(x.relation || '—')}</td><td class="c">${esc(x.seat_no || '—')}</td><td class="n">${money(x.price)}</td></tr>`).join('');
+  const pRows = (b.people || []).map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(x.full_name)}</b></td><td class="c">${esc(x.relation || '—')}</td><td class="c">${esc(x.seat_no || '—')}</td><td class="n">${money(x.price)}</td></tr>`).join('');
   return erpDoc({
     kind: 'إيصال حجز نشاط', code: 'BKG',
     refLbl: 'رقم الحجز', refNo: b.booking_no, date: String(b.created_at || '').slice(0, 10) || a.start_date,
@@ -4219,7 +4220,7 @@ function openAdvancesReportHTML(items) {
   const tot = list.reduce((a, c) => a + +c.amount, 0);
   const over30 = list.filter(c => age(c) > 30).length, over90 = list.filter(c => age(c) > 90).length;
   const rows = list.map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td>${dt(c.issue_date)}</td><td class="c"><span class="dt">${esc(c.cheque_no || '—')}</span></td>
-    <td><b>${esc(c.payee_name)}</b></td><td>${purposeCell(c.purpose, c.notes)}</td><td class="c">${numAr(age(c))} يوم</td><td class="n"><b>${money(c.amount)}</b></td></tr>`).join('')
+    <td class="nm"><b>${esc(c.payee_name)}</b></td><td>${purposeCell(c.purpose, c.notes)}</td><td class="c">${numAr(age(c))} يوم</td><td class="n"><b>${money(c.amount)}</b></td></tr>`).join('')
     || '<tr><td colspan="7" class="c">لا توجد عُهد أو سلف مفتوحة تحت التسوية حالياً</td></tr>';
   return erpDoc({
     kind: 'تقرير رقابي مالي', code: 'ADV',
@@ -4716,7 +4717,7 @@ function operationsAndChequesReportHTML(rep) {
     <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
     <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no || 'بدون رقم')}</span></td>
     <td class="c" style="white-space:nowrap">${c.cleared_date ? dt(c.cleared_date) : '—'}</td>
-    <td><b>${esc(c.payee_name || '')}</b></td>
+    <td class="nm"><b>${esc(c.payee_name || '')}</b></td>
     <td>${purposeCell(c.purpose, c.notes)}${c.expense_account ? `<div class="pur-x">${esc(c.expense_account)}</div>` : ''}</td>
     <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? '<span class="ed-type out">ملغى</span>' : c.cleared_date ? '<span class="ed-type in">مصروف</span>' : '<span class="ed-type">' + esc(c.status || 'صادر') + ' (معلّق)</span>'}</td>
     <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
@@ -4805,7 +4806,7 @@ function chqBookReportHTML(b, allCheques) {
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no)}</span></td>
     <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
-    <td><b>${esc(c.payee_name || '—')}</b></td>
+    <td class="nm"><b>${esc(c.payee_name || '—')}</b></td>
     <td>${purposeCell(c.purpose, c.notes)}</td>
     <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? `<span class="ed-type out">ملغى</span>${c.void_reason ? '<div style="font-size:9.5px">' + esc(c.void_reason) + '</div>' : ''}` : c.cleared_date ? `<span class="ed-type in">منصرف ${dt(c.cleared_date)}</span>` : `<span class="ed-type">${esc(c.status || 'صادر')} (معلّق)</span>`}</td>
     <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
@@ -4831,8 +4832,8 @@ function chqBookReportHTML(b, allCheques) {
           <th class="c" style="width:4%">م</th>
           <th class="c" style="width:12%">رقم الشيك</th>
           <th class="c" style="width:10%">تاريخ الإصدار</th>
-          <th style="width:20%">اسم المستفيد</th>
-          <th style="width:30%">الغرض والبيان</th>
+          <th style="width:27%">اسم المستفيد</th>
+          <th style="width:23%">الغرض والبيان</th>
           <th class="c" style="width:14%">الحالة والصرف البنكي</th>
           <th class="n" style="width:10%">المبلغ (ج.م)</th>
         </tr></thead>
@@ -4907,7 +4908,7 @@ function generalAssemblyReportHTML(rep) {
   const memRows = items.map((m, i) => `<tr>
     <td class="c">${numAr(i + 1)}</td>
     <td class="c"><span class="dt"><b>${esc(m.job_id || '—')}</b></span></td>
-    <td><b>${esc(m.full_name)}</b></td>
+    <td class="nm"><b>${esc(m.full_name)}</b></td>
     <td class="c"><span class="dt">${esc(m.national_id || '—')}</span></td>
     <td>${esc(m.workplace || '—')}</td>
     <td>${esc(m.job_title || m.grade || '—')}</td>
@@ -4969,7 +4970,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
   const sups = (a.supervisors || []).map(s => `${esc(s.full_name)} (${esc(s.task || 'مشرف')})`).join(' · ') || 'لم يُحدد بعد';
   const invSecHTML = invs.length ? `<div class="ed-sec">المدعوون للحفل بدون تحمل مالي أو ميزة (${numAr(invs.length)} مدعو)</div>
     <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>اسم المدعو</th><th>الصفة الوظيفية</th><th>الجهة</th><th class="c" style="width:95px">الموبايل</th><th>ملاحظات</th></tr></thead>
-    <tbody>${invs.map((iv, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(iv.full_name)}</b></td><td>${esc(iv.job_title)}</td><td>${esc(iv.organization || '—')}</td><td class="c"><span class="dt">${esc(iv.phone || '—')}</span></td><td>${esc(iv.notes || 'بدون تحمل أو ميزة')}</td></tr>`).join('')}</tbody></table>` : '';
+    <tbody>${invs.map((iv, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(iv.full_name)}</b></td><td>${esc(iv.job_title)}</td><td>${esc(iv.organization || '—')}</td><td class="c"><span class="dt">${esc(iv.phone || '—')}</span></td><td>${esc(iv.notes || 'بدون تحمل أو ميزة')}</td></tr>`).join('')}</tbody></table>` : '';
 
   if (mode === 'bus') {
     const pax = [];
@@ -4996,7 +4997,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
       <td class="c">${numAr(i + 1)}</td>
       <td><b>${esc(p.pax_name)}</b>${p.national_id ? `<div class="dt" style="font-size:10px;color:#64748b">قومي: ${esc(p.national_id)}</div>` : ''}</td>
       <td class="c">${esc(p.relation)}${p.age ? ' (' + numAr(p.age) + ')' : ''}</td>
-      <td>${esc(p.member_name)} <small class="muted">(${esc(p.job_id)})</small></td>
+      <td class="nm">${esc(p.member_name)} <small class="muted">(${esc(p.job_id)})</small></td>
       <td class="c"><span class="dt">${esc(p.phone || '—')}</span></td>
       <td class="c">${p.paid_ok ? '✓ خالص' : 'متبقي ' + money(p.rest)}</td>
       <td class="c">☐ ذهاب &nbsp; ☐ عودة</td>
@@ -5103,7 +5104,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
 function bankReconReportHTML(r = S.recon) {
   r = r || {};
   const diff = r.difference == null ? null : +r.difference;
-  const chqRows = (r.cheques || []).map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${dt(c.issue_date)}</td><td class="c"><span class="dt"><b>${esc(c.cheque_no || '—')}</b></span></td><td>${esc(c.payee_name || '')}</td><td class="c">${c.stale ? 'متقادم (+٦ شهور)' : 'ساري'}</td><td class="n"><b>${money(c.amount)}</b></td></tr>`).join('')
+  const chqRows = (r.cheques || []).map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${dt(c.issue_date)}</td><td class="c"><span class="dt"><b>${esc(c.cheque_no || '—')}</b></span></td><td class="nm">${esc(c.payee_name || '')}</td><td class="c">${c.stale ? 'متقادم (+٦ شهور)' : 'ساري'}</td><td class="n"><b>${money(c.amount)}</b></td></tr>`).join('')
     || '<tr><td colspan="6" class="c">لا توجد شيكات معلّقة لم تُصرف من البنك 👌</td></tr>';
   const depRows = (r.deposits || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${dt(d.receipt_date)}</td><td class="c"><span class="dt">${esc(d.receipt_no || '')}</span></td><td>${esc(d.kind + (d.party ? ' — ' + d.party : ''))}</td><td class="n"><b>${money(d.amount)}</b></td></tr>`).join('')
     || '<tr><td colspan="5" class="c">لا توجد إيداعات معلّقة بالطريق</td></tr>';
@@ -5199,7 +5200,7 @@ function benefitsSummaryReportHTML(r = S.benRep) {
   if (!r) return '';
   const yrLbl = r.year ? `سنة ${r.year}` : 'شامل كافة السنوات';
   const catRows = (r.byCategory || []).map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(c.category)}</b></td><td class="c">${esc(c.kind || '—')}</td><td class="c">${numAr(c.people)}</td><td class="n"><b>${money(c.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة</td></tr>';
-  const brdRows = (r.board || []).map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(b.full_name)}</b></td><td>${esc(b.role || '—')}</td><td>${Object.entries(b.byKind || {}).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ')}</td><td class="n"><b>${money(b.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة لأعضاء المجلس</td></tr>';
+  const brdRows = (r.board || []).map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(b.full_name)}</b></td><td>${esc(b.role || '—')}</td><td>${Object.entries(b.byKind || {}).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ')}</td><td class="n"><b>${money(b.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة لأعضاء المجلس</td></tr>';
   return erpDoc({
     kind: 'تقرير عدالة توزيع المزايا', code: 'BEN-REP',
     refLbl: 'النطاق الزمني', refNo: r.year || 'ALL',
