@@ -900,10 +900,9 @@ function memberListsView() {
       { t: 'الاسم الرباعي', v: x => `<div class="m-nm" title="${esc(x.full_name)}">${esc(x.full_name)}</div>`, raw: x => x.full_name },
       { t: 'الموبايل', v: x => x.phone ? `<span class="dt ml-ph">${esc(x.phone)}</span>` : '<span class="muted">—</span>', raw: x => x.phone || '' },
       { t: 'جهة العمل', v: x => `<span class="ml-wp" title="${esc(x.workplace || '')}">${esc(x.workplace || '—')}</span>`, raw: x => x.workplace || '' },
-      { t: 'الوظيفة / الدرجة', v: x => `<div class="ml-job" title="${esc((x.job_title || '') + (x.grade ? ' — ' + x.grade : ''))}"><b>${esc(x.job_title || '—')}</b>${x.grade ? `<small>${esc(x.grade)}</small>` : ''}</div>`, raw: x => x.job_title || '' },
-      { t: 'التنظيم والحالة', v: x => `<div class="ml-st"><span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org === 'النقابة العامة' ? 'نقابة عامة' : (x.union_org || '؟'))}</span><span class="pill ${x.member_state === 'نشط' ? 'ok' : ''}">${esc(x.member_state || '—')}</span></div>`, raw: x => `${x.union_org || ''} ${x.member_state || ''}` },
+      { t: 'الوظيفة / الدرجة', v: x => { const j = (x.job_title || '').trim(), g = (x.grade || '').trim(); const showG = g && g !== j; return `<div class="ml-job" title="${esc(j + (showG ? ' — ' + g : ''))}"><b>${esc(j || '—')}</b>${showG ? `<small>${esc(g)}</small>` : ''}</div>`; }, raw: x => x.job_title || '' },
       { t: 'التعيين', v: x => x.hire_date ? dt(x.hire_date) : '<span class="muted">—</span>', raw: x => x.hire_date || '' },
-      { t: 'الأسرة', v: x => `<span class="ml-fam">${numAr(x.family || 0)}</span>`, raw: x => +x.family, num: true },
+      { t: 'الحالة', v: x => { const st = x.member_state || '—'; const nonGen = x.union_org && x.union_org !== 'النقابة العامة'; return `<div class="ml-st"><span class="pill ${st === 'نشط' ? 'ok' : ''}">${esc(st)}</span>${nonGen ? `<small class="ml-org">${esc(x.union_org)}</small>` : ''}</div>`; }, raw: x => `${x.member_state || ''} ${x.union_org || ''}` },
     ], sortMembers(r.items), { title: '📋 كشف الأعضاء (مرتب بالرقم الوظيفي تصاعدياً)', file: 'members-list', attr: x => `data-person="${x.id}"`, empty: 'لا أعضاء مطابقين' })}</div>
     <div class="card"><h2>🏢 التوزيع حسب جهة العمل</h2>${bars(r.byWorkplace)}</div>`;
 }
