@@ -72,8 +72,8 @@ const fmtDate = v => {
 };
 // عرض التاريخ بترتيب يوم / شهر / سنة من اليمين لليسار (اليوم أقصى اليمين) مع إبقاء النص المنسوخ dd/mm/yyyy
 const ORG_HEAD = 'النقابة العامة للاتصالات', ORG_COMMITTEE = 'اللجنة النقابية باتصالات الدقهلية';
-const dtHTML = s => esc(s).replace(/^(\d{2})\/(\d{2})\/(\d{4})/, '$1\u200f/$2\u200f/$3\u200f');
-const dt = v => v ? `<span class="dtd" dir="rtl">${dtHTML(fmtDate(v))}</span>` : '';
+const dtHTML = s => esc(s);
+const dt = v => v ? `<span class="dt" dir="ltr">${esc(fmtDate(v))}</span>` : '';
 // اختصار الغرض والبيان وإزالة التكرارات والأوصاف العامة:
 // «منحة زواج — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج ابنة»
 // «دعم نشاط — مركز ثان مسابقة رمضان 2024 — مصروف إداري — مركز ثان مسابقة رمضان 2024» ← «مركز ثان مسابقة رمضان 2024»
@@ -1248,6 +1248,26 @@ function trackItem(x) {
     <div class="trk-steps">${st.map((t, k) => `<span class="${k < idx ? 'done' : k === idx ? 'cur' : ''}">${esc(t)}</span>`).join('')}</div></a>`;
 }
 // ── الترقيات: المستوفون للمدة البينية (في الانتظار) + المعتمدون للدرجات (بعد الاعتماد) + تصدير PDF / PNG (مقسّمة لصفحات) / XLSX ──
+const PROMO_ORD = [
+  'مهندس أول', 'مهندس ثان', 'مهندس ثالث',
+  'أخصائي أول', 'أخصائي ثان', 'أخصائي ثالث',
+  'رئيس فنيين', 'فني أول', 'فني ثان', 'فني ثالث', 'فني رابع', 'فني خامس',
+  'رئيس كتاب', 'كاتب أول', 'كاتب ثان', 'كاتب ثالث', 'كاتب رابع', 'كاتب خامس',
+  'حرفي أول', 'حرفي ثان', 'حرفي ثالث', 'حرفي رابع', 'حرفي خامس',
+  'معاون ثالث', 'معاون رابع', 'معاون خامس', 'معاون سادس'
+];
+const promoGradeRank = g => {
+  const i = PROMO_ORD.indexOf(String(g || '').trim());
+  if (i !== -1) return i;
+  const s = String(g || '');
+  if (/مهندس/.test(s)) return 100;
+  if (/أخصائي|اخصائي/.test(s)) return 200;
+  if (/فني/.test(s)) return 300;
+  if (/كاتب|كتاب/.test(s)) return 400;
+  if (/حرفي/.test(s)) return 500;
+  if (/معاون/.test(s)) return 600;
+  return 999;
+};
 function promoData(mode) {
   const A = S.promoAdm || {}, r = A.round, F = S.promoF || (S.promoF = { ks: [], q: '', tab: 'pending' });
   if (!Array.isArray(F.ks)) F.ks = F.k ? [F.k] : [];
@@ -1259,8 +1279,10 @@ function promoData(mode) {
     target: isApp ? (x.to_grade || x.next || '—') : (x.next || '—'),
     date: isApp ? (x.effective || (r && r.cutoff) || '') : (x.due || ''),
   }));
+  norm.sort((a, b) => (promoGradeRank(a.grade) - promoGradeRank(b.grade)) || (promoGradeRank(a.target) - promoGradeRank(b.target)) || (jobSortNum(a.job) - jobSortNum(b.job)) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
   const key = x => x.grade + ' ← ' + x.target;
-  const by = norm.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {});
+  const by = {};
+  norm.forEach(x => { const k = key(x); by[k] = (by[k] || 0) + 1; });
   const ks = F.ks.filter(k => k in by);
   const q = (F.q || '').trim();
   const rows = norm.filter(x => (!ks.length || ks.includes(key(x))) && (!q || [x.name, x.job, x.wp, x.grade, x.target].join(' ').includes(q)));
@@ -1371,7 +1393,7 @@ async function exportPromoPNG(mode) {
     ctx.fillStyle = '#ffffff'; ctx.font = '800 18px Cairo, Tahoma, Arial'; ctx.textAlign = 'center';
     ctx.fillText(`${numAr(rows.length)} عضو`, PAD + 127, 40);
     ctx.fillStyle = '#fde68a'; ctx.font = '700 13px Cairo, Tahoma, Arial';
-    ctx.fillText(`تاريخ القطع: ${fmtDate((r && r.cutoff) || '')}`, PAD + 127, 64);
+    ctx.fillText(`تاريخ القطع: ⁦${fmtDate((r && r.cutoff) || '')}⁩`, PAD + 127, 64);
     ctx.fillStyle = '#e9d5ff'; ctx.font = '700 12.5px Cairo, Tahoma, Arial';
     ctx.fillText(`صفحة ${numAr(pg + 1)} من ${numAr(totalPages)}`, PAD + 127, 86);
     // رأس الجدول في كل صفحة
@@ -1400,17 +1422,19 @@ async function exportPromoPNG(mode) {
         if (k > 0) { ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx, y + RH); ctx.stroke(); }
         ctx.font = (k === 2 || k === 6) ? '700 14px Cairo, Tahoma, Arial' : '600 13.5px Cairo, Tahoma, Arial';
         ctx.fillStyle = k === 6 ? (isApp ? '#15803d' : '#5b21b6') : k === 0 ? '#64748b' : '#0f172a';
+        ctx.direction = (k === 1 || k === 5 || k === 7) ? 'ltr' : 'rtl';
         ctx.textAlign = c.a;
         let txt = String(vals[k]);
         while (ctx.measureText(txt).width > c.w - 16 && txt.length > 4) txt = txt.slice(0, -2) + '…';
         ctx.fillText(txt, c.a === 'center' ? cx - c.w / 2 : cx - 10, y + RH / 2);
+        ctx.direction = 'rtl';
         cx -= c.w;
       }
       y += RH;
     }
     // التذييل في كل صفحة
     ctx.fillStyle = '#64748b'; ctx.font = '600 12.5px Cairo, Tahoma, Arial'; ctx.textAlign = 'right';
-    ctx.fillText(`${ORG_HEAD} — ${ORG_COMMITTEE} · ${filterLbl} · طُبع في ${fmtDate(baseDate)}`, W - PAD, y + 28);
+    ctx.fillText(`${ORG_HEAD} — ${ORG_COMMITTEE} · ${filterLbl} · طُبع في ⁦${fmtDate(baseDate)}⁩`, W - PAD, y + 28);
     ctx.textAlign = 'left';
     ctx.fillText(`صفحة ${numAr(pg + 1)} / ${numAr(totalPages)}`, PAD, y + 28);
 
@@ -2335,7 +2359,7 @@ function erpDoc(o) {
             <span class="ed-kind">${esc(plain(o.kind || 'مستند رسمي معتمد'))}</span>
           </div>
           <div class="ed-ctrl">
-            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^\d{2}\/\d{2}\/\d{4}/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dtd" dir="rtl"' : ''}>${isDt ? dtHTML(pv) : esc(pv)}</b></div>`; }).join('')}</div>
+            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^\d{2}\/\d{2}\/\d{4}/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dt" dir="ltr"' : ''}>${esc(pv)}</b></div>`; }).join('')}</div>
             <div class="ed-qr" data-dqr="${esc(qrPayload)}"></div>
           </div>
         </div>
