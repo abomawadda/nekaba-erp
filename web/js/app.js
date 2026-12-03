@@ -1318,23 +1318,32 @@ function promoData(mode) {
   const shortFilterLbl = !ks.length ? '' : ks.length === 1 ? ks[0] : `${numAr(ks.length)} فئات محددة`;
   return { A, r, F, ks, isApp, norm, by, rows, filterLbl, shortFilterLbl };
 }
-function promoReportHTML(mode) {
+function promoReportHTML(mode, opts = {}) {
   const { r, ks, isApp, rows, filterLbl, shortFilterLbl } = promoData(mode);
-  const ttl = isApp ? 'كشف المستحقين للدرجات المعتمدة (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)';
-  const byG = rows.reduce((m, x) => ((m[x.target] = (m[x.target] || 0) + 1), m), {});
-  const topG = Object.entries(byG).sort((a, b) => b[1] - a[1]);
+  const pub = !!opts.publish;
+  const ttl = isApp ? 'كشف المعتمدين للدرجات (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)';
+  const roundTtl = (r && r.title) || 'حركة الترقيات';
+  const byG = {};
+  rows.forEach(x => { byG[x.target] = (byG[x.target] || 0) + 1; });
+  const allG = Object.entries(byG);
   const dCol = isApp ? 'تاريخ الاعتماد' : 'إتمام المدة';
+  const subTxt = pub
+    ? (isApp ? `تهنئ اللجنة النقابية السادة الأعضاء المعتمدين للترقية — ألف مبروك وبالتوفيق الدائم${ks.length ? ' · ' + esc(filterLbl) : ''}`
+             : `يُنشر للسادة الأعضاء المستوفين للمدة البينية حتى تاريخ القطع ${dt(r && r.cutoff)} للمراجعة والاطلاع${ks.length ? ' · ' + esc(filterLbl) : ''}`)
+    : `${isApp ? 'الأعضاء الذين صدرت قرارات ترقيتهم واعتماد درجاتهم' : 'الأعضاء المستوفون للمدة البينية حتى تاريخ القطع ' + dt(r && r.cutoff)}${ks.length ? ' · ' + esc(filterLbl) : ''}`;
+  const kpiBlock = pub ? '' : `<div class="pr-pdf-kpis">
+        <div class="ed-kpi pr-kpi-tot"><small>${isApp ? 'إجمالي المعتمدين' : 'إجمالي المستوفين'}</small><b>${numAr(rows.length)} عضو</b></div>
+        ${allG.map(([g, n], i) => `<div class="ed-kpi ${['green', 'amber', ''][i % 3]}"><small>إلى درجة ${esc(g)}</small><b>${numAr(n)} عضو</b></div>`).join('')}
+      </div>`;
   return erpDoc({
-    kind: isApp ? 'كشف ترقيات معتمد' : 'كشف مرشحي الترقيات', code: isApp ? 'PROMO-OK' : 'PROMO-DUE',
+    kind: pub ? (isApp ? 'إعلان ترقيات معتمد' : 'كشف للنشر للأعضاء') : (isApp ? 'كشف ترقيات معتمد' : 'كشف مرشحي الترقيات'),
+    code: pub ? 'PROMO-PUB' : (isApp ? 'PROMO-OK' : 'PROMO-DUE'),
     refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: (r && r.cutoff) || new Date().toISOString().slice(0, 10),
-    ctrl: [['الحركة', (r && r.title) || 'الترقيات'], ['تاريخ القطع', (r && r.cutoff) || '—'], ['الفئة', shortFilterLbl || 'جميع الفئات']],
-    title: `${ttl} — ${esc((r && r.title) || '')}`,
-    sub: `${isApp ? 'الأعضاء الذين صدرت قرارات ترقيتهم واعتماد درجاتهم' : 'الأعضاء المستوفون للمدة البينية حتى تاريخ القطع ' + dt(r && r.cutoff)}${ks.length ? ' · ' + esc(filterLbl) : ''}`,
+    ctrl: [['الحركة', roundTtl], ['تاريخ القطع', (r && r.cutoff) || '—'], ['الفئة', shortFilterLbl || 'جميع الفئات']],
+    title: `<span class="pr-ttl-l1">${ttl}</span><span class="pr-ttl-l2">${esc(roundTtl)}</span>`,
+    sub: subTxt,
     status: `${numAr(rows.length)} عضو`, statusCls: isApp ? 'ok' : 'warn',
-    body: `<div class="ed-kpi4">
-        <div class="ed-kpi"><small>${isApp ? 'إجمالي المعتمدين' : 'إجمالي المستوفين'}</small><b>${numAr(rows.length)} عضو</b></div>
-        ${topG.slice(0, 3).map(([g, n], i) => `<div class="ed-kpi ${['green', 'amber', ''][i]}"><small>إلى درجة ${esc(g)}</small><b>${numAr(n)} عضو</b></div>`).join('')}
-      </div>
+    body: `${kpiBlock}
       <div class="ed-sec">${ttl} — ${esc(filterLbl)} (${numAr(rows.length)} عضو)</div>
       <table class="ed-tbl pr-pdf-tbl" style="table-layout:fixed;width:100%">
         <thead><tr>
@@ -1517,6 +1526,7 @@ function promoAdminView() {
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
         ${shortFilterLbl ? `<span class="pill ok">📌 ${esc(shortFilterLbl)} (${numAr(rows.length)})</span>` : `<span class="pill">الكل (${numAr(rows.length)})</span>`}
         <button type="button" class="btn sm gold" data-prexp="pdf">🖨️ طباعة / PDF</button>
+        <button type="button" class="btn sm" data-prexp="pub">📢 طباعة للنشر</button>
         <button type="button" class="btn sm sec" data-prexp="xlsx">📊 Excel (.xlsx)</button>
         <button type="button" class="btn sm sec" data-prexp="png">🖼️ صور (PNG)</button>
       </div>
@@ -1569,6 +1579,7 @@ function bindPromoFilters() {
   document.querySelectorAll('[data-prexp]').forEach(b => b.onclick = () => {
     const t = b.dataset.prexp, m = S.promoF.tab || 'pending';
     if (t === 'pdf') printDoc(promoReportHTML(m), { landscape: false });
+    else if (t === 'pub') printDoc(promoReportHTML(m, { publish: true }), { landscape: false });
     else if (t === 'xlsx') exportPromoXLSX(m);
     else if (t === 'png') exportPromoPNG(m);
   });
