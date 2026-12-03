@@ -68,7 +68,7 @@ const fmtDate = v => {
   if (!v) return '';
   const s = String(v).trim();
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?/);
-  return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ' ' + m[4] : ''}` : s;
+  return m ? `${m[1]}/${m[2]}/${m[3]}${m[4] ? ' ' + m[4] : ''}` : s;
 };
 // عرض التاريخ بترتيب يوم / شهر / سنة من اليمين لليسار (اليوم أقصى اليمين) مع إبقاء النص المنسوخ dd/mm/yyyy
 const ORG_HEAD = 'النقابة العامة للاتصالات', ORG_COMMITTEE = 'اللجنة النقابية باتصالات الدقهلية';
@@ -1323,7 +1323,7 @@ function promoReportHTML(mode) {
   const ttl = isApp ? 'كشف المستحقين للدرجات المعتمدة (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)';
   const byG = rows.reduce((m, x) => ((m[x.target] = (m[x.target] || 0) + 1), m), {});
   const topG = Object.entries(byG).sort((a, b) => b[1] - a[1]);
-  const dCol = isApp ? 'تاريخ الاعتماد' : 'تاريخ إتمام المدة البينية';
+  const dCol = isApp ? 'تاريخ الاعتماد' : 'إتمام المدة';
   return erpDoc({
     kind: isApp ? 'كشف ترقيات معتمد' : 'كشف مرشحي الترقيات', code: isApp ? 'PROMO-OK' : 'PROMO-DUE',
     refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: (r && r.cutoff) || new Date().toISOString().slice(0, 10),
@@ -1389,7 +1389,7 @@ async function exportPromoPNG(mode) {
     { t: 'جهة العمل', w: 205, a: 'right' },
     { t: 'الدرجة الحالية', w: 170, a: 'right' },
     { t: isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', w: 175, a: 'center' },
-    { t: isApp ? 'تاريخ الاعتماد' : 'إتمام المدة البينية', w: 160, a: 'center' },
+    { t: isApp ? 'تاريخ الاعتماد' : 'إتمام المدة', w: 160, a: 'center' },
   ];
   const baseDate = new Date().toISOString().slice(0, 10);
   const baseName = isApp ? 'promotions-approved' : 'promotions-waiting';
@@ -2494,7 +2494,7 @@ function erpDoc(o) {
             <span class="ed-kind">${esc(plain(o.kind || 'مستند رسمي معتمد'))}</span>
           </div>
           <div class="ed-ctrl">
-            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^\d{2}\/\d{2}\/\d{4}/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dt" dir="ltr"' : ''}>${esc(pv)}</b></div>`; }).join('')}</div>
+            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^(\d{4}\/\d{2}\/\d{2}|\d{2}\/\d{2}\/\d{4})/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dt" dir="ltr"' : ''}>${esc(pv)}</b></div>`; }).join('')}</div>
             <div class="ed-qr" data-dqr="${esc(qrPayload)}"></div>
           </div>
         </div>
