@@ -131,6 +131,8 @@ label.f>span{display:block;font-size:12.5px;font-weight:700;color:#475569;margin
 .toast{position:fixed;bottom:84px;inset-inline:16px;z-index:80;background:#240f42;color:#fff;padding:12px 16px;border-radius:12px;text-align:center;max-width:520px;margin:auto;box-shadow:0 10px 28px rgba(0,0,0,.28);border-inline-start:4px solid var(--gold)}
 .toast.bad{background:#991b1b;border-inline-start-color:#fca5a5}
 .dt{direction:ltr;unicode-bidi:isolate;white-space:nowrap;display:inline-block}
+.dtd{direction:rtl;unicode-bidi:isolate;white-space:nowrap;display:inline-block;font-variant-numeric:tabular-nums}
+.pur-x{font-size:.82em;color:#64748b;margin-top:2px;line-height:1.35}
 @media print{.nav,.top button,.top .bell,#repf,.toast,.side-backdrop{display:none!important}.wrap{padding-bottom:0}.card{break-inside:avoid;box-shadow:none;border:1px solid #ccc}}
 
 /* ───────── هيكل ERP المتجاوب (موبايل · تابلت · سطح مكتب) + درج القائمة الكاملة ───────── */
@@ -799,7 +801,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .ed-tbl.ga-tbl{table-layout:fixed;width:100%;font-size:10px}
 .ed-tbl.ga-tbl thead th{padding:5px 4px;font-size:9.5px;white-space:normal;line-height:1.3}
 .ed-tbl.ga-tbl td{padding:4.5px 4px;line-height:1.35;word-break:break-word;overflow-wrap:anywhere}
-.ed-tbl.ga-tbl .dt{font-size:9.5px}
+.ed-tbl.ga-tbl .dt,.ed-tbl.ga-tbl .dtd{font-size:9.5px}
 .m-nm{min-width:190px;font-weight:800;color:#0f172a;line-height:1.45}
 .m-job-pill{display:inline-block;padding:2px 8px;border-radius:7px;background:#f3eefa;border:1px solid #dfd4f0;color:var(--brand);font-weight:800;font-size:12.5px;font-variant-numeric:tabular-nums}
 
@@ -956,7 +958,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bm-pt th,.bm-pt td{text-align:center;vertical-align:middle;white-space:nowrap;padding:3px 2px;overflow:hidden}
 .bm-pt td.bm-pn{text-align:right;padding-inline:5px;text-overflow:ellipsis}
 .bm-pt thead th{font-size:8.5px;white-space:normal;line-height:1.2;overflow:visible;word-break:break-word}
-.ed-gtbl{table-layout:auto;width:100%}.ed-gtbl td,.ed-gtbl th{overflow-wrap:break-word}.ed-gtbl .dt{white-space:nowrap}.ed-gtbl td.n,.ed-gtbl th.n{white-space:nowrap}
+.ed-gtbl{table-layout:auto;width:100%}.ed-gtbl td,.ed-gtbl th{overflow-wrap:break-word}.ed-gtbl .dt,.ed-gtbl .dtd{white-space:nowrap}.ed-gtbl td.n,.ed-gtbl th.n{white-space:nowrap}
 .ed-gtbl.ed-wide{font-size:10.5px}.ed-gtbl.ed-wide td,.ed-gtbl.ed-wide th{padding:4px 5px}
 
 /* كشف الحساب: عمود الاسم بعرض يقرأ الاسم في سطر أو سطرين بدل تكسيره كلمة كلمة، والاسم ثابت عند التمرير الأفقي */
@@ -1295,7 +1297,7 @@ html,body{overflow-x:clip}
 .ed-ctrl-r b{overflow-wrap:anywhere}
 .bnk-a4 td.bnk-desc{font-size:10.5px;color:#334155}
 .bnk-a4{table-layout:fixed}
-.bnk-a4 td{padding-inline:4px}.bnk-a4 .dt{font-size:10px;letter-spacing:-.2px}.bnk-a4 td.c{font-size:10.5px}
+.bnk-a4 td{padding-inline:4px}.bnk-a4 .dt,.bnk-a4 .dtd{font-size:10px;letter-spacing:-.2px}.bnk-a4 td.c{font-size:10.5px}
 /* الأمان */
 .sec-box{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.sec-box h2{margin:0 0 8px}
 .sec-2fa{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff7e6;border:1px solid #f2d194;border-radius:12px;padding:10px 12px}

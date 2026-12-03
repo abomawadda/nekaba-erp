@@ -70,7 +70,24 @@ const fmtDate = v => {
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?/);
   return m ? `${m[3]}/${m[2]}/${m[1]}${m[4] ? ' ' + m[4] : ''}` : s;
 };
-const dt = v => v ? `<span class="dt" dir="ltr">${esc(fmtDate(v))}</span>` : '';
+// عرض التاريخ بترتيب يوم / شهر / سنة من اليمين لليسار (اليوم أقصى اليمين) مع إبقاء النص المنسوخ dd/mm/yyyy
+const ORG_HEAD = 'النقابة العامة للاتصالات', ORG_COMMITTEE = 'اللجنة النقابية باتصالات الدقهلية';
+const dtHTML = s => esc(s).replace(/^(\d{2})\/(\d{2})\/(\d{4})/, '$1&rlm;/$2&rlm;/$3&rlm;');
+const dt = v => v ? `<span class="dtd" dir="rtl">${dtHTML(fmtDate(v))}</span>` : '';
+// الغرض والبيان المختصر: «منحة — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج»
+const PURPOSE_GENERIC = ['منحة', 'منح', 'عهدة', 'عهده', 'صرف', 'مصروف', 'مصروفات', 'أخرى', 'اخرى', 'شيك', 'دعم'];
+const purposeLabel = (purpose, notes) => {
+  const parts = [purpose, notes].filter(Boolean).join(' — ').split(/\s+[—–-]\s+/).map(x => x.trim()).filter(Boolean);
+  const spec = parts.filter(x => !PURPOSE_GENERIC.includes(x));
+  return (spec[0] || parts[0] || '').slice(0, 60);
+};
+const purposeExtra = (purpose, notes) => {
+  const main = purposeLabel(purpose, notes);
+  const parts = [purpose, notes].filter(Boolean).join(' — ').split(/\s+[—–-]\s+/).map(x => x.trim()).filter(Boolean);
+  return parts.filter(x => x !== main && !PURPOSE_GENERIC.includes(x) && !x.startsWith(main)).join(' — ').slice(0, 75);
+};
+const purposeCell = (purpose, notes) => { const m = purposeLabel(purpose, notes), x = purposeExtra(purpose, notes);
+  return `<b>${esc(m || '—')}</b>${x ? `<div class="pur-x">${esc(x)}</div>` : ''}`; };
 const relIcon = r => ({ 'ابن': '👦', 'ابنة': '👧', 'زوج': '👨', 'زوجة': '👩', 'أب': '👴', 'أم': '👵', 'حفيد': '🧒', 'حفيدة': '🧒' }[r] || '🧑');
 const ageOf = d => { if (!d) return ''; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear();
   if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a >= 0 ? a + ' سنة' : ''; };
@@ -1170,7 +1187,7 @@ function annualView() {
       <button class="btn" data-act="annGo">عرض</button><button class="btn gold" data-act="annPrint">🖨️ طباعة / PDF</button>
       </div>
     <div class="annual">
-    <div class="ann-cover"><img src="img/logo-union.png" alt=""><div style="font-size:12px;font-weight:700;color:#64748b;margin-top:6px">النقابة العامة للعاملين بالاتصالات</div><h1>${esc(C.ORG_NAME)}</h1><h2>التقرير السنوي لمجلس الإدارة عن عام ${esc(y)}</h2>
+    <div class="ann-cover"><img src="img/logo-union.png" alt=""><div style="font-size:12px;font-weight:700;color:#64748b;margin-top:6px">${ORG_HEAD}</div><h1>${ORG_COMMITTEE}</h1><h2>التقرير السنوي لمجلس الإدارة عن عام ${esc(y)}</h2>
       <div class="muted">مقدَّم إلى الجمعية العمومية الموقرة — أُعد آلياً من منظومة النقابة في ${dt(new Date().toISOString().slice(0, 10))}</div></div>
     <section><h3>أولاً: العضوية</h3>
       ${annualMembershipHTML(A)}</section>
@@ -1322,7 +1339,7 @@ function memberCertHTML(pr) {
   const elig = pr && pr.eligibleToday;
   return erpDoc({
     compact: true,
-    dept: 'شئون العضوية والسجلات النقابية', kind: 'إفادة عضوية رسمية', code: 'CERT',
+    kind: 'إفادة عضوية رسمية', code: 'CERT',
     refLbl: 'الرقم الوظيفي', refNo: p.job_id || '—', date: today,
     ctrl: [['التنظيم النقابي', p.union_org || '—'], ['حالة العضوية', p.member_state || '—']],
     title: 'إفادة قيد وعضوية نقابية رسمية',
@@ -1371,7 +1388,7 @@ function memberBenefitsPrintHTML(pr, ben) {
     <td class="n"><b>${money(x.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد استفادات مسجّلة حتى تاريخه</td></tr>';
   return erpDoc({
-    dept: 'إدارة المزايا والخدمات النقابية', kind: 'كشف استفادات عضو', code: 'BEN-MEM',
+    kind: 'كشف استفادات عضو', code: 'BEN-MEM',
     refLbl: 'الرقم الوظيفي', refNo: p.job_id || '—',
     title: 'كشف بيان الاستفادات والمزايا النقابية للعضو',
     sub: `${esc(p.full_name || '—')} — ${esc(p.workplace || 'اللجنة النقابية')}`,
@@ -1421,7 +1438,6 @@ function boardMemberReportHTML(rep) {
     <td class="n" style="white-space:nowrap"><b>${money(x.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="6" class="c">لا توجد مبالغ أو مزايا مسجّلة</td></tr>';
   return erpDoc({
-    dept: 'أمانة سر مجلس الإدارة · الإدارة المالية',
     kind: 'تقرير عضو مجلس إدارة شامل', code: 'BRD-MEM',
     refLbl: 'الرقم الوظيفي', refNo: p.job_id || '—', date: today,
     ctrl: [['الصفة', curSeat.role || 'عضو مجلس إدارة'], ['نسبة الحضور', `${st.attendance_pct || 0}%`]],
@@ -2093,16 +2109,15 @@ function erpDoc(o) {
       <div class="ed-body">
         <div class="ed-mast">
           <div class="ed-org">
-            <div class="ed-sub">النقابة العامة للعاملين بالاتصالات</div>
-            <div class="ed-name">${esc(C.ORG_NAME)}</div>
-            <span class="ed-dept">${esc(plain(o.dept || 'الإدارة العامة'))}</span>
+            <div class="ed-sub">${ORG_HEAD}</div>
+            <div class="ed-name">${ORG_COMMITTEE}</div>
           </div>
           <div class="ed-crest">
             <div class="ed-crest-ring"><img src="img/logo-union.png" alt=""></div>
             <span class="ed-kind">${esc(plain(o.kind || 'مستند رسمي معتمد'))}</span>
           </div>
           <div class="ed-ctrl">
-            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^\d{2}\/\d{2}\/\d{4}/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dt" dir="ltr"' : ''}>${esc(pv)}</b></div>`; }).join('')}</div>
+            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^\d{2}\/\d{2}\/\d{4}/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dtd" dir="rtl"' : ''}>${isDt ? dtHTML(pv) : esc(pv)}</b></div>`; }).join('')}</div>
             <div class="ed-qr" data-dqr="${esc(qrPayload)}"></div>
           </div>
         </div>
@@ -2129,7 +2144,7 @@ function meetingMinutesHTML(m) {
     ${d.votes_for != null ? `<div style="font-size:11.5px;color:#475569;margin-top:4px;border-top:1px dashed #cbd5e1;padding-top:3px">نتيجة التصويت: موافق (${numAr(d.votes_for)}) · معترض (${numAr(d.votes_against ?? 0)}) · ممتنع (${numAr(d.votes_abstain ?? 0)})</div>` : ''}</div>`).join('')
     || '<div class="ed-box">لم تصدر قرارات مسجّلة في هذه الجلسة.</div>';
   return erpDoc({
-    dept: 'أمانة سر مجلس الإدارة', kind: 'وثيقة حوكمة رسمية',
+    kind: 'وثيقة حوكمة رسمية',
     refLbl: 'رقم الجلسة', refNo: `MTG-${m.meeting_no}`, date: m.meeting_date,
     ctrl: [['نوع الجلسة', m.kind]],
     title: 'محضر اجتماع مجلس الإدارة', sub: `${esc(m.title)} — ${esc(m.term_title || '')}`,
@@ -2155,7 +2170,7 @@ function attendanceSheetHTML(m, blank = false) {
     <td class="c">${blank ? '' : esc(a.status || '')}</td><td style="width:28%"></td></tr>`).join('');
   return erpDoc({
     compact: true,
-    dept: 'أمانة سر مجلس الإدارة', kind: blank ? 'نموذج توقيع حي' : 'كشف حضور رسمي',
+    kind: blank ? 'نموذج توقيع حي' : 'كشف حضور رسمي',
     refLbl: 'رقم الجلسة', refNo: `ATT-${m.meeting_no}`, date: m.meeting_date,
     title: 'كشف حضور وتوقيع أعضاء مجلس الإدارة', sub: esc(m.title),
     status: blank ? 'نموذج للتوقيع الحي' : `${numAr(m.present || 0)} حاضر من ${numAr(m.seats || list.length)}`, statusCls: blank ? 'warn' : 'ok',
@@ -2179,7 +2194,7 @@ function allowanceSheetHTML(m, rateOverride) {
   }).join('') || '<tr><td colspan="6" class="c">لم يُسجَّل حاضرون لهذه الجلسة بعد</td></tr>';
   return erpDoc({
     compact: true,
-    dept: 'الإدارة المالية والخزينة · شئون المجلس', kind: 'كشف صرف مالي',
+    kind: 'كشف صرف مالي',
     refLbl: 'مرجع الكشف', refNo: `ALW-${m.meeting_no}`, date: m.meeting_date,
     ctrl: [['الحساب المحاسبي', '5401 بدلات جلسات']],
     title: 'كشف صرف بدل حضور جلسة مجلس الإدارة', sub: `${esc(m.title)} — المنعقدة بتاريخ ${dt(m.meeting_date)}`,
@@ -2201,7 +2216,7 @@ function allowanceSheetHTML(m, rateOverride) {
 function decisionExtractHTML(d) {
   const hasCeil = d.amount != null && +d.amount > 0;
   return erpDoc({
-    dept: 'أمانة سر مجلس الإدارة', kind: 'مستخرج قرار رسمي',
+    kind: 'مستخرج قرار رسمي',
     refLbl: 'رقم القرار', refNo: d.decision_no, date: d.meeting_date,
     ctrl: [['رقم الجلسة', `جلسة (${numAr(d.meeting_no)})`], ['التصنيف', d.category]],
     title: 'مستخرج رسمي من قرار مجلس الإدارة', sub: esc(d.term_title || 'الدورة النقابية الجارية'),
@@ -3101,7 +3116,7 @@ async function buildReportPack(o) {
     if (k === 'dues') { chk(dues, t); parts.push([t, duesReportHTML(dues.status, dues.recon)]); }
   }
   const cover = erpDoc({
-    dept: 'أمانة الصندوق', kind: 'حزمة تقارير رسمية', code: 'PACK',
+    kind: 'حزمة تقارير رسمية', code: 'PACK',
     refLbl: 'رقم الحزمة', refNo: o.pack_no, date: String(o.issued_at || '').slice(0, 10) || undefined,
     ctrl: [['الجهة', o.audience], ['السنة المالية', String(yr)], ['عدد الأقسام', numAr(parts.length)]],
     title: `حزمة التقارير المقدمة إلى ${esc(o.addressee || o.audience)}`, sub: `عن السنة المالية ${esc(yr)} (${dt(from)} — ${dt(to)})`,
@@ -3322,7 +3337,7 @@ function gridReportHTML(id) {
   const bodyRows = rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td>${cols.map(c => `<td class="${c.num ? 'n' : ''}">${cleanCell(c.v(r))}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${cols.length + 1}" class="c">${esc(g.o.empty || 'لا توجد سجلات مطابقة')}</td></tr>`;
   return erpDoc({
-    dept: 'مركز المعلومات والتقارير المؤسسية', kind: 'كشف رسمي مستخرج', code: 'GRID',
+    kind: 'كشف رسمي مستخرج', code: 'GRID',
     refLbl: 'كود الكشف', refNo: String(g.o.file || id).toUpperCase(),
     ctrl: [['عدد السجلات', `${numAr(rows.length)} سجل`]],
     title: cleanTitle,
@@ -3428,7 +3443,7 @@ function benMatrixPrintHTML() {
   const tot = BM_FLAT.map(c => rows.reduce((a, r) => a + bmVal(r, c), 0)), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
   const f = v => v ? Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) : '·';
   return erpDoc({
-    dept: 'إدارة المزايا والخدمات النقابية', kind: 'كشف الدعم المجمع', code: 'BEN-MTX', refLbl: 'الفئة', refNo: seg || 'الكل',
+    kind: 'كشف الدعم المجمع', code: 'BEN-MTX', refLbl: 'الفئة', refNo: seg || 'الكل',
     title: 'كشف الدعم والخدمات المقدمة للعاملين', sub: `${seg || ''} — ${numAr(rows.length)} عضو${st.from || st.to ? ` — الفترة ${st.from || '…'} إلى ${st.to || '…'}` : ''}`,
     status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
     body: `<table class="ed-tbl bm-pt"><colgroup><col style="width:3%"><col style="width:5%"><col style="width:21%"><col style="width:9%">${BM_FLAT.map(() => '<col style="width:4.3%">').join('')}<col style="width:8.5%"></colgroup>
@@ -3493,7 +3508,7 @@ function gaPrintHTML() {
   const flt = [st.wp && `السنترال: ${st.wp}`, st.grade && `الدرجة: ${st.grade}`, st.q && `بحث: ${st.q}`].filter(Boolean).join(' · ');
   const today = new Date().toISOString().slice(0, 10);
   return erpDoc({
-    dept: 'أمانة السر · شئون العضوية', kind: 'كشف رسمي معتمد', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: today,
+    kind: 'كشف رسمي معتمد', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: today,
     ctrl: [['التنظيم', 'النقابة العامة'], ['الحالة', 'نشط']],
     title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون حتى ${dt(today)}${flt ? ' — ' + esc(flt) : ''} · مرتب بالرقم الوظيفي`,
     status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
@@ -3633,7 +3648,7 @@ const stPill = st => `<span class="pill ${['مسوّى', 'معتمدة', 'مصر
 function paymentRequestHTML(r) {
   const accTxt = r.requires_settlement ? '1103 — عُهد تحت التسوية (بذمة المستلم لحين التسوية)' : `${esc(r.expense_account || '')} — ${esc(r.account_name || '')}`;
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · الرقابة على الصرف', kind: 'إذن وطلب استخراج شيك', code: 'PAYREQ',
+    kind: 'إذن وطلب استخراج شيك', code: 'PAYREQ',
     refLbl: 'رقم طلب الصرف', refNo: r.req_no, date: r.req_date,
     ctrl: [['سند الصرف', r.auth_basis], ['طبيعة الصرف', r.purpose]],
     title: 'استمارة طلب صرف واستخراج شيك بنكي (إذن صرف)',
@@ -3747,7 +3762,7 @@ function chequesView() {
     { t: 'رقم الشيك', v: c => esc(c.cheque_no || '—'), raw: c => c.cheque_no || '' },
     { t: 'تاريخ الصرف', v: c => c.cleared_date ? dt(c.cleared_date) : '—', raw: c => c.cleared_date || '' },
     { t: 'الاسم', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
-    { t: 'الغرض', v: c => esc(c.purpose), raw: c => c.purpose },
+    { t: 'الغرض والبيان', v: c => purposeCell(c.purpose, c.notes), raw: c => purposeLabel(c.purpose, c.notes) },
     { t: 'السند', v: c => c.decision_no ? '⚖️ قرار ' + esc(c.decision_no) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية' : c.basis === 'قرار مجلس' ? '<span class="warn-t">⚠️ قرار مجلس غير مربوط</span>' : '—', raw: c => c.decision_no || c.basis || '' },
     { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
     { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
@@ -3761,7 +3776,7 @@ function chequeView() {
   const st = c.settlement;
   return `<a href="#/cheques" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الشيكات</a>
   <div class="card"><h2>شيك ${esc(c.cheque_no || 'بدون رقم')}<span class="sp"></span>${stPill(c.status)}</h2>
-    ${kvh('المستفيد', esc(c.payee_name))}${kvh('التاريخ', dt(c.issue_date))}${kvh('المبلغ', money(c.amount))}${kvh('الغرض', esc(c.purpose))}
+    ${kvh('المستفيد', esc(c.payee_name))}${kvh('التاريخ', dt(c.issue_date))}${kvh('المبلغ', money(c.amount))}${kvh('الغرض', esc(purposeLabel(c.purpose, c.notes)))}
     ${kvh('السند', c.decision ? '⚖️ قرار ' + esc(c.decision.decision_no + ' — ' + c.decision.text) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية (منح الزواج والوفاة والعهد والسلف)' : '<span class="warn-t">⚠️ يحتاج ربطاً بقرار مجلس (أنشطة/رحلات/إفطار/مسابقات)</span>')}
     ${c.notes ? kvh('البيان', esc(c.notes)) : ''}
     ${kvh('الصرف من البنك', c.status === 'ملغى' ? `<span class="pill bad">ملغى</span> ${esc(c.void_reason || '')}` : c.cleared_date ? `<span class="pill ok">منصرف ${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف بعد</span>')}
@@ -3984,7 +3999,7 @@ function bacctForm(a) {
 }
 function bankAcctsReportHTML() {
   const items = S.baccts || [];
-  return erpDoc({ dept: 'الإدارة المالية والخزينة', kind: 'سجل الحسابات البنكية', code: 'BNK-ACC', refLbl: 'عدد الحسابات', refNo: numAr(items.length),
+  return erpDoc({ kind: 'سجل الحسابات البنكية', code: 'BNK-ACC', refLbl: 'عدد الحسابات', refNo: numAr(items.length),
     date: new Date().toISOString().slice(0, 10), title: 'سجل حسابات النقابة لدى البنوك والأرصدة اليدوية للمراجعة', sub: 'الرصيد اليدوي من آخر كشف بنكي مقابل الرصيد الدفتري في نفس التاريخ',
     body: `<table class="ed-tbl"><thead><tr><th class="c">م</th><th>البنك / الفرع</th><th class="c">رقم الحساب</th><th class="c">النوع</th><th class="n">رصيد الكشف</th><th class="c">تاريخه</th><th class="n">الرصيد الدفتري</th><th class="n">الفرق</th></tr></thead><tbody>
       ${items.map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td>${esc(a.bank_name)}${a.branch ? ' — ' + esc(a.branch) : ''}</td><td class="c">${esc(a.account_no)}</td><td class="c">${esc(a.account_type || '')}</td>
@@ -4049,9 +4064,9 @@ function voucherHTML(c) {
   const stTxt = c.status === 'ملغى' ? 'شيك ملغى' : c.cleared_date ? 'منصرف من البنك' : c.status;
   const stCls = c.status === 'ملغى' ? 'bad' : ['مسوّى'].includes(c.status) || c.cleared_date ? 'ok' : 'warn';
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة', kind: 'سند صرف مالي', code: 'CHQ',
+    kind: 'سند صرف مالي', code: 'CHQ',
     refLbl: 'رقم الشيك', refNo: c.cheque_no || 'بدون رقم', date: c.issue_date,
-    ctrl: [['حساب البنك', '1102 — الجاري'], ['طبيعة الصرف', c.purpose]],
+    ctrl: [['حساب البنك', '1102 — الجاري'], ['طبيعة الصرف', purposeLabel(c.purpose, c.notes)]],
     title: 'سند صرف بشيك بنكي', sub: 'أمر دفع رسمي مسحوب على الحساب الجاري للجنة النقابية بالبنك',
     status: stTxt, statusCls: stCls,
     sigCols: s => [['توقيع المستلم', c.payee_name], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
@@ -4059,7 +4074,7 @@ function voucherHTML(c) {
       [6, 'يُصرف لأمر السيد / الجهة المستفيدة', `<b>${esc(c.payee_name)}</b>`],
       [3, 'رقم الشيك البنكي', `<span class="dt">${esc(c.cheque_no || 'بدون رقم')}</span>`],
       [3, 'تاريخ الإصدار', dt(c.issue_date)],
-      [4, 'الغرض / طبيعة الصرف', esc(c.purpose)],
+      [4, 'الغرض / طبيعة الصرف', esc(purposeLabel(c.purpose, c.notes))],
       [4, 'الحساب المسحوب عليه', '1102 — البنك (الحساب الجاري)'],
       [4, 'موقف التسوية والصرف البنكي', esc(c.status) + (c.cleared_date ? ' · صُرف ' + dt(c.cleared_date) : '')],
       [12, 'وذلك قيمة / البيان التفصيلي للصرف', esc(c.notes || c.purpose)],
@@ -4072,7 +4087,7 @@ function voucherHTML(c) {
 const isBankFee = r => r && r.kind === 'رسوم بنكية';
 function bankDebitAdviceHTML(r) {
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة', kind: 'إشعار خصم بنكي', code: 'BANKFEE',
+    kind: 'إشعار خصم بنكي', code: 'BANKFEE',
     refLbl: 'رقم الإشعار', refNo: r.receipt_no, date: r.receipt_date,
     ctrl: [['الحساب', '1102 البنك']],
     title: 'إشعار خصم بنكي — رسوم وعمولات', sub: 'مبلغ خصمه البنك من الحساب الجاري للجنة النقابية مقابل رسوم أو عمولات مصرفية',
@@ -4092,7 +4107,7 @@ function receiptVoucherHTML(r) {
   if (isBankFee(r)) return bankDebitAdviceHTML(r);
   const dest = r.cash_account === '1101' ? '1101 — خزينة اللجنة النقابية' : '1102 — البنك (الحساب الجاري)';
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة', kind: 'سند قبض وتوريد', code: 'RCPT',
+    kind: 'سند قبض وتوريد', code: 'RCPT',
     refLbl: 'رقم الإيصال', refNo: r.receipt_no, date: r.receipt_date,
     ctrl: [['جهة الإيداع', r.cash_account === '1101' ? '1101 الخزينة' : '1102 البنك']],
     title: 'سند قبض وتوريد مالي', sub: 'إيصال استلام وتوريد مبالغ مالية بحسابات اللجنة النقابية',
@@ -4115,7 +4130,7 @@ function grantRequestHTML(g) {
     || '<tr><td colspan="3" class="c">لا توجد مستندات مسجّلة على الطلب</td></tr>';
   const fem = p.gender === 'أنثى', mem = fem ? 'العضوة' : 'العضو';
   return erpDoc({
-    dept: 'لجنة الرعاية الاجتماعية والمنح', kind: 'استمارة منحة اجتماعية', code: 'GRT',
+    kind: 'استمارة منحة اجتماعية', code: 'GRT',
     refLbl: 'رقم الطلب', refNo: g.req_no, date: String(g.created_at || '').slice(0, 10) || g.event_date,
     ctrl: [['نوع المنحة', g.type_name]],
     title: `استمارة طلب وصرف منحة — ${esc(g.type_name)}`, sub: 'صندوق الرعاية الاجتماعية ومزايا السادة أعضاء اللجنة النقابية',
@@ -4144,7 +4159,7 @@ function bookingHTML(b, a, p) {
   const rest = Math.max(0, +b.total - +b.paid);
   const pRows = (b.people || []).map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(x.full_name)}</b></td><td class="c">${esc(x.relation || '—')}</td><td class="c">${esc(x.seat_no || '—')}</td><td class="n">${money(x.price)}</td></tr>`).join('');
   return erpDoc({
-    dept: 'لجنة الأنشطة والرحلات والخدمات', kind: 'إيصال حجز نشاط', code: 'BKG',
+    kind: 'إيصال حجز نشاط', code: 'BKG',
     refLbl: 'رقم الحجز', refNo: b.booking_no, date: String(b.created_at || '').slice(0, 10) || a.start_date,
     ctrl: [['عدد الأفراد', `${numAr((b.people || []).length)} مشارك`]],
     title: `إيصال حجز واشتراك نشاط — ${esc(a.title)}`, sub: `${esc(a.location || 'رحلة / فعالية نقابية')} · تاريخ التنفيذ: ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''}`,
@@ -4169,7 +4184,7 @@ function changeReqHTML(items, person) {
   const rows = (items || []).map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(FIELD_LBL[r.field] || r.field)}</b></td><td>${esc(r.old_value || '—')}</td><td><b>${esc(r.new_value)}</b></td><td>${esc(r.reason || '—')}</td><td class="c">${esc(r.status || 'معلّق')}</td></tr>`).join('')
     || '<tr><td colspan="6" class="c">لا توجد طلبات تعديل معلّقة</td></tr>';
   return erpDoc({
-    dept: 'شئون العضوية وسجلات الأعضاء', kind: 'نموذج تحديث بيانات', code: 'CHG',
+    kind: 'نموذج تحديث بيانات', code: 'CHG',
     refLbl: 'الرقم الوظيفي', refNo: person.job_id || '—',
     title: 'استمارة طلب تعديل وتحديث بيانات عضو', sub: 'تُرفق بصور المستندات الرسمية المؤيدة للتعديل لاعتمادها في ملف العضو',
     status: items.length && items.every(r => r.status === 'معتمد') ? 'معتمد' : 'قيد المراجعة والاعتماد',
@@ -4190,7 +4205,7 @@ function duesReportHTML(d, recon) {
   const rows = R.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><b>${esc(x.year)}</b></td><td class="c">${numAr(x.count)}</td><td class="n"><b>${money(x.transfers)}</b></td><td class="c">${numAr(x.members)}</td><td class="n">${money(x.expected)}</td></tr>`).join('')
     || '<tr><td colspan="6" class="c">لا توجد تحويلات مسجّلة</td></tr>';
   return erpDoc({
-    dept: 'الإدارة المالية · الإيرادات', kind: 'تقرير إيرادات', code: 'DUES',
+    kind: 'تقرير إيرادات', code: 'DUES',
     refLbl: 'الحساب', refNo: '4101 — تحويلات النقابة العامة',
     title: 'بيان تحويلات النقابة العامة (حصة اللجنة من الاشتراكات)', sub: 'الأثر المالي من التحويلات الفعلية فقط — المرجع الاسترشادي غير محاسبي',
     body: edMoney(all, 'إجمالي التحويلات الواردة المسجّلة (حـ/ 4101)') + `<div class="ed-sec">التحويلات حسب السنة</div>
@@ -4204,10 +4219,10 @@ function openAdvancesReportHTML(items) {
   const tot = list.reduce((a, c) => a + +c.amount, 0);
   const over30 = list.filter(c => age(c) > 30).length, over90 = list.filter(c => age(c) > 90).length;
   const rows = list.map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td>${dt(c.issue_date)}</td><td class="c"><span class="dt">${esc(c.cheque_no || '—')}</span></td>
-    <td><b>${esc(c.payee_name)}</b></td><td>${esc(c.notes || c.purpose)}</td><td class="c">${numAr(age(c))} يوم</td><td class="n"><b>${money(c.amount)}</b></td></tr>`).join('')
+    <td><b>${esc(c.payee_name)}</b></td><td>${purposeCell(c.purpose, c.notes)}</td><td class="c">${numAr(age(c))} يوم</td><td class="n"><b>${money(c.amount)}</b></td></tr>`).join('')
     || '<tr><td colspan="7" class="c">لا توجد عُهد أو سلف مفتوحة تحت التسوية حالياً</td></tr>';
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · الرقابة على العُهد', kind: 'تقرير رقابي مالي', code: 'ADV',
+    kind: 'تقرير رقابي مالي', code: 'ADV',
     refLbl: 'حساب المراقبة', refNo: '1103 — عُهد مفتوحة',
     title: 'بيان العُهد والسلف المفتوحة تحت التسوية', sub: 'حصر تفصيلي بالشيكات المنصرفة كعُهد أو دعم أنشطة ولم تُقفل بتسوية معتمدة حتى تاريخه',
     status: list.length ? `${numAr(list.length)} عهدة مفتوحة` : 'رصيد صفري منطبق', statusCls: list.length ? 'warn' : 'ok',
@@ -4227,7 +4242,7 @@ function partyStatementHTML(x, items) {
     <td>${esc(it.notes || '—')}</td><td class="c">${esc(it.status || '')}</td><td class="n"><b>${money(it.amount)}</b></td></tr>`).join('')
     || '<tr><td colspan="6" class="c">لا توجد معاملات مسجّلة لهذا الطرف</td></tr>';
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · حسابات الموردين والأطراف', kind: 'كشف حساب رسمي', code: 'PRTY',
+    kind: 'كشف حساب رسمي', code: 'PRTY',
     refLbl: 'تصنيف الطرف', refNo: x.kind || 'طرف خارجي',
     title: `كشف حساب مالي لطرف خارجي — ${esc(x.name)}`, sub: 'حصر شامل لجميع الشيكات والمدفوعات المسجّلة بالدفاتر المالية للجنة النقابية',
     status: x.active !== false ? 'طرف نشط' : 'موقوف', statusCls: x.active !== false ? 'ok' : 'bad',
@@ -4270,7 +4285,7 @@ function financialStatementsReportHTML(t = S.trial) {
   const astTot = tot(ast), liaTot = tot(lia), fndTot = tot(fnd), rightTot = liaTot + fndTot + accum, ok = Math.abs(astTot - rightTot) < 0.01;
   const accVal = code => +((items.find(x => x.code === code) || {}).closing || 0);
   return erpDoc({
-    dept: 'الإدارة المالية والحسابات الختامية والميزانيات', kind: 'الميزانية العمومية والحساب الختامي', code: 'BS-FS',
+    kind: 'الميزانية العمومية والحساب الختامي', code: 'BS-FS',
     refLbl: 'تاريخ الميزانية', refNo: t.to || new Date().toISOString().slice(0, 10), date: t.to,
     ctrl: [['بداية الفترة', dt(t.from)], ['تاريخ الإقفال', dt(t.to)]],
     title: 'الميزانية العمومية (قائمة المركز المالي) والحساب الختامي للإيرادات والمصروفات',
@@ -4325,7 +4340,7 @@ function trialBalanceReportHTML(t = S.trial) {
   }).join('') || '<tr><td colspan="8" class="c">لا توجد أرصدة أو حركات خلال الفترة</td></tr>';
   const ok = Math.abs(mvDr - mvCr) < 0.01 && Math.abs(clDr - clCr) < 0.01;
   return erpDoc({
-    dept: 'الإدارة المالية والحسابات العامة', kind: 'ميزان المراجعة المعتمد', code: 'TB',
+    kind: 'ميزان المراجعة المعتمد', code: 'TB',
     refLbl: 'نهاية الفترة', refNo: t.to || new Date().toISOString().slice(0, 10), date: t.to,
     ctrl: [['بداية الفترة', dt(t.from)], ['عدد الحسابات المتحركة', numAr(items.length)]],
     title: 'ميزان المراجعة بالمجاميع والأرصدة (ستة أعمدة)',
@@ -4393,7 +4408,7 @@ function budgetReportHTML(b = S.bud) {
   const rv = buildPart('إيرادات'), ex = buildPart('مصروفات');
   const estSurplus = rv.bt - ex.bt, actSurplus = rv.at - ex.at;
   return erpDoc({
-    dept: 'الإدارة المالية والتخطيط والموازنات التقديرية', kind: 'الموازنة التقديرية المعتمدة', code: 'BUD',
+    kind: 'الموازنة التقديرية المعتمدة', code: 'BUD',
     refLbl: 'السنة المالية', refNo: String(yr),
     ctrl: [['الفائض المقدّر', money(estSurplus)], ['الفائض الفعلي', money(actSurplus)]],
     title: `الموازنة التقديرية المعتمدة ومقارنة الأداء الفعلي لعام ${esc(yr)}`,
@@ -4421,7 +4436,7 @@ function comprehensiveReportHTML() {
   const actRows = (r.activities || []).map(a => `<tr><td><b>${esc(a.title)}</b></td><td class="c">${dt(a.date)}</td><td class="c">${numAr(a.people)}</td><td class="n">${money(a.collected)}</td><td class="n">${money(a.subsidy)}</td></tr>`).join('')
     || '<tr><td colspan="5" class="c">لا توجد أنشطة مسجّلة</td></tr>';
   return erpDoc({
-    dept: 'الأمانة العامة والإدارة المالية', kind: 'تقرير تنفيذي شامل', code: 'EXEC',
+    kind: 'تقرير تنفيذي شامل', code: 'EXEC',
     refLbl: 'نطاق التقرير', refNo: r.year || 'ALL',
     title: `التقرير التنفيذي والمالي الشامل للجنة النقابية (${esc(yrLbl)})`,
     sub: 'ملخص مؤشرات العضوية والموقف المالي والمزايا والمنح والأنشطة النقابية',
@@ -4457,7 +4472,7 @@ function annualReportHTML(A = S.annual) {
   const accRows = (f.byAccount || []).map(a => `<tr><td class="c">${esc(a.code)}</td><td>${esc(a.name)}</td><td class="c">${esc(a.type)}</td><td class="n"><b>${money(a.amount)}</b></td></tr>`).join('') || '<tr><td colspan="4" class="c">لا توجد حركات مالية</td></tr>';
   const benRows = (b.byCategory || []).map(c => `<tr><td><b>${esc(c.category)}</b></td><td class="c">${numAr(c.people)}</td><td class="n">${money(c.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="c">لا توجد مزايا مسجّلة</td></tr>';
   return erpDoc({
-    dept: 'مجلس الإدارة · الجمعية العمومية العادية', kind: 'التقرير السنوي والحساب الختامي', code: 'ANNUAL',
+    kind: 'التقرير السنوي والحساب الختامي', code: 'ANNUAL',
     refLbl: 'السنة المالية', refNo: String(y),
     ctrl: [['اجتماعات المجلس', numAr(meets.length)], ['القرارات الصادرة', numAr(decs.length)]],
     title: `التقرير السنوي لمجلس الإدارة والحساب الختامي عن عام ${esc(y)}`,
@@ -4567,7 +4582,6 @@ function settlementReportHTML(st) {
   }
 
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · الرقابة على العُهد والسلف',
     kind: isGrp ? 'كشف تسوية عهدة مجمّعة' : 'كشف تسوية عهدة مالية',
     code: isGrp ? 'STL-GRP' : 'STL',
     refLbl: 'قيد التسوية', refNo: st.entry_no || (st.status === 'مسودة' ? 'مسودة' : String(st.id || '').slice(0, 8).toUpperCase()),
@@ -4703,13 +4717,12 @@ function operationsAndChequesReportHTML(rep) {
     <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no || 'بدون رقم')}</span></td>
     <td class="c" style="white-space:nowrap">${c.cleared_date ? dt(c.cleared_date) : '—'}</td>
     <td><b>${esc(c.payee_name || '')}</b></td>
-    <td>${esc(c.purpose || '')} <small class="muted">(${esc(c.expense_account || '')})</small></td>
+    <td>${purposeCell(c.purpose, c.notes)}${c.expense_account ? `<div class="pur-x">${esc(c.expense_account)}</div>` : ''}</td>
     <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? '<span class="ed-type out">ملغى</span>' : c.cleared_date ? '<span class="ed-type in">مصروف</span>' : '<span class="ed-type">' + esc(c.status || 'صادر') + ' (معلّق)</span>'}</td>
     <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد شيكات صادرة خلال هذه الفترة</td></tr>';
 
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · دفتر الأستاذ وحسابات البنوك',
     kind: 'كشف حساب العمليات والشيكات', code: 'OPS-CHQ',
     refLbl: 'الحساب', refNo: rep.account === 'ALL' ? '1101+1102' : rep.account, date: rep.to,
     ctrl: [['الفترة من', dt(rep.from)], ['إلى تاريخ', dt(rep.to)], ['عدد الحركات', `${numAr((rep.operations || []).length)} حركة`]],
@@ -4793,13 +4806,12 @@ function chqBookReportHTML(b, allCheques) {
     <td class="c" style="white-space:nowrap"><span class="dt ed-chqno">${esc(c.cheque_no)}</span></td>
     <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
     <td><b>${esc(c.payee_name || '—')}</b></td>
-    <td>${esc(c.purpose || '')}${c.notes ? ' — ' + esc(String(c.notes).slice(0, 75)) : ''}</td>
+    <td>${purposeCell(c.purpose, c.notes)}</td>
     <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? `<span class="ed-type out">ملغى</span>${c.void_reason ? '<div style="font-size:9.5px">' + esc(c.void_reason) + '</div>' : ''}` : c.cleared_date ? `<span class="ed-type in">منصرف ${dt(c.cleared_date)}</span>` : `<span class="ed-type">${esc(c.status || 'صادر')} (معلّق)</span>`}</td>
     <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد شيكات صادرة من هذا الدفتر بعد</td></tr>';
   const spoiled = b.spoiled_list || [], gaps = b.gaps || [];
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · الرقابة على دفاتر الشيكات',
     kind: 'تقرير دفتر شيكات رسمي', code: 'CHQ-BK',
     refLbl: 'رقم الدفتر', refNo: b.book_no || `${b.first_no}–${b.last_no}`,
     date: new Date().toISOString().slice(0, 10),
@@ -4856,7 +4868,6 @@ function allChqBooksReportHTML(books, allCheques) {
     </tr>`;
   }).join('') || '<tr><td colspan="11" class="c">لا توجد دفاتر مسجلة</td></tr>';
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · الرقابة على دفاتر الشيكات',
     kind: 'تقرير جرد دفاتر الشيكات', code: 'CHQ-BKS',
     refLbl: 'عدد الدفاتر', refNo: String(list.length),
     date: new Date().toISOString().slice(0, 10),
@@ -4905,7 +4916,6 @@ function generalAssemblyReportHTML(rep) {
   </tr>`).join('') || '<tr><td colspan="8" class="c">لا يوجد أعضاء مطابقون لمعيار التصفية</td></tr>';
 
   return erpDoc({
-    dept: 'شئون العضوية والجمعية العمومية · النقابة العامة للعاملين بالاتصالات',
     kind: 'تقرير وكشف الجمعية العمومية', code: 'GA-GEN',
     refLbl: 'تاريخ الحصر', refNo: String(rep.as_of || new Date().toISOString().slice(0, 10)), date: rep.as_of,
     ctrl: [['التنظيم النقابي', 'النقابة العامة'], ['نطاق الكشف', stateLbl]],
@@ -4993,7 +5003,6 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     </tr>`).join('') || '<tr><td colspan="8" class="c">لا يوجد مشاركون مسجّلون بعد</td></tr>';
 
     return erpDoc({
-      dept: 'لجنة الأنشطة والرحلات · التشغيل الميداني وتفقد الأفواج',
       kind: 'كشف تسكين وتفقد الرحلة', code: 'TRIP-BUS',
       refLbl: 'تاريخ الرحلة', refNo: String(a.start_date || ''), date: a.start_date,
       ctrl: [['الوجهة', a.location || '—'], ['إجمالي المشاركين', `${numAr(pax.length + invs.length)} فرد`]],
@@ -5046,7 +5055,6 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     <tbody>${wait.map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${esc(b.booking_no)}</td><td><b>${esc(b.person?.full_name || '')}</b></td><td class="c">${esc(b.person?.job_id || '')}</td><td class="c">${numAr((b.people || []).length)}</td><td class="c"><span class="dt">${esc(b.person?.phone || '—')}</span></td><td class="n">${money(b.total)}</td></tr>`).join('')}</tbody></table>` : '';
 
   return erpDoc({
-    dept: 'لجنة الأنشطة والرحلات · الإدارة المالية والتحصيل',
     kind: mode === 'unpaid' ? 'كشف متأخرات تحصيل رحلة' : 'كشف حجز المشتركين والدفع',
     code: mode === 'unpaid' ? 'TRIP-DUE' : 'TRIP-PAY',
     refLbl: 'تاريخ التنفيذ', refNo: String(a.start_date || ''), date: a.start_date,
@@ -5100,7 +5108,7 @@ function bankReconReportHTML(r = S.recon) {
   const depRows = (r.deposits || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c">${dt(d.receipt_date)}</td><td class="c"><span class="dt">${esc(d.receipt_no || '')}</span></td><td>${esc(d.kind + (d.party ? ' — ' + d.party : ''))}</td><td class="n"><b>${money(d.amount)}</b></td></tr>`).join('')
     || '<tr><td colspan="5" class="c">لا توجد إيداعات معلّقة بالطريق</td></tr>';
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · الرقابة والمطابقة البنكية', kind: 'مذكرة تسوية البنك', code: 'RECON',
+    kind: 'مذكرة تسوية البنك', code: 'RECON',
     refLbl: 'تاريخ المطابقة', refNo: String(r.date || new Date().toISOString().slice(0, 10)), date: r.date,
     ctrl: [['حساب البنك', '1102 — الجاري']],
     title: `مذكرة مطابقة وتسوية حساب البنك المعتمدة كما في ${dt(r.date)}`,
@@ -5137,7 +5145,7 @@ function decisionsExecReportHTML(items = S.decisions, sm = S.decSummary) {
     <td class="n"><b>${+d.spent ? money(d.spent) : '—'}</b></td>
   </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد قرارات مسجّلة</td></tr>';
   return erpDoc({
-    dept: 'شئون مجلس الإدارة والرقابة على التنفيذ', kind: 'تقرير متابعة قرارات المجلس', code: 'DEC-REP',
+    kind: 'تقرير متابعة قرارات المجلس', code: 'DEC-REP',
     refLbl: 'عدد القرارات', refNo: numAr(list.length),
     title: 'تقرير متابعة تنفيذ قرارات مجلس الإدارة والاعتمادات المالية المنصرفة عليها',
     sub: 'مقارنة السقوف المالية المعتمدة بقرارات المجلس مع المنصرف الفعلي بالشيكات والقيود وموقف التنفيذ',
@@ -5171,7 +5179,7 @@ function grantsRegisterReportHTML(items = S.grtList) {
     <td class="n"><b>${g.amount ? money(g.amount) : '—'}</b></td>
   </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد طلبات منح</td></tr>';
   return erpDoc({
-    dept: 'لجنة الرعاية الاجتماعية والمنح النقابية', kind: 'سجل المنح الاجتماعية', code: 'GRT-REG',
+    kind: 'سجل المنح الاجتماعية', code: 'GRT-REG',
     refLbl: 'إجمالي الطلبات', refNo: numAr(list.length),
     title: 'التقرير التحليلي والكشف التفصيلي لسجل المنح الاجتماعية',
     sub: 'حصر شامل لطلبات المنح الاجتماعية المنصرفة والمعتمدة وقيد المراجعة وأرقام شيكات الصرف',
@@ -5193,7 +5201,7 @@ function benefitsSummaryReportHTML(r = S.benRep) {
   const catRows = (r.byCategory || []).map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(c.category)}</b></td><td class="c">${esc(c.kind || '—')}</td><td class="c">${numAr(c.people)}</td><td class="n"><b>${money(c.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة</td></tr>';
   const brdRows = (r.board || []).map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(b.full_name)}</b></td><td>${esc(b.role || '—')}</td><td>${Object.entries(b.byKind || {}).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ')}</td><td class="n"><b>${money(b.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة لأعضاء المجلس</td></tr>';
   return erpDoc({
-    dept: 'لجنة الرعاية الاجتماعية والشفافية والحوكمة', kind: 'تقرير عدالة توزيع المزايا', code: 'BEN-REP',
+    kind: 'تقرير عدالة توزيع المزايا', code: 'BEN-REP',
     refLbl: 'النطاق الزمني', refNo: r.year || 'ALL',
     title: `تقرير عدالة توزيع المزايا والدعم والمنح النقابية (${esc(yrLbl)})`,
     sub: 'بيان إحصائي وشفاف لإجمالي المزايا الممنوحة للأعضاء وإفصاح مزايا السادة أعضاء مجلس الإدارة',
@@ -5227,7 +5235,7 @@ function summerManifestReportHTML(s = S.season, items = S.sumApps, m = S.sumSum)
     </tr>`;
   }).join('') || '<tr><td colspan="9" class="c">لا توجد طلبات مسجّلة بالموسم</td></tr>';
   return erpDoc({
-    dept: 'لجنة المصايف والنشاط الصيفي · الإسكان والتحصيل', kind: 'كشف إسكان وتحصيل المصيف', code: 'SUM-MAN',
+    kind: 'كشف إسكان وتحصيل المصيف', code: 'SUM-MAN',
     refLbl: 'سنة الموسم', refNo: String(s.year || ''),
     title: `كشف تخصيص الوحدات والأفواج والتحصيل المالي — ${esc(s.title)}`,
     sub: `طريقة التخصيص: ${esc(s.method)} · الحالة: ${esc(s.status)}${s.lottery_seed ? ' · البذرة المعلنة: ' + esc(s.lottery_seed) : ''}`,
@@ -5710,7 +5718,6 @@ function ledgerStatementHTML() {
   const acc = l.account || {};
   const today = new Date().toISOString().slice(0, 10);
   return erpDoc({
-    dept: 'الإدارة المالية والخزينة · حسابات البنوك والخزينة',
     kind: 'كشف حساب بنكي مؤسسي', code: 'STMT-' + (acc.code || 'ACC'),
     refLbl: S.bankNo ? 'رقم الحساب البنكي' : 'رقم الحساب', refNo: S.bankNo ? S.bankNo.no : (acc.code || '1102'), date: today,
     ctrl: [...(S.bankNo && S.bankNo.bank ? [['البنك', S.bankNo.bank]] : []), ['الفترة', yr ? `عام ${yr}` : 'كامل الدورة'], ['عدد الحركات', `${numAr(rows.length)} حركة`]],
