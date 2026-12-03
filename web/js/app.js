@@ -1307,7 +1307,7 @@ function promoData(mode) {
     target: isApp ? (x.to_grade || x.next || '—') : (x.next || '—'),
     date: isApp ? (x.effective || (r && r.cutoff) || '') : (x.due || ''),
   }));
-  norm.sort((a, b) => (promoGradeRank(a.grade) - promoGradeRank(b.grade)) || (promoGradeRank(a.target) - promoGradeRank(b.target)) || (jobSortNum(a.job) - jobSortNum(b.job)) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+  norm.sort((a, b) => (promoGradeRank(a.grade) - promoGradeRank(b.grade)) || (promoGradeRank(a.target) - promoGradeRank(b.target)) || String(a.since || a.date || '9999').localeCompare(String(b.since || b.date || '9999')) || (jobSortNum(a.job) - jobSortNum(b.job)) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
   const key = x => x.grade + ' ← ' + x.target;
   const by = {};
   norm.forEach(x => { const k = key(x); by[k] = (by[k] || 0) + 1; });
@@ -1326,7 +1326,7 @@ function promoReportHTML(mode, opts = {}) {
   const byG = {};
   rows.forEach(x => { byG[x.target] = (byG[x.target] || 0) + 1; });
   const allG = Object.entries(byG);
-  const dCol = isApp ? 'تاريخ الاعتماد' : 'إتمام المدة';
+  const dCol = isApp ? 'تاريخ الاعتماد' : 'تاريخ الأقدمية';
   const subTxt = pub
     ? (isApp ? `تهنئ اللجنة النقابية السادة الأعضاء المعتمدين للترقية — ألف مبروك وبالتوفيق الدائم${ks.length ? ' · ' + esc(filterLbl) : ''}`
              : `يُنشر للسادة الأعضاء المستوفين للمدة البينية حتى تاريخ القطع ${dt(r && r.cutoff)} للمراجعة والاطلاع${ks.length ? ' · ' + esc(filterLbl) : ''}`)
@@ -1366,7 +1366,7 @@ function promoReportHTML(mode, opts = {}) {
           <td>${esc(ln.x.wp || '—')}</td>
           <td>${esc(ln.x.grade)}</td>
           <td class="c"><span class="ed-type ${isApp ? 'in' : ''}">${esc(ln.x.target)}</span></td>
-          <td class="c">${ln.x.date ? dt(ln.x.date) : '—'}</td>
+          <td class="c">${(isApp ? ln.x.date : (ln.x.since || ln.x.date)) ? dt(isApp ? ln.x.date : (ln.x.since || ln.x.date)) : '—'}</td>
         </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد بيانات</td></tr>'}</tbody>
       </table>`
   });
@@ -1376,7 +1376,7 @@ function exportPromoXLSX(mode) {
   if (!rows.length) return toast('لا توجد بيانات للتصدير', true);
   const ttl = `${isApp ? 'المعتمدون للدرجات' : 'المستحقون للترقية (في الانتظار)'} — ${(r && r.title) || ''}${ks.length ? ' — ' + filterLbl : ''}`;
   xlsxDownload(isApp ? 'promotions-approved' : 'promotions-waiting', isApp ? 'المعتمدون للدرجات' : 'المستحقون للترقية',
-    ['م', 'الرقم الوظيفي', 'الاسم الرباعي', 'جهة العمل', 'الدرجة الحالية', 'تاريخ الدرجة الحالية', isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', isApp ? 'تاريخ الاعتماد' : 'تاريخ الاستيفاء'],
+    ['م', 'الرقم الوظيفي', 'الاسم الرباعي', 'جهة العمل', 'الدرجة الحالية', 'تاريخ الأقدمية', isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', isApp ? 'تاريخ الاعتماد' : 'إتمام المدة'],
     rows.map((x, i) => [i + 1, x.job || '', x.name, x.wp || '', x.grade, fmtDate(x.since), x.target, fmtDate(x.date)]), ttl);
   toast('تم تنزيل ملف Excel (.xlsx) ✓');
 }
@@ -1398,7 +1398,7 @@ async function exportPromoPNG(mode) {
     { t: 'جهة العمل', w: 205, a: 'right' },
     { t: 'الدرجة الحالية', w: 170, a: 'right' },
     { t: isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', w: 175, a: 'center' },
-    { t: isApp ? 'تاريخ الاعتماد' : 'إتمام المدة', w: 160, a: 'center' },
+    { t: isApp ? 'تاريخ الاعتماد' : 'تاريخ الأقدمية', w: 160, a: 'center' },
   ];
   const baseDate = new Date().toISOString().slice(0, 10);
   const baseName = isApp ? 'promotions-approved' : 'promotions-waiting';
@@ -1474,7 +1474,7 @@ async function exportPromoPNG(mode) {
       ctx.fillRect(PAD, y, W - PAD * 2, RH);
       ctx.strokeStyle = '#e5ddf2'; ctx.lineWidth = 1;
       ctx.strokeRect(PAD, y, W - PAD * 2, RH);
-      const vals = [numAr(ln.seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', it.target || '—', fmtDate(it.date) || '—'];
+      const vals = [numAr(ln.seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', it.target || '—', fmtDate(isApp ? it.date : (it.since || it.date)) || '—'];
       let cx = W - PAD;
       for (let k = 0; k < cols.length; k++) {
         const c = cols[k];
@@ -1542,7 +1542,7 @@ function promoAdminView() {
             <th style="width:25%">الاسم الرباعي</th>
             <th style="width:13.5%">جهة العمل</th>
             <th style="width:11.5%">الدرجة الحالية</th>
-            <th class="c" style="width:9.5%">تاريخ الدرجة</th>
+            <th class="c" style="width:9.5%">تاريخ الأقدمية</th>
             <th class="c" style="width:11%">${isApp ? 'المعتمدة' : 'المستحقة'}</th>
             <th class="c" style="width:9%">${isApp ? 'الاعتماد' : 'الاستيفاء'}</th>
             <th class="c" style="width:8.5%">إجراء</th>
