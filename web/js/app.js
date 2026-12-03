@@ -74,18 +74,30 @@ const fmtDate = v => {
 const ORG_HEAD = 'النقابة العامة للاتصالات', ORG_COMMITTEE = 'اللجنة النقابية باتصالات الدقهلية';
 const dtHTML = s => esc(s).replace(/^(\d{2})\/(\d{2})\/(\d{4})/, '$1&rlm;/$2&rlm;/$3&rlm;');
 const dt = v => v ? `<span class="dtd" dir="rtl">${dtHTML(fmtDate(v))}</span>` : '';
-// الغرض والبيان المختصر: «منحة — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج»
-const PURPOSE_GENERIC = ['منحة', 'منح', 'عهدة', 'عهده', 'صرف', 'مصروف', 'مصروفات', 'أخرى', 'اخرى', 'شيك', 'دعم'];
-const purposeLabel = (purpose, notes) => {
-  const parts = [purpose, notes].filter(Boolean).join(' — ').split(/\s+[—–-]\s+/).map(x => x.trim()).filter(Boolean);
-  const spec = parts.filter(x => !PURPOSE_GENERIC.includes(x));
-  return (spec[0] || parts[0] || '').slice(0, 60);
+// اختصار الغرض والبيان وإزالة التكرارات والأوصاف العامة:
+// «منحة زواج — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج ابنة»
+// «دعم نشاط — مركز ثان مسابقة رمضان 2024 — مصروف إداري — مركز ثان مسابقة رمضان 2024» ← «مركز ثان مسابقة رمضان 2024»
+const PURPOSE_GENERIC = new Set(['منحة', 'منح', 'عهدة', 'عهده', 'صرف', 'مصروف', 'مصروفات', 'مصروف إداري', 'مصروفات إدارية', 'أخرى', 'اخرى', 'شيك', 'دعم', 'دعم نشاط', 'نشاط', 'رعاية', 'مساهمة']);
+const _normAr = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+const _dedupParts = raw => {
+  const arr = String(raw || '').split(/\s+[—–\-·|]\s+|\s*[،؛]\s*/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out = [];
+  for (const x of arr) {
+    const nx = _normAr(x);
+    // مطابقة «منحة زواج» مع «رعاية زواج …» أو «منحة وفاة» مع «رعاية وفاة …»
+    const k = nx.replace(/^(منحه|رعايه|مصروفات?|دعم)\s+/, '');
+    const i = out.findIndex(u => {
+      const nu = _normAr(u), ku = nu.replace(/^(منحه|رعايه|مصروفات?|دعم)\s+/, '');
+      return nu === nx || nu.includes(nx) || nx.includes(nu) || (k.length >= 4 && ku.length >= 4 && (ku === k || ku.includes(k) || k.includes(ku)));
+    });
+    if (i === -1) out.push(x);
+    else if (x.length > out[i].length || (/^رعاية/.test(x) && /^منحة/.test(out[i]) && x.length >= out[i].length)) out[i] = x;
+  }
+  const spec = out.filter(x => !PURPOSE_GENERIC.has(x) && !PURPOSE_GENERIC.has(_normAr(x)));
+  return spec.length ? spec : out;
 };
-const purposeExtra = (purpose, notes) => {
-  const main = purposeLabel(purpose, notes);
-  const parts = [purpose, notes].filter(Boolean).join(' — ').split(/\s+[—–-]\s+/).map(x => x.trim()).filter(Boolean);
-  return parts.filter(x => x !== main && !PURPOSE_GENERIC.includes(x) && !x.startsWith(main)).join(' — ').slice(0, 75);
-};
+const purposeLabel = (purpose, notes) => (_dedupParts([purpose, notes].filter(Boolean).join(' — '))[0] || '').slice(0, 70);
+const purposeExtra = (purpose, notes) => _dedupParts([purpose, notes].filter(Boolean).join(' — ')).slice(1).join(' — ').slice(0, 75);
 const purposeCell = (purpose, notes) => { const m = purposeLabel(purpose, notes), x = purposeExtra(purpose, notes);
   return `<b>${esc(m || '—')}</b>${x ? `<div class="pur-x">${esc(x)}</div>` : ''}`; };
 const relIcon = r => ({ 'ابن': '👦', 'ابنة': '👧', 'زوج': '👨', 'زوجة': '👩', 'أب': '👴', 'أم': '👵', 'حفيد': '🧒', 'حفيدة': '🧒' }[r] || '🧑');
@@ -938,17 +950,14 @@ function verifyView(r) {
     <a class="btn sec block" href="#/login" style="display:block;text-align:center;text-decoration:none;margin-top:14px">دخول المنصة</a></div></div>`;
 }
 
-// تنظيف البيان من التكرار: «رعاية — رعاية وفاة — رعاية وفاة أب» ← «رعاية وفاة أب» (يُبقى الأدق ويُحذف ما تكرر أو احتواه غيره)
+// تنظيف البيان من التكرار والأوصاف العامة: «منحة زواج — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج ابنة»
 function cleanDesc(text, drop = '') {
-  const norm = x => String(x || '').replace(/\s+/g, ' ').trim();
-  const parts = norm(text).split(/\s+[—–\-·|]\s+|\s*[،؛]\s*/).map(norm).filter(Boolean);
-  const d = norm(drop), out = [];
-  parts.forEach(p => {
-    if (d && (p === d || d.includes(p))) return;
-    const i = out.findIndex(u => u === p || u.includes(p) || p.includes(u));
-    if (i === -1) out.push(p); else if (p.length > out[i].length) out[i] = p;
+  const nd = _normAr(drop);
+  const parts = _dedupParts(text).filter(p => {
+    const np = _normAr(p);
+    return !(nd && (np === nd || nd.includes(np)));
   });
-  return out.join(' — ');
+  return parts.join(' — ');
 }
 // ───────── الأرشيف الإلكتروني (مرفقات أي سجل) ─────────
 const DOC_TYPES = ['قرار', 'فاتورة', 'إيصال', 'محضر', 'مستند منحة', 'بطاقة/هوية', 'عقد', 'خطاب', 'أخرى'];
@@ -5647,10 +5656,12 @@ function parseLedgerRow(x) {
     who = parts[0];
     desc = parts.slice(1).join(' — ');
   }
-  // اختصار البيان وإزالة التكرارات تماماً
+  // اختصار البيان وإزالة التكرارات مع الإبقاء على الصفة الأدق (رعاية زواج ابنة، رعاية وفاة أب...)
+  const _mDeath = raw.match(/(?:رعاية|منحة)\s*وفاة(?:\s+(?:أب|اب|أم|ام|زوجة|زوجه|زوج|ابن|ابنة|ابنه|عضو|والد|والدة))?/);
+  const _mMar = raw.match(/(?:رعاية|منحة)\s*زواج(?:\s+(?:ابن|ابنة|ابنه|عضو|نفسه|شخصي))?/);
   if (/^تسوية\s*عهدة/.test(raw)) desc = 'تسوية عهدة';
-  else if (/رعاية\s*وفاة|منحة\s*وفاة/.test(raw)) desc = 'رعاية وفاة';
-  else if (/رعاية\s*زواج|منحة\s*زواج/.test(raw)) desc = 'رعاية زواج';
+  else if (_mDeath) desc = _mDeath[0].replace(/^منحة/, 'رعاية');
+  else if (_mMar) desc = _mMar[0].replace(/^منحة/, 'رعاية');
   else if (/سلفة\s*مؤقتة/.test(desc) || (/عهدة/.test(raw) && !desc)) desc = 'سلفة مؤقتة';
   else if (/مسابقة\s*رمضان/.test(raw)) {
     const ym = raw.match(/20\d{2}/);
