@@ -72,7 +72,7 @@ const fmtDate = v => {
 };
 // عرض التاريخ بترتيب يوم / شهر / سنة من اليمين لليسار (اليوم أقصى اليمين) مع إبقاء النص المنسوخ dd/mm/yyyy
 const ORG_HEAD = 'النقابة العامة للاتصالات', ORG_COMMITTEE = 'اللجنة النقابية باتصالات الدقهلية';
-const dtHTML = s => esc(s).replace(/^(\d{2})\/(\d{2})\/(\d{4})/, '$1&rlm;/$2&rlm;/$3&rlm;');
+const dtHTML = s => esc(s).replace(/^(\d{2})\/(\d{2})\/(\d{4})/, '$1\u200f/$2\u200f/$3\u200f');
 const dt = v => v ? `<span class="dtd" dir="rtl">${dtHTML(fmtDate(v))}</span>` : '';
 // اختصار الغرض والبيان وإزالة التكرارات والأوصاف العامة:
 // «منحة زواج — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج ابنة»
@@ -2107,7 +2107,7 @@ const edGrid = cells => `<div class="ed-grid">${cells.map(([sp, lbl, val]) =>
 function erpDoc(o) {
   const refNo = String(o.refNo || '—'), docDate = o.date || new Date().toISOString().slice(0, 10);
   const qrPayload = o.qrData || `NEKABA-ERP|${o.code || 'DOC'}|${encodeURI(refNo).slice(0, 48)}|${docDate}`;
-  const ctrlRows = [[o.refLbl || 'رقم المستند', refNo], ['التاريخ', dt(docDate)], ...(o.ctrl || [])];
+  const ctrlRows = [[o.refLbl || 'رقم المستند', refNo], ['التاريخ', docDate], ...(o.ctrl || [])];
   const sigCols = o.sigCols ? o.sigCols(getOfficialSigs(o.sigs)) : null;
   // نمطان: (أ) كلاسيكي بإطار مزدوج للمستندات الرسمية القصيرة · (ب) حديث مسطّح للكشوف والتقارير الطويلة
   const style = o.style || (((o.body || '').match(/<tr/g) || []).length > 14 ? 'mod' : 'cls');
