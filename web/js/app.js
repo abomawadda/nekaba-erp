@@ -3828,7 +3828,7 @@ function receiptsView() {
     { t: 'النوع', v: r => `<b>${esc(r.kind)}</b>`, raw: r => r.kind },
     { t: 'الجهة', v: r => esc(r.party || '—'), raw: r => r.party || '' },
     { t: 'المبلغ', v: r => money(r.amount), raw: r => +r.amount, num: true },
-    { t: 'سند', v: r => `<button class="btn sm sec" data-rcptv="${r.id}">🖨️ سند قبض</button>`, raw: () => '' },
+    { t: 'سند / إجراء', v: r => `<span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm sec" data-rcptv="${r.id}">🖨️ سند</button>${can('users.manage') ? `<button class="btn sm gold" data-rcpted="${r.id}" title="تعديل السند (المدير)">✏️</button><button class="btn sm bad" data-rcptdel="${r.id}" title="حذف السند والقيد (المدير)">🗑️</button>` : ''}</span>`, raw: () => '' },
   ], (S.receipts || []).filter(r => !isBankFee(r)), { title: '📥 المقبوضات (سندات القبض)', file: 'receipts', attr: r => r.entry_id ? `data-entry="${r.entry_id}"` : '', empty: 'لا مقبوضات في الفترة',
     foot: `<tr><td colspan="4"><b>الإجمالي</b></td><td class="n"><b>${money((S.receipts || []).filter(r => !isBankFee(r)).reduce((x, r) => x + +r.amount, 0))}</b></td><td></td></tr>` })}
   ${grid('bankfee', [
@@ -3836,7 +3836,7 @@ function receiptsView() {
     { t: 'رقم الإشعار', v: r => esc(r.receipt_no), raw: r => r.receipt_no },
     { t: 'البيان', v: r => esc(r.notes || 'رسوم وعمولات بنكية'), raw: r => r.notes || '' },
     { t: 'المبلغ المخصوم', v: r => money(r.amount), raw: r => +r.amount, num: true },
-    { t: 'مستند', v: r => `<button class="btn sm sec" data-rcptv="${r.id}">🖨️ إشعار خصم</button>`, raw: () => '' },
+    { t: 'مستند / إجراء', v: r => `<span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm sec" data-rcptv="${r.id}">🖨️ إشعار</button>${can('users.manage') ? `<button class="btn sm gold" data-rcpted="${r.id}" title="تعديل الإشعار (المدير)">✏️</button><button class="btn sm bad" data-rcptdel="${r.id}" title="حذف الإشعار والقيد (المدير)">🗑️</button>` : ''}</span>`, raw: () => '' },
   ], (S.receipts || []).filter(isBankFee), { title: '🏦 إشعارات الخصم البنكي (رسوم وعمولات — مصروف حـ/ 5502)', file: 'bank-fees', attr: r => r.entry_id ? `data-entry="${r.entry_id}"` : '', empty: 'لا رسوم بنكية في الفترة',
     foot: `<tr><td colspan="3"><b>إجمالي الرسوم والعمولات</b></td><td class="n"><b>${money((S.receipts || []).filter(isBankFee).reduce((x, r) => x + +r.amount, 0))}</b></td><td></td></tr>` })}`;
 }
@@ -5894,6 +5894,7 @@ function entryModal(e) {
     ${e.status === 'معكوس' ? '<div class="alert warn">هذا القيد معكوس</div>' : ''}
     ${docsBox('entry', e.id, '📎 مستندات القيد').replace('class="card docbox"', 'class="docbox inl"')}
     <div class="acts">${e.status === 'مرحّل' && e.source === 'شيك' && can('users.manage') ? '<button class="btn gold" data-act="editEntryChq">✏️ تعديل الشيك (المدير)</button>' : ''}
+      ${e.status === 'مرحّل' && ['قبض', 'رسوم بنكية', 'إيداع'].includes(e.source) && can('users.manage') ? '<button class="btn gold" data-act="editEntryRcpt">✏️ تعديل السند (المدير)</button><button class="btn bad" data-act="delEntryRcpt">🗑️ حذف السند</button>' : ''}
       ${e.status === 'مرحّل' && can('finance.journal') ? '<button class="btn bad" data-act="revEntry">قيد عكسي</button>' : ''}
       <button class="btn sec" type="button" data-close>إغلاق</button></div>`;
 }
@@ -6770,6 +6771,54 @@ function bindPage(gridOnly) {
     if (!reason) return;
     const r = await busy(b, () => call('BANK_VOID', { id: S.cheque.id, reason })); if (!r.success) return toast(r.message, true); toast('تم إلغاء الشيك وتنفيذ القيد العكسي والآثار الإدارية ✓'); render(); });
   app.querySelectorAll('[data-rcptv]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const r = (S.receipts || []).find(x => x.id === b.dataset.rcptv); if (r) printDoc(receiptVoucherHTML(r)); });
+  const openReceiptEditModal = async r => {
+    if (!r) return;
+    if (!(S.accounts || []).length) { const ar = await call('FIN_ACCOUNTS'); if (ar.success) S.accounts = ar.items || ar.accounts || []; }
+    const accs = (S.accounts || []).filter(a => a.postable);
+    const kinds = ['تحويل النقابة العامة', 'اشتراكات', 'رد عهدة', 'إيرادات أخرى', 'رسوم بنكية'];
+    openModal(`<h3>✏️ تعديل ${r.kind === 'رسوم بنكية' ? 'إشعار الخصم' : 'سند القبض'} (${esc(r.receipt_no)}) <span class="pill ok">صلاحية المدير</span></h3>
+      <form id="rcptEdF">
+        <div class="grid2">
+          <label class="f"><span>التاريخ</span><input class="input" type="date" name="receipt_date" required value="${esc(r.receipt_date || '')}"></label>
+          <label class="f"><span>المبلغ (ج.م)</span><input class="input" name="amount" inputmode="decimal" dir="ltr" required value="${esc(r.amount || '')}"></label>
+        </div>
+        <div class="grid2">
+          <label class="f"><span>النوع</span><select class="input" name="kind">${options(kinds, r.kind, false)}</select></label>
+          <label class="f"><span>الجهة / الطرف</span><input class="input" name="party" value="${esc(r.party || '')}" placeholder="اسم العضو أو الجهة"></label>
+        </div>
+        <div class="grid2">
+          <label class="f"><span>حساب البنك / الخزينة</span><select class="input" name="cash_account">
+            ${accs.filter(a => ['1101', '1102'].includes(a.code) || a.code === r.cash_account).map(a => `<option value="${esc(a.code)}" ${a.code === (r.cash_account || '1102') ? 'selected' : ''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
+          </select></label>
+          <label class="f"><span>الحساب المقابل</span><select class="input" name="account">
+            ${accs.map(a => `<option value="${esc(a.code)}" ${a.code === r.account ? 'selected' : ''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
+          </select></label>
+        </div>
+        <label class="f"><span>البيان / الملاحظات</span><input class="input" name="notes" value="${esc(r.notes || '')}" placeholder="البيان التفصيلي"></label>
+        <div class="acts"><button class="btn gold" type="submit">💾 حفظ التعديل وتحديث القيد</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+      </form>`);
+    $('#rcptEdF').onsubmit = async ev => {
+      ev.preventDefault();
+      const d = Object.fromEntries(new FormData(ev.target));
+      const res = await call('BANK_RCPT_ADMIN_EDIT', { id: r.id, ...d });
+      if (!res.success) return toast(res.message || 'تعذر الحفظ — تأكد من تطبيق الترحيل 93 في Supabase', true);
+      closeModal(); toast('تم تعديل السند وتحديث القيد المرتبط ✓'); render();
+    };
+  };
+  const confirmDeleteReceipt = async r => {
+    if (!r) return;
+    const ok = await uiConfirm({
+      title: `حذف ${r.kind === 'رسوم بنكية' ? 'إشعار الخصم' : 'سند القبض'} (${r.receipt_no}) نهائياً`,
+      msg: `سيتم حذف السند بقيمة ${money(r.amount)} ج وحذف القيد المحاسبي المرتبط به بالكامل وإزالة أثره من دفتر اليومية وميزان المراجعة. هل تود المتابعة؟`,
+      tone: 'bad', okText: 'حذف نهائي'
+    });
+    if (!ok) return;
+    const res = await call('BANK_RCPT_ADMIN_DELETE', { id: r.id });
+    if (!res.success) return toast(res.message || 'تعذر الحذف — تأكد من تطبيق الترحيل 93 في Supabase', true);
+    closeModal(); toast('تم حذف السند والقيد وإزالة أثرهما من الميزان ✓'); render();
+  };
+  app.querySelectorAll('[data-rcpted]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const r = (S.receipts || []).find(x => x.id === b.dataset.rcpted); openReceiptEditModal(r); });
+  app.querySelectorAll('[data-rcptdel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const r = (S.receipts || []).find(x => x.id === b.dataset.rcptdel); confirmDeleteReceipt(r); });
   app.querySelectorAll('[data-grtprint]').forEach(b => b.onclick = () => {
     const g = [...(S.grtList || []), ...(S.grtMy || []), ...((S.payReqs && S.payReqs.approvedGrants) || [])].find(x => x.id === b.dataset.grtprint);
     if (g) printDoc(grantRequestHTML(g));
@@ -8203,6 +8252,18 @@ function bindPage(gridOnly) {
         const cr = await call('BANK_CHQ_BY_ENTRY', { entry_id: r.entry.id });
         if (!cr.success || !cr.cheque) return toast(cr.message || 'تأكد من تطبيق الترحيل 91 في Supabase', true);
         openChequeEditModal(cr.cheque);
+      };
+      const erEd = $('#modal [data-act=editEntryRcpt]');
+      if (erEd) erEd.onclick = async () => {
+        const rr = await call('BANK_RCPT_BY_ENTRY', { entry_id: r.entry.id });
+        if (!rr.success || !rr.receipt) return toast(rr.message || 'لا يوجد سند مرتبط بهذا القيد (أو لم يُطبّق الترحيل 93)', true);
+        openReceiptEditModal(rr.receipt);
+      };
+      const erDel = $('#modal [data-act=delEntryRcpt]');
+      if (erDel) erDel.onclick = async () => {
+        const rr = await call('BANK_RCPT_BY_ENTRY', { entry_id: r.entry.id });
+        if (!rr.success || !rr.receipt) return toast(rr.message || 'لا يوجد سند مرتبط بهذا القيد (أو لم يُطبّق الترحيل 93)', true);
+        confirmDeleteReceipt(rr.receipt);
       };
       const rv = $('#modal [data-act=revEntry]');
       if (rv) rv.onclick = async () => {
