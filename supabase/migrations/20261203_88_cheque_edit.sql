@@ -1,8 +1,11 @@
 -- تعديل بيانات الشيك (رقم الشيك، تاريخ الإصدار، تاريخ الصرف، المستفيد، الغرض، البيان)
-select core.patch_function(
-  'api.handle_bank(text,jsonb,uuid)'::regprocedure,
-  $a$  elsif p_action = 'BANK_CLEAR' then$a$,
-  $b$  elsif p_action = 'BANK_CHQ_EDIT' then
+do $$
+begin
+  if position('BANK_CHQ_EDIT' in pg_get_functiondef('api.handle_bank(text,jsonb,uuid)'::regprocedure)) = 0 then
+    perform core.patch_function(
+      'api.handle_bank(text,jsonb,uuid)'::regprocedure,
+      $a$  elsif p_action = 'BANK_CLEAR' then$a$,
+      $b$  elsif p_action = 'BANK_CHQ_EDIT' then
     select * into c from treasury.cheques where id = (api.t(p,'id'))::uuid for update;
     if c.id is null then return api.err('الشيك غير موجود.'); end if;
     if c.status = 'ملغى' then return api.err('لا يمكن تعديل شيك ملغى.'); end if;
@@ -26,8 +29,9 @@ select core.patch_function(
     returning * into c;
     return api.ok(jsonb_build_object('id', c.id, 'cheque_no', c.cheque_no));
 
-  elsif p_action = 'BANK_CLEAR' then$b$,
-  'BANK_CHQ_EDIT'
-);
+  elsif p_action = 'BANK_CLEAR' then$b$
+    );
+  end if;
+end $$;
 
 revoke all on all functions in schema core, api, treasury, finance from public, anon, authenticated;
