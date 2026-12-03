@@ -3760,17 +3760,15 @@ function chequesView() {
       ${can('treasury.cheque.issue') ? '<button class="btn sec" data-act="chqNew">⚡ شيك مباشر</button>' : ''}
     </div>` + grid('chq', [
     { t: 'تاريخ الإصدار', v: c => dt(c.issue_date), raw: c => c.issue_date },
-    { t: 'رقم الشيك', v: c => esc(c.cheque_no || '—'), raw: c => c.cheque_no || '' },
-    { t: 'تاريخ الصرف', v: c => c.cleared_date ? dt(c.cleared_date) : '—', raw: c => c.cleared_date || '' },
+    { t: 'رقم الشيك', v: c => `<span class="dt">${esc(c.cheque_no || '—')}</span>`, raw: c => c.cheque_no || '' },
     { t: 'الاسم', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
     { t: 'الغرض والبيان', v: c => purposeCell(c.purpose, c.notes), raw: c => purposeLabel(c.purpose, c.notes) },
-    { t: 'السند', v: c => c.decision_no ? '⚖️ قرار ' + esc(c.decision_no) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية' : c.basis === 'قرار مجلس' ? '<span class="warn-t">⚠️ قرار مجلس غير مربوط</span>' : '—', raw: c => c.decision_no || c.basis || '' },
     { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
     { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
-    { t: 'الصرف من البنك', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">منصرف ${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date ? 'منصرف' : 'لم يُصرف' },
+    { t: 'تاريخ الصرف', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date || 'لم يُصرف' },
     ...(can('treasury.cheque.issue') || can('finance.journal') ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / لم يُصرف / إلغاء">⚙️</button>`, raw: () => '' }] : []),
   ], (S.cheques || []).slice().sort((a, b) => String(a.issue_date || '').localeCompare(String(b.issue_date || '')) || ((parseFloat(a.cheque_no) || Infinity) - (parseFloat(b.cheque_no) || Infinity)) || String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999')) || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar')), { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
-    foot: `<tr><td colspan="5"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td></td><td></td></tr>` });
+    foot: `<tr><td colspan="4"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td colspan="${can('treasury.cheque.issue') || can('finance.journal') ? 3 : 2}"></td></tr>` });
 }
 function chequeView() {
   const c = S.cheque; if (!c) return '';
@@ -3780,13 +3778,16 @@ function chequeView() {
     ${kvh('المستفيد', esc(c.payee_name))}${kvh('التاريخ', dt(c.issue_date))}${kvh('المبلغ', money(c.amount))}${kvh('الغرض', esc(purposeLabel(c.purpose, c.notes)))}
     ${kvh('السند', c.decision ? '⚖️ قرار ' + esc(c.decision.decision_no + ' — ' + c.decision.text) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية (منح الزواج والوفاة والعهد والسلف)' : '<span class="warn-t">⚠️ يحتاج ربطاً بقرار مجلس (أنشطة/رحلات/إفطار/مسابقات)</span>')}
     ${c.notes ? kvh('البيان', esc(c.notes)) : ''}
-    ${kvh('الصرف من البنك', c.status === 'ملغى' ? `<span class="pill bad">ملغى</span> ${esc(c.void_reason || '')}` : c.cleared_date ? `<span class="pill ok">منصرف ${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف بعد</span>')}
-    ${c.entry_id ? `<button class="btn sm sec" data-entry="${c.entry_id}" style="margin-top:8px">عرض القيد</button>` : ''}
-    ${c.void_entry_id ? `<button class="btn sm sec" data-entry="${c.void_entry_id}" style="margin-top:8px">قيد الإلغاء</button>` : ''}
-    <button class="btn sm sec" data-act="voucher" style="margin-top:8px">🖨️ سند الصرف</button>
-    ${can('treasury.cheque.issue') && c.status !== 'ملغى' ? `<button class="btn sm ${c.cleared_date ? 'sec' : ''}" data-act="chqClear" style="margin-top:8px">${c.cleared_date ? 'إلغاء تأكيد الصرف' : '✓ تأكيد الصرف من البنك'}</button>` : ''}
+    ${kvh('تاريخ الصرف', c.status === 'ملغى' ? `<span class="pill bad">ملغى</span> ${esc(c.void_reason || '')}` : c.cleared_date ? `<span class="pill ok">${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف بعد</span>')}
+    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">
+    ${can('treasury.cheque.issue') && c.status !== 'ملغى' ? '<button class="btn sm gold" data-act="chqEdit">✏️ تعديل الشيك</button>' : ''}
+    <button class="btn sm sec" data-act="chqMemberReq">🖨️ طلب الصرف المقدم من العضو</button>
+    <button class="btn sm sec" data-act="voucher">🖨️ سند الصرف</button>
+    ${c.entry_id ? `<button class="btn sm sec" data-entry="${c.entry_id}">عرض القيد</button>` : ''}
+    ${c.void_entry_id ? `<button class="btn sm sec" data-entry="${c.void_entry_id}">قيد الإلغاء</button>` : ''}
+    ${can('treasury.cheque.issue') && c.status !== 'ملغى' ? `<button class="btn sm ${c.cleared_date ? 'sec' : ''}" data-act="chqClear">${c.cleared_date ? 'إلغاء تأكيد الصرف' : '✓ تأكيد الصرف من البنك'}</button>` : ''}
     ${can('treasury.cheque.issue') && c.status === 'صادر' && !c.cleared_date && !st ? '<button class="btn sm bad" data-act="chqVoid" style="margin-top:8px">✗ إلغاء الشيك</button>' : ''}
-    ${c.requires_settlement && c.status === 'صادر' && can('treasury.settlement') ? `<button class="btn sm gold" data-act="settleNew" style="margin-top:8px">${st && st.status === 'مسودة' ? '✏️ استكمال مسودة التسوية' : 'تسوية العهدة'}</button>` : ''}</div>
+    ${c.requires_settlement && c.status === 'صادر' && can('treasury.settlement') ? `<button class="btn sm gold" data-act="settleNew">${st && st.status === 'مسودة' ? '✏️ استكمال مسودة التسوية' : 'تسوية العهدة'}</button>` : ''}</div></div>
   ${st ? `<div class="card"><h2>🧮 التسوية (${dt(st.settle_date)})<span class="sp"></span><span class="pill ${st.status === 'مسودة' ? 'warn' : 'ok'}">${esc(st.status || 'معتمدة')}</span></h2>
     ${st.status === 'مسودة' ? '<div class="alert warn">مسودة محفوظة — لا قيد ولا مزايا لحد الاعتماد.</div>' : ''}
     ${(st.cheques || []).length > 1 ? kvh('شيكات المجموعة', st.cheques.map(x => `<a href="#/cheque/${x.id}">${esc(x.cheque_no || 'بدون رقم')}</a> (${money(x.amount)})`).join(' + ')) : ''}
@@ -4059,6 +4060,31 @@ function printDoc(html, opts = {}) {
       m.querySelectorAll('[data-sigrole]').forEach(el => { if (!el.textContent.trim() && map[el.dataset.sigrole]) el.textContent = map[el.dataset.sigrole]; });
     });
   }
+}
+
+function memberChequeRequestHTML(c) {
+  const pur = purposeLabel(c.purpose, c.notes) || c.purpose || 'صرف مستحق';
+  const extra = purposeExtra(c.purpose, c.notes);
+  return erpDoc({
+    kind: 'طلب صرف مقدم من العضو', code: 'MEM-REQ',
+    refLbl: 'مرجع الشيك', refNo: c.cheque_no || 'بدون رقم', date: c.issue_date,
+    ctrl: [['الغرض', pur], ['رقم الشيك', c.cheque_no || '—']],
+    title: `طلب صرف — ${esc(pur)}`,
+    sub: 'طلب مقدم من العضو إلى السيد رئيس اللجنة النقابية باتصالات الدقهلية',
+    status: c.status, statusCls: c.status === 'ملغى' ? 'bad' : 'ok',
+    sigCols: s => [['مقدّم الطلب (العضو)', c.payee_name || ''], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
+    body: `<div class="ed-box grt-addr"><b>السيد / رئيس اللجنة النقابية باتصالات الدقهلية</b><div>تحية طيبة وبعد،،</div>
+      <div>أتقدم لسيادتكم أنا العضو <b>${esc(c.payee_name || '')}</b> بطلب صرف <b>${esc(pur)}</b>${extra ? ` (${esc(extra)})` : ''} وفقاً للائحة اللجنة النقابية، وتفضلوا بقبول فائق الاحترام.</div></div>`
+      + edMoney(c.amount, 'المبلغ المقرر صرفه') + edGrid([
+      [6, 'اسم العضو / مقدّم الطلب', `<b>${esc(c.payee_name || '—')}</b>`],
+      [3, 'تاريخ الطلب / الإصدار', dt(c.issue_date)],
+      [3, 'الغرض', `<b>${esc(pur)}</b>`],
+      [4, 'رقم الشيك الصادر', `<span class="dt">${esc(c.cheque_no || '—')}</span>`],
+      [4, 'تاريخ الصرف البنكي', c.cleared_date ? dt(c.cleared_date) : 'لم يُصرف بعد'],
+      [4, 'الحالة', esc(c.status || 'صادر')],
+      ...(c.notes ? [[12, 'البيان التفصيلي', esc(cleanDesc(c.notes))]] : []),
+    ]) + `<div class="ed-box gold"><b>إقرار مقدّم الطلب:</b> أقر أنا الموقّع أدناه بصحة البيانات والمستندات المقدمة واستحقاقي للمبلغ الموضح أعلاه وفقاً للائحة اللجنة النقابية.</div>`
+  });
 }
 
 function voucherHTML(c) {
@@ -5288,49 +5314,71 @@ function settlementsView() {
       { t: 'إجراء', v: c => canStl && c.status === 'صادر' ? `<button class="btn sm gold" data-stopen="${c.id}">${c.draft_id ? '✏️ مسودة' : 'تسوية'}</button>` : '', raw: () => '' },
     ], items, { title: '🧮 العُهد والسلف تحت التسوية', file: 'open-advances', attr: c => `data-chq="${c.id}"`, empty: 'لا عُهد مفتوحة 👌',
       foot: `<tr><td colspan="4"><b>الإجمالي</b></td><td class="n"><b>${money(tot)}</b></td><td colspan="3"></td></tr>` })}
-    <div class="card">
-      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-        <h2 style="margin:0">📋 سجل التسويات المعتمدة والمسترجعة (${numAr(hist.length)})</h2>
-        <span class="sp"></span>
-        <input class="input" id="stlHistQ" placeholder="🔎 بحث بالاسم أو رقم الشيك أو التاريخ…" style="max-width:260px;padding:6px 11px;font-size:13px">
+    <div class="card stl-pro-wrap">
+      <div class="stl-pro-top">
+        <div>
+          <h2 style="margin:0">📋 سجل التسويات المعتمدة والمسترجعة <span class="stl-cnt">${numAr(hist.length)}</span></h2>
+        </div>
+        <div class="stl-pro-tools">
+          <div class="stl-segs" id="stlSegs">
+            <button type="button" class="on" data-stlseg="all">الكل (${numAr(hist.length)})</button>
+            <button type="button" data-stlseg="ok">معتمدة (${numAr(hist.filter(x => x.status === 'معتمدة').length)})</button>
+            <button type="button" data-stlseg="grp">مجمّعة (${numAr(hist.filter(x => (x.cheques || []).length > 1).length)})</button>
+            ${hist.some(x => x.status === 'مسترجعة') ? `<button type="button" data-stlseg="rev">مسترجعة (${numAr(hist.filter(x => x.status === 'مسترجعة').length)})</button>` : ''}
+          </div>
+          <input class="input" id="stlHistQ" placeholder="🔎 بحث بالاسم أو رقم الشيك…" style="max-width:230px;padding:6px 11px;font-size:13px">
+        </div>
       </div>
-      <div class="stl-hist-list" id="stlHistList">${hist.map(s => {
+      <div class="stl-pro-list" id="stlHistList">${hist.map((s, idx) => {
         const chqs = s.cheques || [], isGrp = chqs.length > 1;
-        const avail = (+s.advance || 0) + (+s.prev_balance || 0) + (+s.subscriptions || 0);
-        const unspent = +(avail - (+s.spent || 0)).toFixed(2);
+        const extraIn = (+s.prev_balance || 0) + (+s.subscriptions || 0);
+        const avail = (+s.advance || 0) + extraIn;
+        const spent = +s.spent || 0;
+        const unspent = +(avail - spent).toFixed(2);
+        const pct = avail > 0 ? Math.min(100, Math.round((spent / avail) * 100)) : 100;
         const disp = +s.returned > 0.005
-          ? `${money(s.returned)} ج <small class="muted">(${esc(s.return_mode)})</small>`
+          ? `<span class="stl-badge blue">توريد ${money(s.returned)} ج · ${esc(s.return_mode)}</span>`
           : s.return_mode === 'ترحيل'
-            ? `<span style="color:#b45309">ترحيل ${money(unspent)} ج</span>`
-            : Math.abs(unspent) <= 0.005 ? '<span style="color:#15803d">متوازن ٠٫٠٠ ✓</span>' : `${money(unspent)} ج`;
+            ? `<span class="stl-badge amber">ترحيل ${money(unspent)} ج</span>`
+            : Math.abs(unspent) <= 0.005 ? '<span class="stl-badge ok">متوازن ✓</span>' : `<span class="stl-badge">${money(unspent)} ج</span>`;
         const srch = `${s.payee_name || ''} ${s.settle_date || ''} ${chqs.map(x => x.cheque_no).join(' ')} ${s.status || ''}`.toLowerCase();
-        return `<div class="stl-hist-card ${s.status === 'مسترجعة' ? 'rev' : ''}" data-stlh="${esc(srch)}">
-          <div class="stl-hist-hd">
-            <div class="stl-hist-who">
-              <b>${esc(s.payee_name)}</b>
-              <span class="pill">📅 ${dt(s.settle_date)}</span>
-              ${stPill(s.status)}
-              ${isGrp ? `<span class="pill ok">مجمّعة (${numAr(chqs.length)} شيكات)</span>` : '<span class="pill">مفردة</span>'}
+        const segs = `all ${s.status === 'مسترجعة' ? 'rev' : 'ok'}${isGrp ? ' grp' : ''}`;
+        return `<article class="stl-pro-row${s.status === 'مسترجعة' ? ' is-rev' : ''}" data-stlh="${esc(srch)}" data-stlsegs="${segs}">
+          <div class="stl-pro-main">
+            <div class="stl-pro-id">
+              <span class="stl-idx">${numAr(idx + 1)}</span>
+              <div class="stl-who-box">
+                <div class="stl-who-line">
+                  <b class="stl-name">${esc(s.payee_name)}</b>
+                  <span class="stl-type ${isGrp ? 'grp' : ''}">${isGrp ? `مجمّعة · ${numAr(chqs.length)} شيكات` : 'شيك مفرد'}</span>
+                  ${s.status === 'مسترجعة' ? '<span class="pill bad">مسترجعة</span>' : '<span class="stl-dot-ok">● معتمدة</span>'}
+                </div>
+                <div class="stl-sub-line">
+                  <span class="stl-date">📅 ${dt(s.settle_date)}</span>
+                  <span class="stl-sep">·</span>
+                  <div class="stl-chqs-inl">${chqs.map(x => `<a class="stl-chip" href="#/cheque/${x.id}"><span class="dt">${esc(x.cheque_no || 'بدون رقم')}</span><b>${money(x.amount)}</b></a>`).join('') || '<span class="muted">—</span>'}</div>
+                </div>
+              </div>
             </div>
-            <div class="row" style="gap:5px">
+            <div class="stl-pro-acts">
               <button class="btn sm gold" data-stlprt="${s.id}">🖨️ كشف التسوية</button>
               ${s.entry_id ? `<button class="btn sm sec" data-entry="${s.entry_id}">📒 القيد</button>` : ''}
               ${s.reverse_entry_id ? `<button class="btn sm sec" data-entry="${s.reverse_entry_id}">قيد العكس</button>` : ''}
-              ${s.status === 'معتمدة' && canRev ? `<button class="btn sm bad" data-strev="${s.id}">↩️ استرجاع</button>` : ''}
+              ${s.status === 'معتمدة' && canRev ? `<button class="btn sm bad" data-strev="${s.id}" title="استرجاع التسوية">↩️ استرجاع</button>` : ''}
             </div>
           </div>
-          <div class="stl-hist-chqs">
-            <small class="muted" style="font-weight:700">الشيكات:</small>
-            ${chqs.map(x => `<a class="stl-chq-chip" href="#/cheque/${x.id}">🧾 ${esc(x.cheque_no || 'بدون رقم')} · ${money(x.amount)}</a>`).join('') || '<span class="muted">—</span>'}
+          <div class="stl-pro-fin">
+            <div class="stl-metric"><small>العهدة</small><b>${money(s.advance)} <small>ج</small></b></div>
+            ${extraIn > 0.005 ? `<div class="stl-metric amber"><small>مرحّل / اشتراكات</small><b>+${money(extraIn)} <small>ج</small></b></div>` : ''}
+            <div class="stl-metric spent"><small>المنصرف الفعلي</small><b>${money(spent)} <small>ج</small></b></div>
+            <div class="stl-bar-col">
+              <div class="stl-bar-hd"><span>نسبة الصرف</span><b>${numAr(pct)}%</b></div>
+              <div class="stl-bar"><i style="width:${pct}%"></i></div>
+            </div>
+            <div class="stl-metric res"><small>التصرف</small><div>${disp}</div></div>
           </div>
-          <div class="stl-hist-nums">
-            <div class="stl-hnum"><small>إجمالي الشيكات</small><b>${money(s.advance)} ج</b></div>
-            <div class="stl-hnum amber"><small>مرحّل / اشتراكات</small><b>${money((+s.prev_balance || 0) + (+s.subscriptions || 0))} ج</b></div>
-            <div class="stl-hnum rose"><small>المنصرف الفعلي</small><b>${money(s.spent)} ج</b></div>
-            <div class="stl-hnum ok"><small>المتبقي والتصرف</small><b>${disp}</b></div>
-          </div>
-          ${s.reverse_reason ? `<div class="muted" style="font-size:12px;margin-top:6px;color:var(--bad)">↩️ سبب الاسترجاع: ${esc(s.reverse_reason)}</div>` : ''}
-        </div>`;
+          ${s.reverse_reason ? `<div class="stl-rev-note">↩️ سبب الاسترجاع: ${esc(s.reverse_reason)}</div>` : ''}
+        </article>`;
       }).join('') || '<div class="empty">لا تسويات مسجّلة</div>'}</div>
     </div>
     <div class="card"><h2>👥 العُهد المفتوحة حسب صاحب العهدة</h2>${bars(byParty, true)}</div>`;
@@ -5766,17 +5814,53 @@ function ledgerStatementHTML() {
       </table>`
   });
 }
+function journalDescCell(e) {
+  let raw = String(e.description || '').replace(/\s+/g, ' ').trim();
+  const tags = [];
+  const pull = (re, fmt) => { raw = raw.replace(re, (...m) => { const t = fmt(...m); if (t) tags.push(t); return ' '; }); };
+  // استخراج المراجع إلى وسوم أنيقة بدلاً من تكديسها كنص مذكرة
+  pull(/عكس\s+(قيد-[\d-]+)\s*:?\s*/g, (_, a) => `عكس ${a}`);
+  pull(/\(?(قيد-[\d-]+)\)?/g, (_, a) => a);
+  pull(/شيك\s+(\d{4,18})/g, (_, a) => `شيك ${a}`);
+  pull(/طلب\s+منحة-([\d-]+)/g, (_, a) => `منحة-${a}`);
+  pull(/قبض-([\d-]+)/g, (_, a) => `قبض-${a}`);
+  pull(/ACT-([\d-]+)/g, (_, a) => `نشاط ${a}`);
+  raw = raw.replace(/^[\s—–\-:،·]+|[\s—–\-:،·]+$/g, '');
+  // اختصار صيغ التصحيح والعكس الطويلة
+  raw = raw.replace(/^تصحيح طرف\s*:\s*إسناد\s+/i, '').replace(/\s*—\s*رد سداد\s*$/i, '').replace(/^حذف نشاط\s*$/i, 'إلغاء نشاط ورد سداد').replace(/^إلغاء(\s*[—–-]|\s*$)/, 'إلغاء شيك$1');
+  const parts = cleanDesc(raw).split(/\s+[—–]\s+/).map(x => x.trim()).filter(Boolean);
+  const title = parts.slice(0, 2).join(' — ') || cleanDesc(e.description) || '—';
+  const rest = parts.slice(2).join(' · ');
+  if (rest) tags.push(rest);
+  const uniq = [...new Set(tags)].slice(0, 3);
+  return `<div class="jrn-desc"><b class="jrn-t">${esc(title)}</b>${uniq.length ? `<div class="jrn-tags">${uniq.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`;
+}
+const jrnSrcPill = src => {
+  const m = { 'شيك': 'chq', 'تسوية': 'stl', 'قبض': 'rcpt', 'عكس': 'rev', 'يدوي': 'man' };
+  return `<span class="jrn-src ${m[src] || ''}">${esc(src || '—')}</span>`;
+};
 function entriesView() {
-  return finTabs('#/entries') + `<div class="card"><form id="ef" class="row"><input class="input" style="flex:1" name="q" value="${esc((S.entF || {}).q || '')}" placeholder="بحث في البيان أو رقم القيد"><button class="btn">بحث</button>
-    <button class="btn sec" type="button" data-act="opsRepOpen">🖨️ كشف حساب العمليات والشيكات</button></form></div>
-  ${grid('ent', [
+  const all = S.entries || [], sf = (S.entF || {}).src || '';
+  const list = sf ? all.filter(e => e.source === sf) : all;
+  const srcs = [['', 'الكل'], ['شيك', 'شيكات'], ['تسوية', 'تسويات'], ['قبض', 'مقبوضات'], ['عكس', 'قيود عكسية']];
+  const tot = list.filter(e => e.status !== 'معكوس').reduce((a, e) => a + (+e.total || 0), 0);
+  return finTabs('#/entries') + `<div class="card jrn-bar">
+    <form id="ef" class="row" style="flex:1;min-width:240px">
+      <input class="input" style="flex:1" name="q" value="${esc((S.entF || {}).q || '')}" placeholder="🔎 بحث في البيان أو رقم القيد أو الشيك…">
+      <button class="btn">بحث</button>
+    </form>
+    <div class="stl-segs">${srcs.map(([k, l]) => `<button type="button" class="${sf === k ? 'on' : ''}" data-entsrc="${k}">${l}</button>`).join('')}</div>
+    <button class="btn sec" type="button" data-act="opsRepOpen">🖨️ كشف العمليات والشيكات</button>
+  </div>
+  <div class="jrn-wrap">${grid('ent', [
     { t: 'التاريخ', v: e => dt(e.entry_date), raw: e => e.entry_date },
-    { t: 'رقم القيد', v: e => esc(e.entry_no), raw: e => e.entry_no },
-    { t: 'البيان', v: e => `<b>${esc(cleanDesc(e.description))}</b>`, raw: e => e.description },
-    { t: 'المصدر', v: e => esc(e.source), raw: e => e.source },
+    { t: 'رقم القيد', v: e => `<span class="jrn-no dt">${esc(e.entry_no)}</span>`, raw: e => e.entry_no },
+    { t: 'البيان', v: e => journalDescCell(e), raw: e => cleanDesc(e.description) },
+    { t: 'المصدر', v: e => jrnSrcPill(e.source), raw: e => e.source },
     { t: 'الحالة', v: e => e.status === 'معكوس' ? '<span class="pill bad">معكوس</span>' : `<span class="pill ok">${esc(e.status || 'مرحّل')}</span>`, raw: e => e.status },
-    { t: 'القيمة', v: e => money(e.total), raw: e => +e.total, num: true },
-  ], S.entries, { title: '📒 دفتر اليومية', file: 'journal', attr: e => `data-entry="${e.id}"`, empty: 'لا قيود' })}`;
+    { t: 'القيمة', v: e => `<b class="jrn-amt">${money(e.total)}</b>`, raw: e => +e.total, num: true },
+  ], list, { title: '📒 دفتر اليومية', file: 'journal', attr: e => `data-entry="${e.id}"`, empty: 'لا قيود',
+    foot: `<tr><td colspan="5"><b>إجمالي القيود الفعالة (${numAr(list.filter(e => e.status !== 'معكوس').length)} قيد)</b></td><td class="n"><b>${money(tot)}</b></td></tr>` })}</div>`;
 }
 function entryModal(e) {
   return `<h3>${esc(e.entry_no)} <small class="muted">${dt(e.entry_date)}</small></h3><p>${esc(e.description)}</p>
@@ -6731,6 +6815,53 @@ function bindPage(gridOnly) {
         const r = await busy(e.target.querySelector('[type=submit]'), () => call('POL_PARTY_SAVE', d)); if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
         closeModal(); S.partyNames = null; toast('اتحفظ ✓'); render(); }; }); });
   app.querySelectorAll('[data-act=voucher]').forEach(b => b.onclick = () => printDoc(voucherHTML(S.cheque)));
+  app.querySelectorAll('[data-act=chqMemberReq]').forEach(b => b.onclick = async () => {
+    const c = S.cheque; if (!c) return;
+    await busy(b, async () => {
+      try {
+        const gr = await call('GRT_LIST', { q: c.payee_name || '' });
+        const g = ((gr && gr.items) || []).find(x => x.cheque_id === c.id || (c.cheque_no && x.cheque && String(x.cheque.cheque_no) === String(c.cheque_no)));
+        if (g) { printDoc(grantRequestHTML(g)); return; }
+      } catch (_) {}
+      try {
+        const pr = await call('FIN_PAY_LIST', { q: c.payee_name || '' });
+        const r = ((pr && pr.items) || []).find(x => x.cheque && (x.cheque.id === c.id || (c.cheque_no && String(x.cheque.cheque_no) === String(c.cheque_no))));
+        if (r) { printDoc(paymentRequestHTML(r)); return; }
+      } catch (_) {}
+      printDoc(memberChequeRequestHTML(c));
+    });
+  });
+  app.querySelectorAll('[data-act=chqEdit]').forEach(b => b.onclick = () => {
+    const c = S.cheque; if (!c) return;
+    openModal(`<h3>✏️ تعديل بيانات الشيك (${esc(c.cheque_no || 'بدون رقم')})</h3>
+      <form id="chqEdF">
+        <div class="grid2">
+          <label class="f"><span>رقم الشيك</span><input class="input" name="cheque_no" dir="ltr" value="${esc(c.cheque_no || '')}"></label>
+          <label class="f"><span>المستفيد</span><input class="input" name="payee_name" required value="${esc(c.payee_name || '')}"></label>
+        </div>
+        <div class="grid2">
+          <label class="f"><span>تاريخ الإصدار</span><input class="input" type="date" name="issue_date" required value="${esc(c.issue_date || '')}"></label>
+          <label class="f"><span>تاريخ الصرف البنكي</span><input class="input" type="date" name="cleared_date" value="${esc(c.cleared_date || '')}"></label>
+        </div>
+        <div class="grid2">
+          <label class="f"><span>الغرض</span><select class="input" name="purpose">${options(PURPOSES, c.purpose, false)}</select></label>
+          <label class="f"><span>البيان</span><input class="input" name="notes" value="${esc(c.notes || '')}" placeholder="مثال: رعاية زواج ابنة / سلفة مؤقتة…"></label>
+        </div>
+        <div class="acts"><button class="btn gold" type="submit">💾 حفظ التعديلات</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+      </form>`);
+    $('#chqEdF').onsubmit = async ev => {
+      ev.preventDefault();
+      const d = Object.fromEntries(new FormData(ev.target));
+      const onlyCleared = (d.cheque_no || '') === (c.cheque_no || '') && (d.payee_name || '') === (c.payee_name || '')
+        && (d.issue_date || '') === (c.issue_date || '') && (d.purpose || '') === (c.purpose || '') && (d.notes || '') === (c.notes || '');
+      let r = await call('BANK_CHQ_EDIT', { id: c.id, ...d });
+      if (!r.success && onlyCleared) {
+        r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: d.cleared_date || '' });
+      }
+      if (!r.success) return toast(r.message || 'تعذر حفظ التعديل — تأكد من تطبيق تحديث قاعدة البيانات (migration 88)', true);
+      closeModal(); toast('تم تعديل بيانات الشيك ✓'); render();
+    };
+  });
   app.querySelectorAll('[data-act=cardPrint]').forEach(b => b.onclick = () => { document.body.dataset.printCard = 1; window.print(); delete document.body.dataset.printCard; });
   app.querySelectorAll('[data-wff]').forEach(b => b.onclick = () => { S.inboxF = b.dataset.wff; render(); });
   app.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { S.ptab = b.dataset.ptab; render(); });
@@ -8029,6 +8160,7 @@ function bindPage(gridOnly) {
   if (pf) pf.onsubmit = e => { e.preventDefault(); S.finP = formData(pf); render(); };
   const cf = $('#cf');
   if (cf) cf.onsubmit = e => { e.preventDefault(); S.chqF = formData(cf); render(); };
+  app.querySelectorAll('[data-entsrc]').forEach(b => b.onclick = () => { S.entF = { ...(S.entF || {}), src: b.dataset.entsrc }; render(); });
   const ef = $('#ef');
   if (ef) ef.onsubmit = e => { e.preventDefault(); S.entF = formData(ef); render(); };
   const finForm = (html, id, build, action, msg, after, cls = '') => openModal(html, () => {
@@ -8576,11 +8708,20 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-stopen]').forEach(b => b.onclick = ev => { ev.stopPropagation(); openSettle(b.dataset.stopen); });
   app.querySelectorAll('[data-stddel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); delDraft(b.dataset.stddel); });
   app.querySelectorAll('[data-strev]').forEach(b => b.onclick = ev => { ev.stopPropagation(); revSettle(b.dataset.strev); });
-  const shq = $('#stlHistQ');
-  if (shq) shq.oninput = () => {
-    const q = shq.value.trim().toLowerCase();
-    app.querySelectorAll('[data-stlh]').forEach(el => { el.hidden = !!(q && !el.dataset.stlh.includes(q)); });
+  const shq = $('#stlHistQ'), sseg = $('#stlSegs');
+  const applyStlFilter = () => {
+    const q = (shq ? shq.value : '').trim().toLowerCase();
+    const seg = sseg ? (sseg.querySelector('.on')?.dataset.stlseg || 'all') : 'all';
+    app.querySelectorAll('[data-stlh]').forEach(el => {
+      const okQ = !q || el.dataset.stlh.includes(q);
+      const okS = seg === 'all' || (el.dataset.stlsegs || '').split(' ').includes(seg);
+      el.hidden = !(okQ && okS);
+    });
   };
+  if (shq) shq.oninput = applyStlFilter;
+  if (sseg) sseg.querySelectorAll('button').forEach(b => b.onclick = () => {
+    sseg.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); applyStlFilter();
+  });
   on('stlDraftDel', () => delDraft(S.cheque.settlement.id));
   on('stlReverse', () => revSettle(S.cheque.settlement.id));
 

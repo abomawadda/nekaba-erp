@@ -1598,3 +1598,67 @@ input[type=date]{direction:ltr;text-align:end}
 td.nm,td.ldg-who,td.bnk-who,td.bm-name,td.bm-pn,.ed-tbl td.nm b{white-space:nowrap}
 td.nm{min-width:max-content}
 .ed-tbl[style*="table-layout:fixed"] td.nm{overflow:hidden;text-overflow:ellipsis;font-size:.95em}
+
+/* ── تصميم احترافي لسجل التسويات المعتمدة والمسترجعة ── */
+.stl-pro-wrap{padding:16px}
+.stl-pro-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #ede9fe}
+.stl-cnt{display:inline-flex;align-items:center;justify-content:center;background:#ede9fe;color:var(--brand);font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;margin-inline-start:6px}
+.stl-pro-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stl-segs{display:inline-flex;background:#f4f1fa;padding:3px;border-radius:10px;gap:2px}
+.stl-segs button{border:0;background:transparent;padding:5px 10px;border-radius:8px;font:inherit;font-size:12.5px;font-weight:700;color:#64748b;cursor:pointer;transition:.15s}
+.stl-segs button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(59,31,110,.12)}
+.stl-pro-list{display:grid;gap:10px}
+.stl-pro-row{background:#fff;border:1px solid #e6e0f3;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(59,31,110,.04);transition:border-color .15s,box-shadow .15s}
+.stl-pro-row:hover{border-color:#c4b5fd;box-shadow:0 6px 18px rgba(59,31,110,.08)}
+.stl-pro-row.is-rev{border-color:#fecaca;background:#fffafa}
+.stl-pro-main{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px}
+.stl-pro-id{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1}
+.stl-idx{width:26px;height:26px;border-radius:8px;background:#f3eefc;color:var(--brand);font-size:12px;font-weight:800;display:grid;place-items:center;flex:none;margin-top:2px}
+.stl-who-box{min-width:0;flex:1}
+.stl-who-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stl-name{font-size:15.5px;color:#0f172a;white-space:nowrap}
+.stl-type{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569}
+.stl-type.grp{background:#ede9fe;color:#5b21b6}
+.stl-dot-ok{font-size:12px;font-weight:700;color:#15803d}
+.stl-sub-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:12.5px;color:#64748b}
+.stl-sep{opacity:.4}
+.stl-chqs-inl{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.stl-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:7px;background:#faf8ff;border:1px solid #e2d9f3;color:#3b1f6e;text-decoration:none;font-size:12px;transition:.12s}
+.stl-chip:hover{background:#ede9fe;border-color:#a78bfa}
+.stl-chip b{color:#0f172a;font-variant-numeric:tabular-nums}
+.stl-pro-acts{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.stl-pro-fin{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;background:#faf9fc;border-top:1px solid #f1ecf9}
+.stl-metric{min-width:95px}
+.stl-metric small{display:block;font-size:11px;color:#64748b;margin-bottom:2px}
+.stl-metric b{font-size:14.5px;color:#0f172a;font-variant-numeric:tabular-nums}
+.stl-metric.amber b{color:#b45309}
+.stl-metric.spent b{color:#be123c}
+.stl-metric.res{margin-inline-start:auto;text-align:end}
+.stl-bar-col{flex:1;min-width:120px;max-width:210px}
+.stl-bar-hd{display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-bottom:4px}
+.stl-bar{height:6px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.stl-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#7c3aed);border-radius:999px}
+.stl-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#f1f5f9;color:#334155}
+.stl-badge.ok{background:#dcfce7;color:#166534}
+.stl-badge.amber{background:#fef3c7;color:#92400e}
+.stl-badge.blue{background:#dbeafe;color:#1e40af}
+.stl-rev-note{padding:8px 14px;background:#fef2f2;color:#991b1b;font-size:12.5px;border-top:1px solid #fee2e2}
+
+/* ── تصميم احترافي لدفتر اليومية ── */
+.jrn-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.jrn-wrap .bt{table-layout:auto;width:100%}
+.jrn-wrap .bt th{white-space:nowrap}
+.jrn-wrap .bt td{vertical-align:middle}
+.jrn-wrap .bt tr[data-entry]{cursor:pointer}
+.jrn-no{display:inline-block;padding:2px 8px;border-radius:6px;background:#f4f1fa;color:#4c1d95;font-size:12px;font-weight:700}
+.jrn-desc{max-width:440px}
+.jrn-t{display:block;font-size:13.5px;color:#0f172a;line-height:1.45;font-weight:700}
+.jrn-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.jrn-tags span{font-size:11px;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;padding:1px 7px;border-radius:6px;white-space:nowrap}
+.jrn-src{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:#f1f5f9;color:#475569;white-space:nowrap}
+.jrn-src.chq{background:#ede9fe;color:#5b21b6}
+.jrn-src.stl{background:#dbeafe;color:#1d4ed8}
+.jrn-src.rcpt{background:#dcfce7;color:#15803d}
+.jrn-src.rev{background:#fee2e2;color:#b91c1c}
+.jrn-src.man{background:#fef3c7;color:#92400e}
+.jrn-amt{font-variant-numeric:tabular-nums;color:#0f172a;white-space:nowrap}
