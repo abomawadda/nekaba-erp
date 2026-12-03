@@ -1577,7 +1577,8 @@ function bindPromoFilters() {
     const res = await busy(b, () => call('PROMO_APPROVE_TOGGLE', { person_id: b.dataset.prapp, to_grade: b.dataset.prto, approve: on }));
     if (!res.success) return toast(res.message || 'تأكد من تطبيق الترحيل 94 في Supabase', true);
     const adm = await call('PROMO_ADMIN'); if (adm.success) S.promoAdm = adm;
-    toast(on ? 'تم اعتماد الترقية ✓' : 'تم إلغاء الاعتماد'); redraw();
+    S.memAll = null; S.gaData = null; S.person = null;
+    toast(on ? 'تم اعتماد الترقية وتحديث درجة العضو تلقائياً ✓' : 'تم إلغاء الاعتماد وإرجاع الدرجة السابقة'); redraw();
   });
   const q = $('#prQ'); if (q) { let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.promoF.q = q.value; redraw(); }, 250); }; }
 }
@@ -2234,7 +2235,9 @@ function toValueInput(field) {
 }
 function adminFieldsForm(p) {
   const today = new Date().toISOString().slice(0, 10);
-  const wps = listOpts('workplace'), jts = listOpts('job_title'), grds = [...new Set([...PROMO_ORD, ...listOpts('grade')])];
+  const wps = [...new Set([...listOpts('workplace'), ...(p.workplace ? [p.workplace] : [])])];
+  const jts = listOpts('job_title');
+  const grds = [...new Set([...PROMO_ORD, ...listOpts('grade'), ...(p.grade ? [p.grade] : [])])];
   return `<h3>✏️ تعديل شامل لبيانات العضو (الإدارة)</h3><form id="af">
     <div class="form-sec"><div class="form-sec-hd"><span>🏢 ١. البيانات الوظيفية والنقابية</span></div>
       <div class="grid2">
@@ -2243,10 +2246,10 @@ function adminFieldsForm(p) {
       </div>
       <div class="grid2">
         <label class="f"><span>المسمى الوظيفي (الوظيفة)</span><input class="input" name="job_title" list="dlJobT" value="${esc(p.job_title || '')}" placeholder="مثال: مدير منشأة / فني أول"><datalist id="dlJobT">${jts.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
-        <label class="f"><span>مكان / جهة العمل</span><input class="input" name="workplace" list="dlWp" value="${esc(p.workplace || '')}" placeholder="مثال: ميت غمر / المنصورة شرق"><datalist id="dlWp">${wps.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+        <label class="f"><span>مكان / جهة العمل</span><select class="input" name="workplace">${options(wps, p.workplace)}</select></label>
       </div>
       <div class="grid3">
-        <label class="f"><span>الدرجة الوظيفية</span><input class="input" name="grade" list="dlGrd" value="${esc(p.grade || '')}"><datalist id="dlGrd">${grds.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+        <label class="f"><span>الدرجة الوظيفية</span><select class="input" name="grade">${options(grds, p.grade)}</select></label>
         <label class="f"><span>التنظيم النقابي</span><select class="input" name="union_org">${options(ORGS, p.union_org, false)}</select></label>
         <label class="f"><span>الحالة</span><select class="input" name="member_state">${options(STATES, p.member_state, false)}</select></label>
       </div>
@@ -2279,10 +2282,6 @@ function adminFieldsForm(p) {
       <div class="grid3">
         <label class="f"><span>التخصص</span><input class="input" name="specialization" value="${esc(p.specialization)}"></label>
         <label class="f"><span>الحالة الاجتماعية</span><select class="input" name="marital_status">${options(MARITAL, p.marital_status)}</select></label>
-        <label class="f"><span>النوع</span><select class="input" name="gender">${options(['ذكر', 'أنثى'], p.gender)}</select></label>
-      </div>
-      <div class="grid2">
-        <label class="f"><span>تاريخ الميلاد</span><input class="input" type="date" name="birth_date" value="${esc(p.birth_date)}"></label>
         <label class="f"><span>فصيلة الدم</span><select class="input" name="blood_type">${options(['A+','A-','B+','B-','AB+','AB-','O+','O-'], p.blood_type)}</select></label>
       </div>
     </div>
@@ -7356,7 +7355,12 @@ function bindPage(gridOnly) {
     if (!ok) return;
     const r = await busy(b, () => call('PERSON_DELETE', { id: pid })); if (!r.success) return uiConfirm({ title: 'تعذّر الحذف', msg: r.message, tone: 'warn', okText: 'حسناً' });
     toast('حُذف العضو ✓'); S.memAll = null; S.gaData = null; location.hash = '#/admin'; });
-  on('editAdmin', () => openModal(adminFieldsForm(pr.person), () => {
+  on('editAdmin', async () => {
+    if (!S.lists || !S.lists.workplace || !S.lists.grade) {
+      const lr = await call('GET_LISTS');
+      if (lr.success && lr.lists) S.lists = lr.lists;
+    }
+    openModal(adminFieldsForm(pr.person), () => {
     $('#af').onsubmit = async e => {
       e.preventDefault();
       const d = formData(e.target), p0 = pr.person;
@@ -7376,7 +7380,9 @@ function bindPage(gridOnly) {
       const btn = e.target.querySelector('[type=submit]');
       await busy(btn, async () => {
         let lastProf = null;
-        const r = await call('SAVE_PERSON', { id: pid, fields: d, reason });
+        const allowed = new Set(['full_name','job_id','national_id','insurance_no','hire_date','retirement_date','monthly_dues','phone','phone2','email','address','qualification','specialization','marital_status','blood_type','special_needs']);
+        const safeD = Object.fromEntries(Object.entries(d).filter(([k]) => allowed.has(k)));
+        const r = await call('SAVE_PERSON', { id: pid, fields: safeD, reason });
         if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
         lastProf = r.profile;
         for (const [field, toValue] of mvChanges) {
@@ -7390,7 +7396,7 @@ function bindPage(gridOnly) {
         S.memAll = null; S.promoAdm = null; render();
       });
     };
-  }, 'lg'));
+  }, 'lg'); });
 
   const gs = $('#gs');
   if (gs) gs.onsubmit = async e => { e.preventDefault(); S.q = formData(gs).q; if (!S.q) return;
