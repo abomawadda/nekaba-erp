@@ -1755,3 +1755,9 @@ td.nm{min-width:max-content}
   .pr-tbl tbody td.pr-td-act::before{display:none}
   .pr-tbl tbody td.pr-td-act .btn{width:100%}
 }
+
+/* ── رؤوس المجموعات الوظيفية والدرجات داخل كشوف الترقيات ── */
+.ed-tbl tr.ed-grp td{background:#ede9fe!important;color:#3b1f6e!important;font-weight:900;font-size:12.5px;padding:7px 10px!important;border-inline-start:4px solid #c99738!important;border-top:2px solid #c4b5fd!important}
+.ed-tbl tr.ed-grp td b{float:left;background:#3b1f6e;color:#fff;padding:1px 9px;border-radius:999px;font-size:11px}
+.ed-tbl tr.ed-subgrp td{background:#f8f5ff!important;color:#5b21b6!important;font-weight:800;font-size:11.5px;padding:5px 14px!important;border-bottom:1.5px solid #ddd6fe!important}
+.ed-tbl tr.ed-subgrp td small{float:left;color:#64748b;font-weight:700}

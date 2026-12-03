@@ -1268,6 +1268,34 @@ const promoGradeRank = g => {
   if (/معاون/.test(s)) return 600;
   return 999;
 };
+const promoGroupOf = g => {
+  const t = String(g || '');
+  if (/مهندس/.test(t)) return 'المجموعة الهندسية (مهندسون)';
+  if (/أخصائي|اخصائي/.test(t)) return 'مجموعة الأخصائيين';
+  if (/فني/.test(t)) return 'المجموعة الفنية';
+  if (/كاتب|كتاب/.test(t)) return 'المجموعة المكتبية';
+  if (/حرفي/.test(t)) return 'المجموعة الحرفية';
+  if (/معاون/.test(t)) return 'مجموعة الخدمة المعاونة';
+  return 'مجموعات أخرى';
+};
+function promoGroupedLines(rows) {
+  const grpCnt = {}, subCnt = {};
+  rows.forEach(x => {
+    const g = promoGroupOf(x.grade), sub = `${x.grade} ← ${x.target}`;
+    grpCnt[g] = (grpCnt[g] || 0) + 1;
+    subCnt[sub] = (subCnt[sub] || 0) + 1;
+  });
+  const out = [];
+  let curG = '', curSub = '', seq = 0;
+  rows.forEach(x => {
+    const g = promoGroupOf(x.grade), sub = `${x.grade} ← ${x.target}`;
+    if (g !== curG) { curG = g; out.push({ kind: 'grp', title: g, count: grpCnt[g] }); }
+    if (sub !== curSub) { curSub = sub; seq = 0; out.push({ kind: 'sub', title: sub, count: subCnt[sub] }); }
+    seq++;
+    out.push({ kind: 'row', seq, x });
+  });
+  return out;
+}
 function promoData(mode) {
   const A = S.promoAdm || {}, r = A.round, F = S.promoF || (S.promoF = { ks: [], q: '', tab: 'pending' });
   if (!Array.isArray(F.ks)) F.ks = F.k ? [F.k] : [];
@@ -1319,15 +1347,19 @@ function promoReportHTML(mode) {
           <th class="c" style="width:12%">${isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة'}</th>
           <th class="c" style="width:9%">${dCol}</th>
         </tr></thead>
-        <tbody>${rows.map((x, i) => `<tr>
-          <td class="c">${numAr(i + 1)}</td>
-          <td class="c"><span class="dt">${esc(x.job || '—')}</span></td>
-          <td class="nm"><b>${esc(x.name)}</b></td>
-          <td>${esc(x.wp || '—')}</td>
-          <td>${esc(x.grade)}</td>
-          <td class="c">${x.since ? dt(x.since) : '—'}</td>
-          <td class="c"><span class="ed-type ${isApp ? 'in' : ''}">${esc(x.target)}</span></td>
-          <td class="c">${x.date ? dt(x.date) : '—'}</td>
+        <tbody>${promoGroupedLines(rows).map(ln => ln.kind === 'grp'
+          ? `<tr class="ed-grp"><td colspan="8"><span>🏛️ ${esc(ln.title)}</span><b>${numAr(ln.count)} عضو</b></td></tr>`
+          : ln.kind === 'sub'
+          ? `<tr class="ed-subgrp"><td colspan="8"><span>▸ ${esc(ln.title)}</span><small>${numAr(ln.count)} عضو</small></td></tr>`
+          : `<tr>
+          <td class="c">${numAr(ln.seq)}</td>
+          <td class="c"><span class="dt">${esc(ln.x.job || '—')}</span></td>
+          <td class="nm"><b>${esc(ln.x.name)}</b></td>
+          <td>${esc(ln.x.wp || '—')}</td>
+          <td>${esc(ln.x.grade)}</td>
+          <td class="c">${ln.x.since ? dt(ln.x.since) : '—'}</td>
+          <td class="c"><span class="ed-type ${isApp ? 'in' : ''}">${esc(ln.x.target)}</span></td>
+          <td class="c">${ln.x.date ? dt(ln.x.date) : '—'}</td>
         </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد بيانات</td></tr>'}</tbody>
       </table>`
   });
@@ -1348,8 +1380,9 @@ async function exportPromoPNG(mode) {
   try {
     logoImg = await new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = no; im.src = 'img/logo-union.png'; });
   } catch (_) {}
+  const lines = promoGroupedLines(rows);
   const PER_PAGE = 25;
-  const totalPages = Math.ceil(rows.length / PER_PAGE);
+  const totalPages = Math.ceil(lines.length / PER_PAGE);
   const W = 1360, PAD = 38, HDR = 156, TH = 44, RH = 39, FTR = 54;
   const cols = [
     { t: 'م', w: 54, a: 'center' },
@@ -1366,7 +1399,7 @@ async function exportPromoPNG(mode) {
   const ttl = `${isApp ? 'كشف المعتمدين للدرجات (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)'} — ${(r && r.title) || ''}`;
 
   for (let pg = 0; pg < totalPages; pg++) {
-    const slice = rows.slice(pg * PER_PAGE, (pg + 1) * PER_PAGE);
+    const slice = lines.slice(pg * PER_PAGE, (pg + 1) * PER_PAGE);
     const H = HDR + TH + slice.length * RH + FTR + PAD;
     const cv = document.createElement('canvas');
     const dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
@@ -1408,14 +1441,32 @@ async function exportPromoPNG(mode) {
       x -= c.w;
     }
     y += TH;
-    // الصفوف بالترقيم المتسلسل المستمر
+    // الصفوف مع رؤوس المجموعات الوظيفية والدرجات
     for (let i = 0; i < slice.length; i++) {
-      const it = slice[i], seq = pg * PER_PAGE + i + 1;
-      ctx.fillStyle = i % 2 ? '#faf8fe' : '#ffffff';
+      const ln = slice[i];
+      if (ln.kind === 'grp') {
+        ctx.fillStyle = '#ede9fe'; ctx.fillRect(PAD, y, W - PAD * 2, RH);
+        ctx.fillStyle = '#c99738'; ctx.fillRect(W - PAD - 5, y, 5, RH);
+        ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 1; ctx.strokeRect(PAD, y, W - PAD * 2, RH);
+        ctx.direction = 'rtl'; ctx.font = '800 15px Cairo, Tahoma, Arial'; ctx.fillStyle = '#3b1f6e'; ctx.textAlign = 'right';
+        ctx.fillText(`🏛️ ${ln.title}`, W - PAD - 16, y + RH / 2);
+        ctx.textAlign = 'left'; ctx.fillText(`${numAr(ln.count)} عضو`, PAD + 14, y + RH / 2);
+        y += RH; continue;
+      }
+      if (ln.kind === 'sub') {
+        ctx.fillStyle = '#f8f5ff'; ctx.fillRect(PAD, y, W - PAD * 2, RH);
+        ctx.strokeStyle = '#ddd6fe'; ctx.lineWidth = 1; ctx.strokeRect(PAD, y, W - PAD * 2, RH);
+        ctx.direction = 'rtl'; ctx.font = '700 14px Cairo, Tahoma, Arial'; ctx.fillStyle = '#5b21b6'; ctx.textAlign = 'right';
+        ctx.fillText(`▸ ${ln.title}`, W - PAD - 16, y + RH / 2);
+        ctx.fillStyle = '#64748b'; ctx.textAlign = 'left'; ctx.fillText(`${numAr(ln.count)} عضو`, PAD + 14, y + RH / 2);
+        y += RH; continue;
+      }
+      const it = ln.x;
+      ctx.fillStyle = ln.seq % 2 === 0 ? '#faf8fe' : '#ffffff';
       ctx.fillRect(PAD, y, W - PAD * 2, RH);
       ctx.strokeStyle = '#e5ddf2'; ctx.lineWidth = 1;
       ctx.strokeRect(PAD, y, W - PAD * 2, RH);
-      const vals = [numAr(seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', fmtDate(it.since) || '—', it.target || '—', fmtDate(it.date) || '—'];
+      const vals = [numAr(ln.seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', fmtDate(it.since) || '—', it.target || '—', fmtDate(it.date) || '—'];
       let cx = W - PAD;
       for (let k = 0; k < cols.length; k++) {
         const c = cols[k];
