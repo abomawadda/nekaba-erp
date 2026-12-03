@@ -1,4 +1,4 @@
--- تعديل بيانات الشيك (رقم الشيك، تاريخ الإصدار، تاريخ الصرف، المستفيد، الغرض، البيان) مع تحديث القيد المرتبط
+-- تعديل بيانات الشيك (رقم الشيك، تاريخ الإصدار، تاريخ الصرف، المستفيد، الغرض، البيان)
 select core.patch_function(
   'api.handle_bank(text,jsonb,uuid)'::regprocedure,
   $a$  elsif p_action = 'BANK_CLEAR' then$a$,
@@ -24,11 +24,6 @@ select core.patch_function(
       notes = case when p ? 'notes' then nullif(trim(p->>'notes'),'') else notes end
     where id = c.id
     returning * into c;
-    if c.entry_id is not null then
-      update finance.entries set
-        description = 'شيك ' || coalesce(c.cheque_no, 'بدون رقم') || ' — ' || coalesce(c.purpose, '') || ' — ' || coalesce(c.payee_name, '') || case when c.notes is not null then ' — ' || c.notes else '' end
-      where id = c.entry_id;
-    end if;
     return api.ok(jsonb_build_object('id', c.id, 'cheque_no', c.cheque_no));
 
   elsif p_action = 'BANK_CLEAR' then$b$,
