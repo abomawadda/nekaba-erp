@@ -4190,7 +4190,8 @@ function chequeView() {
     ${c.entry_id ? `<button class="btn sm sec" data-entry="${c.entry_id}">عرض القيد</button>` : ''}
     ${c.void_entry_id ? `<button class="btn sm sec" data-entry="${c.void_entry_id}">قيد الإلغاء</button>` : ''}
     ${can('treasury.cheque.issue') && c.status !== 'ملغى' ? `<button class="btn sm ${c.cleared_date ? 'sec' : ''}" data-act="chqClear">${c.cleared_date ? 'إلغاء تأكيد الصرف' : '✓ تأكيد الصرف من البنك'}</button>` : ''}
-    ${can('treasury.cheque.issue') && c.status === 'صادر' && !c.cleared_date && !st ? '<button class="btn sm bad" data-act="chqVoid" style="margin-top:8px">✗ إلغاء الشيك</button>' : ''}
+    ${can('treasury.cheque.issue') && c.status === 'صادر' && !c.cleared_date && !st ? '<button class="btn sm bad" data-act="chqVoid">✗ إلغاء الشيك</button>' : ''}
+    ${can('users.manage') && (!st || st.status !== 'معتمدة') ? '<button class="btn sm bad" data-act="chqAdminDel" title="حذف نهائي للشيك وقيده (للمطابقة التاريخية)">🗑️ حذف نهائي (المدير)</button>' : ''}
     ${c.requires_settlement && c.status === 'صادر' && can('treasury.settlement') ? `<button class="btn sm gold" data-act="settleNew">${st && st.status === 'مسودة' ? '✏️ استكمال مسودة التسوية' : 'تسوية العهدة'}</button>` : ''}</div></div>
   ${st ? `<div class="card"><h2>🧮 التسوية (${dt(st.settle_date)})<span class="sp"></span><span class="pill ${st.status === 'مسودة' ? 'warn' : 'ok'}">${esc(st.status || 'معتمدة')}</span></h2>
     ${st.status === 'مسودة' ? '<div class="alert warn">مسودة محفوظة — لا قيد ولا مزايا لحد الاعتماد.</div>' : ''}
@@ -6111,10 +6112,15 @@ function ledgerPrepared() {
     openBal = prev.length ? prev[prev.length - 1]._bal : openBal;
   }
   const chrono = all.filter(x => (!yr || x._yr === yr) && (!q || `${x.date} ${x.docNo} ${x.who} ${x.desc}`.toLowerCase().includes(q)));
-  const totIn = chrono.reduce((s, x) => s + (+x.debit || 0), 0);
-  const totOut = chrono.reduce((s, x) => s + (+x.credit || 0), 0);
-  const closeBal = chrono.length ? chrono[chrono.length - 1]._bal : openBal;
-  const rows = sortLedgerRows(chrono);
+  const totIn = +chrono.reduce((s, x) => s + (+x.debit || 0), 0).toFixed(2);
+  const totOut = +chrono.reduce((s, x) => s + (+x.credit || 0), 0).toFixed(2);
+  let rows = sortLedgerRows(chrono);
+  const st = S.ldgSort || { key: 'issue', dir: 1 };
+  if (!q && st.dir === 1 && ['issue', 'cleared', 'docNo'].includes(st.key)) {
+    let rb = openBal;
+    rows = rows.map(x => { rb = +(rb + Number(x.debit || 0) - Number(x.credit || 0)).toFixed(2); return { ...x, _bal: rb }; });
+  }
+  const closeBal = !q ? +(openBal + totIn - totOut).toFixed(2) : (chrono.length ? chrono[chrono.length - 1]._bal : openBal);
   return { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal };
 }
 function ledgerView() {
@@ -7159,6 +7165,18 @@ function bindPage(gridOnly) {
     }
     const r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: d }); if (!r.success || !r.updated) return toast(r.message || 'التاريخ قبل تاريخ الإصدار', true);
     toast('اتحدّث ✓'); render(); });
+  app.querySelectorAll('[data-act=chqAdminDel]').forEach(b => b.onclick = async () => {
+    const c = S.cheque; if (!c) return;
+    const ok = await uiConfirm({
+      title: `حذف الشيك (${c.cheque_no || 'بدون رقم'}) نهائياً`,
+      msg: `سيتم حذف الشيك بقيمة ${money(c.amount)} ج وحذف قيده المحاسبي وسطوره بالكامل وإزالة أثره من كشف البنك وميزان المراجعة ودفتر اليومية (بدون قيد عكسي). هل تود المتابعة؟`,
+      tone: 'bad', okText: 'حذف نهائي'
+    });
+    if (!ok) return;
+    const r = await busy(b, () => call('BANK_CHQ_ADMIN_DELETE', { id: c.id }));
+    if (!r.success) return toast(r.message || 'تعذر الحذف — تأكد من تطبيق الترحيل 97 في Supabase', true);
+    toast('تم حذف الشيك وقيده نهائياً ✓'); location.hash = '#/cheques'; render();
+  });
   app.querySelectorAll('[data-act=chqVoid]').forEach(b => b.onclick = async () => {
     const reason = await uiPrompt({
       title: 'إلغاء الشيك البنكي وأثره المالي والإداري',
