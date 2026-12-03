@@ -1919,7 +1919,7 @@ function profileBody(pr, admin, part) {
   ${(pr.board || []).length ? `<div class="card"><h2>🏛️ ${admin ? 'عضوية المجلس' : 'عضويتي في المجلس'}</h2>
     <div class="tl">${pr.board.map(b => `<div class="it"><b>${esc(b.role)}</b>
       <div class="muted">${esc(b.term)} · من ${dt(b.from_date)}${b.to_date ? ' إلى ' + dt(b.to_date) : ' — حتى الآن'} · ${esc(b.join_method)}</div></div>`).join('')}</div></div>` : ''}`;
-  P.career = `<div class="card"><h2>🕓 ${admin ? 'المسيرة الوظيفية' : 'مسيرتي'}</h2>${movementsHTML(pr)}</div>`;
+  P.career = `<div class="card"><h2>🕓 ${admin ? 'المسيرة الوظيفية' : 'مسيرتي'}</h2>${movementsHTML(pr, admin)}</div>`;
   return part ? P[part] : P.head + P.job + P.personal + P.board + P.career;
 }
 // بطاقات بيانات احترافية: [أيقونة، العنوان، القيمة، html؟، أرقام LTR؟، عرض كامل؟]
@@ -1930,7 +1930,7 @@ function pfTiles(items) {
   </tr>`).join('')}</tbody></table>`;
 }
 const MV_ICON = { member_state: '🔖', union_org: '🏛️', workplace: '📍', job_title: '💼', grade: '🎖️' };
-function movementsHTML(pr) {
+function movementsHTML(pr, admin = false) {
   const m = (pr.movements || []).slice().sort((a, b) => String(b.effective_date).localeCompare(String(a.effective_date)));
   if (!m.length) return '<div class="empty">لا توجد حركات مسجّلة</div>';
   const per = {}; (pr.periods || []).forEach(x => { per[x.field + '|' + x.from_date] = x.days; });
@@ -1940,7 +1940,7 @@ function movementsHTML(pr) {
     const d = per[x.field + '|' + x.effective_date], cur = !seen.has(x.field); seen.add(x.field);
     const k = kindLbl(x.kind), lbl = FIELD_LBL[x.field] || x.field;
     return `<div class="cr-it${cur ? ' cur' : ''}"><span class="cr-dot">${MV_ICON[x.field] || '•'}</span>
-      <div class="cr-card"><div class="cr-hd"><small>${esc(lbl)}</small>${cur ? '<span class="pill ok">الحالي</span>' : ''}${k ? `<span class="pill">${esc(k)}</span>` : ''}</div>
+      <div class="cr-card"><div class="cr-hd"><small>${esc(lbl)}</small>${cur ? '<span class="pill ok">الحالي</span>' : ''}${k ? `<span class="pill">${esc(k)}</span>` : ''}${admin && can('users.manage') && x.id ? `<button type="button" class="btn sm bad" style="margin-inline-start:auto;padding:2px 7px;font-size:11px" data-mvdel="${esc(x.id)}" title="حذف هذه الحركة (المدير)">🗑️</button>` : ''}</div>
         <div class="cr-val">${x.from_value && x.from_value !== x.to_value ? `<s>${esc(x.from_value)}</s> ← ` : ''}<b>${esc(x.to_value)}</b></div>
         <div class="cr-meta"><span>📅 ${dt(x.effective_date)}</span>${d != null ? `<span>⏳ ${durTxt(d).replace('مدة ', '')}</span>` : ''}${x.decision_ref ? `<span>📄 قرار ${esc(x.decision_ref)}</span>` : ''}</div></div></div>`;
   }).join('')}</div>`;
@@ -7369,6 +7369,14 @@ function bindPage(gridOnly) {
     $('#modal [data-close]').onclick = closeModal;
     document.querySelectorAll('#modal [data-stk]').forEach(b => b.onclick = () => { const k = b.dataset.stk; closeModal(); setTimeout(() => openModal(movementForm(pr, k), () => bindMovementForm(pr, pid)), 50); });
   }));
+  app.querySelectorAll('[data-mvdel]').forEach(b => b.onclick = async () => {
+    const ok = await uiConfirm({ title: 'حذف حركة من المسيرة', msg: 'سيتم حذف هذه الحركة من مسيرة العضو وإعادة احتساب الوضع الحالي تلقائياً. هل تود المتابعة؟', tone: 'bad', okText: 'حذف الحركة' });
+    if (!ok) return;
+    const r = await busy(b, () => call('DELETE_MOVEMENT', { id: b.dataset.mvdel }));
+    if (!r.success) return toast(r.message || 'تأكد من تطبيق الترحيل 96 في Supabase', true);
+    S.person = r.profile; S.memAll = null; S.gaData = null; S.promoAdm = null;
+    toast('تم حذف الحركة وتحديث البيانات ✓'); render();
+  });
   on('personDel', async b => {
     const ok = await uiConfirm({ title: 'حذف العضو نهائياً', msg: `سيُحذف ملف «${pr.person.full_name}» ومسيرته وأسرته نهائياً. يُرفض الحذف إن كان عليه أي معاملات مالية أو مزايا أو حجوزات — وفي هذه الحالة غيّر حالته بدلاً من الحذف.`, tone: 'bad', okText: 'حذف نهائي' });
     if (!ok) return;
