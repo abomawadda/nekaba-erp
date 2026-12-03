@@ -2628,6 +2628,7 @@ function actAdminView() {
       <div class="tile"><b>${s.pending || 0}+${s.waitlist || 0}</b><small>سداد/انتظار</small></div>
       <div class="tile"><b>${colVal}</b><small>${colLbl}</small></div><div class="tile"><b>${money(s.subsidy)}</b><small>دعم</small></div>
       <div class="tile"><b>${money(s.expenses)}</b><small>مصروفات</small></div></div>
+    ${isArchiveAct(a) ? '<div class="alert ok" style="margin-top:8px">📁 <b>نشاط أرشيفي / مرجعي فقط:</b> تم إغلاق التحصيل المالي بالخزينة تلقائياً لمنع أي أثر على الحسابات — يمكنك إضافة الأعضاء والمرافقين وتوثيق «التحصيل خارج الصندوق» بحرية.</div>' : ''}
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">${next.map(x => `<button class="btn sm" data-act="actStatus" data-s="${x}">${x === 'الحجز مفتوح' ? 'فتح الحجز' : 'قفل الحجز'}</button>`).join('')}
       <button class="btn sm sec" data-act="actEdit">✏️ تعديل</button>
       <button class="btn sm gold" data-act="actBulkBen">📋 تسجيل كشف الأعضاء ومزاياهم</button>
@@ -2650,9 +2651,11 @@ function actAdminView() {
       <div class="muted" style="margin:3px 0;line-height:1.7">${(b.people || []).map(p => paxLine(b, p)).join('')}</div>
       <div class="row" style="margin-top:4px;flex-wrap:wrap;gap:6px"><span>المطلوب ${money(b.total)} · مدفوع ${money(b.paid)}${+b.direct_paid > 0 ? ` · <span class="pill ok">محصّل خارج الصندوق: ${money(b.direct_paid)} ج</span>` : ''}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}${b.eligible ? '' : ' · <span class="pill warn">سعر كامل</span>'}</span><span class="sp" style="flex:1"></span>
         ${b.status !== 'ملغى' ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button><button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
-        ${['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
+        ${!isArchiveAct(a) && ['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
         ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء</button>` : ''}</div></div>`).join('') || '<div class="empty">لا حجوزات بعد — يمكنك تسجيل كشف الأعضاء ومزاياهم من الزر بالأعلى</div>'}</div>`;
 }
+const isArchiveAct = a => !!(a && String(a.description || '').includes('[أرشيفي]'));
+const stripArchTag = s => String(s || '').replace(/\s*\[أرشيفي\]\s*/g, '').trim();
 const ACT_KIND_CFG = {
   'رحلة يوم واحد': {
     icon: '🚌', sec1: 'بيانات الرحلة والموعد', startLbl: 'تاريخ الرحلة', hasEnd: false, locLbl: 'وجهة الرحلة',
@@ -2774,6 +2777,10 @@ function activityForm(a) {
         </label>
         <label class="f" style="margin:0"><span>مبلغ شيك الدعم (ج.م)</span><input class="input" name="support_amount" id="acfSupAmt" inputmode="decimal" value="${esc(a.support_amount || '')}" placeholder="0" ${a.no_fund ? 'disabled' : ''}></label>
       </div>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:9px 12px;margin:8px 0 0;cursor:pointer">
+        <input type="checkbox" name="archive_only" id="acfArchive" ${isArchiveAct(a) ? 'checked' : ''} style="width:18px;height:18px;flex:none">
+        <span><b>📁 نشاط أرشيفي / مرجعي فقط</b> <small class="muted">(لأنشطة سابقة منتهية — يُغلق التحصيل بالخزينة ويسمح بالتوثيق خارج الصندوق فقط)</small></span>
+      </label>
     </div>
 
     <div class="form-sec">
@@ -2811,7 +2818,7 @@ function activityForm(a) {
     <div class="form-sec">
       <div class="form-sec-hd"><span>📝 التفاصيل والبرنامج</span></div>
       <div class="grid2">
-        <label class="f"><span id="acfDescLbl">${cfg.descLbl}</span><textarea class="input" name="description" rows="3">${esc(a.description)}</textarea></label>
+        <label class="f"><span id="acfDescLbl">${cfg.descLbl}</span><textarea class="input" name="description" rows="3">${esc(stripArchTag(a.description))}</textarea></label>
         <label class="f"><span id="acfProgLbl">${cfg.progLbl}</span><textarea class="input" name="program" rows="3">${esc((a.program || []).map(x => (x.time ? x.time + ' - ' : '') + (x.text || '')).join('\n'))}</textarea></label>
       </div>
     </div>
@@ -5629,14 +5636,20 @@ function parseLedgerRow(x) {
     who = who || 'البنك';
     desc = 'مصاريف بنكية';
   } else if (/توريد فائض|رد فائض|توريد متبقي/.test(raw)) {
+    const cmWho = raw.match(/لعهدة\s+([^—–()]+?)(?:\s*[—–]|\s*$)/);
+    if (!who && cmWho) who = cmWho[1].trim();
     who = who || 'توريد للبنك';
     desc = 'توريد فائض عهدة';
+  } else if (/^تسوية\s*عهدة/.test(raw)) {
+    if (!who && parts.length > 1) who = parts[1];
+    desc = 'تسوية عهدة';
   } else if (!who && parts.length > 1) {
     who = parts[0];
     desc = parts.slice(1).join(' — ');
   }
   // اختصار البيان وإزالة التكرارات تماماً
-  if (/رعاية\s*وفاة|منحة\s*وفاة/.test(raw)) desc = 'رعاية وفاة';
+  if (/^تسوية\s*عهدة/.test(raw)) desc = 'تسوية عهدة';
+  else if (/رعاية\s*وفاة|منحة\s*وفاة/.test(raw)) desc = 'رعاية وفاة';
   else if (/رعاية\s*زواج|منحة\s*زواج/.test(raw)) desc = 'رعاية زواج';
   else if (/سلفة\s*مؤقتة/.test(desc) || (/عهدة/.test(raw) && !desc)) desc = 'سلفة مؤقتة';
   else if (/مسابقة\s*رمضان/.test(raw)) {
@@ -5728,15 +5741,15 @@ function ledgerView() {
     <div class="bnk-stmt-wrap">
       <table class="bnk-stmt-tbl">
         <thead><tr>
-          <th class="c" style="width:36px">م</th>
-          <th class="c" data-ldgs="issue" style="width:104px;cursor:pointer">تاريخ الإصدار${ldgArrow('issue')}</th>
-          <th class="c" data-ldgs="docNo" style="width:108px;cursor:pointer">رقم الشيك${ldgArrow('docNo')}</th>
-          <th class="c" data-ldgs="cleared" style="width:104px;cursor:pointer">تاريخ الصرف${ldgArrow('cleared')}</th>
-          <th data-ldgs="who" style="width:30%;cursor:pointer">الاسم${ldgArrow('who')}</th>
-          <th data-ldgs="desc" style="width:18%;cursor:pointer">البيان${ldgArrow('desc')}</th>
-          <th class="n" data-ldgs="debit" style="width:88px;cursor:pointer">وارد (+)${ldgArrow('debit')}</th>
-          <th class="n" data-ldgs="credit" style="width:88px;cursor:pointer">منصرف (−)${ldgArrow('credit')}</th>
-          <th class="n" data-ldgs="bal" style="width:98px;cursor:pointer">الرصيد${ldgArrow('bal')}</th>
+          <th class="c" style="width:3.5%">م</th>
+          <th class="c" data-ldgs="issue" style="width:9.5%;cursor:pointer">تاريخ الإصدار${ldgArrow('issue')}</th>
+          <th class="c" data-ldgs="docNo" style="width:11%;cursor:pointer">رقم الشيك${ldgArrow('docNo')}</th>
+          <th class="c" data-ldgs="cleared" style="width:9.5%;cursor:pointer">تاريخ الصرف${ldgArrow('cleared')}</th>
+          <th data-ldgs="who" style="width:23.5%;cursor:pointer">الاسم${ldgArrow('who')}</th>
+          <th data-ldgs="desc" style="width:16%;cursor:pointer">البيان${ldgArrow('desc')}</th>
+          <th class="n" data-ldgs="debit" style="width:9%;cursor:pointer">وارد (+)${ldgArrow('debit')}</th>
+          <th class="n" data-ldgs="credit" style="width:9%;cursor:pointer">منصرف (−)${ldgArrow('credit')}</th>
+          <th class="n" data-ldgs="bal" style="width:9%;cursor:pointer">الرصيد${ldgArrow('bal')}</th>
         </tr></thead>
         <tbody>
           <tr class="open-row"><td colspan="8">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n">${money(openBal)}</td></tr>
@@ -5745,7 +5758,7 @@ function ledgerView() {
             <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
             <td class="c" style="white-space:nowrap">${x.docNo !== '—' ? `<span class="bnk-chq">${esc(x.docNo)}</span>` : '—'}</td>
             <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
-            <td class="ldg-who"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
+            <td class="ldg-who" title="${esc(x.who)}"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
             <td class="ldg-desc">${esc(cleanDesc(x.desc, x.who))}</td>
             <td class="n bnk-in" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
             <td class="n bnk-out" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
@@ -7156,10 +7169,12 @@ function bindPage(gridOnly) {
       if (addPol) addPol.onclick = () => { m.querySelector('#acfPolBody').insertAdjacentHTML('beforeend', actPolRowHTML({ days_before: 0, refund_pct: 0 })); bindDel(); };
       m.querySelector('#acf').onsubmit = async e => { e.preventDefault(); const f = e.target, d = formData(f);
         const cfg = ACT_KIND_CFG[d.kind] || ACT_KIND_CFG['رحلة يوم واحد'];
-        const act = { ...d, id: a && a.id, end_date: cfg.hasEnd ? (d.end_date || null) : null, no_fund: !!(f.no_fund && f.no_fund.checked), support_amount: (f.no_fund && f.no_fund.checked) ? 0 : (d.support_amount || 0),
+        const isArch = !!(f.archive_only && f.archive_only.checked);
+        const cleanD = stripArchTag(d.description || '');
+        const act = { ...d, id: a && a.id, description: isArch ? (cleanD ? cleanD + ' [أرشيفي]' : '[أرشيفي]') : cleanD, end_date: cfg.hasEnd ? (d.end_date || null) : null, no_fund: !!(f.no_fund && f.no_fund.checked), support_amount: (f.no_fund && f.no_fund.checked) ? 0 : (d.support_amount || 0),
           program: f.program.value.split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m2 = x.split(' - '); return m2.length > 1 ? { time: m2[0], text: m2.slice(1).join(' - ') } : { text: x }; }),
           cancel_policy: cfg.showCancel ? [...f.querySelectorAll('[data-pol]')].map(r => ({ days_before: +r.querySelector('[name=days]').value || 0, refund_pct: +r.querySelector('[name=pct]').value || 0 })) : [] };
-        delete act.label; delete act.applies_to; delete act.max_age; delete act.full_price; delete act.member_price; delete act.takes_seat; delete act.days; delete act.pct;
+        delete act.archive_only; delete act.label; delete act.applies_to; delete act.max_age; delete act.full_price; delete act.member_price; delete act.takes_seat; delete act.days; delete act.pct;
         if (!a || !(S.actBk || []).some(b => b.status !== 'ملغى')) act.prices = [...f.querySelectorAll('[data-pr]')].map(r => ({ label: r.querySelector('[name=label]').value,
           applies_to: r.querySelector('[name=applies_to]').value, max_age: r.querySelector('[name=max_age]').value, full_price: r.querySelector('[name=full_price]').value,
           member_price: r.querySelector('[name=member_price]').value, takes_seat: r.querySelector('[name=takes_seat]').checked })).filter(p => p.label && p.full_price !== '');

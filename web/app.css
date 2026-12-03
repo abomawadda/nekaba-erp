@@ -1662,3 +1662,14 @@ td.nm{min-width:max-content}
 .jrn-src.rev{background:#fee2e2;color:#b91c1c}
 .jrn-src.man{background:#fef3c7;color:#92400e}
 .jrn-amt{font-variant-numeric:tabular-nums;color:#0f172a;white-space:nowrap}
+
+/* ── احتواء جدول كشف الحساب داخل الصفحة بدون تمرير أفقي على الشاشات العادية ── */
+.bnk-stmt-wrap{overflow-x:auto}
+.bnk-stmt-tbl{table-layout:fixed;width:100%;min-width:0!important;font-size:12.5px}
+.bnk-stmt-tbl thead th{padding:9px 5px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.bnk-stmt-tbl tbody td,.bnk-stmt-tbl tfoot th{padding:7px 5px}
+.bnk-stmt-tbl td.ldg-who,.bnk-stmt-tbl thead th:nth-child(5){position:static!important;box-shadow:none!important;min-width:0!important}
+.bnk-stmt-tbl td.ldg-who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.bnk-stmt-tbl td.ldg-desc{min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bnk-stmt-tbl .bnk-chq{font-size:11.5px;padding:1px 6px}
+@media(max-width:860px){.bnk-stmt-tbl{min-width:740px!important}}
