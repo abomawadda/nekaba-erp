@@ -5882,7 +5882,8 @@ function entryModal(e) {
       <span>${+l.debit ? 'مدين ' + money(l.debit) : 'دائن ' + money(l.credit)}</span></div>`).join('')}
     ${e.status === 'معكوس' ? '<div class="alert warn">هذا القيد معكوس</div>' : ''}
     ${docsBox('entry', e.id, '📎 مستندات القيد').replace('class="card docbox"', 'class="docbox inl"')}
-    <div class="acts">${e.status === 'مرحّل' && can('finance.journal') ? '<button class="btn bad" data-act="revEntry">قيد عكسي</button>' : ''}
+    <div class="acts">${e.status === 'مرحّل' && e.source === 'شيك' && can('users.manage') ? '<button class="btn gold" data-act="editEntryChq">✏️ تعديل الشيك (المدير)</button>' : ''}
+      ${e.status === 'مرحّل' && can('finance.journal') ? '<button class="btn bad" data-act="revEntry">قيد عكسي</button>' : ''}
       <button class="btn sec" type="button" data-close>إغلاق</button></div>`;
 }
 function chequeForm(nextNo = '') {
@@ -6844,9 +6845,20 @@ function bindPage(gridOnly) {
       printDoc(memberChequeRequestHTML(c));
     });
   });
-  app.querySelectorAll('[data-act=chqEdit]').forEach(b => b.onclick = () => {
-    const c = S.cheque; if (!c) return;
-    openModal(`<h3>✏️ تعديل بيانات الشيك (${esc(c.cheque_no || 'بدون رقم')})</h3>
+  const openChequeEditModal = async c => {
+    if (!c) return;
+    const isAdmin = can('users.manage');
+    let curAcc = c.requires_settlement ? '1103' : '';
+    if (isAdmin) {
+      if (!(S.accounts || []).length) { const ar = await call('FIN_ACCOUNTS'); if (ar.success) S.accounts = ar.items || ar.accounts || []; }
+      if (c.entry_id) {
+        const er = await call('FIN_ENTRY', { id: c.entry_id });
+        const dl = er.success && er.entry && (er.entry.lines || []).find(l => +l.debit > 0);
+        if (dl && dl.account) curAcc = dl.account;
+      }
+    }
+    const accOpts = (S.accounts || []).filter(a => a.postable && (a.code === '1103' || a.type === 'مصروفات' || a.code === curAcc));
+    openModal(`<h3>✏️ تعديل بيانات الشيك (${esc(c.cheque_no || 'بدون رقم')})${isAdmin ? ' <span class="pill ok">صلاحية المدير</span>' : ''}</h3>
       <form id="chqEdF">
         <div class="grid2">
           <label class="f"><span>رقم الشيك</span><input class="input" name="cheque_no" dir="ltr" value="${esc(c.cheque_no || '')}"></label>
@@ -6860,21 +6872,30 @@ function bindPage(gridOnly) {
           <label class="f"><span>الغرض</span><select class="input" name="purpose">${options(PURPOSES, c.purpose, false)}</select></label>
           <label class="f"><span>البيان</span><input class="input" name="notes" value="${esc(c.notes || '')}" placeholder="مثال: رعاية زواج ابنة / سلفة مؤقتة…"></label>
         </div>
+        ${isAdmin ? `<div class="form-sec" style="margin-top:8px;background:#faf8ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px">
+          <div class="form-sec-hd" style="margin-bottom:6px"><span>🔐 التعديل المحاسبي (صلاحية المدير — يُحدّث القيد المرتبط تلقائياً)</span></div>
+          <div class="grid2">
+            <label class="f"><span>المبلغ (ج.م)</span><input class="input" name="amount" inputmode="decimal" dir="ltr" required value="${esc(c.amount || '')}"></label>
+            <label class="f"><span>الحساب المدين (عهدة أو مصروف)</span><select class="input" name="debit_account">
+              <option value="">— بدون تغيير —</option>
+              ${accOpts.map(a => `<option value="${esc(a.code)}" ${a.code === curAcc ? 'selected' : ''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
+            </select></label>
+          </div>
+        </div>` : ''}
         <div class="acts"><button class="btn gold" type="submit">💾 حفظ التعديلات</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
       </form>`);
     $('#chqEdF').onsubmit = async ev => {
       ev.preventDefault();
       const d = Object.fromEntries(new FormData(ev.target));
-      const onlyCleared = (d.cheque_no || '') === (c.cheque_no || '') && (d.payee_name || '') === (c.payee_name || '')
-        && (d.issue_date || '') === (c.issue_date || '') && (d.purpose || '') === (c.purpose || '') && (d.notes || '') === (c.notes || '');
-      let r = await call('BANK_CHQ_EDIT', { id: c.id, ...d });
-      if (!r.success && onlyCleared) {
-        r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: d.cleared_date || '' });
+      let r = await call(isAdmin ? 'BANK_CHQ_ADMIN_EDIT' : 'BANK_CHQ_EDIT', { id: c.id, ...d });
+      if (!r.success && isAdmin && /غير معروفة/.test(r.message || '')) {
+        r = await call('BANK_CHQ_EDIT', { id: c.id, ...d });
       }
-      if (!r.success) return toast(r.message || 'تعذر حفظ التعديل — تأكد من تطبيق تحديث قاعدة البيانات (migration 88)', true);
-      closeModal(); toast('تم تعديل بيانات الشيك ✓'); render();
+      if (!r.success) return toast(r.message || 'تعذر حفظ التعديل — تأكد من تطبيق الترحيل 91 في Supabase', true);
+      closeModal(); toast('تم تعديل الشيك وتحديث القيد بنجاح ✓'); render();
     };
-  });
+  };
+  app.querySelectorAll('[data-act=chqEdit]').forEach(b => b.onclick = () => openChequeEditModal(S.cheque));
   app.querySelectorAll('[data-act=cardPrint]').forEach(b => b.onclick = () => { document.body.dataset.printCard = 1; window.print(); delete document.body.dataset.printCard; });
   app.querySelectorAll('[data-wff]').forEach(b => b.onclick = () => { S.inboxF = b.dataset.wff; render(); });
   app.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { S.ptab = b.dataset.ptab; render(); });
@@ -8142,6 +8163,7 @@ function bindPage(gridOnly) {
       <label class="f"><span>تاريخ الصرف من البنك</span><input class="input" type="date" id="cqDate" value="${esc(c.cleared_date || new Date().toISOString().slice(0, 10))}" min="${esc(c.issue_date)}"></label>
       <div class="acts" style="flex-wrap:wrap">
         <button class="btn" id="cqSave">💾 ${c.cleared_date ? 'تعديل تاريخ الصرف' : 'تأكيد الصرف بهذا التاريخ'}</button>
+        ${can('users.manage') || can('treasury.cheque.issue') ? '<button class="btn gold" id="cqFullEd">✏️ تعديل الشيك</button>' : ''}
         ${c.cleared_date ? '<button class="btn sec" id="cqUn">↩️ لم يُصرف</button>' : ''}
         ${canVoid ? '<button class="btn bad" id="cqVoid">✗ إلغاء الشيك</button>' : ''}
         <button class="btn sec" data-close>إغلاق</button></div>
@@ -8150,6 +8172,7 @@ function bindPage(gridOnly) {
       m.querySelector('[data-close]').onclick = closeModal;
       m.querySelector('#cqSave').onclick = async () => { const d = m.querySelector('#cqDate').value; if (!d) return toast('حدد التاريخ', true);
         const r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: d }); if (!r.success || !r.updated) return toast(r.message || 'تاريخ الصرف قبل تاريخ الإصدار', true); done('اتحفظ تاريخ الصرف ✓', { cleared_date: d }); };
+      const fe = m.querySelector('#cqFullEd'); if (fe) fe.onclick = () => openChequeEditModal(c);
       const un = m.querySelector('#cqUn'); if (un) un.onclick = async () => {
         const r = await call('BANK_CLEAR', { kind: 'cheque', ids: [c.id], date: '' }); if (!r.success) return toast(r.message, true); done('اتعلّم «لم يُصرف» ✓', { cleared_date: null }); };
       const vd = m.querySelector('#cqVoid'); if (vd) vd.onclick = async () => {
@@ -8164,6 +8187,12 @@ function bindPage(gridOnly) {
     const r = await call('FIN_ENTRY', { id: li.dataset.entry }); if (!r.success || !r.entry) return toast(r.message || 'غير موجود', true);
     openModal(entryModal(r.entry), () => { loadDocBoxes();
       $('#modal [data-close]').onclick = closeModal;
+      const ec = $('#modal [data-act=editEntryChq]');
+      if (ec) ec.onclick = async () => {
+        const cr = await call('BANK_CHQ_BY_ENTRY', { entry_id: r.entry.id });
+        if (!cr.success || !cr.cheque) return toast(cr.message || 'تأكد من تطبيق الترحيل 91 في Supabase', true);
+        openChequeEditModal(cr.cheque);
+      };
       const rv = $('#modal [data-act=revEntry]');
       if (rv) rv.onclick = async () => {
         const reason = await uiPrompt({ title: 'إنشاء قيد عكسي للقيد المحاسبي', msg: `سيتم إنشاء قيد عكسي لإلغاء أثر القيد رقم (${r.entry.entry_no}) مع حفظ القيدين في سجل التدقيق:`, label: 'سبب القيد العكسي (إجباري)', tone: 'bad', okText: 'إنشاء القيد العكسي' });
