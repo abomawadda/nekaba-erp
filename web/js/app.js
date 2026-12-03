@@ -1307,7 +1307,7 @@ function promoData(mode) {
     target: isApp ? (x.to_grade || x.next || '—') : (x.next || '—'),
     date: isApp ? (x.effective || (r && r.cutoff) || '') : (x.due || ''),
   }));
-  norm.sort((a, b) => (promoGradeRank(a.grade) - promoGradeRank(b.grade)) || (promoGradeRank(a.target) - promoGradeRank(b.target)) || String(a.since || a.date || '9999').localeCompare(String(b.since || b.date || '9999')) || (jobSortNum(a.job) - jobSortNum(b.job)) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+  norm.sort((a, b) => (promoGradeRank(a.grade) - promoGradeRank(b.grade)) || (promoGradeRank(a.target) - promoGradeRank(b.target)) || String(a.date || a.since || '9999').localeCompare(String(b.date || b.since || '9999')) || (jobSortNum(a.job) - jobSortNum(b.job)) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
   const key = x => x.grade + ' ← ' + x.target;
   const by = {};
   norm.forEach(x => { const k = key(x); by[k] = (by[k] || 0) + 1; });
@@ -1366,7 +1366,7 @@ function promoReportHTML(mode, opts = {}) {
           <td>${esc(ln.x.wp || '—')}</td>
           <td>${esc(ln.x.grade)}</td>
           <td class="c"><span class="ed-type ${isApp ? 'in' : ''}">${esc(ln.x.target)}</span></td>
-          <td class="c">${(isApp ? ln.x.date : (ln.x.since || ln.x.date)) ? dt(isApp ? ln.x.date : (ln.x.since || ln.x.date)) : '—'}</td>
+          <td class="c">${ln.x.date ? dt(ln.x.date) : '—'}</td>
         </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد بيانات</td></tr>'}</tbody>
       </table>`
   });
@@ -1474,7 +1474,7 @@ async function exportPromoPNG(mode) {
       ctx.fillRect(PAD, y, W - PAD * 2, RH);
       ctx.strokeStyle = '#e5ddf2'; ctx.lineWidth = 1;
       ctx.strokeRect(PAD, y, W - PAD * 2, RH);
-      const vals = [numAr(ln.seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', it.target || '—', fmtDate(isApp ? it.date : (it.since || it.date)) || '—'];
+      const vals = [numAr(ln.seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', it.target || '—', fmtDate(it.date) || '—'];
       let cx = W - PAD;
       for (let k = 0; k < cols.length; k++) {
         const c = cols[k];
@@ -1542,7 +1542,7 @@ function promoAdminView() {
             <th style="width:25%">الاسم الرباعي</th>
             <th style="width:13.5%">جهة العمل</th>
             <th style="width:11.5%">الدرجة الحالية</th>
-            <th class="c" style="width:9.5%">تاريخ الأقدمية</th>
+            <th class="c" style="width:9.5%">تاريخ الدرجة</th>
             <th class="c" style="width:11%">${isApp ? 'المعتمدة' : 'المستحقة'}</th>
             <th class="c" style="width:9%">${isApp ? 'الاعتماد' : 'الاستيفاء'}</th>
             <th class="c" style="width:8.5%">إجراء</th>
