@@ -26,7 +26,7 @@ begin
     select e.id as eid
     from finance.entries e
     where e.source = 'عكس'
-      and e.source_ref in (select c.entry_id::text from treasury.cheques c where c.id = any(v_cids) and c.entry_id is not null)
+      and e.source_ref in (select c.entry_id from treasury.cheques c where c.id = any(v_cids) and c.entry_id is not null)
   ) s;
 
   -- 3) صمام أمان محاسبي: التأكد من أن صافي أثر القيود المحذوفة = 0.00 على كل حساب (المركز المالي لا يتغير بقرش واحد)
