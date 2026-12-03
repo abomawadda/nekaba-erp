@@ -636,7 +636,7 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 
 /* ───────── التقويم المؤسسي المخصص (ERP Custom Arabic Date & Month Picker) ───────── */
 .dp-field{position:relative;display:inline-flex;align-items:center;width:100%}
-.dp-field .input{padding-left:42px!important;padding-right:12px!important;font-variant-numeric:tabular-nums;cursor:pointer}
+.dp-field input,.dp-field .input{padding-left:42px!important;padding-right:12px!important;width:100%;font-variant-numeric:tabular-nums;cursor:pointer;direction:ltr;text-align:right}
 .dp-btn{position:absolute;left:5px;right:auto;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:8px;background:#f3eefb;color:var(--brand);cursor:pointer;display:grid;place-items:center;font-size:15px;transition:.14s}
 .dp-btn:hover{background:var(--brand);color:#fff}
 .dp-backdrop{position:fixed;inset:0;z-index:98;background:rgba(23,10,42,.38);display:none}
@@ -1713,3 +1713,15 @@ td.nm{min-width:max-content}
 .ml-st{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
 .ml-st .pill{font-size:11px;padding:1.5px 8px}
 .ml-org{font-size:10px;color:#b45309;font-weight:700}
+
+/* ── شريط تصدير وتبويبات الترقيات ── */
+.pr-expbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px}
+.pr-list .pr-th,.pr-list .pr-row{grid-template-columns:2fr 1.15fr 1fr .95fr .75fr!important;align-items:center}
+.pr-act{display:flex;justify-content:center}
+.pr-n b.ok{background:#dcfce7;color:#166534;padding:3px 10px;border-radius:999px}
+@media(max-width:720px){
+  .pr-list .pr-th{display:none}
+  .pr-list .pr-row{grid-template-columns:1fr 1fr!important;gap:6px;padding:10px}
+  .pr-list .pr-nm{grid-column:1/-1}
+  .pr-act{justify-content:flex-start}
+}

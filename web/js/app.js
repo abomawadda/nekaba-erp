@@ -1246,29 +1246,210 @@ function trackItem(x) {
     <div class="trk-bar"><i style="width:${pct}%"></i></div>
     <div class="trk-steps">${st.map((t, k) => `<span class="${k < idx ? 'done' : k === idx ? 'cur' : ''}">${esc(t)}</span>`).join('')}</div></a>`;
 }
-// ── الترقيات (المرحلة 1): المستوفون للمدة البينية حتى تاريخ القطع ──
+// ── الترقيات: المستوفون للمدة البينية (في الانتظار) + المعتمدون للدرجات (بعد الاعتماد) + تصدير PDF / PNG / XLSX ──
+function promoData(mode) {
+  const A = S.promoAdm || {}, r = A.round, F = S.promoF || (S.promoF = { k: '', q: '', tab: 'pending' });
+  const isApp = (mode || F.tab) === 'approved';
+  const raw = isApp ? (A.approved || []) : (A.items || []);
+  const norm = raw.map(x => ({
+    id: x.id, name: x.name, job: x.job || '', wp: x.wp || '',
+    grade: x.grade || '—', since: x.since || '',
+    target: isApp ? (x.to_grade || x.next || '—') : (x.next || '—'),
+    date: isApp ? (x.effective || (r && r.cutoff) || '') : (x.due || ''),
+  }));
+  const key = x => x.grade + ' ← ' + x.target;
+  const by = norm.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {});
+  const q = (F.q || '').trim();
+  const rows = norm.filter(x => (!F.k || key(x) === F.k) && (!q || [x.name, x.job, x.wp, x.grade, x.target].join(' ').includes(q)));
+  return { A, r, F, isApp, norm, by, rows };
+}
+function promoReportHTML(mode) {
+  const { r, F, isApp, rows } = promoData(mode);
+  const ttl = isApp ? 'كشف المستحقين للدرجات المعتمدة (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)';
+  const byG = rows.reduce((m, x) => ((m[x.target] = (m[x.target] || 0) + 1), m), {});
+  const topG = Object.entries(byG).sort((a, b) => b[1] - a[1]);
+  const dCol = isApp ? 'تاريخ الاعتماد / السريان' : 'تاريخ الاستيفاء';
+  return erpDoc({
+    kind: isApp ? 'كشف ترقيات معتمد' : 'كشف مرشحي الترقيات', code: isApp ? 'PROMO-OK' : 'PROMO-DUE',
+    refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: (r && r.cutoff) || new Date().toISOString().slice(0, 10),
+    ctrl: [['الحركة', (r && r.title) || 'الترقيات'], ['تاريخ القطع', (r && r.cutoff) || '—'], ...(F.k ? [['الترقية', F.k]] : [])],
+    title: `${ttl} — ${esc((r && r.title) || '')}`,
+    sub: `${isApp ? 'الأعضاء الذين صدرت قرارات ترقيتهم واعتماد درجاتهم' : 'الأعضاء المستوفون للمدة البينية حتى تاريخ القطع ' + dt(r && r.cutoff)}${F.k ? ' · تصفية: ' + esc(F.k) : ''}`,
+    status: `${numAr(rows.length)} عضو`, statusCls: isApp ? 'ok' : 'warn',
+    body: `<div class="ed-kpi4">
+        <div class="ed-kpi"><small>${isApp ? 'إجمالي المعتمدين' : 'إجمالي المستوفين'}</small><b>${numAr(rows.length)} عضو</b></div>
+        ${topG.slice(0, 3).map(([g, n], i) => `<div class="ed-kpi ${['green', 'amber', ''][i]}"><small>إلى درجة ${esc(g)}</small><b>${numAr(n)} عضو</b></div>`).join('')}
+      </div>
+      <div class="ed-sec">${ttl} (${numAr(rows.length)} عضو)</div>
+      <table class="ed-tbl" style="table-layout:fixed;width:100%">
+        <thead><tr>
+          <th class="c" style="width:4.5%">م</th>
+          <th class="c" style="width:9.5%">الوظيفي</th>
+          <th style="width:27%">الاسم الرباعي</th>
+          <th style="width:15%">جهة العمل</th>
+          <th style="width:14%">الدرجة الحالية</th>
+          <th class="c" style="width:9%">منذ</th>
+          <th class="c" style="width:12%">${isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة'}</th>
+          <th class="c" style="width:9%">${dCol}</th>
+        </tr></thead>
+        <tbody>${rows.map((x, i) => `<tr>
+          <td class="c">${numAr(i + 1)}</td>
+          <td class="c"><span class="dt">${esc(x.job || '—')}</span></td>
+          <td class="nm"><b>${esc(x.name)}</b></td>
+          <td>${esc(x.wp || '—')}</td>
+          <td>${esc(x.grade)}</td>
+          <td class="c">${x.since ? dt(x.since) : '—'}</td>
+          <td class="c"><span class="ed-type ${isApp ? 'in' : ''}">${esc(x.target)}</span></td>
+          <td class="c">${x.date ? dt(x.date) : '—'}</td>
+        </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد بيانات</td></tr>'}</tbody>
+      </table>`
+  });
+}
+function exportPromoXLSX(mode) {
+  const { r, F, isApp, rows } = promoData(mode);
+  if (!rows.length) return toast('لا توجد بيانات للتصدير', true);
+  const ttl = `${isApp ? 'المعتمدون للدرجات' : 'المستحقون للترقية (في الانتظار)'} — ${(r && r.title) || ''}${F.k ? ' (' + F.k + ')' : ''}`;
+  xlsxDownload(isApp ? 'promotions-approved' : 'promotions-waiting', isApp ? 'المعتمدون للدرجات' : 'المستحقون للترقية',
+    ['م', 'الرقم الوظيفي', 'الاسم الرباعي', 'جهة العمل', 'الدرجة الحالية', 'تاريخ الدرجة الحالية', isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', isApp ? 'تاريخ الاعتماد' : 'تاريخ الاستيفاء'],
+    rows.map((x, i) => [i + 1, x.job || '', x.name, x.wp || '', x.grade, fmtDate(x.since), x.target, fmtDate(x.date)]), ttl);
+  toast('تم تنزيل ملف Excel (.xlsx) ✓');
+}
+async function exportPromoPNG(mode) {
+  const { r, F, isApp, rows } = promoData(mode);
+  if (!rows.length) return toast('لا توجد بيانات للتصدير', true);
+  const W = 1360, PAD = 38, HDR = 158, TH = 44, RH = 38, FTR = 54;
+  const maxRows = Math.min(rows.length, 180);
+  const H = HDR + TH + maxRows * RH + FTR + PAD;
+  const cv = document.createElement('canvas');
+  const dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  // شريط الرأس البنفسجي والذهبي
+  ctx.fillStyle = '#3b1f6e'; ctx.fillRect(0, 0, W, 118);
+  ctx.fillStyle = '#c99738'; ctx.fillRect(0, 118, W, 5);
+  // الشعار
+  try {
+    const img = await new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = no; im.src = 'img/logo-union.png'; });
+    ctx.save(); ctx.beginPath(); ctx.arc(W - 72, 59, 36, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+    ctx.drawImage(img, W - 104, 27, 64, 64); ctx.restore();
+  } catch (_) {}
+  ctx.direction = 'rtl'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fde68a'; ctx.font = '700 17px Cairo, Tahoma, Arial'; ctx.textAlign = 'right';
+  ctx.fillText(ORG_HEAD, W - 126, 36);
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 22px Cairo, Tahoma, Arial';
+  ctx.fillText(ORG_COMMITTEE, W - 126, 66);
+  const ttl = `${isApp ? 'كشف المعتمدين للدرجات (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)'} — ${(r && r.title) || ''}`;
+  ctx.fillStyle = '#e9d5ff'; ctx.font = '700 15px Cairo, Tahoma, Arial';
+  ctx.fillText(ttl + (F.k ? ` · ${F.k}` : ''), W - 126, 96);
+  // بطاقة العدد والتاريخ على اليسار
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(PAD, 24, 245, 70);
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 20px Cairo, Tahoma, Arial'; ctx.textAlign = 'center';
+  ctx.fillText(`${numAr(rows.length)} عضو`, PAD + 122, 47);
+  ctx.fillStyle = '#fde68a'; ctx.font = '700 13px Cairo, Tahoma, Arial';
+  ctx.fillText(`تاريخ القطع: ${fmtDate((r && r.cutoff) || '')}`, PAD + 122, 76);
+  // أعمدة الجدول (من اليمين لليسار)
+  const cols = [
+    { t: 'م', w: 54, a: 'center' },
+    { t: 'الوظيفي', w: 105, a: 'center' },
+    { t: 'الاسم الرباعي', w: 345, a: 'right' },
+    { t: 'جهة العمل', w: 195, a: 'right' },
+    { t: 'الدرجة الحالية', w: 175, a: 'right' },
+    { t: 'منذ', w: 120, a: 'center' },
+    { t: isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', w: 165, a: 'center' },
+    { t: isApp ? 'تاريخ الاعتماد' : 'تاريخ الاستيفاء', w: 125, a: 'center' },
+  ];
+  let y = HDR;
+  // رأس الجدول
+  ctx.fillStyle = '#3b1f6e'; ctx.fillRect(PAD, y, W - PAD * 2, TH);
+  ctx.fillStyle = '#c99738'; ctx.fillRect(PAD, y + TH - 3, W - PAD * 2, 3);
+  ctx.font = '800 14px Cairo, Tahoma, Arial'; ctx.fillStyle = '#ffffff';
+  let x = W - PAD;
+  for (const c of cols) {
+    ctx.textAlign = c.a;
+    ctx.fillText(c.t, c.a === 'center' ? x - c.w / 2 : x - 10, y + TH / 2);
+    x -= c.w;
+  }
+  y += TH;
+  // الصفوف
+  for (let i = 0; i < maxRows; i++) {
+    const it = rows[i];
+    ctx.fillStyle = i % 2 ? '#faf8fe' : '#ffffff';
+    ctx.fillRect(PAD, y, W - PAD * 2, RH);
+    ctx.strokeStyle = '#e5ddf2'; ctx.lineWidth = 1;
+    ctx.strokeRect(PAD, y, W - PAD * 2, RH);
+    const vals = [numAr(i + 1), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', fmtDate(it.since) || '—', it.target || '—', fmtDate(it.date) || '—'];
+    let cx = W - PAD;
+    for (let k = 0; k < cols.length; k++) {
+      const c = cols[k];
+      if (k > 0) { ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx, y + RH); ctx.stroke(); }
+      ctx.font = (k === 2 || k === 6) ? '700 14px Cairo, Tahoma, Arial' : '600 13.5px Cairo, Tahoma, Arial';
+      ctx.fillStyle = k === 6 ? (isApp ? '#15803d' : '#5b21b6') : k === 0 ? '#64748b' : '#0f172a';
+      ctx.textAlign = c.a;
+      let txt = String(vals[k]);
+      while (ctx.measureText(txt).width > c.w - 16 && txt.length > 4) txt = txt.slice(0, -2) + '…';
+      ctx.fillText(txt, c.a === 'center' ? cx - c.w / 2 : cx - 10, y + RH / 2);
+      cx -= c.w;
+    }
+    y += RH;
+  }
+  // التذييل
+  ctx.fillStyle = '#64748b'; ctx.font = '600 12.5px Cairo, Tahoma, Arial'; ctx.textAlign = 'right';
+  ctx.fillText(`${ORG_HEAD} — ${ORG_COMMITTEE} · طُبع في ${fmtDate(new Date().toISOString().slice(0, 10))}${rows.length > maxRows ? ` (يُعرض أول ${numAr(maxRows)} من ${numAr(rows.length)} عضو — استخدم PDF أو Excel للكشف الكامل)` : ''}`, W - PAD, y + 28);
+  const a = document.createElement('a');
+  a.href = cv.toDataURL('image/png');
+  a.download = `${isApp ? 'promotions-approved' : 'promotions-waiting'}-${new Date().toISOString().slice(0, 10)}.png`;
+  a.click();
+  toast('تم تنزيل صورة الكشف (PNG) ✓');
+}
 function promoAdminView() {
-  const A = S.promoAdm, r = A.round, it = A.items || [], F = S.promoF || (S.promoF = { k: '', q: '' });
-  const key = x => x.grade + ' ← ' + x.next;
-  const by = it.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {});
-  const q = F.q.trim(), rows = it.filter(x => (!F.k || key(x) === F.k) && (!q || [x.name, x.job, x.wp].join(' ').includes(q)));
+  const { A, r, F, isApp, by, rows } = promoData();
+  const pendCnt = (A.items || []).length, appCnt = (A.approved || []).length;
+  const appIds = new Set((A.approved || []).map(x => x.id));
   return `<div class="card pr-head"><form id="prF" class="form"><div class="pr-hrow">
-      <label>اسم الحركة<input name="title" required value="${esc(r ? r.title : 'حركة ترقيات يناير 2027')}"></label>
-      <label>تاريخ القطع<input name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label>
-      <button class="btn">${r ? 'حفظ' : 'إنشاء الحركة'}</button></div>
+      <label class="f"><span>اسم الحركة</span><input class="input" name="title" required value="${esc(r ? r.title : 'حركة ترقيات يناير 2027')}"></label>
+      <label class="f"><span>تاريخ القطع</span><input class="input" name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label>
+      <button class="btn" style="align-self:end">${r ? 'حفظ' : 'إنشاء الحركة'}</button></div>
       ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>` : ''}</form>
       ${(A.unknown || []).length ? `<div class="alert warn">درجات خارج جدول الترقيات (مستبعدة من الحركة): ${A.unknown.map(esc).join('، ')}</div>` : ''}</div>
-    ${r ? `<div class="pr-kpi"><button type="button" class="${!F.k ? 'on' : ''}" data-prk=""><b>${numAr(it.length)}</b><small>إجمالي المستوفين</small></button>
+    ${r ? `<div class="card pr-expbar">
+      <div class="stl-segs">
+        <button type="button" class="${!isApp ? 'on' : ''}" data-prtab="pending">⏳ المستحقون في الانتظار (${numAr(pendCnt)})</button>
+        <button type="button" class="${isApp ? 'on' : ''}" data-prtab="approved">✅ المعتمدون للدرجات (${numAr(appCnt)})</button>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn sm gold" data-prexp="pdf">🖨️ طباعة / PDF</button>
+        <button type="button" class="btn sm sec" data-prexp="xlsx">📊 Excel (.xlsx)</button>
+        <button type="button" class="btn sm sec" data-prexp="png">🖼️ صورة (PNG)</button>
+      </div>
+    </div>
+    <div class="pr-kpi"><button type="button" class="${!F.k ? 'on' : ''}" data-prk=""><b>${numAr(isApp ? appCnt : pendCnt)}</b><small>${isApp ? 'إجمالي المعتمدين' : 'إجمالي المستوفين'}</small></button>
       ${Object.entries(by).map(([k, v]) => { const [a, b2] = k.split(' ← '); return `<button type="button" class="${F.k === k ? 'on' : ''}" data-prk="${esc(k)}"><b>${numAr(v)}</b><small>${esc(a)} <i>←</i> ${esc(b2)}</small></button>`; }).join('')}</div>
-    <div class="card pr-list"><div class="pr-tools"><input id="prQ" type="search" placeholder="🔍 بحث بالاسم أو الرقم أو جهة العمل" value="${esc(F.q)}"><span class="muted">${numAr(rows.length)} عضو</span></div>
-      <div class="pr-th"><span>العضو</span><span>الدرجة الحالية</span><span>المستحقة</span><span>تاريخ الاستيفاء</span></div>
-      ${rows.slice(0, 400).map(x => `<div class="pr-row"><div class="pr-nm"><a href="#/person/${esc(x.id)}"><b>${esc(x.name)}</b></a><small>${esc(x.job || '')}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
-        <div class="pr-g"><span>${esc(x.grade)}</span><small>منذ ${dt(x.since)}</small></div><div class="pr-n"><b>${esc(x.next)}</b></div><div class="pr-d">${dt(x.due)}</div></div>`).join('') || '<div class="muted">لا نتائج.</div>'}</div>` : ''}`;
+    <div class="card pr-list"><div class="pr-tools"><input class="input" id="prQ" type="search" placeholder="🔍 بحث بالاسم أو الرقم أو جهة العمل" value="${esc(F.q)}"><span class="muted">${numAr(rows.length)} عضو</span></div>
+      <div class="pr-th"><span>العضو</span><span>الدرجة الحالية</span><span>${isApp ? 'المعتمدة' : 'المستحقة'}</span><span>${isApp ? 'تاريخ الاعتماد' : 'تاريخ الاستيفاء'}</span><span>إجراء</span></div>
+      ${rows.slice(0, 400).map(x => { const isOk = appIds.has(x.id); return `<div class="pr-row"><div class="pr-nm"><a href="#/person/${esc(x.id)}"><b>${esc(x.name)}</b></a><small>${esc(x.job || '')}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
+        <div class="pr-g"><span>${esc(x.grade)}</span><small>${x.since ? 'منذ ' + dt(x.since) : '—'}</small></div>
+        <div class="pr-n"><b class="${isOk ? 'ok' : ''}">${esc(x.target)}</b></div>
+        <div class="pr-d">${x.date ? dt(x.date) : '—'}</div>
+        <div class="pr-act">${isOk ? `<button type="button" class="btn sm sec" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="0" title="إلغاء الاعتماد">✅ معتمد</button>` : `<button type="button" class="btn sm gold" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="1">✓ اعتماد</button>`}</div></div>`; }).join('') || `<div class="empty">${isApp ? 'لم يُعتمد أعضاء بعد — يمكنك اعتماد المستحقين من تبويب «المستحقون في الانتظار».' : 'لا نتائج.'}</div>`}</div>` : ''}`;
 }
 function bindPromoFilters() {
-  const redraw = () => { const v = $('#prV'); if (!v) return; const ae = document.activeElement && document.activeElement.id; v.innerHTML = promoAdminView(); bindPromoFilters();
+  const redraw = () => { const v = $('#prV'); if (!v) return; const ae = document.activeElement && document.activeElement.id; v.innerHTML = promoAdminView(); enhanceDates(v); bindPromoFilters();
     const pf = $('#prF'); if (pf && S.promoSubmit) pf.onsubmit = S.promoSubmit; if (ae === 'prQ') { const n = $('#prQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
+  document.querySelectorAll('[data-prtab]').forEach(b => b.onclick = () => { S.promoF.tab = b.dataset.prtab; S.promoF.k = ''; redraw(); });
   document.querySelectorAll('[data-prk]').forEach(b => b.onclick = () => { S.promoF.k = b.dataset.prk; redraw(); });
+  document.querySelectorAll('[data-prexp]').forEach(b => b.onclick = () => {
+    const t = b.dataset.prexp, m = S.promoF.tab || 'pending';
+    if (t === 'pdf') printDoc(promoReportHTML(m), { landscape: true });
+    else if (t === 'xlsx') exportPromoXLSX(m);
+    else if (t === 'png') exportPromoPNG(m);
+  });
+  document.querySelectorAll('[data-prapp]').forEach(b => b.onclick = async () => {
+    const on = b.dataset.pron === '1';
+    const res = await busy(b, () => call('PROMO_APPROVE_TOGGLE', { person_id: b.dataset.prapp, to_grade: b.dataset.prto, approve: on }));
+    if (!res.success) return toast(res.message || 'تأكد من تطبيق الترحيل 94 في Supabase', true);
+    const adm = await call('PROMO_ADMIN'); if (adm.success) S.promoAdm = adm;
+    toast(on ? 'تم اعتماد الترقية ✓' : 'تم إلغاء الاعتماد'); redraw();
+  });
   const q = $('#prQ'); if (q) { let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.promoF.q = q.value; redraw(); }, 250); }; }
 }
 function homeView() {
@@ -1276,7 +1457,7 @@ function homeView() {
   const elig = pr.eligibleToday, ms = S.mySum || { ben: 0, fam: (pr.family || []).length };
   const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
   const quick = QUICK.map(k => k === 'profile' ? { i: '🪪', b: 'ملفي', href: '#/profile' } : MEMBER_SERVICES.find(x => x.key === k));
-  const pm = S.promo || {}, promoBox = pm.won ? `<div class="promo-box won">🎉 <div><b>مبروك! صدر قرار ترقيتك إلى «${esc(pm.won.to)}»</b><small>${esc(pm.round.title)}${pm.won.eff ? ' · اعتباراً من ' + esc(pm.won.eff) : ''}</small></div></div>`
+  const pm = S.promo || {}, promoBox = pm.won ? `<div class="promo-box won">🎉 <div><b>مبروك! صدر قرار ترقيتك إلى «${esc(pm.won.to)}»</b><small>${esc(pm.round.title)}${pm.won.eff ? ' · اعتباراً من ' + dt(pm.won.eff) : ''}</small></div></div>`
     : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة (الترقية بالأقدمية والاختيار وفق اللائحة)</small></div></div>` : '';
   const bd = (pr.board || []).find(x => !x.to_date), sub = [p.grade, p.workplace].filter(Boolean);
   return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="m-hero">
