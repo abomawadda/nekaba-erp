@@ -442,6 +442,7 @@ function openModal(html, onMount, cls = '') {
   m.hidden = false;
   m.onclick = e => { if (e.target === m) closeModal(); };
   m.querySelector('[data-mclose]').onclick = closeModal;
+  m.querySelectorAll('[data-close]').forEach(b => { b.onclick = closeModal; });
   onMount && onMount(m);
   enhanceUI(m);
 }
