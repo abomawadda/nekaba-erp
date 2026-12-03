@@ -1858,22 +1858,40 @@ function profileBody(pr, admin, part) {
     <div class="row"><b>الملف مكتمل ${c.percent}%</b></div>
     ${c.missing.length ? `<div class="chips" style="margin-top:6px">${c.missing.map(m => `<span class="chip">${esc(m)}</span>`).join('')}</div>` : ''}
   </div>`; P.job = `
-  <div class="card"><h2>🏢 البيانات الوظيفية والنقابية<span class="sp"></span>
-      ${admin ? (can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button><button class="btn sm sec" data-act="stateEdit">🔄 تغيير الحالة</button>' : '')
-              : '<button class="btn sm sec" data-act="request">طلب تعديل</button>'}
-      ${admin && can('profile.edit') ? '<button class="btn sm sec" data-act="editAdmin">تعديل</button><button class="btn sm bad" data-act="personDel">🗑️ حذف</button>' : ''}</h2>
-    ${pfTiles([['🏛️', 'التنظيم النقابي', p.union_org], ['🔖', 'الحالة', p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(p.member_state)}</span>` : '', 1],
-      ['📍', 'جهة العمل', p.workplace], ['💼', 'الوظيفة', p.job_title], ['🎖️', 'الدرجة', p.grade], ['🪪', 'الرقم القومي', p.national_id, 0, 1],
-      ['📅', 'تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1], ['🧾', 'الرقم التأميني', p.insurance_no, 0, 1],
+  <div class="card pf-pro-card">
+    <div class="pf-pro-hd">
+      <div class="pf-pro-ttl"><span class="pf-pro-ic">🏢</span><div><h2>البيانات الوظيفية والنقابية</h2><small>${esc([p.job_title, p.workplace].filter(Boolean).join(' · ') || 'السجل الوظيفي والنقابي')}</small></div></div>
+      <div class="pf-pro-acts">
+        ${admin && can('profile.edit') ? '<button class="btn sm gold" data-act="editAdmin">✏️ تعديل شامل</button>' : ''}
+        ${admin ? (can('profile.movement') ? '<button class="btn sm" data-act="movement">+ حركة</button><button class="btn sm sec" data-act="stateEdit">🔄 الحالة</button>' : '')
+                : '<button class="btn sm sec" data-act="request">طلب تعديل</button>'}
+        ${admin && can('profile.edit') ? '<button class="btn sm bad" data-act="personDel" title="حذف العضو">🗑️</button>' : ''}
+      </div>
+    </div>
+    <div class="pf-badges">
+      ${p.union_org ? `<span class="pill ${p.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">🏛️ ${esc(p.union_org)}</span>` : ''}
+      ${p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">🔖 ${esc(p.member_state)}</span>` : ''}
+      ${p.grade ? `<span class="pill">🎖️ ${esc(p.grade)}</span>` : ''}
+      ${p.workplace ? `<span class="pill">📍 ${esc(p.workplace)}</span>` : ''}
+    </div>
+    ${pfTiles([['💼', 'المسمى الوظيفي', p.job_title], ['📍', 'مكان / جهة العمل', p.workplace],
+      ['🎖️', 'الدرجة الوظيفية', p.grade], ['🏛️', 'التنظيم النقابي', p.union_org],
+      ['🪪', 'الرقم القومي', p.national_id, 0, 1], ['🧾', 'الرقم التأميني', p.insurance_no, 0, 1],
+      ['📅', 'تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1],
+      ...(p.retirement_date ? [['🏁', 'تاريخ المعاش', dt(p.retirement_date), 1]] : []),
       ...(p.monthly_dues != null ? [['💳', 'الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])])}
     ${reqPending.length ? `<div class="alert warn" style="margin-top:10px">طلبات تعديل تحت المراجعة: ${reqPending.map(r => esc(FIELD_LBL[r.field] || r.field) + ' ← ' + esc(r.new_value)).join(' · ')}
       <button class="btn sm sec" data-act="myCrPrint" style="margin-inline-start:8px">🖨️ طباعة الطلب</button></div>` : ''}
   </div>`; P.personal = `
-  <div class="card"><h2>📇 ${admin ? "البيانات الشخصية" : "بياناتي الشخصية"}<span class="sp"></span>
-      ${(!admin || can('profile.edit')) ? '<button class="btn sm sec" data-act="editSelf">تعديل</button>' : ''}</h2>
-    ${pfTiles([['📱', 'الموبايل', p.phone, 0, 1], ['📞', 'موبايل 2', p.phone2, 0, 1], ['✉️', 'البريد', p.email, 0, 1], ['🏠', 'العنوان', p.address, 0, 0, 1],
+  <div class="card pf-pro-card">
+    <div class="pf-pro-hd">
+      <div class="pf-pro-ttl"><span class="pf-pro-ic">📇</span><div><h2>${admin ? "البيانات الشخصية والتواصل" : "بياناتي الشخصية"}</h2><small>${esc([p.phone, p.email].filter(Boolean).join(' · ') || 'بيانات الاتصال والمعلومات الشخصية')}</small></div></div>
+      <div class="pf-pro-acts">${(!admin || can('profile.edit')) ? '<button class="btn sm sec" data-act="editSelf">✏️ تعديل</button>' : ''}</div>
+    </div>
+    ${pfTiles([['📱', 'الموبايل', p.phone, 0, 1], ['📞', 'موبايل 2', p.phone2, 0, 1], ['✉️', 'البريد الإلكتروني', p.email, 0, 1], ['🎂', 'تاريخ الميلاد', p.birth_date ? dt(p.birth_date) : '', 1],
+      ['🏠', 'العنوان', p.address, 0, 0, 1],
       ['🎓', 'المؤهل', p.qualification], ['📚', 'التخصص', p.specialization], ['💍', 'الحالة الاجتماعية', p.marital_status], ['⚧', 'النوع', p.gender],
-      ['🎂', 'تاريخ الميلاد', p.birth_date ? dt(p.birth_date) : '', 1], ['🩸', 'فصيلة الدم', p.blood_type],
+      ['🩸', 'فصيلة الدم', p.blood_type],
       ['🚑', 'للطوارئ', em.name ? `${em.name}${em.relation ? ' (' + em.relation + ')' : ''}${em.phone ? ' · ' + em.phone : ''}` : '', 0, 0, 1]])}
   </div>`; P.board = `
   ${(pr.board || []).length ? `<div class="card"><h2>🏛️ ${admin ? 'عضوية المجلس' : 'عضويتي في المجلس'}</h2>
@@ -1884,8 +1902,10 @@ function profileBody(pr, admin, part) {
 }
 // بطاقات بيانات احترافية: [أيقونة، العنوان، القيمة، html؟، أرقام LTR؟، عرض كامل؟]
 function pfTiles(items) {
-  return `<dl class="pf-list">${items.map(([i, l, v, html, ltr]) => `<div class="pf-row${v ? '' : ' pf-nil'}"><dt><span class="pf-i">${i}</span>${esc(l)}</dt>
-    <dd${ltr ? ' dir="ltr"' : ''}>${v ? (html ? v : esc(v)) : '<span class="pf-na">غير مسجّل</span>'}</dd></div>`).join('')}</dl>`;
+  return `<div class="pf-grid">${items.map(([i, l, v, html, ltr, full]) => `<div class="pf-tile${v ? '' : ' nil'}${full ? ' full' : ''}">
+    <span class="pf-tic">${i}</span>
+    <div class="pf-tbd"><small>${esc(l)}</small><b${ltr ? ' dir="ltr"' : ''}>${v ? (html ? v : esc(v)) : '<span class="pf-na">غير مسجّل</span>'}</b></div>
+  </div>`).join('')}</div>`;
 }
 const MV_ICON = { member_state: '🔖', union_org: '🏛️', workplace: '📍', job_title: '💼', grade: '🎖️' };
 function movementsHTML(pr) {
@@ -2211,20 +2231,61 @@ function toValueInput(field) {
                     : `<input class="input" name="toValue" required>`;
 }
 function adminFieldsForm(p) {
-  return `<h3>تعديل البيانات الإدارية</h3><form id="af">
-    <label class="f"><span>الاسم</span><input class="input" name="full_name" value="${esc(p.full_name)}" required></label>
-    <div class="grid2">
-      <label class="f"><span>الرقم الوظيفي</span><input class="input" name="job_id" value="${esc(p.job_id)}"></label>
-      <label class="f"><span>الرقم القومي</span><input class="input" name="national_id" maxlength="14" value="${esc(p.national_id)}"></label></div>
-    <div class="grid2">
-      <label class="f"><span>تاريخ التعيين</span><input class="input" type="date" name="hire_date" value="${esc(p.hire_date)}"></label>
-      <label class="f"><span>الرقم التأميني</span><input class="input" name="insurance_no" value="${esc(p.insurance_no)}"></label></div>
-    <div class="grid2">
-      <label class="f"><span>تاريخ المعاش</span><input class="input" type="date" name="retirement_date" value="${esc(p.retirement_date)}"></label>
-      <label class="f"><span>الاستقطاع الشهري</span><input class="input" name="monthly_dues" inputmode="decimal" value="${esc(p.monthly_dues)}"></label></div>
-    <label class="f"><span>سبب التعديل (يُسجَّل)</span><input class="input" name="reason" required></label>
+  const today = new Date().toISOString().slice(0, 10);
+  const wps = listOpts('workplace'), jts = listOpts('job_title'), grds = [...new Set([...PROMO_ORD, ...listOpts('grade')])];
+  return `<h3>✏️ تعديل شامل لبيانات العضو (الإدارة)</h3><form id="af">
+    <div class="form-sec"><div class="form-sec-hd"><span>🏢 ١. البيانات الوظيفية والنقابية</span></div>
+      <div class="grid2">
+        <label class="f"><span>الاسم الرباعي</span><input class="input" name="full_name" value="${esc(p.full_name)}" required></label>
+        <label class="f"><span>الرقم الوظيفي</span><input class="input" name="job_id" dir="ltr" value="${esc(p.job_id)}"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>المسمى الوظيفي (الوظيفة)</span><input class="input" name="job_title" list="dlJobT" value="${esc(p.job_title || '')}" placeholder="مثال: مدير منشأة / فني أول"><datalist id="dlJobT">${jts.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+        <label class="f"><span>مكان / جهة العمل</span><input class="input" name="workplace" list="dlWp" value="${esc(p.workplace || '')}" placeholder="مثال: ميت غمر / المنصورة شرق"><datalist id="dlWp">${wps.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+      </div>
+      <div class="grid3">
+        <label class="f"><span>الدرجة الوظيفية</span><input class="input" name="grade" list="dlGrd" value="${esc(p.grade || '')}"><datalist id="dlGrd">${grds.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+        <label class="f"><span>التنظيم النقابي</span><select class="input" name="union_org">${options(ORGS, p.union_org, false)}</select></label>
+        <label class="f"><span>الحالة</span><select class="input" name="member_state">${options(STATES, p.member_state, false)}</select></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>تاريخ سريان التعديلات الوظيفية</span><input class="input" type="date" name="mv_date" value="${today}"></label>
+        <label class="f"><span>سبب التعديل (اختياري)</span><input class="input" name="reason" placeholder="مثال: تحديث إداري / قرار نقل…"></label>
+      </div>
+    </div>
+    <div class="form-sec"><div class="form-sec-hd"><span>🪪 ٢. البيانات الرسمية والتعيين</span></div>
+      <div class="grid3">
+        <label class="f"><span>الرقم القومي</span><input class="input" name="national_id" dir="ltr" maxlength="14" value="${esc(p.national_id)}"></label>
+        <label class="f"><span>الرقم التأميني</span><input class="input" name="insurance_no" dir="ltr" value="${esc(p.insurance_no)}"></label>
+        <label class="f"><span>الاستقطاع الشهري (ج.م)</span><input class="input" name="monthly_dues" dir="ltr" inputmode="decimal" value="${esc(p.monthly_dues)}"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>تاريخ التعيين</span><input class="input" type="date" name="hire_date" value="${esc(p.hire_date)}"></label>
+        <label class="f"><span>تاريخ المعاش</span><input class="input" type="date" name="retirement_date" value="${esc(p.retirement_date)}"></label>
+      </div>
+    </div>
+    <div class="form-sec"><div class="form-sec-hd"><span>📇 ٣. البيانات الشخصية والتواصل</span></div>
+      <div class="grid3">
+        <label class="f"><span>الموبايل</span><input class="input" name="phone" dir="ltr" inputmode="tel" value="${esc(p.phone)}"></label>
+        <label class="f"><span>موبايل 2</span><input class="input" name="phone2" dir="ltr" inputmode="tel" value="${esc(p.phone2)}"></label>
+        <label class="f"><span>البريد الإلكتروني</span><input class="input" name="email" dir="ltr" type="email" value="${esc(p.email)}"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>العنوان</span><input class="input" name="address" value="${esc(p.address)}"></label>
+        <label class="f"><span>المؤهل</span><select class="input" name="qualification">${options(listOpts('qualification'), p.qualification)}</select></label>
+      </div>
+      <div class="grid3">
+        <label class="f"><span>التخصص</span><input class="input" name="specialization" value="${esc(p.specialization)}"></label>
+        <label class="f"><span>الحالة الاجتماعية</span><select class="input" name="marital_status">${options(MARITAL, p.marital_status)}</select></label>
+        <label class="f"><span>النوع</span><select class="input" name="gender">${options(['ذكر', 'أنثى'], p.gender)}</select></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>تاريخ الميلاد</span><input class="input" type="date" name="birth_date" value="${esc(p.birth_date)}"></label>
+        <label class="f"><span>فصيلة الدم</span><select class="input" name="blood_type">${options(['A+','A-','B+','B-','AB+','AB-','O+','O-'], p.blood_type)}</select></label>
+      </div>
+    </div>
     <div id="ferr"></div>
-    <div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+    <div class="acts"><button class="btn gold" type="submit">💾 حفظ جميع التعديلات</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
 function requestsView() {
   const items = S.requests || [];
@@ -7294,13 +7355,40 @@ function bindPage(gridOnly) {
     const r = await busy(b, () => call('PERSON_DELETE', { id: pid })); if (!r.success) return uiConfirm({ title: 'تعذّر الحذف', msg: r.message, tone: 'warn', okText: 'حسناً' });
     toast('حُذف العضو ✓'); S.memAll = null; S.gaData = null; location.hash = '#/admin'; });
   on('editAdmin', () => openModal(adminFieldsForm(pr.person), () => {
-    $('#modal [data-close]').onclick = closeModal;
-    $('#af').onsubmit = async e => { e.preventDefault();
-      const d = formData(e.target), reason = d.reason; delete d.reason;
-      const r = await busy(e.target.querySelector('[type=submit]'), () => call('SAVE_PERSON', { id: pid, fields: d, reason }));
-      if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-      closeModal(); toast('اتحفظ ✓'); S.person = r.profile; S.memAll = null; render(); };
-  }));
+    $('#af').onsubmit = async e => {
+      e.preventDefault();
+      const d = formData(e.target), p0 = pr.person;
+      const reason = (d.reason || '').trim() || 'تحديث إداري';
+      const mvDate = d.mv_date || new Date().toISOString().slice(0, 10);
+      delete d.reason; delete d.mv_date;
+      const mvFields = ['job_title', 'workplace', 'grade', 'union_org', 'member_state'];
+      const mvChanges = [];
+      mvFields.forEach(k => {
+        const nv = (d[k] || '').trim(), ov = (p0[k] || '').trim();
+        if (nv && nv !== ov) mvChanges.push([k, nv]);
+        delete d[k];
+      });
+      for (const k of ['phone', 'phone2']) if (d[k] && !/^01\d{9}$/.test(d[k])) {
+        $('#ferr').innerHTML = `<div class="alert bad">${FIELD_LBL[k]} لازم 11 رقم ويبدأ بـ 01</div>`; return;
+      }
+      const btn = e.target.querySelector('[type=submit]');
+      await busy(btn, async () => {
+        let lastProf = null;
+        const r = await call('SAVE_PERSON', { id: pid, fields: d, reason });
+        if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        lastProf = r.profile;
+        for (const [field, toValue] of mvChanges) {
+          const kind = field === 'workplace' ? 'نقل' : field === 'grade' ? 'ترقية' : field === 'job_title' ? 'تكليف' : 'أخرى';
+          const mr = await call('ADD_MOVEMENT', { personId: pid, field, toValue, effectiveDate: mvDate, kind, notes: reason });
+          if (!mr.success) { $('#ferr').innerHTML = `<div class="alert bad">في ${FIELD_LBL[field] || field}: ${esc(mr.message)}</div>`; return; }
+          if (mr.profile) lastProf = mr.profile;
+        }
+        closeModal(); toast('تم حفظ جميع التعديلات بنجاح ✓');
+        if (lastProf) S.person = lastProf;
+        S.memAll = null; S.promoAdm = null; render();
+      });
+    };
+  }, 'lg'));
 
   const gs = $('#gs');
   if (gs) gs.onsubmit = async e => { e.preventDefault(); S.q = formData(gs).q; if (!S.q) return;

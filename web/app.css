@@ -1761,3 +1761,25 @@ td.nm{min-width:max-content}
 .ed-tbl tr.ed-grp td b{float:left;background:#3b1f6e;color:#fff;padding:1px 9px;border-radius:999px;font-size:11px}
 .ed-tbl tr.ed-subgrp td{background:#f8f5ff!important;color:#5b21b6!important;font-weight:800;font-size:11.5px;padding:5px 14px!important;border-bottom:1.5px solid #ddd6fe!important}
 .ed-tbl tr.ed-subgrp td small{float:left;color:#64748b;font-weight:700}
+
+/* ── تصميم احترافي لبطاقات ملف العضو ── */
+.pf-pro-card{padding:16px!important;border:1px solid #e6def2}
+.pf-pro-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:12px;border-bottom:1.5px solid #f1ecf9}
+.pf-pro-ttl{display:flex;align-items:center;gap:10px;min-width:0}
+.pf-pro-ic{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#f3eefc,#ede9fe);border:1px solid #ddd6fe;display:grid;place-items:center;font-size:18px;flex:none}
+.pf-pro-ttl h2{margin:0;font-size:16px;color:var(--brand)}
+.pf-pro-ttl small{display:block;font-size:12px;color:#64748b;margin-top:2px}
+.pf-pro-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pf-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+@media(max-width:640px){.pf-grid{grid-template-columns:1fr}}
+.pf-tile{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#faf9fd;border:1px solid #ece5f6;border-radius:11px;transition:border-color .14s,background .14s}
+.pf-tile:hover{border-color:#c4b5fd;background:#f5f0ff}
+.pf-tile.full{grid-column:1/-1}
+.pf-tile.nil{opacity:.68;background:#fcfcfd}
+.pf-tic{width:32px;height:32px;border-radius:9px;background:#fff;border:1px solid #e6def2;display:grid;place-items:center;font-size:15px;flex:none}
+.pf-tbd{min-width:0;flex:1}
+.pf-tbd small{display:block;font-size:11px;font-weight:700;color:#64748b;margin-bottom:2px}
+.pf-tbd b{display:block;font-size:13.5px;color:#0f172a;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-tile.full .pf-tbd b{white-space:normal}
+.pf-na{font-weight:500;color:#94a3b8;font-size:12px}
