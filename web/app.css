@@ -1673,3 +1673,27 @@ td.nm{min-width:max-content}
 .bnk-stmt-tbl td.ldg-desc{min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bnk-stmt-tbl .bnk-chq{font-size:11.5px;padding:1px 6px}
 @media(max-width:860px){.bnk-stmt-tbl{min-width:740px!important}}
+
+/* ── تصميم احترافي واحتواء كامل لجدول كشف الأعضاء بدون تمرير أفقي ── */
+.mlist-wrap .bt{table-layout:fixed;width:100%;min-width:0!important;font-size:12.5px}
+.mlist-wrap .bt th{padding:9px 6px;font-size:12px;white-space:nowrap}
+.mlist-wrap .bt td{padding:7px 6px;vertical-align:middle}
+.mlist-wrap .bt th:nth-child(1),.mlist-wrap .bt td:nth-child(1){width:4%;text-align:center}
+.mlist-wrap .bt th:nth-child(2),.mlist-wrap .bt td:nth-child(2){width:8%;text-align:center}
+.mlist-wrap .bt th:nth-child(3),.mlist-wrap .bt td:nth-child(3){width:24%;min-width:0!important}
+.mlist-wrap .bt th:nth-child(4),.mlist-wrap .bt td:nth-child(4){width:11%;text-align:center}
+.mlist-wrap .bt th:nth-child(5),.mlist-wrap .bt td:nth-child(5){width:12%}
+.mlist-wrap .bt th:nth-child(6),.mlist-wrap .bt td:nth-child(6){width:16%}
+.mlist-wrap .bt th:nth-child(7),.mlist-wrap .bt td:nth-child(7){width:12.5%;text-align:center}
+.mlist-wrap .bt th:nth-child(8),.mlist-wrap .bt td:nth-child(8){width:8.5%;text-align:center}
+.mlist-wrap .bt th:nth-child(9),.mlist-wrap .bt td:nth-child(9){width:4%;text-align:center}
+.mlist-wrap .m-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#0f172a}
+.ml-idx{font-size:11.5px;color:#64748b;font-weight:700}
+.ml-ph{font-size:12px;color:#334155}
+.ml-wp{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#334155}
+.ml-job b{display:block;font-size:12.5px;font-weight:700;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-job small{display:block;font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-st{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.ml-st .pill{font-size:11px;padding:1.5px 7px}
+.ml-fam{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:6px;background:#f3eefc;color:var(--brand);font-size:11.5px;font-weight:800}
+@media(max-width:960px){.mlist-wrap .bt{min-width:820px!important}}

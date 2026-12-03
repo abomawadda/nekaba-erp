@@ -894,18 +894,17 @@ function memberListsView() {
     <div class="kpis"><div class="kpi"><i>👥</i><div><b>${numAr(r.total)}</b><small>عضو في الكشف</small></div></div>
       ${Object.entries(r.byState || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `<div class="kpi"><i>🪪</i><div><b>${numAr(v)}</b><small>${esc(k)}</small></div></div>`).join('')}</div>
     ${fixBox(r, f)}
-    ${grid('mlist', [
-      { t: 'م', v: (x, i) => `<span class="muted">${numAr(i + 1)}</span>`, raw: () => 0 },
-      { t: 'الرقم الوظيفي', v: x => x.job_id ? `<span class="m-job-pill">${esc(x.job_id)}</span>` : '<span class="muted">—</span>', raw: x => jobSortNum(x.job_id), num: true },
-      { t: 'الاسم الرباعي', v: x => `<div class="m-nm">${esc(x.full_name)}</div>`, raw: x => x.full_name },
-      { t: 'الموبايل', v: x => x.phone ? `<span class="dt">${esc(x.phone)}</span>` : '<span class="pill warn">—</span>', raw: x => x.phone || '' },
-      { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
-      { t: 'الوظيفة / الدرجة', v: x => `<div>${esc(x.job_title || '—')}</div>${x.grade ? `<small class="muted">${esc(x.grade)}</small>` : ''}`, raw: x => x.job_title || '' },
-      { t: 'التنظيم', v: x => `<span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org || '؟')}</span>`, raw: x => x.union_org || '' },
-      { t: 'الحالة', v: x => `<span class="pill ${x.member_state === 'نشط' ? 'ok' : ''}">${esc(x.member_state || '—')}</span>`, raw: x => x.member_state || '' },
-      { t: 'التعيين', v: x => dt(x.hire_date), raw: x => x.hire_date || '' },
-      { t: 'الأسرة', v: x => numAr(x.family), raw: x => +x.family, num: true },
-    ], sortMembers(r.items), { title: '📋 كشف الأعضاء (مرتب بالرقم الوظيفي تصاعدياً)', file: 'members-list', attr: x => `data-person="${x.id}"`, empty: 'لا أعضاء مطابقين' })}
+    <div class="mlist-wrap">${grid('mlist', [
+      { t: 'م', v: (x, i) => `<span class="ml-idx">${numAr((i || 0) + 1)}</span>`, raw: () => 0 },
+      { t: 'الوظيفي', v: x => x.job_id ? `<span class="m-job-pill">${esc(x.job_id)}</span>` : '<span class="muted">—</span>', raw: x => jobSortNum(x.job_id), num: true },
+      { t: 'الاسم الرباعي', v: x => `<div class="m-nm" title="${esc(x.full_name)}">${esc(x.full_name)}</div>`, raw: x => x.full_name },
+      { t: 'الموبايل', v: x => x.phone ? `<span class="dt ml-ph">${esc(x.phone)}</span>` : '<span class="muted">—</span>', raw: x => x.phone || '' },
+      { t: 'جهة العمل', v: x => `<span class="ml-wp" title="${esc(x.workplace || '')}">${esc(x.workplace || '—')}</span>`, raw: x => x.workplace || '' },
+      { t: 'الوظيفة / الدرجة', v: x => `<div class="ml-job" title="${esc((x.job_title || '') + (x.grade ? ' — ' + x.grade : ''))}"><b>${esc(x.job_title || '—')}</b>${x.grade ? `<small>${esc(x.grade)}</small>` : ''}</div>`, raw: x => x.job_title || '' },
+      { t: 'التنظيم والحالة', v: x => `<div class="ml-st"><span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org === 'النقابة العامة' ? 'نقابة عامة' : (x.union_org || '؟'))}</span><span class="pill ${x.member_state === 'نشط' ? 'ok' : ''}">${esc(x.member_state || '—')}</span></div>`, raw: x => `${x.union_org || ''} ${x.member_state || ''}` },
+      { t: 'التعيين', v: x => x.hire_date ? dt(x.hire_date) : '<span class="muted">—</span>', raw: x => x.hire_date || '' },
+      { t: 'الأسرة', v: x => `<span class="ml-fam">${numAr(x.family || 0)}</span>`, raw: x => +x.family, num: true },
+    ], sortMembers(r.items), { title: '📋 كشف الأعضاء (مرتب بالرقم الوظيفي تصاعدياً)', file: 'members-list', attr: x => `data-person="${x.id}"`, empty: 'لا أعضاء مطابقين' })}</div>
     <div class="card"><h2>🏢 التوزيع حسب جهة العمل</h2>${bars(r.byWorkplace)}</div>`;
 }
 
@@ -3334,7 +3333,7 @@ function gridView(id) {
 function gridRows(id) {
   const g = G[id], st = S.grid[id], rows = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
   setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? rows.length.toLocaleString('ar-EG') + ' نتيجة' : rows.length.toLocaleString('ar-EG') + (rows.length !== g.rows.length ? ' من ' + g.rows.length.toLocaleString('ar-EG') : '') + ' سجل'; });
-  return rows.map(r => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r) ?? ''}</td>`).join('')}</tr>`).join('')
+  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, i) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
 const gridPrintCols = id => G[id] ? G[id].cols.filter(c => !['سند', 'إجراء', 'إجراءات', '', 'م'].includes(c.t)).length : 0;
