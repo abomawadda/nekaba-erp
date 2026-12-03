@@ -20,9 +20,9 @@ window w as (partition by person_id, field order by effective_date, created_at);
 -- 2) إتاحة حذف حركة مكررة أو خاطئة من «المسيرة» للمدير فقط (DELETE_MOVEMENT) بتعبير نمطي يتحمل اختلاف المسافات
 do $$
 begin
-  if position('DELETE_MOVEMENT' in pg_get_functiondef('api.handle(text,jsonb,jsonb)'::regprocedure)) = 0 then
+  if position('DELETE_MOVEMENT' in pg_get_functiondef('api.handle_core(text,jsonb,jsonb)'::regprocedure)) = 0 then
     perform core.patch_function_re(
-      'api.handle(text,jsonb,jsonb)'::regprocedure,
+      'api.handle_core(text,jsonb,jsonb)'::regprocedure,
       $a$(\s+)elsif\s+p_action\s*=\s*'LIST_CHANGE_REQUESTS'\s+then$a$,
       $b$\1elsif p_action = 'DELETE_MOVEMENT' then
     if not core.is_admin(uid) then return api.err('غير مسموح — يتطلب صلاحية المدير.'); end if;
