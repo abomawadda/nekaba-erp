@@ -1783,3 +1783,8 @@ td.nm{min-width:max-content}
 .pf-tbd b{display:block;font-size:13.5px;color:#0f172a;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pf-tile.full .pf-tbd b{white-space:normal}
 .pf-na{font-weight:500;color:#94a3b8;font-size:12px}
+
+/* ── ضمان اتجاه التاريخ يوم/شهر/سنة في جميع تقارير PDF والطباعة العمودية ── */
+.ed-tbl .dt,.erp-doc .dt{direction:ltr!important;unicode-bidi:bidi-override;white-space:nowrap;display:inline-block}
+.pr-pdf-tbl td,.pr-pdf-tbl th{padding:5px 4px!important;font-size:10.5px!important}
+.pr-pdf-tbl td.nm{font-size:11px!important}

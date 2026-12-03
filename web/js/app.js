@@ -1323,7 +1323,7 @@ function promoReportHTML(mode) {
   const ttl = isApp ? 'كشف المستحقين للدرجات المعتمدة (بعد الاعتماد)' : 'كشف المستحقين للترقية (في انتظار الاعتماد)';
   const byG = rows.reduce((m, x) => ((m[x.target] = (m[x.target] || 0) + 1), m), {});
   const topG = Object.entries(byG).sort((a, b) => b[1] - a[1]);
-  const dCol = isApp ? 'تاريخ الاعتماد / السريان' : 'تاريخ الاستيفاء';
+  const dCol = isApp ? 'تاريخ الاعتماد' : 'تاريخ إتمام المدة البينية';
   return erpDoc({
     kind: isApp ? 'كشف ترقيات معتمد' : 'كشف مرشحي الترقيات', code: isApp ? 'PROMO-OK' : 'PROMO-DUE',
     refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: (r && r.cutoff) || new Date().toISOString().slice(0, 10),
@@ -1336,31 +1336,29 @@ function promoReportHTML(mode) {
         ${topG.slice(0, 3).map(([g, n], i) => `<div class="ed-kpi ${['green', 'amber', ''][i]}"><small>إلى درجة ${esc(g)}</small><b>${numAr(n)} عضو</b></div>`).join('')}
       </div>
       <div class="ed-sec">${ttl} — ${esc(filterLbl)} (${numAr(rows.length)} عضو)</div>
-      <table class="ed-tbl" style="table-layout:fixed;width:100%">
+      <table class="ed-tbl pr-pdf-tbl" style="table-layout:fixed;width:100%">
         <thead><tr>
           <th class="c" style="width:4.5%">م</th>
           <th class="c" style="width:9.5%">الوظيفي</th>
-          <th style="width:27%">الاسم الرباعي</th>
+          <th style="width:31.5%">الاسم الرباعي</th>
           <th style="width:15%">جهة العمل</th>
-          <th style="width:14%">الدرجة الحالية</th>
-          <th class="c" style="width:9%">منذ</th>
-          <th class="c" style="width:12%">${isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة'}</th>
-          <th class="c" style="width:9%">${dCol}</th>
+          <th style="width:13%">الدرجة الحالية</th>
+          <th class="c" style="width:13.5%">${isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة'}</th>
+          <th class="c" style="width:13%">${dCol}</th>
         </tr></thead>
         <tbody>${promoGroupedLines(rows).map(ln => ln.kind === 'grp'
-          ? `<tr class="ed-grp"><td colspan="8"><span>🏛️ ${esc(ln.title)}</span><b>${numAr(ln.count)} عضو</b></td></tr>`
+          ? `<tr class="ed-grp"><td colspan="7"><span>🏛️ ${esc(ln.title)}</span><b>${numAr(ln.count)} عضو</b></td></tr>`
           : ln.kind === 'sub'
-          ? `<tr class="ed-subgrp"><td colspan="8"><span>▸ ${esc(ln.title)}</span><small>${numAr(ln.count)} عضو</small></td></tr>`
+          ? `<tr class="ed-subgrp"><td colspan="7"><span>▸ ${esc(ln.title)}</span><small>${numAr(ln.count)} عضو</small></td></tr>`
           : `<tr>
           <td class="c">${numAr(ln.seq)}</td>
-          <td class="c"><span class="dt">${esc(ln.x.job || '—')}</span></td>
+          <td class="c"><span class="dt" dir="ltr">${esc(ln.x.job || '—')}</span></td>
           <td class="nm"><b>${esc(ln.x.name)}</b></td>
           <td>${esc(ln.x.wp || '—')}</td>
           <td>${esc(ln.x.grade)}</td>
-          <td class="c">${ln.x.since ? dt(ln.x.since) : '—'}</td>
           <td class="c"><span class="ed-type ${isApp ? 'in' : ''}">${esc(ln.x.target)}</span></td>
           <td class="c">${ln.x.date ? dt(ln.x.date) : '—'}</td>
-        </tr>`).join('') || '<tr><td colspan="8" class="c">لا توجد بيانات</td></tr>'}</tbody>
+        </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد بيانات</td></tr>'}</tbody>
       </table>`
   });
 }
@@ -1385,14 +1383,13 @@ async function exportPromoPNG(mode) {
   const totalPages = Math.ceil(lines.length / PER_PAGE);
   const W = 1360, PAD = 38, HDR = 156, TH = 44, RH = 39, FTR = 54;
   const cols = [
-    { t: 'م', w: 54, a: 'center' },
-    { t: 'الوظيفي', w: 105, a: 'center' },
-    { t: 'الاسم الرباعي', w: 345, a: 'right' },
-    { t: 'جهة العمل', w: 195, a: 'right' },
-    { t: 'الدرجة الحالية', w: 175, a: 'right' },
-    { t: 'منذ', w: 120, a: 'center' },
-    { t: isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', w: 165, a: 'center' },
-    { t: isApp ? 'تاريخ الاعتماد' : 'تاريخ الاستيفاء', w: 125, a: 'center' },
+    { t: 'م', w: 56, a: 'center' },
+    { t: 'الوظيفي', w: 112, a: 'center' },
+    { t: 'الاسم الرباعي', w: 406, a: 'right' },
+    { t: 'جهة العمل', w: 205, a: 'right' },
+    { t: 'الدرجة الحالية', w: 170, a: 'right' },
+    { t: isApp ? 'الدرجة المعتمدة' : 'الدرجة المستحقة', w: 175, a: 'center' },
+    { t: isApp ? 'تاريخ الاعتماد' : 'إتمام المدة البينية', w: 160, a: 'center' },
   ];
   const baseDate = new Date().toISOString().slice(0, 10);
   const baseName = isApp ? 'promotions-approved' : 'promotions-waiting';
@@ -1426,7 +1423,9 @@ async function exportPromoPNG(mode) {
     ctx.fillStyle = '#ffffff'; ctx.font = '800 18px Cairo, Tahoma, Arial'; ctx.textAlign = 'center';
     ctx.fillText(`${numAr(rows.length)} عضو`, PAD + 127, 40);
     ctx.fillStyle = '#fde68a'; ctx.font = '700 13px Cairo, Tahoma, Arial';
-    ctx.fillText(`تاريخ القطع: ⁦${fmtDate((r && r.cutoff) || '')}⁩`, PAD + 127, 64);
+    ctx.direction = 'ltr'; ctx.textAlign = 'center';
+    ctx.fillText(`${fmtDate((r && r.cutoff) || '')}  :تاريخ القطع`, PAD + 127, 64);
+    ctx.direction = 'rtl';
     ctx.fillStyle = '#e9d5ff'; ctx.font = '700 12.5px Cairo, Tahoma, Arial';
     ctx.fillText(`صفحة ${numAr(pg + 1)} من ${numAr(totalPages)}`, PAD + 127, 86);
     // رأس الجدول في كل صفحة
@@ -1466,14 +1465,14 @@ async function exportPromoPNG(mode) {
       ctx.fillRect(PAD, y, W - PAD * 2, RH);
       ctx.strokeStyle = '#e5ddf2'; ctx.lineWidth = 1;
       ctx.strokeRect(PAD, y, W - PAD * 2, RH);
-      const vals = [numAr(ln.seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', fmtDate(it.since) || '—', it.target || '—', fmtDate(it.date) || '—'];
+      const vals = [numAr(ln.seq), it.job || '—', it.name || '', it.wp || '—', it.grade || '—', it.target || '—', fmtDate(it.date) || '—'];
       let cx = W - PAD;
       for (let k = 0; k < cols.length; k++) {
         const c = cols[k];
         if (k > 0) { ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx, y + RH); ctx.stroke(); }
-        ctx.font = (k === 2 || k === 6) ? '700 14px Cairo, Tahoma, Arial' : '600 13.5px Cairo, Tahoma, Arial';
-        ctx.fillStyle = k === 6 ? (isApp ? '#15803d' : '#5b21b6') : k === 0 ? '#64748b' : '#0f172a';
-        ctx.direction = (k === 1 || k === 5 || k === 7) ? 'ltr' : 'rtl';
+        ctx.font = (k === 2 || k === 5) ? '700 14px Cairo, Tahoma, Arial' : '600 13.5px Cairo, Tahoma, Arial';
+        ctx.fillStyle = k === 5 ? (isApp ? '#15803d' : '#5b21b6') : k === 0 ? '#64748b' : '#0f172a';
+        ctx.direction = (k === 1 || k === 6) ? 'ltr' : 'rtl';
         ctx.textAlign = c.a;
         let txt = String(vals[k]);
         while (ctx.measureText(txt).width > c.w - 16 && txt.length > 4) txt = txt.slice(0, -2) + '…';
@@ -1484,8 +1483,11 @@ async function exportPromoPNG(mode) {
       y += RH;
     }
     // التذييل في كل صفحة
-    ctx.fillStyle = '#64748b'; ctx.font = '600 12.5px Cairo, Tahoma, Arial'; ctx.textAlign = 'right';
-    ctx.fillText(`${ORG_HEAD} — ${ORG_COMMITTEE} · ${filterLbl} · طُبع في ⁦${fmtDate(baseDate)}⁩`, W - PAD, y + 28);
+    ctx.fillStyle = '#64748b'; ctx.font = '600 12.5px Cairo, Tahoma, Arial'; ctx.direction = 'rtl'; ctx.textAlign = 'right';
+    ctx.fillText(`${ORG_HEAD} — ${ORG_COMMITTEE} · ${filterLbl}`, W - PAD, y + 28);
+    ctx.direction = 'ltr'; ctx.textAlign = 'center';
+    ctx.fillText(fmtDate(baseDate), W / 2, y + 28);
+    ctx.direction = 'rtl';
     ctx.textAlign = 'left';
     ctx.fillText(`صفحة ${numAr(pg + 1)} / ${numAr(totalPages)}`, PAD, y + 28);
 
@@ -1566,7 +1568,7 @@ function bindPromoFilters() {
   });
   document.querySelectorAll('[data-prexp]').forEach(b => b.onclick = () => {
     const t = b.dataset.prexp, m = S.promoF.tab || 'pending';
-    if (t === 'pdf') printDoc(promoReportHTML(m), { landscape: true });
+    if (t === 'pdf') printDoc(promoReportHTML(m), { landscape: false });
     else if (t === 'xlsx') exportPromoXLSX(m);
     else if (t === 'png') exportPromoPNG(m);
   });
