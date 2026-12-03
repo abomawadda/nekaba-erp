@@ -4808,7 +4808,7 @@ function chqBookReportHTML(b, allCheques) {
     <td class="c" style="white-space:nowrap">${dt(c.issue_date)}</td>
     <td class="nm"><b>${esc(c.payee_name || '—')}</b></td>
     <td>${purposeCell(c.purpose, c.notes)}</td>
-    <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? `<span class="ed-type out">ملغى</span>${c.void_reason ? '<div style="font-size:9.5px">' + esc(c.void_reason) + '</div>' : ''}` : c.cleared_date ? `<span class="ed-type in">منصرف ${dt(c.cleared_date)}</span>` : `<span class="ed-type">${esc(c.status || 'صادر')} (معلّق)</span>`}</td>
+    <td class="c" style="white-space:nowrap">${c.status === 'ملغى' ? `<span class="ed-type out">ملغى</span>${c.void_reason ? '<div style="font-size:9.5px">' + esc(c.void_reason) + '</div>' : ''}` : c.cleared_date ? dt(c.cleared_date) : `<span class="ed-type">لم يُصرف بعد</span>`}</td>
     <td class="n" style="white-space:nowrap"><b>${money(c.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="7" class="c">لا توجد شيكات صادرة من هذا الدفتر بعد</td></tr>';
   const spoiled = b.spoiled_list || [], gaps = b.gaps || [];
@@ -4834,7 +4834,7 @@ function chqBookReportHTML(b, allCheques) {
           <th class="c" style="width:10%">تاريخ الإصدار</th>
           <th style="width:27%">اسم المستفيد</th>
           <th style="width:23%">الغرض والبيان</th>
-          <th class="c" style="width:14%">الحالة والصرف البنكي</th>
+          <th class="c" style="width:14%">تاريخ الصرف</th>
           <th class="n" style="width:10%">المبلغ (ج.م)</th>
         </tr></thead>
         <tbody>${rows}</tbody>
