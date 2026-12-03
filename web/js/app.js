@@ -1471,12 +1471,34 @@ function promoAdminView() {
     <div class="pr-kpi"><button type="button" class="${!ks.length ? 'on' : ''}" data-prk=""><b>${numAr(isApp ? appCnt : pendCnt)}</b><small>${isApp ? 'الكل (المعتمدون)' : 'الكل (المستوفون)'}</small></button>
       ${Object.entries(by).map(([k, v]) => { const [a, b2] = k.split(' ← '); return `<button type="button" class="${ks.includes(k) ? 'on' : ''}" data-prk="${esc(k)}" title="اضغط للتحديد أو إلغاء التحديد (يمكن اختيار أكثر من فئة)"><b>${numAr(v)}</b><small>${esc(a)} <i>←</i> ${esc(b2)}</small></button>`; }).join('')}</div>
     <div class="card pr-list"><div class="pr-tools"><input class="input" id="prQ" type="search" placeholder="🔍 بحث بالاسم أو الرقم أو جهة العمل" value="${esc(F.q)}"><span class="muted">${numAr(rows.length)} عضو${ks.length ? ' · يمكنك اختيار أكثر من فئة أو «الكل»' : ''}</span></div>
-      <div class="pr-th"><span>العضو</span><span>الدرجة الحالية</span><span>${isApp ? 'المعتمدة' : 'المستحقة'}</span><span>${isApp ? 'تاريخ الاعتماد' : 'تاريخ الاستيفاء'}</span><span>إجراء</span></div>
-      ${rows.slice(0, 400).map(x => { const isOk = appIds.has(x.id); return `<div class="pr-row"><div class="pr-nm"><a href="#/person/${esc(x.id)}"><b>${esc(x.name)}</b></a><small>${esc(x.job || '')}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
-        <div class="pr-g"><span>${esc(x.grade)}</span><small>${x.since ? 'منذ ' + dt(x.since) : '—'}</small></div>
-        <div class="pr-n"><b class="${isOk ? 'ok' : ''}">${esc(x.target)}</b></div>
-        <div class="pr-d">${x.date ? dt(x.date) : '—'}</div>
-        <div class="pr-act">${isOk ? `<button type="button" class="btn sm sec" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="0" title="إلغاء الاعتماد">✅ معتمد</button>` : `<button type="button" class="btn sm gold" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="1">✓ اعتماد</button>`}</div></div>`; }).join('') || `<div class="empty">${isApp ? 'لم يُعتمد أعضاء بعد — يمكنك اعتماد المستحقين من تبويب «المستحقون في الانتظار».' : 'لا نتائج.'}</div>`}</div>` : ''}`;
+      <div class="pr-tbl-wrap">
+        <table class="pr-tbl">
+          <thead><tr>
+            <th class="c" style="width:4%">م</th>
+            <th class="c" style="width:8%">الوظيفي</th>
+            <th style="width:25%">الاسم الرباعي</th>
+            <th style="width:13.5%">جهة العمل</th>
+            <th style="width:11.5%">الدرجة الحالية</th>
+            <th class="c" style="width:9.5%">تاريخ الدرجة</th>
+            <th class="c" style="width:11%">${isApp ? 'المعتمدة' : 'المستحقة'}</th>
+            <th class="c" style="width:9%">${isApp ? 'الاعتماد' : 'الاستيفاء'}</th>
+            <th class="c" style="width:8.5%">إجراء</th>
+          </tr></thead>
+          <tbody>
+            ${rows.slice(0, 400).map((x, i) => { const isOk = appIds.has(x.id); return `<tr>
+              <td class="c" data-l="م"><span class="ml-idx">${numAr(i + 1)}</span></td>
+              <td class="c" data-l="الوظيفي">${x.job ? `<span class="m-job-pill">${esc(x.job)}</span>` : '<span class="muted">—</span>'}</td>
+              <td class="pr-td-nm" data-l="الاسم"><a href="#/person/${esc(x.id)}" title="${esc(x.name)}"><b>${esc(x.name)}</b></a></td>
+              <td class="pr-td-wp" data-l="جهة العمل" title="${esc(x.wp || '')}">${esc(x.wp || '—')}</td>
+              <td class="pr-td-g" data-l="الدرجة الحالية">${esc(x.grade)}</td>
+              <td class="c" data-l="تاريخ الدرجة">${x.since ? dt(x.since) : '<span class="muted">—</span>'}</td>
+              <td class="c" data-l="${isApp ? 'المعتمدة' : 'المستحقة'}"><span class="pr-pill ${isOk || isApp ? 'ok' : ''}">${esc(x.target)}</span></td>
+              <td class="c" data-l="${isApp ? 'الاعتماد' : 'الاستيفاء'}">${x.date ? dt(x.date) : '<span class="muted">—</span>'}</td>
+              <td class="c pr-td-act" data-l="إجراء">${isOk ? `<button type="button" class="btn sm sec" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="0" title="إلغاء الاعتماد">✅ معتمد</button>` : `<button type="button" class="btn sm gold" data-prapp="${esc(x.id)}" data-prto="${esc(x.target)}" data-pron="1">✓ اعتماد</button>`}</td>
+            </tr>`; }).join('') || `<tr><td colspan="9" class="c"><div class="empty">${isApp ? 'لم يُعتمد أعضاء بعد — يمكنك اعتماد المستحقين من تبويب «المستحقون في الانتظار».' : 'لا نتائج.'}</div></td></tr>`}
+          </tbody>
+        </table>
+      </div></div>` : ''}`;
 }
 function bindPromoFilters() {
   const redraw = () => { const v = $('#prV'); if (!v) return; const ae = document.activeElement && document.activeElement.id; v.innerHTML = promoAdminView(); enhanceUI(v); bindPromoFilters();
