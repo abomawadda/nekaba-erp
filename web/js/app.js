@@ -6266,6 +6266,48 @@ function ledgerView() {
     </div>
   </div>`;
 }
+function shortLedgerDesc(desc, who) {
+  const s = cleanDesc(desc, who);
+  if (!s || s === '—') return '—';
+  const rules = [
+    [/رصيد\s*افتتاحي/, 'رصيد افتتاحي'],
+    [/زواج/, 'رعاية زواج'],
+    [/وفاة/, 'رعاية وفاة'],
+    [/علاج|مرض|طبي/, 'رعاية علاج'],
+    [/معاش|تقاعد/, 'حفل معاش'],
+    [/مسابقة/, 'مسابقة رمضان'],
+    [/إفطار|افطار/, 'إفطار رمضان'],
+    [/سلفة/, 'سلفة مؤقتة'],
+    [/ميزاني/, 'إعداد ميزانيات'],
+    [/انتخابات|مشاركة\s*وطنية/, 'مشاركة وطنية'],
+    [/فلسطين/, 'مناصرة فلسطين'],
+    [/أكتوبر|اكتوبر/, 'نصر أكتوبر'],
+    [/شرم/, 'رحلة شرم'],
+    [/إسكندرية|اسكندرية/, 'رحلة إسكندرية'],
+    [/المتحف/, 'رحلة المتحف'],
+    [/الفيوم/, 'رحلة الفيوم'],
+    [/رحلة/, 'مصروفات رحلة'],
+    [/الكتب|كتب/, 'نقل كتب'],
+    [/عزاء/, 'مصاريف عزاء'],
+    [/أتوبيس|اتوبيس|رفح/, 'تأجير أتوبيسات'],
+    [/posline|موقع/i, 'موقع المسابقة'],
+    [/دفتر\s*شيكات|دفاتر\s*شيكات/, 'دفتر شيكات'],
+    [/كشف\s*حساب/, 'كشف حساب'],
+    [/بريد|مطبوعات/, 'رسوم بريدية'],
+    [/رسوم\s*بنكية|عمولات|عمولة|مصاريف\s*بنكية/, 'عمولة بنكية'],
+    [/تحويل|النقابة\s*العامة|مستحقات/, 'تحويل نقابة'],
+    [/إيداع|ايداع|توريد/, 'إيداع بنكي'],
+    [/عهدة/, 'عهدة مؤقتة'],
+  ];
+  for (const [re, lbl] of rules) { if (re.test(s)) return lbl; }
+  const cleaned = s
+    .replace(/^(?:بند\s*خاص|مصروف\s*إداري|مخصص\s*لجنة|ميزانية\s*تشغيل|أخرى|مصروفات|صرف)\s*[—–\-:]?\s*/g, '')
+    .replace(/[—–\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words = (cleaned || s).split(' ').filter(Boolean);
+  return words.slice(0, 2).join(' ');
+}
 function ledgerStatementHTML() {
   const { l, yr, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
   const acc = l.account || {};
@@ -6285,28 +6327,28 @@ function ledgerStatementHTML() {
       </div>
       <table class="ed-tbl bnk-a4">
         <thead><tr>
-          <th class="c" style="width:3.5%">م</th>
-          <th class="c" style="width:8.5%">الإصدار</th>
+          <th class="c bnk-seq" style="width:4.5%">م</th>
+          <th class="c" style="width:9.5%">الإصدار</th>
           <th class="c" style="width:11.5%">رقم الشيك</th>
-          <th class="c" style="width:8.5%">الصرف</th>
-          <th style="width:28.5%">الاسم</th>
-          <th style="width:13.5%">البيان</th>
+          <th class="c" style="width:9.5%">الصرف</th>
+          <th style="width:26%">الاسم</th>
+          <th style="width:12%">البيان</th>
           <th class="n" style="width:8.5%">وارد (+)</th>
           <th class="n" style="width:8.5%">منصرف (−)</th>
-          <th class="n" style="width:9.5%">الرصيد</th>
+          <th class="n" style="width:10%">الرصيد</th>
         </tr></thead>
         <tbody>
-          <tr style="background:#ecfdf5;font-weight:800"><td colspan="8" style="color:#065f46">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n ed-in">${money(openBal)}</td></tr>
+          <tr class="bnk-open"><td colspan="8" style="color:#065f46">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n ed-in">${money(openBal)}</td></tr>
           ${rows.map((x, i) => `<tr${x.status === 'معكوس' ? ' style="background:#fef2f2;color:#991b1b"' : ''}>
-            <td class="c">${numAr(i + 1)}</td>
-            <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
-            <td class="c" style="white-space:nowrap"><span class="dt">${esc(x.docNo)}</span></td>
-            <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
+            <td class="c bnk-seq">${numAr(i + 1)}</td>
+            <td class="c">${dt(x.issue)}</td>
+            <td class="c"><span class="dt">${esc(x.docNo)}</span></td>
+            <td class="c">${x.cleared ? dt(x.cleared) : '—'}</td>
             <td class="bnk-who"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' [معكوس]' : ''}</td>
-            <td class="bnk-desc">${esc(cleanDesc(x.desc, x.who))}</td>
-            <td class="n ${+x.debit ? 'ed-in' : ''}" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
-            <td class="n ${+x.credit ? 'ed-out' : ''}" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
-            <td class="n ed-bal" style="white-space:nowrap">${money(x._bal)}</td>
+            <td class="bnk-desc">${esc(shortLedgerDesc(x.desc, x.who))}</td>
+            <td class="n ${+x.debit ? 'ed-in' : ''}">${+x.debit ? money(x.debit) : '—'}</td>
+            <td class="n ${+x.credit ? 'ed-out' : ''}">${+x.credit ? money(x.credit) : '—'}</td>
+            <td class="n ed-bal">${money(x._bal)}</td>
           </tr>`).join('') || '<tr><td colspan="9" class="c">لا توجد حركات</td></tr>'}
         </tbody>
         <tfoot><tr>

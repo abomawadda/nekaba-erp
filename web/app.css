@@ -907,9 +907,9 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bnk-chq{display:inline-block;padding:2px 7px;border-radius:6px;background:#fffbeb;border:1px solid #f2d194;color:#92400e;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums}
 .bnk-in{color:#15803d;font-weight:800}.bnk-out{color:#b91c1c;font-weight:800}.bnk-bal{color:#3b1f6e;font-weight:900}
 .ed-tbl.bnk-a4{table-layout:fixed;width:100%;border:1.5px solid #3b1f6e;border-collapse:collapse}
-.ed-tbl.bnk-a4 th,.ed-tbl.bnk-a4 td{border:1px solid #cbd5e1;padding:4px 4.5px;font-size:9.8px;line-height:1.35;word-wrap:break-word}
-.ed-tbl.bnk-a4 thead th{border-color:#411e73;font-size:9.8px;padding:5.5px 4px;white-space:nowrap}
-.ed-tbl.bnk-a4 tfoot th{font-size:10px;padding:5.5px 4.5px}
+.ed-tbl.bnk-a4 th,.ed-tbl.bnk-a4 td{border:1px solid #cbd5e1;padding:3.5px 3.5px;font-size:9.3px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed-tbl.bnk-a4 thead th{border-color:#411e73;font-size:9.2px;padding:5px 3px;white-space:nowrap}
+.ed-tbl.bnk-a4 tfoot th{font-size:9.4px;padding:5px 3.5px;white-space:nowrap}
 
 /* ───────── المرحلة 52: إعادة تصميم شاشة تسوية العهدة الاحترافية ───────── */
 .stl-row{background:#fff;border:1.5px solid #dfd5ee;border-inline-start:4px solid var(--brand);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(59,31,110,.04)}
@@ -1292,12 +1292,21 @@ html,body{overflow-x:clip}
 .erp-doc .ed-tbl td,.erp-doc .ed-tbl tbody th,.erp-doc .ed-tbl tfoot th,.erp-doc .ed-tbl tfoot td{border:1px solid #cbd5e1}
 .erp-doc .ed-tbl thead th{border:1px solid #3b1f6e;border-inline-color:#502f80;border-bottom:2.5px solid #c9a227}
 .bm-pt td,.bm-pt th{border:1px solid #cbd5e1}
-/* كشف الحساب: الاسم على سطر واحد */
-.bnk-a4 td.bnk-who,.bnk-stmt-tbl td.ldg-who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;letter-spacing:-.15px}
+/* كشف الحساب المطبوع عمودياً: كل عملية على صف واحد بدون التفاف */
+.bnk-a4{table-layout:fixed;width:100%;border:1.5px solid #3b1f6e;border-collapse:collapse}
+.bnk-a4 thead th{white-space:nowrap;font-size:9.2px;padding:5px 3px;letter-spacing:-.1px}
+.bnk-a4 td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3.5px 3.5px;font-size:9.3px;line-height:1.25;vertical-align:middle}
+.bnk-a4 tbody tr{break-inside:avoid;page-break-inside:avoid}
+.bnk-a4 tbody tr:nth-child(even){background:#f8fafc}
+.bnk-a4 tbody tr.bnk-open{background:#ecfdf5;font-weight:800}
+.bnk-a4 td.bnk-seq,.bnk-a4 th.bnk-seq{padding-inline:2px;font-weight:700;color:#475569;font-size:9px;text-overflow:clip}
+.bnk-a4 td.bnk-who,.bnk-stmt-tbl td.ldg-who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.4px;letter-spacing:-.15px}
 .ed-ctrl-r b{overflow-wrap:anywhere}
-.bnk-a4 td.bnk-desc{font-size:10.5px;color:#334155}
-.bnk-a4{table-layout:fixed}
-.bnk-a4 td{padding-inline:4px}.bnk-a4 .dt,.bnk-a4 .dtd{font-size:10px;letter-spacing:-.2px}.bnk-a4 td.c{font-size:10.5px}
+.bnk-a4 td.bnk-desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.1px;color:#334155;font-weight:600}
+.bnk-a4 .dt,.bnk-a4 .dtd{font-size:8.9px;letter-spacing:-.25px}
+.bnk-a4 td.c{font-size:9.1px}
+.bnk-a4 td.n{font-size:9.2px;letter-spacing:-.15px}
+.bnk-a4 tfoot th{white-space:nowrap;font-size:9.4px;padding:5px 3.5px}
 /* الأمان */
 .sec-box{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.sec-box h2{margin:0 0 8px}
 .sec-2fa{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff7e6;border:1px solid #f2d194;border-radius:12px;padding:10px 12px}
