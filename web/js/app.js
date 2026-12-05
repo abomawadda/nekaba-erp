@@ -2508,14 +2508,17 @@ function erpDoc(o) {
           <div class="ed-org">
             <div class="ed-sub">${ORG_HEAD}</div>
             <div class="ed-name">${ORG_COMMITTEE}</div>
+            <div class="ed-org-qr">
+              <div class="ed-qr" data-dqr="${esc(qrPayload)}"></div>
+              <div class="ed-org-qr-t"><b>توثيق إلكتروني</b><span>امسح الرمز للتحقق</span></div>
+            </div>
           </div>
           <div class="ed-crest">
             <div class="ed-crest-ring"><img src="img/logo-union.png" alt=""></div>
             <span class="ed-kind">${esc(plain(o.kind || 'مستند رسمي معتمد'))}</span>
           </div>
           <div class="ed-ctrl">
-            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isDt = /^(\d{4}\/\d{2}\/\d{2}|\d{2}\/\d{2}\/\d{4})/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isDt ? ' class="dt" dir="ltr"' : ''}>${esc(pv)}</b></div>`; }).join('')}</div>
-            <div class="ed-qr" data-dqr="${esc(qrPayload)}"></div>
+            <div class="ed-ctrl-rows">${ctrlRows.map(([k, v]) => { const pv = fmtDate(plain(v || '—')); const isCode = /^[\d/\-A-Z]+$/i.test(pv) && /\d/.test(pv); return `<div class="ed-ctrl-r"><span>${esc(plain(k))}</span><b${isCode ? ' class="dt" dir="ltr"' : ''}>${esc(pv)}</b></div>`; }).join('')}</div>
           </div>
         </div>
         <div class="ed-banner">
@@ -6275,10 +6278,12 @@ function shortLedgerDesc(desc, who) {
     [/وفاة/, 'رعاية وفاة'],
     [/علاج|مرض|طبي/, 'رعاية علاج'],
     [/معاش|تقاعد/, 'حفل معاش'],
+    [/اشتراكات/, 'اشتراكات رحلة'],
+    [/رد\s*عهدة/, 'رد عهدة'],
+    [/فائض\s*تسوية/, 'فائض تسوية'],
+    [/posline|موقع/i, 'موقع المسابقة'],
     [/مسابقة/, 'مسابقة رمضان'],
     [/إفطار|افطار/, 'إفطار رمضان'],
-    [/سلفة/, 'سلفة مؤقتة'],
-    [/ميزاني/, 'إعداد ميزانيات'],
     [/انتخابات|مشاركة\s*وطنية/, 'مشاركة وطنية'],
     [/فلسطين/, 'مناصرة فلسطين'],
     [/أكتوبر|اكتوبر/, 'نصر أكتوبر'],
@@ -6290,7 +6295,9 @@ function shortLedgerDesc(desc, who) {
     [/الكتب|كتب/, 'نقل كتب'],
     [/عزاء/, 'مصاريف عزاء'],
     [/أتوبيس|اتوبيس|رفح/, 'تأجير أتوبيسات'],
-    [/posline|موقع/i, 'موقع المسابقة'],
+    [/إعداد\s*ميزاني|ميزانيات/, 'إعداد ميزانيات'],
+    [/سلفة/, 'سلفة مؤقتة'],
+    [/شهادة\s*أرصدة/, 'شهادة أرصدة'],
     [/دفتر\s*شيكات|دفاتر\s*شيكات/, 'دفتر شيكات'],
     [/كشف\s*حساب/, 'كشف حساب'],
     [/بريد|مطبوعات/, 'رسوم بريدية'],
@@ -6308,16 +6315,73 @@ function shortLedgerDesc(desc, who) {
   const words = (cleaned || s).split(' ').filter(Boolean);
   return words.slice(0, 2).join(' ');
 }
-function ledgerStatementHTML() {
-  const { l, yr, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
+function ledgerStatementHTML(periodOpts) {
+  const base = ledgerPrepared();
+  const l = base.l || {};
   const acc = l.account || {};
   const today = todayEg();
+  const mode = (periodOpts && periodOpts.mode) || (base.yr ? 'year' : 'all');
+  let pFrom = '', pTo = '', periodLbl = 'كامل الدورة', subLbl = 'كشف الحركة التفصيلي بالرصيد المتحرك عن كامل الفترة', openLbl = 'رصيد أول المدة';
+  const qNames = { 1: ['الربع الأول', '01-01', '03-31'], 2: ['الربع الثاني', '04-01', '06-30'], 3: ['الربع الثالث', '07-01', '09-30'], 4: ['الربع الرابع', '10-01', '12-31'] };
+  if (mode === 'year') {
+    const y = (periodOpts && periodOpts.year) || base.yr || String(new Date().getFullYear());
+    pFrom = `${y}-01-01`; pTo = `${y}-12-31`;
+    periodLbl = `عام ${y}`;
+    subLbl = `كشف الحركة التفصيلي بالرصيد المتحرك عن عام ${y}`;
+    openLbl = `رصيد أول المدة في ${dt(pFrom)}`;
+  } else if (mode === 'quarter') {
+    const y = (periodOpts && periodOpts.year) || base.yr || String(new Date().getFullYear());
+    const qn = +(periodOpts && periodOpts.quarter) || 1;
+    const [qTitle, d1, d2] = qNames[qn] || qNames[1];
+    pFrom = `${y}-${d1}`; pTo = `${y}-${d2}`;
+    periodLbl = `${qTitle} ${y}`;
+    subLbl = `كشف الحركة التفصيلي بالرصيد المتحرك عن ${qTitle} لعام ${y} (${dt(pFrom)} — ${dt(pTo)})`;
+    openLbl = `رصيد أول المدة في ${dt(pFrom)}`;
+  } else if (mode === 'range') {
+    pFrom = (periodOpts && periodOpts.from) || '';
+    pTo = (periodOpts && periodOpts.to) || '';
+    periodLbl = pFrom && pTo ? `${dt(pFrom)} — ${dt(pTo)}` : pFrom ? `من ${dt(pFrom)}` : pTo ? `حتى ${dt(pTo)}` : 'كامل الدورة';
+    subLbl = `كشف الحركة التفصيلي بالرصيد المتحرك عن الفترة (${periodLbl})`;
+    if (pFrom) openLbl = `رصيد أول المدة قبل ${dt(pFrom)}`;
+  }
+
+  let openBal = Number(l.opening || 0);
+  let rows = base.rows;
+  let totIn = base.totIn, totOut = base.totOut, closeBal = base.closeBal;
+
+  if (mode !== 'all' && (pFrom || pTo)) {
+    // إعادة الفلترة على كامل الحركات المرتّبة مع احتساب رصيد أول المدة الدقيق قبل بداية الفترة
+    const savedYr = S.ldgYear, savedQ = S.ldgQ;
+    S.ldgYear = ''; S.ldgQ = '';
+    const full = ledgerPrepared();
+    S.ldgYear = savedYr; S.ldgQ = savedQ;
+    const rowDt = x => (x._effDate && x._effDate !== '9999') ? x._effDate : String(x.date || '');
+    openBal = Number(l.opening || 0);
+    const filtered = [];
+    full.rows.forEach(x => {
+      const d = rowDt(x);
+      if (pFrom && d && d < pFrom) {
+        openBal = +(openBal + Number(x.debit || 0) - Number(x.credit || 0)).toFixed(2);
+      } else if ((!pFrom || !d || d >= pFrom) && (!pTo || !d || d <= pTo)) {
+        filtered.push(x);
+      }
+    });
+    let rb = openBal;
+    rows = filtered.map(x => {
+      rb = +(rb + Number(x.debit || 0) - Number(x.credit || 0)).toFixed(2);
+      return { ...x, _bal: rb };
+    });
+    totIn = +rows.reduce((s, x) => s + (+x.debit || 0), 0).toFixed(2);
+    totOut = +rows.reduce((s, x) => s + (+x.credit || 0), 0).toFixed(2);
+    closeBal = +(openBal + totIn - totOut).toFixed(2);
+  }
+
   return erpDoc({
     kind: 'كشف حساب بنكي مؤسسي', code: 'STMT-' + (acc.code || 'ACC'),
     refLbl: S.bankNo ? 'رقم الحساب البنكي' : 'رقم الحساب', refNo: S.bankNo ? S.bankNo.no : (acc.code || '1102'), date: today,
-    ctrl: [...(S.bankNo && S.bankNo.bank ? [['البنك', S.bankNo.bank]] : []), ['الفترة', yr ? `عام ${yr}` : 'كامل الدورة'], ['عدد الحركات', `${numAr(rows.length)} حركة`]],
+    ctrl: [...(S.bankNo && S.bankNo.bank ? [['البنك', S.bankNo.bank]] : []), ['الفترة', periodLbl], ['عدد الحركات', `${numAr(rows.length)} حركة`]],
     title: `كشف حساب — ${esc(acc.name || '')} (${esc(acc.code || '')})`,
-    sub: yr ? `كشف الحركة التفصيلي بالرصيد المتحرك عن عام ${yr}` : 'كشف الحركة التفصيلي بالرصيد المتحرك عن كامل الفترة',
+    sub: subLbl,
     status: `${numAr(rows.length)} حركة`, statusCls: 'ok',
     body: `<div class="ed-kpi4">
         <div class="ed-kpi"><small>رصيد أول المدة</small><b>${money(openBal)} ج.م</b></div>
@@ -6325,6 +6389,7 @@ function ledgerStatementHTML() {
         <div class="ed-kpi rose"><small>إجمالي المنصرف (−)</small><b>${money(totOut)} ج.م</b></div>
         <div class="ed-kpi amber"><small>الرصيد الختامي</small><b>${money(closeBal)} ج.م</b></div>
       </div>
+      <div class="bnk-a4-wrap">
       <table class="ed-tbl bnk-a4">
         <thead><tr>
           <th class="c bnk-seq" style="width:4.5%">م</th>
@@ -6338,7 +6403,7 @@ function ledgerStatementHTML() {
           <th class="n" style="width:10%">الرصيد</th>
         </tr></thead>
         <tbody>
-          <tr class="bnk-open"><td colspan="8" style="color:#065f46">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n ed-in">${money(openBal)}</td></tr>
+          <tr class="bnk-open"><td colspan="8" style="color:#065f46">${esc(openLbl)}</td><td class="n ed-in">${money(openBal)}</td></tr>
           ${rows.map((x, i) => `<tr${x.status === 'معكوس' ? ' style="background:#fef2f2;color:#991b1b"' : ''}>
             <td class="c bnk-seq">${numAr(i + 1)}</td>
             <td class="c">${dt(x.issue)}</td>
@@ -6349,7 +6414,7 @@ function ledgerStatementHTML() {
             <td class="n ${+x.debit ? 'ed-in' : ''}">${+x.debit ? money(x.debit) : '—'}</td>
             <td class="n ${+x.credit ? 'ed-out' : ''}">${+x.credit ? money(x.credit) : '—'}</td>
             <td class="n ed-bal">${money(x._bal)}</td>
-          </tr>`).join('') || '<tr><td colspan="9" class="c">لا توجد حركات</td></tr>'}
+          </tr>`).join('') || '<tr><td colspan="9" class="c">لا توجد حركات خلال الفترة المحددة</td></tr>'}
         </tbody>
         <tfoot><tr>
           <th colspan="6">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
@@ -6357,7 +6422,8 @@ function ledgerStatementHTML() {
           <th class="n ed-out">${money(totOut)}</th>
           <th class="n ed-bal">${money(closeBal)}</th>
         </tr></tfoot>
-      </table>`
+      </table>
+      </div>`
   });
 }
 function journalDescCell(e) {
@@ -7157,22 +7223,63 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-act=stPrint]').forEach(b => b.onclick = () => printDoc(financialStatementsReportHTML()));
   app.querySelectorAll('[data-act=tbPrint]').forEach(b => b.onclick = () => printDoc(trialBalanceReportHTML()));
   on('ledgerPrint', async () => {
-    // اختيار رقم الحساب البنكي الذي يظهر أعلى الكشف (من سجل الحسابات البنكية أو يدوياً)
+    // اختيار الفترة ورقم الحساب البنكي أعلى كشف الحساب المطبوع
     if (!S.baccts) { const r = await call('BANK_ACCTS'); if (r.success) S.baccts = r.items; }
     const list = S.baccts || [], cur = S.bankNo || {};
-    openModal(`<h3>🏦 رقم الحساب البنكي أعلى الكشف</h3>
-      <label class="f"><span>من سجل الحسابات البنكية</span><select class="input" id="bnSel"><option value="">— بدون رقم بنكي —</option>
+    const { years, yr } = ledgerPrepared();
+    const curYr = yr || years[0] || String(new Date().getFullYear());
+    const pCur = S.ldgPrintP || { mode: yr ? 'year' : 'all', year: curYr, quarter: 1, from: curYr + '-01-01', to: todayEg() };
+    openModal(`<h3>🖨️ إعدادات طباعة كشف الحساب (A4 عمودي)</h3>
+      <label class="f"><span>نطاق الفترة المطلوبة</span>
+        <select class="input" id="bnMode">
+          <option value="all" ${pCur.mode === 'all' ? 'selected' : ''}>📅 كامل الفترة (كل الحركات)</option>
+          <option value="year" ${pCur.mode === 'year' ? 'selected' : ''}>📆 سنة محددة</option>
+          <option value="quarter" ${pCur.mode === 'quarter' ? 'selected' : ''}>📊 فترة ربع سنوية (ربع أول / ثان / ثالث / رابع)</option>
+          <option value="range" ${pCur.mode === 'range' ? 'selected' : ''}>🗓️ من تاريخ إلى تاريخ</option>
+        </select>
+      </label>
+      <div class="row" id="bnYrRow" style="gap:6px">
+        <label class="f" style="flex:1"><span>السنة</span>
+          <select class="input" id="bnYr">${(years.length ? years : [curYr]).map(y => `<option value="${y}" ${String(pCur.year || curYr) === String(y) ? 'selected' : ''}>سنة ${y}</option>`).join('')}</select>
+        </label>
+        <label class="f" id="bnQBox" style="flex:1.4"><span>الربع السنوي</span>
+          <select class="input" id="bnQ">
+            <option value="1" ${+pCur.quarter === 1 ? 'selected' : ''}>الربع الأول (يناير – مارس)</option>
+            <option value="2" ${+pCur.quarter === 2 ? 'selected' : ''}>الربع الثاني (أبريل – يونيو)</option>
+            <option value="3" ${+pCur.quarter === 3 ? 'selected' : ''}>الربع الثالث (يوليو – سبتمبر)</option>
+            <option value="4" ${+pCur.quarter === 4 ? 'selected' : ''}>الربع الرابع (أكتوبر – ديسمبر)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" id="bnRngRow" style="gap:6px">
+        <label class="f" style="flex:1"><span>من تاريخ</span><input class="input" type="date" id="bnFrom" value="${esc(pCur.from || curYr + '-01-01')}"></label>
+        <label class="f" style="flex:1"><span>إلى تاريخ</span><input class="input" type="date" id="bnTo" value="${esc(pCur.to || todayEg())}"></label>
+      </div>
+      <hr style="border:0;border-top:1px dashed var(--line);margin:10px 0">
+      <label class="f"><span>رقم الحساب البنكي أعلى الكشف</span><select class="input" id="bnSel"><option value="">— بدون رقم بنكي —</option>
         ${list.map((a, i) => `<option value="${i}" ${cur.no === a.account_no ? 'selected' : ''}>${esc(a.bank_name)}${a.branch ? ' — ' + esc(a.branch) : ''} · ${esc(a.account_no)}</option>`).join('')}<option value="m" ${cur.no && !list.some(a => a.account_no === cur.no) ? 'selected' : ''}>✍️ إدخال يدوي</option></select></label>
       <div class="row" id="bnMan" style="gap:6px"><input class="input" id="bnBank" placeholder="اسم البنك / الفرع" value="${esc(cur.bank || '')}" style="flex:1"><input class="input" id="bnNo" dir="ltr" placeholder="رقم الحساب" value="${esc(cur.no || '')}" style="flex:1"></div>
       <div class="acts"><button class="btn gold" id="bnGo">🖨️ معاينة الطباعة</button><button class="btn sec" data-close>إلغاء</button></div>`, m => {
       const sel = m.querySelector('#bnSel'), man = m.querySelector('#bnMan');
-      const sync = () => { man.style.display = sel.value === 'm' ? '' : 'none'; }; sel.onchange = sync; sync();
+      const modeEl = m.querySelector('#bnMode'), yrRow = m.querySelector('#bnYrRow'), qBox = m.querySelector('#bnQBox'), rngRow = m.querySelector('#bnRngRow');
+      const sync = () => {
+        man.style.display = sel.value === 'm' ? '' : 'none';
+        const md = modeEl.value;
+        yrRow.style.display = (md === 'year' || md === 'quarter') ? '' : 'none';
+        qBox.style.display = md === 'quarter' ? '' : 'none';
+        rngRow.style.display = md === 'range' ? '' : 'none';
+      };
+      sel.onchange = sync; modeEl.onchange = sync; sync();
       m.querySelector('[data-close]').onclick = closeModal;
       m.querySelector('#bnGo').onclick = () => {
+        const md = modeEl.value;
+        const fromV = m.querySelector('#bnFrom').value, toV = m.querySelector('#bnTo').value;
+        if (md === 'range' && fromV && toV && fromV > toV) return toast('تاريخ البداية أكبر من تاريخ النهاية', true);
         const v = sel.value, a = list[+v];
         S.bankNo = v === '' ? null : v === 'm' ? (m.querySelector('#bnNo').value.trim() ? { no: m.querySelector('#bnNo').value.trim(), bank: m.querySelector('#bnBank').value.trim() } : null)
           : { no: a.account_no, bank: a.bank_name + (a.branch ? ' — ' + a.branch : '') };
-        closeModal(); printDoc(ledgerStatementHTML());
+        S.ldgPrintP = { mode: md, year: m.querySelector('#bnYr').value, quarter: +m.querySelector('#bnQ').value || 1, from: fromV, to: toV };
+        closeModal(); printDoc(ledgerStatementHTML(S.ldgPrintP));
       };
     });
   });
