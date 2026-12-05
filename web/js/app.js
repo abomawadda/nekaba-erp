@@ -6107,35 +6107,59 @@ function parseLedgerRow(x) {
   }
   return { docNo, who: who || '—', desc: desc || '—' };
 }
+function ledgerDefaultCmp(a, b) {
+  const numNo = v => { const n = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
+  const sa = a.sort_order != null ? +a.sort_order : Infinity;
+  const sb = b.sort_order != null ? +b.sort_order : Infinity;
+  if (sa !== sb) return sa - sb;
+  return String(a._effDate || '9999').localeCompare(String(b._effDate || '9999'))
+    || String(a.issue || '9999').localeCompare(String(b.issue || '9999'))
+    || (numNo(a.docNo === '—' ? '' : a.docNo) - numNo(b.docNo === '—' ? '' : b.docNo))
+    || String(a.docNo === '—' ? '' : a.docNo || '').localeCompare(String(b.docNo === '—' ? '' : b.docNo || ''))
+    || (Number(a.entry_no || 0) - Number(b.entry_no || 0))
+    || String(a.who || '').localeCompare(String(b.who || ''), 'ar');
+}
 function sortLedgerRows(rows) {
-  const st = S.ldgSort || { key: 'issue', dir: 1 }, d = st.dir;
+  const st = S.ldgSort;
+  if (S.ldgReorder || !st) return rows.slice().sort(ledgerDefaultCmp);
+  const d = st.dir || 1;
   const num = v => { const n = parseFloat(String(v).replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
   const str = v => String(v || ''), emptyLast = (a, b, cmp) => (!a && !b) ? 0 : !a ? 1 : !b ? -1 : cmp(a, b) * d;
   const cDate = (a, b) => emptyLast(str(a.issue), str(b.issue), (x, y) => x.localeCompare(y));
   const cNo = (a, b) => emptyLast(a.docNo === '—' ? '' : a.docNo, b.docNo === '—' ? '' : b.docNo, (x, y) => (num(x) - num(y)) || x.localeCompare(y));
-  const cClr = (a, b) => emptyLast(a.cleared, b.cleared, (x, y) => x.localeCompare(y));
+  const cClr = (a, b) => emptyLast(a._effDate === '9999' ? '' : a._effDate, b._effDate === '9999' ? '' : b._effDate, (x, y) => x.localeCompare(y));
   const cWho = (a, b) => str(a.who).localeCompare(str(b.who), 'ar') * d;
-  const tie = (a, b) => cDate(a, b) || cNo(a, b) || cClr(a, b) || cWho(a, b);
+  const tie = (a, b) => cClr(a, b) || cDate(a, b) || cNo(a, b) || cWho(a, b);
   const by = { issue: cDate, docNo: cNo, cleared: cClr, who: cWho, desc: (a, b) => str(a.desc).localeCompare(str(b.desc), 'ar') * d,
-    debit: (a, b) => ((+a.debit || 0) - (+b.debit || 0)) * d, credit: (a, b) => ((+a.credit || 0) - (+b.credit || 0)) * d, bal: (a, b) => (a._bal - b._bal) * d }[st.key] || cDate;
+    debit: (a, b) => ((+a.debit || 0) - (+b.debit || 0)) * d, credit: (a, b) => ((+a.credit || 0) - (+b.credit || 0)) * d, bal: (a, b) => (a._bal - b._bal) * d }[st.key] || cClr;
   return rows.slice().sort((a, b) => by(a, b) || tie(a, b));
 }
 const LDG_COLS = [['issue', 'تاريخ الإصدار'], ['docNo', 'رقم الشيك'], ['cleared', 'تاريخ الصرف'], ['who', 'الاسم'], ['desc', 'البيان'], ['debit', 'وارد (+)'], ['credit', 'منصرف (−)'], ['bal', 'الرصيد']];
-const ldgArrow = k => (S.ldgSort || { key: 'issue', dir: 1 }).key === k ? ((S.ldgSort || { dir: 1 }).dir > 0 ? ' ▲' : ' ▼') : '';
+const ldgArrow = k => {
+  if (S.ldgReorder) return '';
+  if (!S.ldgSort) return (k === 'cleared' && !((S.ledger && S.ledger.items) || []).some(x => x.sort_order != null)) ? ' ▲' : '';
+  return S.ldgSort.key === k ? (S.ldgSort.dir > 0 ? ' ▲' : ' ▼') : '';
+};
 function ledgerPrepared() {
   const l = S.ledger || {};
   const showRev = !!S.ldgShowRev;
   const rawItems = (l.items || []).filter(x => showRev || (x.status !== 'معكوس' && !x.reversal && !/^عكس\s+قيد-/.test(String(x.description || '').trim())));
-  const parsed = rawItems.map(x => {
+  let parsed = rawItems.map(x => {
     const p = parseLedgerRow(x);
-    return { ...x, ...p, docNo: x.cheque_no || p.docNo, issue: x.issue_date || x.date, cleared: x.cleared_date || '', _yr: String(x.date || '').slice(0, 4) };
+    const isChq = !!(x.cheque_no || x.issue_date);
+    const cleared = x.cleared_date || '';
+    const effDate = isChq ? (cleared || '9999') : (x.date || '9999');
+    return { ...x, ...p, docNo: x.cheque_no || p.docNo, issue: x.issue_date || x.date, cleared, _effDate: effDate, _yr: String(x.date || '').slice(0, 4) };
   });
-  const numNo = v => { const n = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
-  parsed.sort((a, b) => String(a.issue || '').localeCompare(String(b.issue || ''))
-    || (numNo(a.docNo === '—' ? '' : a.docNo) - numNo(b.docNo === '—' ? '' : b.docNo))
-    || String(a.docNo || '').localeCompare(String(b.docNo || ''))
-    || String(a.cleared || '9999').localeCompare(String(b.cleared || '9999'))
-    || String(a.who || '').localeCompare(String(b.who || ''), 'ar'));
+  if (S.ldgReorder && Array.isArray(S.ldgOrderIds)) {
+    const byId = new Map(parsed.map(x => [String(x.line_id), x]));
+    const out = [];
+    S.ldgOrderIds.forEach(id => { const x = byId.get(String(id)); if (x) { out.push(x); byId.delete(String(id)); } });
+    if (byId.size) [...byId.values()].sort(ledgerDefaultCmp).forEach(x => out.push(x));
+    parsed = out;
+  } else {
+    parsed.sort(ledgerDefaultCmp);
+  }
   let bal = Number(l.opening || 0);
   const all = parsed.map(x => {
     bal = +(bal + Number(x.debit || 0) - Number(x.credit || 0)).toFixed(2);
@@ -6152,35 +6176,61 @@ function ledgerPrepared() {
   const chrono = all.filter(x => (!yr || x._yr === yr) && (!q || `${x.date} ${x.docNo} ${x.who} ${x.desc}`.toLowerCase().includes(q)));
   const totIn = +chrono.reduce((s, x) => s + (+x.debit || 0), 0).toFixed(2);
   const totOut = +chrono.reduce((s, x) => s + (+x.credit || 0), 0).toFixed(2);
-  let rows = sortLedgerRows(chrono);
-  const st = S.ldgSort || { key: 'issue', dir: 1 };
-  if (!q && st.dir === 1 && ['issue', 'cleared', 'docNo'].includes(st.key)) {
+  let rows = S.ldgReorder ? chrono : sortLedgerRows(chrono);
+  const st = S.ldgSort;
+  if (!q && (S.ldgReorder || !st || (st.dir === 1 && ['issue', 'cleared', 'docNo'].includes(st.key)))) {
     let rb = openBal;
     rows = rows.map(x => { rb = +(rb + Number(x.debit || 0) - Number(x.credit || 0)).toFixed(2); return { ...x, _bal: rb }; });
   }
   const closeBal = !q ? +(openBal + totIn - totOut).toFixed(2) : (chrono.length ? chrono[chrono.length - 1]._bal : openBal);
   return { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal };
 }
+function ledgerBodyHTML(openBal, yr, rows) {
+  const re = !!S.ldgReorder;
+  return `<tr class="open-row"><td colspan="8">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n">${money(openBal)}</td>${re ? '<td></td>' : ''}</tr>`
+    + (rows.map((x, i) => `<tr data-entry="${x.entry_id}" class="${x.status === 'معكوس' ? 'rev-row' : ''}">
+      <td class="c">${numAr(i + 1)}</td>
+      <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
+      <td class="c" style="white-space:nowrap">${x.docNo !== '—' ? `<span class="bnk-chq">${esc(x.docNo)}</span>` : '—'}</td>
+      <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
+      <td class="ldg-who" title="${esc(x.who)}"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
+      <td class="ldg-desc">${esc(cleanDesc(x.desc, x.who))}</td>
+      <td class="n bnk-in" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
+      <td class="n bnk-out" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
+      <td class="n bnk-bal" style="white-space:nowrap">${money(x._bal)}</td>
+      ${re ? `<td class="c" style="white-space:nowrap"><span style="display:inline-flex;gap:3px"><button class="btn sm sec" type="button" data-ldgmv="up:${x.line_id}" title="تحريك لأعلى"${i === 0 ? ' disabled' : ''}>▲</button><button class="btn sm sec" type="button" data-ldgmv="dn:${x.line_id}" title="تحريك لأسفل"${i >= rows.length - 1 ? ' disabled' : ''}>▼</button></span></td>` : ''}
+    </tr>`).join('') || `<tr><td colspan="${re ? 10 : 9}" class="c">لا توجد حركات مطابقة</td></tr>`);
+}
 function ledgerView() {
   const { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
   const accTitle = l.account ? `${l.account.code} — ${l.account.name}` : 'كشف الحساب';
+  const canEdit = can('treasury.cheque.issue') || can('finance.journal');
+  const hasManual = (l.items || []).some(x => x.sort_order != null);
+  const re = !!S.ldgReorder;
   return `<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:6px">
     <a href="#/trial" class="btn sm sec" style="text-decoration:none">→ الميزان</a>
     <span class="sp"></span>
+    ${canEdit && !re ? `<button class="btn sm sec" type="button" data-act="ldgReorderOn" title="ترتيب حركات كشف الحساب يدوياً (أعلى / أسفل) لمطابقة كشف البنك الورقي">↕️ ترتيب يدوي${hasManual ? ' ✓' : ''}</button>` : ''}
     <button class="btn sm gold" type="button" data-act="ledgerPrint">🖨️ طباعة كشف الحساب (A4 عمودي)</button>
     <button class="btn sm sec" type="button" data-act="ledgerExcel">⬇️ Excel</button>
     <button class="btn sm sec" type="button" data-act="opsRepOpen">📑 كشف العمليات والشيكات</button>
   </div>
+  ${re ? `<div class="card row" style="background:#fffbeb;border:1px solid #f59e0b;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <span style="flex:1;min-width:200px"><b>↕️ وضع الترتيب اليدوي:</b> استخدم أزرار <b>▲ أعلى</b> و <b>▼ أسفل</b> لترتيب الحركات (إيداعات، شيكات، عمولات) وفق كشف البنك الورقي مع تحديث الرصيد المتحرك تلقائياً، ثم اضغط «تأكيد وحفظ الترتيب».</span>
+    <button class="btn sm" type="button" data-act="ldgReorderSave">✓ تأكيد وحفظ الترتيب</button>
+    <button class="btn sm sec" type="button" data-act="ldgReorderReset" title="العودة للترتيب التلقائي (تاريخ الصرف ثم تاريخ الشيك ثم رقم الشيك)">↺ الترتيب التلقائي</button>
+    <button class="btn sm sec" type="button" data-act="ldgReorderCancel">إلغاء</button>
+  </div>` : ''}
   <div class="card">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
       <h2 style="margin:0">🏦 كشف حساب: ${esc(accTitle)}</h2>
       <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-        <select class="input" id="ldgYear" style="width:auto;min-width:120px;padding:6px 10px">
+        <select class="input" id="ldgYear" style="width:auto;min-width:120px;padding:6px 10px"${re ? ' disabled' : ''}>
           <option value="">كل السنوات</option>
           ${years.map(y => `<option value="${y}" ${y === yr ? 'selected' : ''}>سنة ${y}</option>`).join('')}
         </select>
-        <input class="input" id="ldgQ" value="${esc(q)}" placeholder="🔎 بحث بالشيك أو المستفيد أو البيان…" style="width:210px;padding:6px 10px">
-        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="ldgShowRev" ${showRev ? 'checked' : ''}> إظهار المعكوس</label>
+        <input class="input" id="ldgQ" value="${esc(q)}" placeholder="🔎 بحث بالشيك أو المستفيد أو البيان…" style="width:210px;padding:6px 10px"${re ? ' disabled' : ''}>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="ldgShowRev" ${showRev ? 'checked' : ''}${re ? ' disabled' : ''}> إظهار المعكوس</label>
         <span class="pill">${numAr(rows.length)} حركة</span>
       </div>
     </div>
@@ -6202,26 +6252,15 @@ function ledgerView() {
           <th class="n" data-ldgs="debit" style="width:9%;cursor:pointer">وارد (+)${ldgArrow('debit')}</th>
           <th class="n" data-ldgs="credit" style="width:9%;cursor:pointer">منصرف (−)${ldgArrow('credit')}</th>
           <th class="n" data-ldgs="bal" style="width:9%;cursor:pointer">الرصيد${ldgArrow('bal')}</th>
+          ${re ? '<th class="c" style="width:7%">ترتيب</th>' : ''}
         </tr></thead>
-        <tbody>
-          <tr class="open-row"><td colspan="8">رصيد أول المدة${yr ? ' في ' + yr + '-01-01' : ''}</td><td class="n">${money(openBal)}</td></tr>
-          ${rows.map((x, i) => `<tr data-entry="${x.entry_id}" class="${x.status === 'معكوس' ? 'rev-row' : ''}">
-            <td class="c">${numAr(i + 1)}</td>
-            <td class="c" style="white-space:nowrap">${dt(x.issue)}</td>
-            <td class="c" style="white-space:nowrap">${x.docNo !== '—' ? `<span class="bnk-chq">${esc(x.docNo)}</span>` : '—'}</td>
-            <td class="c" style="white-space:nowrap">${x.cleared ? dt(x.cleared) : '—'}</td>
-            <td class="ldg-who" title="${esc(x.who)}"><b>${esc(x.who)}</b>${x.status === 'معكوس' ? ' <span class="pill bad">معكوس</span>' : ''}</td>
-            <td class="ldg-desc">${esc(cleanDesc(x.desc, x.who))}</td>
-            <td class="n bnk-in" style="white-space:nowrap">${+x.debit ? money(x.debit) : '—'}</td>
-            <td class="n bnk-out" style="white-space:nowrap">${+x.credit ? money(x.credit) : '—'}</td>
-            <td class="n bnk-bal" style="white-space:nowrap">${money(x._bal)}</td>
-          </tr>`).join('') || '<tr><td colspan="9" class="c">لا توجد حركات مطابقة</td></tr>'}
-        </tbody>
+        <tbody id="ldgBody">${ledgerBodyHTML(openBal, yr, rows)}</tbody>
         <tfoot><tr>
           <th colspan="6">الإجمالي والرصيد الختامي (${numAr(rows.length)} حركة)</th>
           <th class="n bnk-in">${money(totIn)}</th>
           <th class="n bnk-out">${money(totOut)}</th>
           <th class="n bnk-bal">${money(closeBal)}</th>
+          ${re ? '<th></th>' : ''}
         </tr></tfoot>
       </table>
     </div>
@@ -6997,7 +7036,7 @@ async function render() {
       if (!t.success) return toast(t.message, true); S.trial = t; if (a && a.success) S.accts = a.items; body = statementsView();
     }
     else if (h.startsWith('#/trial')) { const r = await call('FIN_TRIAL_BALANCE', { from: '2000-01-01', ...P }); S.trial = r.success ? r : {}; body = trialView(); }
-    else if (h.startsWith('#/ledger/')) { const r = await call('FIN_LEDGER', { account: h.split('/')[2], from: '2000-01-01', ...P }); S.ledger = r.success ? r : {}; body = ledgerView(); }
+    else if (h.startsWith('#/ledger/')) { const acc = h.split('/')[2]; S.ldgReorder = false; S.ldgOrderIds = null; if (S.ldgAcc !== acc) { S.ldgAcc = acc; S.ldgSort = null; } const r = await call('FIN_LEDGER', { account: acc, from: '2000-01-01', ...P }); S.ledger = r.success ? r : {}; body = ledgerView(); }
     else { const r = await call('FIN_ENTRIES', { from: '2000-01-01', ...(S.entF || {}) }); S.entries = r.success ? r.items : []; body = entriesView(); }
   }
   else if (h.startsWith('#/guests')) {
@@ -7101,11 +7140,62 @@ function bindPage(gridOnly) {
     xlsxDownload('statement-' + acc, 'كشف حساب ' + acc, ['تاريخ الإصدار', 'رقم الشيك', 'تاريخ الصرف', 'الاسم', 'البيان', 'وارد (+)', 'منصرف (-)', 'الرصيد'],
       rows.map(x => [x.issue, x.docNo, x.cleared || '', x.who, x.desc, +x.debit || 0, +x.credit || 0, +(+x._bal || 0).toFixed(2)]), 'كشف حساب ' + acc);
   });
-  app.querySelectorAll('[data-ldgs]').forEach(h => h.onclick = () => { const k = h.dataset.ldgs, c = S.ldgSort || { key: 'issue', dir: 1 };
-    S.ldgSort = c.key === k ? { key: k, dir: -c.dir } : { key: k, dir: 1 }; render(); });
-  const lyr = $('#ldgYear'); if (lyr) lyr.onchange = () => { S.ldgYear = lyr.value; render(); };
-  const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; render().then(() => { const nq = $('#ldgQ'); if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (_) { } } }); }, 180); }; }
-  const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; render(); };
+  const paintLdg = () => { app.innerHTML = shell('المالية', ledgerView()); bindPage(); enhanceUI(app); };
+  on('ldgReorderOn', () => {
+    if (S.ldgYear || String(S.ldgQ || '').trim()) return toast('الرجاء اختيار «كل السنوات» وإلغاء البحث أولاً قبل الترتيب اليدوي', true);
+    const { rows } = ledgerPrepared();
+    if (!rows.length) return;
+    S.ldgSort = null;
+    S.ldgOrderIds = rows.map(x => String(x.line_id));
+    S.ldgReorder = true;
+    paintLdg();
+  });
+  on('ldgReorderCancel', () => { S.ldgReorder = false; S.ldgOrderIds = null; paintLdg(); });
+  on('ldgReorderSave', async b => {
+    const acc = S.ledger && S.ledger.account && S.ledger.account.code;
+    if (!acc || !S.ldgOrderIds || !S.ldgOrderIds.length) return;
+    const r = await busy(b, () => call('FIN_LEDGER_REORDER', { account: acc, line_ids: S.ldgOrderIds }));
+    if (!r.success) return toast(r.message || 'تعذر حفظ الترتيب', true);
+    const pos = new Map(S.ldgOrderIds.map((id, i) => [String(id), i + 1]));
+    ((S.ledger && S.ledger.items) || []).forEach(x => { if (pos.has(String(x.line_id))) x.sort_order = pos.get(String(x.line_id)); });
+    S.ldgReorder = false; S.ldgOrderIds = null; S.ldgSort = null;
+    toast('تم تأكيد وحفظ الترتيب اليدوي ✓');
+    paintLdg();
+  });
+  on('ldgReorderReset', async b => {
+    const acc = S.ledger && S.ledger.account && S.ledger.account.code;
+    if (!acc) return;
+    const ok = await uiConfirm({
+      title: 'إعادة الترتيب التلقائي',
+      msg: 'سيتم إلغاء الترتيب اليدوي المحفوظ لهذا الحساب والعودة للترتيب التلقائي (تاريخ الصرف ثم تاريخ الشيك ثم رقم الشيك). هل تود المتابعة؟',
+      okText: 'إعادة الترتيب التلقائي'
+    });
+    if (!ok) return;
+    const r = await busy(b, () => call('FIN_LEDGER_REORDER', { account: acc, reset: true }));
+    if (!r.success) return toast(r.message || 'تعذر إعادة الترتيب', true);
+    ((S.ledger && S.ledger.items) || []).forEach(x => { x.sort_order = null; });
+    S.ldgReorder = false; S.ldgOrderIds = null; S.ldgSort = null;
+    toast('تمت العودة للترتيب التلقائي ✓');
+    paintLdg();
+  });
+  app.querySelectorAll('[data-ldgmv]').forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    if (!S.ldgReorder || !Array.isArray(S.ldgOrderIds)) return;
+    const [dir, id] = b.dataset.ldgmv.split(':');
+    const i1 = S.ldgOrderIds.indexOf(String(id));
+    const i2 = dir === 'up' ? i1 - 1 : i1 + 1;
+    if (i1 < 0 || i2 < 0 || i2 >= S.ldgOrderIds.length) return;
+    [S.ldgOrderIds[i1], S.ldgOrderIds[i2]] = [S.ldgOrderIds[i2], S.ldgOrderIds[i1]];
+    const { openBal, yr, rows } = ledgerPrepared();
+    const tb = $('#ldgBody');
+    if (tb) { tb.innerHTML = ledgerBodyHTML(openBal, yr, rows); bindPage(true); }
+  });
+  app.querySelectorAll('[data-ldgs]').forEach(h => h.onclick = () => { if (S.ldgReorder) return;
+    const k = h.dataset.ldgs, c = S.ldgSort || { key: 'cleared', dir: 1 };
+    S.ldgSort = (S.ldgSort && c.key === k) ? { key: k, dir: -c.dir } : { key: k, dir: 1 }; paintLdg(); });
+  const lyr = $('#ldgYear'); if (lyr) lyr.onchange = () => { S.ldgYear = lyr.value; paintLdg(); };
+  const lq = $('#ldgQ'); if (lq) { let lt; lq.oninput = () => { clearTimeout(lt); lt = setTimeout(() => { S.ldgQ = lq.value; const pos = lq.selectionStart; paintLdg(); const nq = $('#ldgQ'); if (nq) { nq.focus(); try { nq.setSelectionRange(pos, pos); } catch (_) { } } }, 180); }; }
+  const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; paintLdg(); };
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));
   app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openModal(userForm(u), () => bindUserForm(u)); });
@@ -8810,6 +8900,7 @@ function bindPage(gridOnly) {
   });
   app.querySelectorAll('[data-ledger]').forEach(li => li.onclick = () => { location.hash = '#/ledger/' + li.dataset.ledger; });
   app.querySelectorAll('[data-entry]').forEach(li => li.onclick = async ev => { ev.stopPropagation();
+    if (S.ldgReorder) return;
     const r = await call('FIN_ENTRY', { id: li.dataset.entry }); if (!r.success || !r.entry) return toast(r.message || 'غير موجود', true);
     openModal(entryModal(r.entry), () => { loadDocBoxes();
       $('#modal [data-close]').onclick = closeModal;
