@@ -4154,6 +4154,7 @@ function payReqsView() {
 
 function chequesView() {
   const f = S.chqF || {};
+  const chqNum = v => { const n = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
   return finTabs('#/cheques') + `<div class="card row">
       <form id="cf" class="row" style="flex:1"><input class="input" style="flex:2;min-width:140px" name="q" value="${esc(f.q || '')}" placeholder="🔎 مستفيد / رقم شيك / بيان">
         <select class="input" style="flex:1;min-width:105px" name="purpose"><option value="">كل الأغراض</option>${options(PURPOSES, f.purpose, false)}</select>
@@ -4171,7 +4172,13 @@ function chequesView() {
     { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
     { t: 'تاريخ الصرف', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date || 'لم يُصرف' },
     ...(can('treasury.cheque.issue') || can('finance.journal') ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / لم يُصرف / إلغاء">⚙️</button>`, raw: () => '' }] : []),
-  ], (S.cheques || []).slice().sort((a, b) => String(a.issue_date || '').localeCompare(String(b.issue_date || '')) || ((parseFloat(a.cheque_no) || Infinity) - (parseFloat(b.cheque_no) || Infinity)) || String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999')) || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar')), { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
+  ], (S.cheques || []).slice().sort((a, b) =>
+    String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999'))
+    || String(a.issue_date || '9999').localeCompare(String(b.issue_date || '9999'))
+    || (chqNum(a.cheque_no) - chqNum(b.cheque_no))
+    || String(a.cheque_no || '').localeCompare(String(b.cheque_no || ''))
+    || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar')
+  ), { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
     foot: `<tr><td colspan="4"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td colspan="${can('treasury.cheque.issue') || can('finance.journal') ? 3 : 2}"></td></tr>` });
 }
 function chequeView() {
