@@ -4210,7 +4210,7 @@ function chequesView() {
     }] : []),
     ...(canEdit ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / لم يُصرف / إلغاء">⚙️</button>`, raw: () => '' }] : []),
   ], rows, { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
-    foot: `<tr><td colspan="4"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td colspan="${(canEdit ? 3 : 2) + (S.chqReorder ? 1 : 0)}"></td></tr>` });
+    foot: `<tr><td colspan="4"><b>الإجمالي المصروف (بدون الملغى ولم يُصرف)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى' && c.cleared_date).reduce((x, c) => x + +c.amount, 0))}</b></td><td colspan="${(canEdit ? 3 : 2) + (S.chqReorder ? 1 : 0)}"></td></tr>` });
 }
 function chequeView() {
   const c = S.cheque; if (!c) return '';
