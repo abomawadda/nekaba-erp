@@ -4152,18 +4152,50 @@ function payReqsView() {
       }).join('') || '<div class="card empty">لا توجد طلبات صرف مطابقة — اضغط «+ طلب صرف واستخراج شيك» لإنشاء طلب جديد</div>'}`;
 }
 
+function sortCheques(list) {
+  const chqNum = v => { const n = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
+  return (list || []).slice().sort((a, b) => {
+    const sa = a.sort_order != null ? +a.sort_order : Infinity;
+    const sb = b.sort_order != null ? +b.sort_order : Infinity;
+    if (sa !== sb) return sa - sb;
+    return String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999'))
+      || String(a.issue_date || '9999').localeCompare(String(b.issue_date || '9999'))
+      || (chqNum(a.cheque_no) - chqNum(b.cheque_no))
+      || String(a.cheque_no || '').localeCompare(String(b.cheque_no || ''))
+      || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar');
+  });
+}
+function orderedCheques() {
+  const list = S.cheques || [];
+  if (S.chqReorder && Array.isArray(S.chqOrderIds)) {
+    const byId = new Map(list.map(c => [c.id, c]));
+    const out = [];
+    S.chqOrderIds.forEach(id => { const c = byId.get(id); if (c) { out.push(c); byId.delete(id); } });
+    if (byId.size) sortCheques([...byId.values()]).forEach(c => out.push(c));
+    return out;
+  }
+  return sortCheques(list);
+}
 function chequesView() {
   const f = S.chqF || {};
-  const chqNum = v => { const n = parseFloat(String(v || '').replace(/[^\d.]/g, '')); return isNaN(n) ? Infinity : n; };
+  const canEdit = can('treasury.cheque.issue') || can('finance.journal');
+  const rows = orderedCheques();
+  const hasManual = (S.cheques || []).some(c => c.sort_order != null);
   return finTabs('#/cheques') + `<div class="card row">
       <form id="cf" class="row" style="flex:1"><input class="input" style="flex:2;min-width:140px" name="q" value="${esc(f.q || '')}" placeholder="🔎 مستفيد / رقم شيك / بيان">
         <select class="input" style="flex:1;min-width:105px" name="purpose"><option value="">كل الأغراض</option>${options(PURPOSES, f.purpose, false)}</select>
         <select class="input" style="flex:1;min-width:105px" name="status"><option value="">كل الحالات</option>${options(['صادر', 'مسوّى', 'مرحّل الرصيد'], f.status, false)}</select>
         <button class="btn">بحث</button></form>
       <button class="btn sec" type="button" data-act="opsRepOpen">🖨️ كشف العمليات والشيكات</button>
+      ${canEdit && !S.chqReorder ? `<button class="btn sec" type="button" data-act="chqReorderOn" title="ترتيب الشيكات يدوياً (أعلى / أسفل) لمطابقة كشف البنك">↕️ ترتيب يدوي${hasManual ? ' ✓' : ''}</button>` : ''}
       ${can('treasury.payment.request') || can('treasury.cheque.issue') ? '<button class="btn gold" data-act="payReqNew">📝 + طلب استخراج شيك</button>' : ''}
       ${can('treasury.cheque.issue') ? '<button class="btn sec" data-act="chqNew">⚡ شيك مباشر</button>' : ''}
-    </div>` + grid('chq', [
+    </div>` + (S.chqReorder ? `<div class="card row" style="background:#fffbeb;border:1px solid #f59e0b;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="flex:1;min-width:200px"><b>↕️ وضع الترتيب اليدوي:</b> استخدم أزرار <b>▲ أعلى</b> و <b>▼ أسفل</b> لترتيب الشيكات وفق كشف البنك الورقي، ثم اضغط «تأكيد وحفظ الترتيب».</span>
+      <button class="btn" type="button" data-act="chqReorderSave">✓ تأكيد وحفظ الترتيب</button>
+      <button class="btn sec" type="button" data-act="chqReorderReset" title="العودة للترتيب التلقائي (تاريخ الصرف ثم تاريخ الشيك ثم رقم الشيك)">↺ الترتيب التلقائي</button>
+      <button class="btn sec" type="button" data-act="chqReorderCancel">إلغاء</button>
+    </div>` : '') + grid('chq', [
     { t: 'تاريخ الإصدار', v: c => dt(c.issue_date), raw: c => c.issue_date },
     { t: 'رقم الشيك', v: c => `<span class="dt">${esc(c.cheque_no || '—')}</span>`, raw: c => c.cheque_no || '' },
     { t: 'الاسم', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
@@ -4171,15 +4203,14 @@ function chequesView() {
     { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
     { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
     { t: 'تاريخ الصرف', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date || 'لم يُصرف' },
-    ...(can('treasury.cheque.issue') || can('finance.journal') ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / لم يُصرف / إلغاء">⚙️</button>`, raw: () => '' }] : []),
-  ], (S.cheques || []).slice().sort((a, b) =>
-    String(a.cleared_date || '9999').localeCompare(String(b.cleared_date || '9999'))
-    || String(a.issue_date || '9999').localeCompare(String(b.issue_date || '9999'))
-    || (chqNum(a.cheque_no) - chqNum(b.cheque_no))
-    || String(a.cheque_no || '').localeCompare(String(b.cheque_no || ''))
-    || String(a.payee_name || '').localeCompare(String(b.payee_name || ''), 'ar')
-  ), { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
-    foot: `<tr><td colspan="4"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td colspan="${can('treasury.cheque.issue') || can('finance.journal') ? 3 : 2}"></td></tr>` });
+    ...(S.chqReorder ? [{
+      t: 'ترتيب',
+      v: (c, i) => `<span style="display:inline-flex;gap:3px;white-space:nowrap"><button class="btn sm sec" type="button" data-chqmv="up:${c.id}" title="تحريك لأعلى"${i === 0 ? ' disabled' : ''}>▲</button><button class="btn sm sec" type="button" data-chqmv="dn:${c.id}" title="تحريك لأسفل"${i >= rows.length - 1 ? ' disabled' : ''}>▼</button></span>`,
+      raw: () => ''
+    }] : []),
+    ...(canEdit ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / لم يُصرف / إلغاء">⚙️</button>`, raw: () => '' }] : []),
+  ], rows, { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
+    foot: `<tr><td colspan="4"><b>الإجمالي (بدون الملغى)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى').reduce((x, c) => x + +c.amount, 0))}</b></td><td colspan="${(canEdit ? 3 : 2) + (S.chqReorder ? 1 : 0)}"></td></tr>` });
 }
 function chequeView() {
   const c = S.cheque; if (!c) return '';
@@ -6924,7 +6955,7 @@ async function render() {
     const P = S.finP || {};
     if (h.startsWith('#/finance')) { const r = await call('FIN_SUMMARY', P); if (!r.success) return toast(r.message, true); S.fin = r; body = finSummaryView(); }
     else if (h.startsWith('#/payreqs')) { const r = await call('FIN_PAY_LIST', S.payF || {}); if (!r.success) return toast(r.message, true); S.payReqs = r; body = payReqsView(); }
-    else if (h.startsWith('#/cheques')) { const r = await call('FIN_CHEQUES', { from: '2000-01-01', ...(S.chqF || {}) }); S.cheques = r.success ? r.items : []; body = chequesView(); }
+    else if (h.startsWith('#/cheques')) { S.chqReorder = false; S.chqOrderIds = null; const r = await call('FIN_CHEQUES', { from: '2000-01-01', ...(S.chqF || {}) }); S.cheques = r.success ? r.items : []; body = chequesView(); }
     else if (h.startsWith('#/cheque/')) { const r = await call('FIN_CHEQUE', { id: h.split('/')[2] }); if (!r.success) return toast(r.message, true); S.cheque = r.cheque; body = chequeView(); }
     else if (h.startsWith('#/receipts')) { const r = await call('FIN_RECEIPTS', { from: '2000-01-01', ...P }); S.receipts = r.success ? r.items : []; body = receiptsView(); }
     else if (h.startsWith('#/journal')) {
@@ -8698,7 +8729,57 @@ function bindPage(gridOnly) {
       (r.byCategory || []).map(c => [c.category, c.kind, +c.people || 0, +c.total || 0]), 'تقرير مزايا النقابة' + (r.year ? ' — ' + r.year : '')); });
 
   // ── المالية ──
-  app.querySelectorAll('[data-chq]').forEach(li => li.onclick = () => { location.hash = '#/cheque/' + li.dataset.chq; });
+  const paintChqs = () => { app.innerHTML = shell('المالية', chequesView()); bindPage(); enhanceUI(app); };
+  on('chqReorderOn', () => {
+    const f = S.chqF || {};
+    if (f.q || f.purpose || f.status) return toast('الرجاء إلغاء البحث/الفلتر أولاً (عرض كل الشيكات) قبل الترتيب اليدوي', true);
+    if (S.grid && S.grid.chq) { S.grid.chq.sort = null; S.grid.chq.q = ''; }
+    S.chqOrderIds = sortCheques(S.cheques).map(c => c.id);
+    S.chqReorder = true;
+    paintChqs();
+  });
+  on('chqReorderCancel', () => { S.chqReorder = false; S.chqOrderIds = null; paintChqs(); });
+  on('chqReorderSave', async b => {
+    if (!S.chqOrderIds || !S.chqOrderIds.length) return;
+    const r = await busy(b, () => call('BANK_CHQ_REORDER', { ids: S.chqOrderIds }));
+    if (!r.success) return toast(r.message || 'تعذر حفظ الترتيب', true);
+    const pos = new Map(S.chqOrderIds.map((id, i) => [id, i + 1]));
+    (S.cheques || []).forEach(c => { if (pos.has(c.id)) c.sort_order = pos.get(c.id); });
+    S.chqReorder = false; S.chqOrderIds = null;
+    toast('تم تأكيد وحفظ الترتيب اليدوي ✓');
+    paintChqs();
+  });
+  on('chqReorderReset', async b => {
+    const ok = await uiConfirm({
+      title: 'إعادة الترتيب التلقائي',
+      msg: 'سيتم إلغاء الترتيب اليدوي المحفوظ والعودة للترتيب التلقائي (تاريخ الصرف ثم تاريخ الشيك ثم رقم الشيك). هل تود المتابعة؟',
+      okText: 'إعادة الترتيب التلقائي'
+    });
+    if (!ok) return;
+    const r = await busy(b, () => call('BANK_CHQ_REORDER', { reset: true }));
+    if (!r.success) return toast(r.message || 'تعذر إعادة الترتيب', true);
+    (S.cheques || []).forEach(c => { c.sort_order = null; });
+    S.chqReorder = false; S.chqOrderIds = null;
+    toast('تمت العودة للترتيب التلقائي ✓');
+    paintChqs();
+  });
+  app.querySelectorAll('[data-chqmv]').forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    if (!S.chqReorder || !Array.isArray(S.chqOrderIds)) return;
+    const [dir, id] = b.dataset.chqmv.split(':');
+    const vis = gridView('chq').map(c => c.id);
+    const vi = vis.indexOf(id), tvi = dir === 'up' ? vi - 1 : vi + 1;
+    if (vi < 0 || tvi < 0 || tvi >= vis.length) return;
+    const i1 = S.chqOrderIds.indexOf(vis[vi]), i2 = S.chqOrderIds.indexOf(vis[tvi]);
+    if (i1 < 0 || i2 < 0) return;
+    [S.chqOrderIds[i1], S.chqOrderIds[i2]] = [S.chqOrderIds[i2], S.chqOrderIds[i1]];
+    if (G.chq) {
+      G.chq.rows = orderedCheques();
+      const tb = document.querySelector('[data-gb="chq"]');
+      if (tb) { tb.innerHTML = gridRows('chq'); bindPage(true); }
+    }
+  });
+  app.querySelectorAll('[data-chq]').forEach(li => li.onclick = () => { if (S.chqReorder) return; location.hash = '#/cheque/' + li.dataset.chq; });
   // إجراءات سريعة على الشيك من نفس الجدول: تعديل تاريخ الصرف · لم يُصرف · إلغاء الشيك
   app.querySelectorAll('[data-chqq]').forEach(b => b.onclick = ev => { ev.stopPropagation();
     const c = (S.cheques || []).find(x => x.id === b.dataset.chqq); if (!c) return;
