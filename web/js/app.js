@@ -6328,21 +6328,21 @@ function ledgerStatementHTML(periodOpts) {
     pFrom = `${y}-01-01`; pTo = `${y}-12-31`;
     periodLbl = `عام ${y}`;
     subLbl = `كشف الحركة التفصيلي بالرصيد المتحرك عن عام ${y}`;
-    openLbl = `رصيد أول المدة في ${dt(pFrom)}`;
+    openLbl = `رصيد أول المدة في ${fmtDate(pFrom)}`;
   } else if (mode === 'quarter') {
     const y = (periodOpts && periodOpts.year) || base.yr || String(new Date().getFullYear());
     const qn = +(periodOpts && periodOpts.quarter) || 1;
     const [qTitle, d1, d2] = qNames[qn] || qNames[1];
     pFrom = `${y}-${d1}`; pTo = `${y}-${d2}`;
     periodLbl = `${qTitle} ${y}`;
-    subLbl = `كشف الحركة التفصيلي بالرصيد المتحرك عن ${qTitle} لعام ${y} (${dt(pFrom)} — ${dt(pTo)})`;
-    openLbl = `رصيد أول المدة في ${dt(pFrom)}`;
+    subLbl = `كشف الحركة التفصيلي بالرصيد المتحرك عن ${qTitle} لعام ${y} (${fmtDate(pFrom)} — ${fmtDate(pTo)})`;
+    openLbl = `رصيد أول المدة في ${fmtDate(pFrom)}`;
   } else if (mode === 'range') {
     pFrom = (periodOpts && periodOpts.from) || '';
     pTo = (periodOpts && periodOpts.to) || '';
-    periodLbl = pFrom && pTo ? `${dt(pFrom)} — ${dt(pTo)}` : pFrom ? `من ${dt(pFrom)}` : pTo ? `حتى ${dt(pTo)}` : 'كامل الدورة';
+    periodLbl = pFrom && pTo ? `${fmtDate(pFrom)} — ${fmtDate(pTo)}` : pFrom ? `من ${fmtDate(pFrom)}` : pTo ? `حتى ${fmtDate(pTo)}` : 'كامل الدورة';
     subLbl = `كشف الحركة التفصيلي بالرصيد المتحرك عن الفترة (${periodLbl})`;
-    if (pFrom) openLbl = `رصيد أول المدة قبل ${dt(pFrom)}`;
+    if (pFrom) openLbl = `رصيد أول المدة قبل ${fmtDate(pFrom)}`;
   }
 
   let openBal = Number(l.opening || 0);
