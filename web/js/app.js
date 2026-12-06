@@ -1730,7 +1730,7 @@ function bindPromoFilters() {
     const curAsOf = asOfOverride !== undefined ? asOfOverride : (S.promoAdm && S.promoAdm.as_of) || '';
     const adm = await call('PROMO_ADMIN', curAsOf ? { as_of: curAsOf } : {});
     if (adm.success) S.promoAdm = adm;
-    S.memAll = null; S.gaData = null; S.person = null;
+    S.memAll = null; S.former = null; S.gaData = null; S.person = null;
     if (switchApproved) { S.promoF.tab = 'approved'; S.promoF.ks = []; }
     redraw();
   };
@@ -2314,8 +2314,27 @@ function bindSec() {
 
 // ───────── الإدارة ─────────
 const memF = () => (S.memF = S.memF || { seg: 'all', wp: '' });
-const MEM_EXCL = new Set(['معاش', 'وفاة', 'استقالة']);
-const memVisible = x => !MEM_EXCL.has(x.member_state) || !!x.has_dues;
+// غير العاملين (مطابق للإعداد INACTIVE_MEMBER_STATES على الخادم): لا يظهرون في الكشوف، ولهم «سجل غير العاملين»
+const MEM_EXCL = new Set(['معاش', 'وفاة', 'استقالة', 'انتهاء', 'نقل']);
+const memVisible = x => !MEM_EXCL.has(x.member_state);
+const FORMER_TABS = [['all', 'الكل'], ['معاش', 'معاش'], ['استقالة', 'استقالة'], ['نقل', 'نقل'], ['انتهاء', 'انتهاء'], ['وفاة', 'وفاة'], ['dues', '🔴 متعلقات مالية'], ['board', '🏛️ مجلس سابق']];
+function formerView() {
+  const all = S.former || [], t = S.formerTab || 'all';
+  const fit = x => t === 'all' ? true : t === 'dues' ? !!x.has_dues : t === 'board' ? !!x.was_board : x.member_state === t;
+  const cnt = k => all.filter(x => k === 'all' ? true : k === 'dues' ? !!x.has_dues : k === 'board' ? !!x.was_board : x.member_state === k).length;
+  return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
+    <div class="card mem-head"><h2 style="margin:0">🗂️ سجل غير العاملين</h2>
+      <div class="muted" style="margin-top:4px">أصحاب المعاش والمستقيلون والمنقولون ومنتهية خدمتهم والمتوفون — لا يظهرون في كشوف الأعضاء والجمعية العمومية والترقيات، ويبقون في الماليات والتاريخ. يدخلون التطبيق للاطلاع فقط (عدا الوفاة).</div>
+      <div class="mem-segs" style="margin-top:10px">${FORMER_TABS.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-ftab="${k}"><b>${numAr(cnt(k))}</b><span>${l}</span></button>`).join('')}</div></div>
+    ${grid('former', [
+      { t: 'الرقم الوظيفي', v: x => x.job_id ? `<span class="m-job-pill">${esc(x.job_id)}</span>` : '<span class="muted">—</span>', raw: x => jobSortNum(x.job_id), num: true },
+      { t: 'الاسم', v: x => `<div class="m-nm">${esc(x.full_name)}</div>`, raw: x => x.full_name },
+      { t: 'الحالة', v: x => `<span class="pill warn">${esc(x.member_state || '—')}</span>`, raw: x => x.member_state || '' },
+      { t: 'منذ', v: x => x.state_since ? dt(x.state_since) : '<span class="muted">—</span>', raw: x => x.state_since || '' },
+      { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
+      { t: 'تنبيهات', v: x => [x.has_dues ? '<span class="pill bad">متعلقات مالية</span>' : '', x.was_board ? '<span class="pill">مجلس سابق</span>' : ''].join(' ') || '<span class="muted">—</span>', raw: x => (x.has_dues ? 2 : 0) + (x.was_board ? 1 : 0) },
+    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
+}
 const birthFromNid = nid => {
   const m = String(nid || '').trim().match(/^([23])(\d{2})(\d{2})(\d{2})\d{7}$/);
   if (!m) return '';
@@ -2414,6 +2433,7 @@ function adminView() {
         ${can('profile.movement') ? (() => { const dueN = (S.memAll || []).filter(isDueLegalRetire).length; return `<button class="btn sm ${dueN ? 'bad' : 'sec'}" type="button" data-act="syncRetire" title="تحويل الأعضاء الذين بلغوا سن المعاش القانوني إلى حالة معاش تلقائياً">🔄 تحديث المعاش القانوني${dueN ? ` (${numAr(dueN)})` : ''}</button>`; })() : ''}
         ${can('profile.edit') ? '<a class="btn sm" href="#/memberlists" style="text-decoration:none">📋 الكشوف</a>' : ''}
         <a class="btn sm sec" href="#/garoster" style="text-decoration:none">🏛️ الجمعية العمومية</a>
+        ${can('profile.view') ? '<a class="btn sm sec" href="#/former" style="text-decoration:none">🗂️ غير العاملين</a>' : ''}
       </div>
       ${!searching && S.memAll ? gaStatsHTML((S.memAll || []).filter(x => x.union_org === 'النقابة العامة' && x.member_state === 'نشط' && !(x.retirement_date && x.retirement_date <= gaToday()))) : ''}
       ${searching ? `<div class="alert" style="margin:10px 0 0">نتائج البحث عن «<b>${esc(S.q)}</b>»: ${numAr(all.length)} نتيجة <button class="btn sm sec" data-act="memClear" style="margin-inline-start:8px">✕ عرض كل الأعضاء</button></div>`
@@ -2517,7 +2537,7 @@ function bindMovementForm(pr, pid) {
     d.notes = [why && 'السبب: ' + why, d.notes].filter(Boolean).join(' — ');
     const r = await busy(e.target.querySelector('[type=submit]'), () => call('ADD_MOVEMENT', { personId: pid, ...d }));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-    closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; S.memAll = null; S.gaData = null; render(); };
+    closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; S.memAll = null; S.former = null; S.gaData = null; render(); };
 }
 function stateForm(pr) {
   const p = pr.person, opts = Object.entries(MV_MAP).filter(([, m]) => m[0] === 'member_state' && m[1] !== p.member_state);
@@ -7301,6 +7321,9 @@ async function render() {
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
     if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
     body = adminView(); }
+  else if (h.startsWith('#/former')) { title = 'سجل غير العاملين';
+    if (!S.former) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', { scope: 'former' }); if (!r.success) return toast(r.message, true); S.former = (r.report && r.report.items) || []; }
+    body = formerView(); }
   else if (h.startsWith('#/person/')) {
     title = 'ملف عضو'; const id = h.split('/')[2];
     if (!S.person || S.person.person.id !== id) {
@@ -7989,14 +8012,14 @@ function bindPage(gridOnly) {
     if (!ok) return;
     const r = await busy(b, () => call('DELETE_MOVEMENT', { id: b.dataset.mvdel }));
     if (!r.success) return toast(r.message || 'تأكد من تطبيق الترحيل 96 في Supabase', true);
-    S.person = r.profile; S.memAll = null; S.gaData = null; S.promoAdm = null;
+    S.person = r.profile; S.memAll = null; S.former = null; S.gaData = null; S.promoAdm = null;
     toast('تم حذف الحركة وتحديث البيانات ✓'); render();
   });
   on('personDel', async b => {
     const ok = await uiConfirm({ title: 'حذف العضو نهائياً', msg: `سيُحذف ملف «${pr.person.full_name}» ومسيرته وأسرته نهائياً. يُرفض الحذف إن كان عليه أي معاملات مالية أو مزايا أو حجوزات — وفي هذه الحالة غيّر حالته بدلاً من الحذف.`, tone: 'bad', okText: 'حذف نهائي' });
     if (!ok) return;
     const r = await busy(b, () => call('PERSON_DELETE', { id: pid })); if (!r.success) return uiConfirm({ title: 'تعذّر الحذف', msg: r.message, tone: 'warn', okText: 'حسناً' });
-    toast('حُذف العضو ✓'); S.memAll = null; S.gaData = null; location.hash = '#/admin'; });
+    toast('حُذف العضو ✓'); S.memAll = null; S.former = null; S.gaData = null; location.hash = '#/admin'; });
   on('editAdmin', async () => {
     if (!S.lists || !S.lists.workplace || !S.lists.grade) {
       const lr = await call('GET_LISTS');
@@ -8055,7 +8078,7 @@ function bindPage(gridOnly) {
         // إعادة جلب الملف من الخادم للتأكد من ثبات التعديلات
         const fresh = await call('GET_PERSON', { id: pid });
         if (fresh.success && fresh.profile) S.person = fresh.profile;
-        S.memAll = null; S.gaData = null; S.promoAdm = null;
+        S.memAll = null; S.former = null; S.gaData = null; S.promoAdm = null;
         closeModal(); toast('تم حفظ جميع التعديلات وتأكيدها ✓'); render();
       });
     };
@@ -8069,6 +8092,7 @@ function bindPage(gridOnly) {
   const actq = $('#actq'); if (actq) actq.oninput = () => { S.actF.q = actq.value; const pos = actq.selectionStart; render().then?.(() => { const n = $('#actq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); };
   const actyr = $('#actyr'); if (actyr) actyr.onchange = () => { S.actF.yr = actyr.value; render(); };
   app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
+  app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; render(); });
   const memWp = $('#memWp'); if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
   on('memClear', () => { S.q = ''; S.results = null; render(); });
   on('personNew', async () => {
@@ -8104,7 +8128,7 @@ function bindPage(gridOnly) {
           for (const [field, toValue] of mvs) {
             await call('ADD_MOVEMENT', { personId: newId, field, toValue, effectiveDate: mvDate, kind: 'افتتاحي', notes: 'إضافة عضو جديد' });
           }
-          S.memAll = null; S.gaData = null; S.promoAdm = null; S.person = null;
+          S.memAll = null; S.former = null; S.gaData = null; S.promoAdm = null; S.person = null;
           closeModal(); toast('تمت إضافة العضو بنجاح ✓');
           location.hash = '#/person/' + newId;
         });
@@ -8124,7 +8148,7 @@ function bindPage(gridOnly) {
     const r = await busy(b, () => call('RETIRE_SYNC', {}));
     if (!r.success) return toast(r.message, true);
     const done = +r.updated || 0;
-    S.memAll = null; S.gaData = null; S.promoAdm = null;
+    S.memAll = null; S.former = null; S.gaData = null; S.promoAdm = null;
     toast(`تم تحويل ${numAr(done)} عضو إلى «معاش» وإلغاء حالة «نشط» ✓`);
     render();
   });
