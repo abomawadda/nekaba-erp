@@ -1891,3 +1891,19 @@ html,body{-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
 .nid-box{min-height:18px;margin:-6px 0 8px}
 .ok-t{color:#15803d}.bad-t{color:#b91c1c}
 #fsug .chip{cursor:pointer;border:1px solid #e9d7a6;font:inherit;font-size:12.5px;margin-bottom:8px}
+/* الصورة الشخصية — المرحلة 4 */
+img.ph{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.mp-av{position:relative;padding:0;overflow:visible;cursor:pointer;font:inherit}
+.mp-av img.ph{border-radius:50%}
+.mp-cam,.mp-phst{position:absolute;font-style:normal;font-size:13px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#f9b224;border:2px solid #fff;bottom:-2px;inset-inline-start:-2px}
+.mp-phst{background:#fff;inset-inline-start:auto;inset-inline-end:-2px}
+.mav{overflow:hidden;padding:0;background:#eef1f5}
+.fam .av{overflow:hidden;background:#eef1f5}
+.ph-crop{position:relative;width:280px;height:280px;margin:6px auto 10px;border-radius:18px;overflow:hidden;background:#eef1f5;touch-action:none}
+.ph-crop canvas{display:block;cursor:grab}
+.ph-ring{position:absolute;inset:0;pointer-events:none;border-radius:18px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.8);background:radial-gradient(circle at 50% 50%,transparent 0 62%,rgba(0,0,0,.35) 62.5%)}
+.ph-hint{width:100%;height:100%}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.ph-it{border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px;text-align:center}
+.ph-it img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.ph-it .row{justify-content:center;gap:6px;margin-top:4px}

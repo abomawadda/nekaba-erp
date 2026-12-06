@@ -930,7 +930,7 @@ function memberListsView() {
 function memberCard(pr) {
   const p = pr.person, b = (pr.board || []).find(x => !x.to_date), elig = pr.eligibleToday, today = todayEg();
   return `<div class="mcard ${elig ? '' : 'ne'}"><div class="mch"><img src="img/logo-union.png" alt=""><div><b>${esc(C.ORG_NAME)}</b><small>بطاقة عضوية</small></div></div>
-    <div class="mcb"><div class="mav">${esc((p.full_name || '؟').trim()[0])}</div><div style="min-width:0">
+    <div class="mcb"><div class="mav">${photoImg(p)}</div><div style="min-width:0">
       <div class="mnm">${esc(p.full_name)}</div><div class="mjob">${esc(p.job_title || '')}${p.workplace ? ' — ' + esc(p.workplace) : ''}</div></div></div>
     <div class="mcg"><div><small>الرقم الوظيفي</small><b class="dt">${esc(p.job_id || '—')}</b></div><div><small>التنظيم</small><b>${esc(p.union_org || '—')}</b></div>
       <div><small>الحالة</small><b>${esc(p.member_state || '—')}</b></div><div><small>${b ? 'الصفة' : 'الدرجة'}</small><b>${esc(b ? b.role : (p.grade || '—'))}</b></div></div>
@@ -2080,8 +2080,21 @@ const MP_SECS = {
   health: { i: '🩺', t: 'الصحة والطوارئ', f: [['blood_type', 'فصيلة الدم', 'sel', 'blood_type'], ['chronic', 'الأمراض المزمنة', 'multi', 'chronic'],
     ['special_needs', 'الاحتياجات الخاصة', 'sel', 'special_need'], ['emergency', 'جهة اتصال للطوارئ', 'emerg']] }
 };
-const mpAvatar = p => { const a = +(exactAgeYears(p.birth_date || birthFromNid(p.national_id)) || 40), f = p.gender === 'أنثى';
-  return a >= 60 ? (f ? '👵' : '👴') : (f ? '👩' : '👨'); };
+// ── الصورة الشخصية: المعتمدة من الخادم (PHOTO_GET) وإلا صورة افتراضية حسب النوع والسن ──
+const avSrc = (gender, bd, rel) => { const a = exactAgeYears(bd), f = gender === 'أنثى' || ['ابنة', 'زوجة', 'أم', 'أخت', 'حفيدة'].includes(rel);
+  const kid = a != null ? a < 16 : ['ابن', 'ابنة', 'حفيد', 'حفيدة'].includes(rel); return 'img/av/' + (kid ? (f ? 'girl' : 'boy') : (f ? 'woman' : 'man')) + '.svg'; };
+S.photos = S.photos || {};
+const photoImg = (p, cls = '') => { const bd = p.birth_date || birthFromNid(p.national_id), d = avSrc(p.gender, bd);
+  return `<img class="ph ${cls}" alt="" src="${S.photos[p.id] || d}"${p.has_photo && !S.photos[p.id] ? ` data-photo="${p.id}"` : ''}>`; };
+async function hydratePhotos() {
+  const own = S.me && S.me.profile && S.me.profile.person && S.me.profile.person.id;
+  const ims = [...document.querySelectorAll('img[data-photo]')], ids = [...new Set(ims.map(i => i.dataset.photo))];
+  for (const id of ids) {
+    if (!S.photos[id]) { const r = await call('PHOTO_GET', id === own ? {} : { personId: id }); if (r.success && r.url) S.photos[id] = r.url; }
+    ims.filter(i => i.dataset.photo === id).forEach(i => { if (S.photos[id]) i.src = S.photos[id]; i.removeAttribute('data-photo'); });
+  }
+}
+const mpAvatar = p => photoImg(p);
 const exactAgeYears = d => { if (!d) return null; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear();
   if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; };
 const mpVal = (p, k) => { const v = p[k];
@@ -2105,7 +2118,7 @@ function myProfileView(pr) {
   const secOf = f => Object.keys(MP_SECS).find(k => MP_SECS[k].f.some(x => x[0] === f)) || '';
   return `<div class="mp">
   <div class="mp-hero">
-    <div class="mp-av">${mpAvatar(p)}</div>
+    <button class="mp-av" data-act="mpPhoto" title="الصورة الشخصية">${mpAvatar(p)}<i class="mp-cam">📷</i>${p.photo_status === 'معلّقة' ? '<i class="mp-phst">⏳</i>' : ''}</button>
     <div class="mp-who"><h1>${esc(p.full_name)}</h1>
       <div class="mp-tags"><span>🆔 ${esc(p.job_id || '—')}</span>${st ? `<span class="pill ${st === 'نشط' ? 'ok' : 'warn'}">${esc(st)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}</div>
       <div class="mp-sub">${esc([p.job_title, p.workplace].filter(Boolean).join(' · '))}</div></div>
@@ -2328,6 +2341,52 @@ function requestForm(p) {
     <div class="acts"><button class="btn" type="submit">إرسال الطلب</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
 
+// ───────── الصورة الشخصية: رفع وقص مربع في المتصفح ⇒ JPEG صغير ⇒ اعتماد المسؤول ─────────
+function photoModal(p) {
+  const st = p.photo_status;
+  return `<h3>📷 الصورة الشخصية</h3>
+    ${st === 'معلّقة' ? '<div class="alert warn">⏳ صورتك الجديدة بانتظار اعتماد النقابة. لحد ما تتعتمد هتفضل الصورة الحالية.</div>' : ''}
+    ${st === 'مرفوضة' ? `<div class="alert bad">الصورة الأخيرة اترفضت${p.photo_note ? ': ' + esc(p.photo_note) : ''}. ارفع صورة تانية.</div>` : ''}
+    <div class="ph-crop" id="phc"><div class="ph-hint">${photoImg(p)}</div></div>
+    <div id="phz" hidden><label class="f"><span>تكبير</span><input type="range" id="phzr" min="1" max="3" step="0.01" value="1"></label>
+      <div class="muted" style="font-size:12px;margin-top:-6px">اسحب الصورة لضبط الوجه في المنتصف.</div></div>
+    <div class="muted" style="font-size:12.5px;margin:8px 0">صورة حديثة وواضحة للوجه، بخلفية فاتحة. هتظهر في ملفك وعلى بطاقة العضوية بعد اعتماد النقابة.</div>
+    <input type="file" id="phf" accept="image/*" hidden>
+    <div id="ferr"></div>
+    <div class="acts"><button class="btn" type="button" id="phpick">📁 اختيار صورة</button><button class="btn" type="button" id="phsave" hidden>إرسال للاعتماد</button>
+      ${p.has_photo || st === 'معلّقة' ? '<button class="btn bad" type="button" id="phdel">حذف الصورة</button>' : ''}<button class="btn sec" type="button" data-close>إغلاق</button></div>`;
+}
+function bindPhotoModal(p) {
+  $('#modal [data-close]').onclick = closeModal; hydratePhotos();
+  const box = $('#phc'), SZ = 280, OUT = 480; let img, z = 1, x = 0, y = 0, base = 1, cv;
+  const draw = () => { const c = cv.getContext('2d'), k = base * z, w = img.width * k, h = img.height * k;
+    x = Math.min(0, Math.max(SZ - w, x)); y = Math.min(0, Math.max(SZ - h, y)); c.fillStyle = '#fff'; c.fillRect(0, 0, SZ, SZ); c.drawImage(img, x, y, w, h); };
+  $('#phpick').onclick = () => $('#phf').click();
+  $('#phf').onchange = () => { const f = $('#phf').files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) return $('#ferr').innerHTML = '<div class="alert bad">اختار ملف صورة.</div>';
+    const u = URL.createObjectURL(f); img = new Image(); img.onload = () => {
+      if (img.width < 200 || img.height < 200) { $('#ferr').innerHTML = '<div class="alert bad">الصورة صغيرة جداً — اختار صورة أوضح.</div>'; return; }
+      $('#ferr').innerHTML = ''; base = SZ / Math.min(img.width, img.height); z = 1; $('#phzr').value = 1;
+      x = (SZ - img.width * base) / 2; y = (SZ - img.height * base) / 2;
+      box.innerHTML = `<canvas width="${SZ}" height="${SZ}"></canvas><div class="ph-ring"></div>`; cv = box.querySelector('canvas'); draw();
+      $('#phz').hidden = false; $('#phsave').hidden = false;
+      let drag = null; cv.onpointerdown = e => { drag = [e.clientX - x, e.clientY - y]; cv.setPointerCapture(e.pointerId); };
+      cv.onpointermove = e => { if (drag) { x = e.clientX - drag[0]; y = e.clientY - drag[1]; draw(); } }; cv.onpointerup = () => drag = null;
+    }; img.src = u; };
+  $('#phzr').oninput = e => { const nz = +e.target.value, c = SZ / 2; x = c - (c - x) * nz / z; y = c - (c - y) * nz / z; z = nz; draw(); };
+  $('#phsave').onclick = async () => {
+    const o = document.createElement('canvas'); o.width = o.height = OUT; const c = o.getContext('2d'), k = OUT / SZ;
+    c.fillStyle = '#fff'; c.fillRect(0, 0, OUT, OUT); c.drawImage(img, x * k, y * k, img.width * base * z * k, img.height * base * z * k);
+    let q = 0.86, data; do { data = o.toDataURL('image/jpeg', q).split(',')[1]; q -= 0.1; } while (data.length * 0.75 > 380000 && q > 0.3);
+    const r = await busy($('#phsave'), () => call('PHOTO_UPLOAD', { data }));
+    if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    S.me.profile = r.profile; closeModal(); toast('اتبعتت للنقابة للاعتماد ✓'); render(); };
+  const del = $('#phdel'); if (del) del.onclick = async () => {
+    if (!(await uiConfirm('هتتشال صورتك من الملف والبطاقة وترجع الصورة الافتراضية. متأكد؟', { title: 'حذف الصورة', tone: 'bad', okText: 'حذف' }))) return;
+    const r = await busy(del, () => call('PHOTO_REMOVE')); if (!r.success) return toast(r.message, true);
+    delete S.photos[p.id]; S.me.profile = r.profile; closeModal(); toast('اتشالت'); render(); };
+}
+
 // ───────── الأسرة ─────────
 // الصف المقترح من تاريخ الميلاد: السن في 1 أكتوبر من العام الدراسي الحالي (اقتراح فقط — العضو يختار)
 function suggestGrade(bd) {
@@ -2348,7 +2407,7 @@ function familyView(pr, admin) {
     const miss = [!m.national_id && 'الرقم القومي', !m.birth_date && 'تاريخ الميلاد', KIDS.includes(m.relation) && !m.edu_stage && 'المرحلة الدراسية'].filter(Boolean);
     const sg = KIDS.includes(m.relation) && m.birth_date ? suggestGrade(m.birth_date) : null;
     const off = sg && sg.grade && m.edu_grade && sg.grade !== m.edu_grade && sg.stage !== 'جامعي';
-    return `<div class="fam"><div class="av">${relIcon(m.relation)}</div>
+    return `<div class="fam"><div class="av"><img class="ph" alt="" src="${avSrc(m.gender, m.birth_date, m.relation)}"></div>
       <div class="nm"><b>${esc(m.full_name)}${m.special_needs ? ' <small title="من ذوي الهمم">♿</small>' : ''}</b>
         <span class="muted">${esc(m.relation)}${m.birth_date ? ' · ' + ageOf(m.birth_date) : ''}${m.edu_grade ? ' · ' + esc(m.edu_grade) : m.edu_stage ? ' · ' + esc(m.edu_stage) : ''}${m.school_type ? ' · ' + esc(m.school_type) : ''}</span>
         ${pend.includes(m.id) ? '<span class="pill warn">⏳ طلب تعديل قيد المراجعة</span>' : ''}
@@ -2800,8 +2859,12 @@ function adminFieldsForm(p) {
     <div class="acts"><button class="btn gold" type="submit">💾 حفظ جميع التعديلات</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
 function requestsView() {
-  const items = S.requests || [];
-  return `<div class="card"><h2>📝 طلبات تعديل البيانات</h2>
+  const items = S.requests || [], ph = S.photoReqs || [];
+  return `${ph.length ? `<div class="card"><h2>📸 صور شخصية بانتظار الاعتماد <small class="muted">(${numAr(ph.length)})</small></h2>
+    <div class="muted" style="margin-bottom:8px">اعتمد الصورة لو كانت واضحة للوجه، حديثة، بخلفية مناسبة. الصورة المعتمدة تظهر في ملف العضو وعلى بطاقة العضوية.</div>
+    <div class="ph-grid">${ph.map(x => `<div class="ph-it"><img src="${x.url}" alt=""><b>${esc(x.full_name)}</b><small class="muted">${esc(x.job_id || '')}${x.has_old ? ' · تغيير صورة' : ' · أول صورة'}</small>
+      <div class="row"><button class="btn sm" data-act="phOk" data-id="${x.id}">اعتماد</button><button class="btn sm bad" data-act="phNo" data-id="${x.id}">رفض</button></div></div>`).join('')}</div></div>` : ''}
+  <div class="card"><h2>📝 طلبات تعديل البيانات</h2>
     ${items.length ? items.map(r => `<div class="card" style="box-shadow:none;border:1px solid var(--line)">
       <b>${esc(r.full_name)}</b> <span class="muted">(${esc(r.job_id || '')})</span>
       <div>${esc(FIELD_LBL[r.field] || r.field)}: <span class="muted">${esc(r.old_value || '—')}</span> ← <b>${esc(r.new_value)}</b></div>
@@ -7532,7 +7595,7 @@ async function render() {
   }
   else if (h.startsWith('#/requests')) {
     title = 'طلبات التعديل'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const r = await call('LIST_CHANGE_REQUESTS'); S.requests = r.success ? r.items : []; body = requestsView();
+    const [r, pq] = await Promise.all([call('LIST_CHANGE_REQUESTS'), call('PHOTO_PENDING')]); S.requests = r.success ? r.items : []; S.photoReqs = pq.success ? pq.items : []; body = requestsView();
   }
   else if (h.startsWith('#/lists')) { title = 'القوائم'; body = listsView(); }
   else if (h.startsWith('#/trips')) {
@@ -7885,6 +7948,7 @@ function bindPage(gridOnly) {
   const mlf = $('#mlf'); if (mlf) mlf.onsubmit = e => { e.preventDefault(); S.mlF = Object.fromEntries(Object.entries(formData(mlf)).filter(([, v]) => v)); render(); };
   app.querySelectorAll('[data-mlp]').forEach(b => b.onclick = () => { S.mlF = ({ '': {}, pens: { member_state: 'معاش', missing: 'retirement_date' }, phone: { missing: 'phone' },
     nid: { missing: 'national_id' }, gen: { union_org: 'النقابة العامة', member_state: 'نشط' } })[b.dataset.mlp]; render(); });
+  hydratePhotos();
   if ($('#mqr')) drawCardQR(location.hash.startsWith('#/person/') ? S.person.person.id : null);
   app.querySelectorAll('[data-act=cardReissue]').forEach(b => b.onclick = async () => {
     const ok = await uiConfirm({ title: 'إعادة إصدار بطاقة العضوية', msg: 'سيتم إلغاء البطاقة السابقة ورمز QR الخاص بها فوراً وإصدار بطاقة جديدة. هل تود المتابعة؟', tone: 'warn', okText: 'إصدار بطاقة جديدة' });
@@ -8362,6 +8426,11 @@ function bindPage(gridOnly) {
 
   on('approve', async b => { const r = await busy(b, () => call('DECIDE_CHANGE_REQUEST', { id: b.dataset.id, approve: true }));
     toast(r.success ? 'اتعتمد ✓' : r.message, !r.success); render(); });
+  on('phOk', async b => { const r = await busy(b, () => call('PHOTO_DECIDE', { id: b.dataset.id, approve: true })); toast(r.success ? 'اتعتمدت ✓' : r.message, !r.success); render(); });
+  on('phNo', async b => {
+    const note = await uiPrompt({ title: 'رفض الصورة الشخصية', msg: 'السبب يظهر للعضو عشان يرفع صورة مناسبة:', label: 'سبب الرفض', tone: 'bad', okText: 'رفض' });
+    if (!note) return; const r = await busy(b, () => call('PHOTO_DECIDE', { id: b.dataset.id, approve: false, note })); toast(r.success ? 'اترفضت' : r.message, !r.success); render(); });
+  on('mpPhoto', () => openModal(photoModal(S.me.profile.person), () => bindPhotoModal(S.me.profile.person)));
   on('reject', async b => {
     const note = await uiPrompt({ title: 'رفض طلب تعديل البيانات', msg: 'أدخل سبب رفض الطلب ليظهر للعضو في ملفه:', label: 'سبب الرفض (إجباري)', tone: 'bad', okText: 'تأكيد الرفض' });
     if (!note) return;
