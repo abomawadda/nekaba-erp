@@ -2910,7 +2910,18 @@ function requestsView() {
 // ───────── جودة ملفات الأعضاء (المرحلة 5) ─────────
 function profAdminView() {
   const t = S.paTab || 'comp';
-  const tabs = `<div class="subtabs"><button data-patab="comp" class="${t === 'comp' ? 'on' : ''}">📈 اكتمال الملفات</button><button data-patab="nid" class="${t === 'nid' ? 'on' : ''}">🪪 فروق الرقم القومي${S.paNid ? ` (${numAr(S.paNid.length)})` : ''}</button></div>`;
+  const tabs = `<div class="subtabs"><button data-patab="comp" class="${t === 'comp' ? 'on' : ''}">📈 اكتمال الملفات</button><button data-patab="nid" class="${t === 'nid' ? 'on' : ''}">🪪 فروق الرقم القومي${S.paNid ? ` (${numAr(S.paNid.length)})` : ''}</button>${can('profile.movement') ? `<button data-patab="retire" class="${t === 'retire' ? 'on' : ''}">👴 مراجعة المعاش${S.paRet ? ` (${numAr(S.paRet.length)})` : ''}</button>` : ''}</div>`;
+  if (t === 'retire') {
+    const it = S.paRet || [];
+    return `<div class="card"><h2>👴 مراجعة الإحالة للمعاش</h2>${tabs}
+      <div class="muted" style="margin:8px 0">أعضاء حالتهم نشط/موقوف/إجازة وبلغوا سن المعاش القانوني أو يبلغونه خلال ٩٠ يوماً. «إحالة» تسجّل حركة «إحالة للمعاش» بتاريخ المعاش القانوني، و«تأجيل» لمد الخدمة بقرار (بسبب وتاريخ، مسجّل في التدقيق).</div>
+      ${it.length ? `<div class="tbl-wrap"><table class="bt"><thead><tr><th>الرقم الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th>الحالة</th><th>تاريخ المعاش</th><th></th></tr></thead><tbody>
+      ${it.map(x => `<tr><td><a href="#/person/${x.id}">${esc(x.job_id || '—')}</a></td><td>${esc(x.full_name)}</td><td>${esc(x.workplace || '—')}</td><td>${esc(x.state)}</td>
+        <td><b class="${x.due ? 'bad-t' : ''}">${esc(x.ret_date)}</b>${x.due ? ' <small class="pill bad">مستحق</small>' : ' <small class="pill warn">قريباً</small>'}${x.hold_until ? `<div class="muted" style="font-size:12px">مؤجَّل حتى ${esc(x.hold_until)} · ${esc(x.hold_reason)}</div>` : ''}</td>
+        <td class="row" style="gap:4px">${x.due ? `<button class="btn sm" data-act="retOne" data-id="${x.id}" data-nm="${esc(x.full_name)}">إحالة</button>` : ''}
+          ${x.hold_until ? `<button class="btn sm sec" data-act="retUnhold" data-id="${x.id}">إلغاء التأجيل</button>` : `<button class="btn sm sec" data-act="retHold" data-id="${x.id}" data-nm="${esc(x.full_name)}">تأجيل</button>`}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">لا أحد بلغ أو يقترب من سن المعاش 👌</div>'}</div>`;
+  }
   if (t === 'nid') {
     const it = S.paNid || [];
     return `<div class="card"><h2>🪪 فروق الرقم القومي</h2>${tabs}
@@ -7672,6 +7683,8 @@ async function render() {
   else if (h.startsWith('#/profadmin')) {
     title = 'جودة ملفات الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
     if ((S.paTab || 'comp') === 'comp' && !S.paData) { const r = await call('PADM_COMPLETENESS', S.paWp ? { workplace: S.paWp } : {}); S.paData = r.success ? r : { total: 0, bands: {} }; }
+    if (h === '#/profadmin/retire') S.paTab = 'retire';
+    if (S.paTab === 'retire' && !S.paRet) { const r = await call('PADM_RETIRE_QUEUE'); S.paRet = r.success ? r.items : []; }
     if (S.paTab === 'nid' && !S.paNid) { const r = await call('PADM_NID_ISSUES'); S.paNid = r.success ? r.items : []; }
     body = profAdminView();
   }
@@ -8512,6 +8525,18 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-crst]').forEach(b => b.onclick = () => { S.crSt = b.dataset.crst; render(); });
   app.querySelectorAll('[data-patab]').forEach(b => b.onclick = () => { S.paTab = b.dataset.patab; render(); });
   const paw = $('#paw'); if (paw) paw.onchange = () => { S.paWp = paw.value; S.paData = null; render(); };
+  on('retOne', async b => {
+    const ok = await uiConfirm({ title: 'إحالة للمعاش', msg: `تسجيل حركة «إحالة للمعاش» للعضو ${b.dataset.nm} بتاريخ المعاش القانوني؟`, tone: 'warn', okText: 'إحالة' });
+    if (!ok) return; const r = await busy(b, () => call('PADM_RETIRE_ONE', { personId: b.dataset.id }));
+    toast(r.success ? 'اتسجلت الإحالة ✓' : r.message, !r.success); if (r.success) { S.paRet = null; S.memAll = null; render(); } });
+  on('retHold', async b => {
+    const until = await uiPrompt({ title: 'تأجيل الإحالة للمعاش', msg: `مد خدمة ${b.dataset.nm} حتى تاريخ (yyyy-mm-dd):`, label: 'حتى تاريخ', okText: 'التالي' });
+    if (!until) return;
+    const reason = await uiPrompt({ title: 'سبب التأجيل', msg: 'اكتب السبب ورقم القرار (يُسجَّل في التدقيق):', label: 'السبب', okText: 'تأجيل' });
+    if (!reason) return; const r = await busy(b, () => call('PADM_RETIRE_HOLD', { personId: b.dataset.id, until: until.trim(), reason }));
+    toast(r.success ? 'اتأجل ✓' : r.message, !r.success); if (r.success) { S.paRet = null; render(); } });
+  on('retUnhold', async b => { const r = await busy(b, () => call('PADM_RETIRE_HOLD', { personId: b.dataset.id }));
+    toast(r.success ? 'اتلغى التأجيل ✓' : r.message, !r.success); if (r.success) { S.paRet = null; render(); } });
   on('nidFix', async b => {
     const reason = await uiPrompt({ title: 'تطبيق بيانات الرقم القومي', msg: 'هيتعدّل تاريخ الميلاد والنوع ليطابقوا الرقم القومي. اكتب السبب للتدقيق:', label: 'السبب', okText: 'تطبيق' });
     if (!reason) return; const r = await busy(b, () => call('PADM_NID_FIX', { kind: b.dataset.kind, id: b.dataset.id, reason }));

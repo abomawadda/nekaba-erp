@@ -129,6 +129,26 @@ begin
   n := n + 1; r := api.handle_core('PHOTO_PENDING', '{}', sm);
   if (r->>'success')::boolean then fails := fails || '6.2 عضو عادي رأى الصور المعلّقة'; end if;
 
+  -- ═════ 8) الاعتمادات والمعاش (migration 116) ═════
+  n := n + 1; r := api.handle_core('PADM_RETIRE_QUEUE', '{}', sm);
+  if (r->>'success')::boolean then fails := fails || '8.1 عضو عادي رأى قائمة المعاش'; end if;
+
+  n := n + 1; r := api.handle_core('PADM_RETIRE_QUEUE', '{}', sa);
+  if not (r->>'success')::boolean then fails := fails || '8.2 قائمة المعاش للمدير فشلت'; end if;
+
+  n := n + 1; r := api.handle_core('PADM_RETIRE_HOLD', jsonb_build_object('personId', pid, 'until', '2000-01-01', 'reason', 'قرار اختبار'), sa);
+  if (r->>'success')::boolean then fails := fails || '8.3 تأجيل بتاريخ ماضٍ قُبل'; end if;
+
+  n := n + 1; r := api.handle_core('PADM_RETIRE_ONE', jsonb_build_object('personId', pid), sa);
+  if (r->>'success')::boolean and coalesce((select retirement_date from core.persons where id = pid), current_date + 1) > current_date then
+    fails := fails || '8.4 إحالة عضو لم يبلغ سن المعاش'; end if;
+
+  n := n + 1;
+  insert into core.change_requests(person_id, field, old_value, new_value) values (pid, 'phone', 'a', 'b') returning id into fid;
+  update core.change_requests set status = 'مرفوض', decision_note = 'اختبار' where id = fid;
+  if not exists (select 1 from core.notifications where person_id = pid and kind = 'طلب تعديل' and created_at >= now()) then
+    fails := fails || '8.5 لم يصل إشعار للعضو عند البت في طلبه'; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
