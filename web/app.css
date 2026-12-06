@@ -1823,3 +1823,28 @@ body:not(.member-app) .bnk-stmt-tbl.ga-tbl tbody td,.bnk-stmt-tbl.ga-tbl tbody t
 .app-foot{margin:22px auto 4px;text-align:center;font-size:11.5px;color:var(--mute);display:flex;gap:6px;justify-content:center;flex-wrap:wrap;opacity:.85}
 .login .app-foot{color:#c9b9e1;margin-top:10px}
 @media(min-width:900px){.lg-panel .app-foot{color:var(--mute)}}
+
+/* ═════ طبقة التوحيد مع منظومة الكتب (v2.1) — رموز التصميم نفسها: ألوان، زوايا، ظلال، أزرار، حقول ═════ */
+:root{--bg:#f8f7fb;--r:16px;--hero:radial-gradient(120% 140% at 100% 0,#7c4bb6 0,#46256b 45%,#22103a 100%);
+  --sh:0 1px 2px rgba(16,8,32,.04),0 4px 16px -4px rgba(16,8,32,.08);--gold-btn:linear-gradient(135deg,#fcd34d 0%,#f9b224 100%)}
+html,body{-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
+.top{background:var(--hero);box-shadow:0 4px 18px -6px rgba(34,16,58,.45)}
+.card{border-radius:var(--r);border-color:rgba(15,23,42,.06);box-shadow:var(--sh)}
+.btn{border-radius:12px;min-height:40px}
+.btn.sm{border-radius:10px;min-height:32px}
+.btn.gold{background:var(--gold-btn);color:#22103a;box-shadow:0 6px 18px -6px rgba(249,178,36,.55)}
+.btn.sec{background:#f6f2fb;border-color:#ece3f7;color:#552c83}
+.input{border-radius:12px;border-color:#e2e8f0;background:#fff;min-height:42px}
+.input:focus{border-color:#7c4bb6;box-shadow:0 0 0 3px rgba(124,75,182,.18)}
+.tabs{border-radius:14px;border-color:rgba(15,23,42,.06)}
+.tabs button.on{background:var(--hero);border-bottom-color:var(--gold)}
+.nav a.on{background:#f6f2fb;color:#552c83}
+.modal:not(.doc-studio) .m-head{background:var(--hero)}
+.pill{border-radius:99px}
+.alert{border-radius:14px}
+::selection{background:#d9c7ee;color:#22103a}
+:focus-visible{outline:2px solid rgba(124,75,182,.6);outline-offset:2px}
+/* مرونة الشاشات: موبايل أولاً، ثم تابلت وكمبيوتر */
+@media(min-width:640px){.card{padding:20px}}
+@media(min-width:1280px){.wrap,.nav{max-width:1040px}}
+@media(max-width:380px){.wrap{padding-inline:12px}.card{padding:14px}}
