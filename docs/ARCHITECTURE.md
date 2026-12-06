@@ -483,3 +483,4 @@
 - **migration 102:** مسار `RETIRE_SYNC` في `api.handle_core` + تخطّي غير النشطين في `PROMO_BATCH_APPROVE`.
 - إعادة تسمية `20261205_100` و`20261206_100` إلى `_99b` ليصح الترتيب الأبجدي للترحيلات.
 - **migration 103 — غير العاملين:** `core.is_former_state` / `core.is_current_member`، دور `FORMER_MEMBER`، نطاق `scope` في `api.member_list` + `was_board` و`state_since`؛ واجهة `#/former`.
+- **migration 104 — فعاليات لأصحاب المعاش:** عمود `activities.activities.open_to_retired` + `activities.retired_allowed`؛ صاحب المعاش يحجز بنفسه بسعر العضو في النشاط المفتوح لهم فقط؛ زر الفتح/الإغلاق للإدارة في صفحة النشاط (`ACT_RETIRED_SET`). منظومة الكتب بقيت كما هي بقرار المستخدم (7 ديسمبر).

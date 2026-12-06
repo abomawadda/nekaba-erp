@@ -3276,12 +3276,14 @@ function tripView() {
   <div class="card"><h2>🚌 ${esc(a.title)}<span class="sp"></span><span class="pill">${esc(a.status)}</span></h2>
     ${kvh('الموعد', dt(a.start_date))}${a.location ? kvh('المكان', esc(a.location)) : ''}${kvh('المقاعد المتاحة', `${a.seatsLeft} من ${a.capacity}`)}
     ${a.decision ? kvh('القرار', esc(a.decision.decision_no)) : ''}${a.description ? `<p>${esc(a.description)}</p>` : ''}
+    ${a.open_to_retired ? '<div class="alert">👴 هذا النشاط مفتوح لأصحاب المعاش بسعر العضو.</div>' : ''}
+    ${can('activities.manage') ? `<button class="btn sm ${a.open_to_retired ? 'gold' : 'sec'}" type="button" data-act="actRetired">${a.open_to_retired ? '✓ مفتوح لأصحاب المعاش — اضغط للإغلاق' : '👴 فتح النشاط لأصحاب المعاش'}</button>` : ''}
     ${a.eligible === false ? '<div class="alert warn">بتشارك بالسعر الكامل — الدعم لأعضاء النقابة العامة النشطين.</div>' : ''}</div>
   ${(a.program || []).length ? `<div class="card"><h2>🗓️ البرنامج</h2><div class="tl">${a.program.map(x => `<div class="it"><b>${esc(x.time || '')}</b>${esc(x.text || x)}</div>`).join('')}</div></div>` : ''}
   <div class="card"><h2>💵 الأسعار للفرد</h2>${prices}<div class="muted" style="margin-top:6px">حد المرافقين: ${a.max_companions} · مهلة السداد بعد الحجز: ${a.hold_hours} ساعة</div></div>
   <div class="card"><h2>↩️ الإلغاء والاسترداد</h2>${pol.map(x => kvh(+x.days_before ? `قبل الموعد بـ ${x.days_before} أيام أو أكثر` : 'أقل من ذلك', x.refund_pct + '%')).join('')}
     <div class="muted">لو النشاط اتلغى من النقابة: استرداد كامل.</div></div>
-  ${mb ? myBookingCard(mb, a) : a.status === 'الحجز مفتوح' && can('activities.book.self') ? `<div class="card"><h2>🎫 احجز</h2><form id="bkf">
+  ${mb ? myBookingCard(mb, a) : a.status === 'الحجز مفتوح' && (can('activities.book.self') || (a.open_to_retired && S.me.profile && (S.me.profile.person || {}).member_state === 'معاش')) ? `<div class="card"><h2>🎫 احجز</h2><form id="bkf">
       <div class="muted">أنت محجوز تلقائياً. اختار مين جاي معاك:</div>
       ${fam.map(f => `<label class="f row"><input type="checkbox" name="fam" value="${f.id}"> ${esc(f.full_name)} <small class="muted">(${esc(f.relation)}${f.birth_date ? ' · ' + ageOf(f.birth_date) : ''})</small></label>`).join('')
         || '<div class="muted">سجّل أسرتك في «أسرتي» علشان تختارهم هنا.</div>'}
@@ -8134,6 +8136,11 @@ function bindPage(gridOnly) {
         });
       };
     }, 'lg');
+  });
+  on('actRetired', async b => {
+    const r = await busy(b, () => call('ACT_RETIRED_SET', { activityId: S.trip.id, value: !S.trip.open_to_retired }));
+    if (!r.success) return toast(r.message, true);
+    S.trip = r.activity; toast(S.trip.open_to_retired ? 'تم فتح النشاط لأصحاب المعاش ✓' : 'تم إغلاق النشاط أمام أصحاب المعاش ✓'); render();
   });
   on('syncRetire', async b => {
     const due = (S.memAll || []).filter(isDueLegalRetire);
