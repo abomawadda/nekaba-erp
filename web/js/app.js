@@ -486,8 +486,7 @@ function loginView() {
   if (t === 'pick') body = `<div class="lg-ttl"><h2>أهلاً بك 👋</h2><p>اختر فئتك للدخول</p></div>
     <button type="button" class="lg-cat main" data-lg="emp"><i>${ENTRY.emp.ic}</i><span><b>${ENTRY.emp.t}</b></span><em>الأساسي</em></button>
     <div class="lg-sep"><span>فئات أخرى · دخول أو تسجيل جديد</span></div>
-    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i>${ENTRY[k].ic}</i><span><b>${ENTRY[k].t}</b></span></button>`).join('')}</div>
-    <button type="button" class="lg-admin" data-lg="adm">⚙️ دخول الإدارة والموظفين</button>`;
+    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i>${ENTRY[k].ic}</i><span><b>${ENTRY[k].t}</b></span></button>`).join('')}</div>`;
   else {
     const isAdm = t === 'adm', head = isAdm ? { ic: '⚙️', t: 'دخول الإدارة', s: 'اسم المستخدم وكلمة المرور' } : c;
     const tabs = c && c.reg ? `<div class="lg-seg"><button type="button" data-lgm="login" class="${mode === 'login' ? 'on' : ''}">دخول</button><button type="button" data-lgm="register" class="${mode === 'register' ? 'on' : ''}">تسجيل جديد</button></div>` : '';
@@ -511,7 +510,7 @@ function loginView() {
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
   return `<div class="login lg2">${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
-    <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}</main></div>`;
+    <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
 }
 function bindLogin() {
   const app = $('#app');
