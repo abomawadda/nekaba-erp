@@ -30,6 +30,11 @@ if not T.exists():
 elif 'raise exception using message' not in T.read_text(encoding='utf-8'):
     errors.append('tests/sql/regression.sql: يجب أن ينتهي بـ raise حتى يُلغى كل ما كتبته الاختبارات')
 
+# 5) الواجهة: web/js/app.js يُجمَّع من src/app/*.js ولا يُعدَّل مباشرة
+_b = subprocess.run([sys.executable, str(ROOT / 'tools' / 'build_app.py'), '--check'], capture_output=True, text=True)
+if _b.returncode != 0:
+    errors.append('web/js/app.js غير مطابق لأجزائه في src/app — عدّل الأجزاء ثم شغّل: python3 tools/build_app.py')
+
 # 2، 3) migrations الجديدة (من 29 نوفمبر 2026؛ ما قبلها مطبّق ومراجَع)
 CUTOFF = '20261129'
 DEFINES = re.compile(r'create\s+(or\s+replace\s+)?function|patch_function', re.I)
