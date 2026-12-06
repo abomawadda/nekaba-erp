@@ -1935,3 +1935,73 @@ img.ph{width:100%;height:100%;object-fit:cover;display:block;border-radius:inher
 .fc{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:#f1eef6;color:#4b4560;margin-top:2px}
 .fc.rel{background:#5b2a86;color:#fff}.ftrk-sp .fc.rel{background:#d9467a}.ftrk-kid .fc.rel{background:#2f80c0}.ftrk-par .fc.rel{background:#d48a16}
 .fc.ok{background:#e7f6ec;color:#15803d}.fc.warn{background:var(--warnbg);color:var(--warn)}.fc.miss{background:#fff7e6;color:#b45309}
+
+/* ═══ شاشة الدخول: ملء الشاشة بلا تمرير على كل المقاسات (2.10) ═══
+   الأحجام تتدرّج مع ارتفاع الشاشة (vh/dvh) بدل الأرقام الثابتة؛ والتمرير داخل اللوحة احتياطي فقط للشاشات الأصغر من 480px */
+.login.lg2{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+.lg-panel{height:100%;overflow-y:auto;overscroll-behavior:contain;justify-content:safe center;gap:clamp(6px,1.6vh,14px);
+  padding:clamp(8px,2vh,20px) 14px calc(clamp(8px,2vh,20px) + env(safe-area-inset-bottom));padding-top:calc(clamp(8px,2vh,20px) + env(safe-area-inset-top))}
+.lg-mob{gap:0}
+.lg-mob img{width:clamp(44px,8.5vh,68px);height:clamp(44px,8.5vh,68px)}
+.lg-mob b{font-size:clamp(26px,5.2vh,42px)!important;line-height:1.25}
+.lg-mob small.slogan{font-size:clamp(14px,2.3vh,20px)!important;line-height:1.4}
+.lg2 .box{padding:clamp(12px,2.2vh,22px) clamp(14px,4vw,22px);width:100%}
+.lg-ttl h2{font-size:clamp(17px,2.6vh,20px)}.lg-ttl p{margin:0 0 clamp(6px,1.4vh,12px)}
+.lg-cat{padding:clamp(7px,1.5vh,12px) 12px}
+.lg-cat i{width:clamp(34px,5.4vh,44px);height:clamp(34px,5.4vh,44px);flex-basis:clamp(34px,5.4vh,44px);font-size:clamp(19px,3vh,24px)}
+.lg-sep{margin:clamp(8px,1.6vh,14px) 0 clamp(6px,1.2vh,10px)}
+/* الفئات الثلاث جنباً إلى جنب على كل المقاسات ⇒ توفير ثلثي ارتفاعها */
+.lg-cats{grid-template-columns:repeat(3,1fr)!important}
+.lg-cats .lg-cat{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:clamp(8px,1.6vh,12px) 6px}
+.lg-cats .lg-cat b{font-size:14px}
+.login label.f{margin-bottom:clamp(6px,1.3vh,11px)}
+.login .input{padding:clamp(6px,1.1vh,9px) 12px}
+.lg2 .lf-rem{margin:2px 0 clamp(6px,1.2vh,10px)}
+.lg-note{padding:clamp(5px,1vh,9px) 12px;margin-bottom:clamp(6px,1.2vh,10px);line-height:1.6}
+.lg-chosen{padding:clamp(5px,1vh,8px) 10px;margin-bottom:clamp(6px,1.2vh,10px)}
+.lg-seg{margin-bottom:clamp(6px,1.2vh,12px)}
+.login .lg-credit,.login .app-foot{margin:0!important}
+.lg-admin{margin:0 auto!important}
+.login .lf-help{margin-top:clamp(6px,1.2vh,12px)}
+/* شاشات قصيرة: نخفي الشعار النصي ونصغّر الرأس */
+@media (max-height:700px){ .lg-mob small.slogan{display:none} .lg-credit{display:none} }
+@media (max-height:560px){ .lg-mob img{display:none} .lg-ttl p{display:none} .login .app-foot{display:none} }
+/* موبايل أفقي: الرأس بجانب النموذج */
+@media (max-height:480px) and (orientation:landscape) and (max-width:899px){
+  .lg-panel{flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center}
+  .lg-mob{flex:0 0 auto;max-width:30%}
+  .lg2 .box{max-width:min(520px,64%)}
+  .lg-admin{flex-basis:100%}
+}
+/* الحاسب: اللوحتان بارتفاع الشاشة؛ والرأس يتدرّج مع الارتفاع */
+@media (min-width:900px){
+  .lg-hero{height:100%;overflow:hidden;padding:clamp(24px,6vh,48px) clamp(28px,4vw,56px);gap:clamp(12px,2.6vh,22px)}
+  .lg-hero h1{font-size:clamp(22px,3.6vh,30px)}
+  .lg-feat li{padding:clamp(8px,1.5vh,12px) 14px}
+  .lg-cats .lg-cat{align-items:flex-start;text-align:start}
+}
+@media (min-width:900px) and (max-height:620px){ .lg-feat{display:none} }
+/* النموذج: الحقول الرقمية القصيرة متجاورة لتوفير الارتفاع */
+.login #rf,.login #lf{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+.login #rf>*,.login #lf>*{grid-column:1/-1}
+.login #rf>label:has([name=nationalId]),.login #rf>label:has([name=mobile]){grid-column:auto}
+.login label.f>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:760px){
+  .login #lf>label:has(#lfSec),.login #lf>label:has(#lfMob){grid-column:auto}
+  .lg-mob img{display:none}
+  .lg-note{font-size:12px}
+}
+@media (max-height:620px){ .lg-mob{display:none!important} .lg-note{display:none} }
+@media (max-height:420px){ .login label.f{margin-bottom:4px} .login label.f>span{font-size:11.5px;margin-bottom:2px} .lg-seg button{padding:5px} .login .app-foot{display:none} }
+/* زر المظهر (تلقائي/فاتح/داكن) */
+.theme-btn{font-size:17px;line-height:1;min-width:36px}
+.login.lg2{position:relative}
+.lg-theme{position:absolute;top:calc(10px + env(safe-area-inset-top));inset-inline-end:12px;z-index:5;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:12px;padding:7px 9px;cursor:pointer;backdrop-filter:blur(6px)}
+@media(min-width:900px){.lg-theme{background:var(--card);border-color:var(--line);box-shadow:var(--sh)}}
+/* توحيد الألوان: رأس الحاسب صار بتدرج النقابة البنفسجي ⇒ العنوان والمسار بلون فاتح متناسق بدل البنفسجي المختفي */
+@media(min-width:900px){
+  .top .t b{color:#fff}
+  .top .t .crumb,.top .t .crumb a{color:#d9c9ef!important}
+  .top button{background:rgba(255,255,255,.92);color:#2a1456}
+  .top .gs input{background:rgba(255,255,255,.96)}
+}
