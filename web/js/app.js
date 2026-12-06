@@ -626,13 +626,13 @@ function navModel() {
   return [
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
-    ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
+    ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
     ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
-  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/profile', '#/family', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news']]];
+  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
   const name = p ? p.full_name : (me && me.username) || '';
@@ -2135,6 +2135,8 @@ function myProfileView(pr) {
   </div>
   <div class="mp-note muted">🔒 بياناتك الصحية لا يراها إلا المسؤول المختص. الاسم والرقم القومي وتاريخ الميلاد تُستنتج من الرقم القومي ولا تُعدَّل إلا بطلب.</div>
   ${profileBody(pr, false, 'board')}${profileBody(pr, false, 'career')}
+  <a class="card mp-hist-link" href="#/history"><span>🕓</span><div><b>سجلي مع النقابة</b><small>كل ما قدمته لك النقابة ومعاملاتك معها على خط زمني واحد</small></div><i>‹</i></a>
+  ${docsBox('person', p.id, '📎 مستنداتي <small class="muted" style="font-weight:400">(صورة البطاقة، المؤهل، شهادات الميلاد، القرارات…)</small>')}
   </div>`;
 }
 const yearOpts = () => { const y = new Date().getFullYear(), a = []; for (let i = y; i >= 1960; i--) a.push(String(i)); return a; };
@@ -2339,6 +2341,21 @@ function requestForm(p) {
     <label class="f"><span>السبب / المستند</span><input class="input" name="reason" placeholder="مثلاً: قرار نقل رقم ..."></label>
     <div id="ferr"></div>
     <div class="acts"><button class="btn" type="submit">إرسال الطلب</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+
+// ───────── سجلي مع النقابة (المرحلة 6) ─────────
+const HIST_G = [['', 'الكل'], ['ben', '🤝 الدعم'], ['act', '🎫 الأنشطة'], ['grant', '🎁 المنح'], ['job', '🏢 الوظيفة'], ['board', '🏛️ المجلس'], ['req', '📝 الطلبات'], ['fam', '👨‍👩‍👧 الأسرة']];
+function historyView() {
+  const all = (S.hist || []).filter(x => !(x.g === 'job' && /استيراد/.test(x.t || ''))), g = S.histG || '';
+  const it = g ? all.filter(x => x.g === g) : all, sum = it.reduce((a, x) => a + (+x.amount || 0), 0);
+  const years = [...new Set(it.map(x => String(x.date).slice(0, 4)))];
+  return `<div class="card"><h2>🕓 سجلي مع النقابة</h2>
+    <div class="hist-f">${HIST_G.filter(([k]) => !k || all.some(x => x.g === k)).map(([k, l]) => `<button class="chip ${g === k ? 'on' : ''}" data-histg="${k}">${l}</button>`).join('')}</div>
+    <div class="muted" style="margin:6px 0 10px">${numAr(it.length)} حدث${sum ? ` · إجمالي المبالغ ${money(sum)}` : ''}</div>
+    ${it.length ? years.map(y => `<div class="hist-y">${y.replace(/\d/g, c => "٠١٢٣٤٥٦٧٨٩"[c])}</div><div class="hist">${it.filter(x => String(x.date).startsWith(y)).map(x => `<div class="hist-it">
+      <i>${x.i}</i><div><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</div>
+      <div class="hist-m">${x.amount ? `<b>${money(x.amount)}</b>` : ''}<small>${dt(x.date)}</small></div></div>`).join('')}</div>`).join('')
+      : '<div class="empty">لا يوجد شيء مسجّل بعد</div>'}</div>`;
 }
 
 // ───────── الصورة الشخصية: رفع وقص مربع في المتصفح ⇒ JPEG صغير ⇒ اعتماد المسؤول ─────────
@@ -7633,6 +7650,10 @@ async function render() {
     const [r, pq] = await Promise.all([call('LIST_CHANGE_REQUESTS', { status: S.crSt || 'معلّق' }), call('PHOTO_PENDING')]); S.requests = r.success ? r.items : []; S.photoReqs = pq.success ? pq.items : []; body = requestsView();
   }
   else if (h.startsWith('#/lists')) { title = 'القوائم'; body = listsView(); }
+  else if (h.startsWith('#/history')) {
+    title = 'سجلي مع النقابة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    if (!S.hist || Date.now() - (S.histAt || 0) > 60000) { const r = await call('MY_HISTORY'); S.hist = r.success ? r.items : []; S.histAt = Date.now(); } body = historyView();
+  }
   else if (h.startsWith('#/profadmin')) {
     title = 'جودة ملفات الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
     if ((S.paTab || 'comp') === 'comp' && !S.paData) { const r = await call('PADM_COMPLETENESS', S.paWp ? { workplace: S.paWp } : {}); S.paData = r.success ? r : { total: 0, bands: {} }; }
@@ -8471,6 +8492,7 @@ function bindPage(gridOnly) {
   on('phNo', async b => {
     const note = await uiPrompt({ title: 'رفض الصورة الشخصية', msg: 'السبب يظهر للعضو عشان يرفع صورة مناسبة:', label: 'سبب الرفض', tone: 'bad', okText: 'رفض' });
     if (!note) return; const r = await busy(b, () => call('PHOTO_DECIDE', { id: b.dataset.id, approve: false, note })); toast(r.success ? 'اترفضت' : r.message, !r.success); render(); });
+  app.querySelectorAll('[data-histg]').forEach(b => b.onclick = () => { S.histG = b.dataset.histg; render(); });
   app.querySelectorAll('[data-crst]').forEach(b => b.onclick = () => { S.crSt = b.dataset.crst; render(); });
   app.querySelectorAll('[data-patab]').forEach(b => b.onclick = () => { S.paTab = b.dataset.patab; render(); });
   const paw = $('#paw'); if (paw) paw.onchange = () => { S.paWp = paw.value; S.paData = null; render(); };
