@@ -2069,6 +2069,122 @@ function activationsView() {
     ], items, { title: '📋 سجل طلبات التفعيل', file: 'activation-requests', empty: 'لا توجد طلبات تفعيل معلّقة 👌' })}`;
 }
 
+// ───────── ملفي (تصميم الملف المتكامل — المرحلة 2) ─────────
+// الأقسام القابلة للتعديل من العضو: كل حقل قائمة منسدلة من core.ref_lists إلا النصوص الضرورية
+const MP_SECS = {
+  personal: { i: '👤', t: 'البيانات الشخصية', f: [['marital_status', 'الحالة الاجتماعية', 'sel', 'marital_status']] },
+  contact: { i: '📞', t: 'التواصل والعنوان', f: [['phone', 'الموبايل', 'tel'], ['phone2', 'موبايل إضافي', 'tel'], ['whatsapp', 'واتساب', 'tel'],
+    ['email', 'البريد الإلكتروني', 'email'], ['gov', 'المحافظة', 'sel', 'governorate'], ['district', 'المركز / المدينة', 'dist'], ['address', 'العنوان التفصيلي', 'text']] },
+  edu: { i: '🎓', t: 'المؤهلات والخبرات', f: [['qualification', 'المؤهل', 'sel', 'qualification'], ['specialization', 'التخصص', 'text'],
+    ['university', 'الجامعة / المعهد', 'text'], ['grad_year', 'سنة التخرج', 'year'], ['languages', 'اللغات', 'langs'], ['courses', 'الدورات التدريبية', 'courses']] },
+  health: { i: '🩺', t: 'الصحة والطوارئ', f: [['blood_type', 'فصيلة الدم', 'sel', 'blood_type'], ['chronic', 'الأمراض المزمنة', 'multi', 'chronic'],
+    ['special_needs', 'الاحتياجات الخاصة', 'sel', 'special_need'], ['emergency', 'جهة اتصال للطوارئ', 'emerg']] }
+};
+const mpAvatar = p => { const a = +(exactAgeYears(p.birth_date || birthFromNid(p.national_id)) || 40), f = p.gender === 'أنثى';
+  return a >= 60 ? (f ? '👵' : '👴') : (f ? '👩' : '👨'); };
+const exactAgeYears = d => { if (!d) return null; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear();
+  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a; };
+const mpVal = (p, k) => { const v = p[k];
+  if (k === 'languages') return (v || []).map(x => `${x.lang}${x.level ? ' (' + x.level + ')' : ''}`).join('، ');
+  if (k === 'courses') return (v || []).map(x => `${x.name}${x.year ? ' — ' + x.year : ''}`).join('، ');
+  if (k === 'chronic') return (v || []).join('، ');
+  if (k === 'emergency') { const e = v || {}; return e.name ? `${e.name}${e.relation ? ' (' + e.relation + ')' : ''}${e.phone ? ' — ' + e.phone : ''}` : ''; }
+  return v == null ? '' : String(v); };
+const mpFilled = (p, k) => { const v = p[k]; return Array.isArray(v) ? v.length > 0 : k === 'emergency' ? !!(v && v.phone) : v != null && v !== ''; };
+function mpCard(key, p, rows, editable = true) {
+  const S0 = MP_SECS[key] || {}, fs = S0.f || [], done = fs.filter(x => mpFilled(p, x[0])).length;
+  const pct = fs.length ? Math.round(100 * done / fs.length) : 100;
+  return `<section class="card mp-sec" id="mp-${key}"><div class="mp-sh"><span class="mp-ic">${S0.i || ''}</span><h2>${esc(S0.t || '')}</h2>
+    ${fs.length ? `<span class="mp-pct ${pct === 100 ? 'ok' : ''}">${numAr(pct)}%</span>` : ''}<span class="sp"></span>
+    ${editable && fs.length ? `<button class="btn sm sec" data-act="mpEdit" data-sec="${key}">✏️ تعديل</button>` : ''}</div>
+    ${pfTiles(rows || fs.map(([k, l]) => [l, mpVal(p, k), 0, /phone|whatsapp|email/.test(k)]))}</section>`;
+}
+function myProfileView(pr) {
+  const p = pr.person, c = pr.pcomp || { pct: 0, missing: [] }, bd = p.birth_date || birthFromNid(p.national_id);
+  const st = p.member_state || '', R = 2 * Math.PI * 34, off = R * (1 - (c.pct || 0) / 100);
+  const secOf = f => Object.keys(MP_SECS).find(k => MP_SECS[k].f.some(x => x[0] === f)) || '';
+  return `<div class="mp">
+  <div class="mp-hero">
+    <div class="mp-av">${mpAvatar(p)}</div>
+    <div class="mp-who"><h1>${esc(p.full_name)}</h1>
+      <div class="mp-tags"><span>🆔 ${esc(p.job_id || '—')}</span>${st ? `<span class="pill ${st === 'نشط' ? 'ok' : 'warn'}">${esc(st)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}</div>
+      <div class="mp-sub">${esc([p.job_title, p.workplace].filter(Boolean).join(' · '))}</div></div>
+    <div class="mp-ring" title="اكتمال الملف"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" stroke-dasharray="${R.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><b>${numAr(c.pct || 0)}%</b><small>مكتمل</small></div>
+  </div>
+  ${c.missing && c.missing.length ? `<div class="card mp-miss"><b>أكمل ملفك:</b> ${c.missing.map(m => secOf(m.field) ? `<button class="chip" data-act="mpEdit" data-sec="${secOf(m.field)}">+ ${esc(m.label)}</button>` : `<span class="chip">${esc(m.label)}</span>`).join('')}</div>` : ''}
+  <div class="mp-grid">
+  ${mpCard('personal', p, [['الاسم', p.full_name], ['الرقم القومي', p.national_id, 0, 1], ['تاريخ الميلاد', bd ? dt(bd) : '', 1], ['السن', exactAgeAr(bd), 0],
+    ['النوع', p.gender], ['محافظة الميلاد', p.birth_gov], ['الحالة الاجتماعية', p.marital_status]])}
+  ${mpCard('contact', p)}
+  ${profileBody(pr, false, 'job').replace('<div class="card pf-inst">', '<div class="card pf-inst mp-sec" id="mp-job">')}
+  ${mpCard('edu', p)}
+  ${mpCard('health', p)}
+  </div>
+  <div class="mp-note muted">🔒 بياناتك الصحية لا يراها إلا المسؤول المختص. الاسم والرقم القومي وتاريخ الميلاد تُستنتج من الرقم القومي ولا تُعدَّل إلا بطلب.</div>
+  ${profileBody(pr, false, 'board')}${profileBody(pr, false, 'career')}
+  </div>`;
+}
+const yearOpts = () => { const y = new Date().getFullYear(), a = []; for (let i = y; i >= 1960; i--) a.push(String(i)); return a; };
+function mpField([k, l, t, list], p) {
+  const v = p[k], sel = (opts, val, name = k) => `<select class="input" name="${name}"><option value="">— اختر —</option>${opts.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  if (t === 'sel') return `<label class="f"><span>${l}</span>${sel(listOpts(list), v || '')}</label>`;
+  if (t === 'year') return `<label class="f"><span>${l}</span>${sel(yearOpts(), v ? String(v) : '')}</label>`;
+  if (t === 'dist') return `<label class="f"><span>${l}</span><span id="mpDist">${mpDistInput(p.gov, v)}</span></label>`;
+  if (t === 'multi') return `<div class="f"><span>${l}</span><div class="mp-chk">${listOpts(list).map(o => `<label><input type="checkbox" name="${k}" value="${esc(o)}"${(v || []).includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>`;
+  if (t === 'langs') return `<div class="f"><span>${l}</span><div class="mp-rows" data-rows="languages">${(v && v.length ? v : [{}]).map(x => mpLangRow(x)).join('')}</div><button type="button" class="btn sm sec" data-add="languages">+ لغة</button></div>`;
+  if (t === 'courses') return `<div class="f"><span>${l}</span><div class="mp-rows" data-rows="courses">${(v && v.length ? v : [{}]).map(x => mpCourseRow(x)).join('')}</div><button type="button" class="btn sm sec" data-add="courses">+ دورة</button></div>`;
+  if (t === 'emerg') { const e = v || {}; return `<div class="f"><span>${l}</span><div class="grid2">
+      <label class="f"><span>الاسم</span><input class="input" name="em_name" value="${esc(e.name)}"></label>
+      <label class="f"><span>صلة القرابة</span>${sel(listOpts('emergency_relation'), e.relation || '', 'em_relation')}</label></div>
+      <label class="f"><span>موبايله</span><input class="input" name="em_phone" inputmode="tel" dir="ltr" value="${esc(e.phone)}" placeholder="01xxxxxxxxx"></label></div>`; }
+  return `<label class="f"><span>${l}</span><input class="input" name="${k}" ${t === 'tel' ? 'inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"' : t === 'email' ? 'type="email" dir="ltr"' : ''} value="${esc(v)}"></label>`;
+}
+const mpDistInput = (gov, v) => { const o = (S.lists.district || []).filter(x => x.parent === gov).map(x => x.value);
+  return o.length ? `<select class="input" name="district"><option value="">— اختر —</option>${o.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`
+    : `<input class="input" name="district" value="${esc(v)}" placeholder="${gov ? 'اكتب المركز / المدينة' : 'اختر المحافظة أولاً'}"${gov ? '' : ' disabled'}>`; };
+const mpLangRow = x => `<div class="mp-row"><select class="input" data-f="lang"><option value="">— اللغة —</option>${listOpts('language').map(o => `<option${o === x.lang ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>
+  <select class="input" data-f="level"><option value="">— المستوى —</option>${listOpts('language_level').map(o => `<option${o === x.level ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select><button type="button" class="btn sm bad" data-rm>✕</button></div>`;
+const mpCourseRow = x => `<div class="mp-row"><input class="input" data-f="name" placeholder="اسم الدورة" value="${esc(x.name)}">
+  <select class="input" data-f="year"><option value="">— السنة —</option>${yearOpts().map(o => `<option${o === String(x.year || '') ? ' selected' : ''}>${o}</option>`).join('')}</select><button type="button" class="btn sm bad" data-rm>✕</button></div>`;
+function mpForm(key, p) {
+  const S0 = MP_SECS[key];
+  return `<h3>${S0.i} ${esc(S0.t)}</h3><form id="mpf">${S0.f.map(f => mpField(f, p)).join('')}<div id="ferr"></div>
+    <div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bindMpForm(key, p) {
+  const f = $('#mpf'); $('#modal [data-close]').onclick = closeModal;
+  const gov = f.querySelector('[name=gov]'); if (gov) gov.onchange = () => { $('#mpDist').innerHTML = mpDistInput(gov.value, ''); };
+  f.addEventListener('click', e => {
+    if (e.target.dataset.rm != null) { const rows = e.target.closest('.mp-rows'); e.target.closest('.mp-row').remove(); if (!rows.children.length) rows.insertAdjacentHTML('beforeend', rows.dataset.rows === 'languages' ? mpLangRow({}) : mpCourseRow({})); }
+    const a = e.target.dataset.add; if (a) f.querySelector(`[data-rows=${a}]`).insertAdjacentHTML('beforeend', a === 'languages' ? mpLangRow({}) : mpCourseRow({}));
+  });
+  f.onsubmit = async e => {
+    e.preventDefault(); const err = m => { $('#ferr').innerHTML = `<div class="alert bad">${esc(m)}</div>`; };
+    const fields = {};
+    for (const [k, , t] of MP_SECS[key].f) {
+      if (t === 'multi') { let v = [...f.querySelectorAll(`[name=${k}]:checked`)].map(x => x.value); if (v.includes('لا يوجد') && v.length > 1) v = v.filter(x => x !== 'لا يوجد'); fields[k] = v; }
+      else if (t === 'langs' || t === 'courses') {
+        const rows = [...f.querySelectorAll(`[data-rows=${k}] .mp-row`)].map(r => Object.fromEntries([...r.querySelectorAll('[data-f]')].map(x => [x.dataset.f, x.value.trim()])))
+          .filter(r => t === 'langs' ? r.lang : r.name);
+        if (t === 'langs' && rows.some(r => !r.level)) return err('اختر مستوى كل لغة.');
+        fields[k] = rows;
+      } else if (t === 'emerg') {
+        const n = f.em_name.value.trim(), r = f.em_relation.value, ph = toEnDigits(f.em_phone.value.trim());
+        if ((n || ph) && !(n && r && /^01\d{9}$/.test(ph))) return err('جهة الطوارئ: الاسم وصلة القرابة وموبايل صحيح (11 رقماً).');
+        fields.emergency = n ? { name: n, relation: r, phone: ph } : {};
+      } else {
+        const el = f.querySelector(`[name=${k}]`); if (!el) continue; let v = el.value.trim();
+        if (t === 'tel') { v = toEnDigits(v); if (v && !/^01\d{9}$/.test(v)) return err(`${MP_SECS[key].f.find(x => x[0] === k)[1]}: 11 رقماً ويبدأ بـ 01`); }
+        fields[k] = v;
+      }
+    }
+    const r = await busy(f.querySelector('[type=submit]'), () => call('UPDATE_MY_PROFILE', { fields }));
+    if (!r.success) return err(r.message);
+    closeModal(); toast('اتحفظ ✓');
+    const me = await call('GET_ME'); if (me.success) S.me = me; render();
+  };
+}
+
 // ───────── ملفي ─────────
 const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${v == null || v === '' ? '<span class="muted">—</span>' : esc(v)}</span></div>`;
 function profileBody(pr, admin, part) {
@@ -7334,7 +7450,7 @@ async function render() {
     const r = await call('NEWS_LIST', { all: true, limit: 50 }); S.news = r.success ? r.items : []; S.newsManage = r.canManage; body = newsView();
   }
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
-  else if (h.startsWith('#/profile')) { title = 'ملفي'; body = profileBody(S.me.profile, false); }
+  else if (h.startsWith('#/profile')) { title = 'ملفي'; body = S.me.profile ? myProfileView(S.me.profile) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
   else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
   else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
@@ -8012,6 +8128,7 @@ function bindPage(gridOnly) {
   const pid = admin ? S.person.person.id : null;
 
   on('editSelf', () => openModal(selfForm(pr.person), () => bindSelfForm(pid)));
+  on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person)); });
   on('addFam', () => openModal(famForm(), () => bindFamForm({}, pid)));
   on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid), () => bindFamForm(m, pid)); });
   on('request', () => openModal(requestForm(pr.person), () => {
