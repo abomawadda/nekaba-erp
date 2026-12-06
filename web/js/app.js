@@ -4138,7 +4138,16 @@ function benMatrixPrintHTML() {
   });
 }
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
-const GA_COLS = [['job', 'الرقم الوظيفي'], ['name', 'الاسم'], ['nid', 'الرقم القومي'], ['wp', 'السنترال / جهة العمل'], ['grade', 'الدرجة'], ['gender', 'النوع'], ['ret', 'تاريخ المعاش'], ['phone', 'الموبايل']];
+const GA_COLS = [
+  ['job', 'الرقم الوظيفي', '7.5%'],
+  ['name', 'الاسم', '27.5%'],
+  ['nid', 'الرقم القومي', '13.5%'],
+  ['wp', 'السنترال / جهة العمل', '12%'],
+  ['grade', 'الدرجة', '9.5%'],
+  ['gender', 'النوع', '5.5%'],
+  ['ret', 'تاريخ المعاش', '9.5%'],
+  ['phone', 'الموبايل', '11%']
+];
 const gaToday = () => todayEg();
 const gaPhones = r => r.phone || '';
 const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'job', dir: 1 });
@@ -4152,8 +4161,8 @@ function gaRows() {
 }
 function gaTable(rows) {
   const st = gaState(), arrow = k => st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : '';
-  return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:44px">م</th>${GA_COLS.map(([k, t]) => `<th data-gas="${k}" style="cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td class="nm"><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
+  return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:4%">م</th>${GA_COLS.map(([k, t, w]) => `<th data-gas="${k}" style="width:${w};cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td class="nm" title="${esc(r.full_name)}"><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
       || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
 }
 function gaRosterView() {

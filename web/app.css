@@ -989,8 +989,8 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 /* كشف الجمعية العمومية */
 .ga-filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-top:10px}
 @media (max-width:720px){.ga-filters{grid-template-columns:1fr 1fr}.ga-filters .f:first-child{grid-column:1/-1}}
-.ga-tbl{min-width:760px}
-.ga-tbl td:nth-child(3){min-width:200px}.ga-tbl td:nth-child(5){min-width:150px}
+.ga-tbl{table-layout:fixed;width:100%;min-width:980px}
+.ga-tbl th,.ga-tbl td{padding:9px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 
 /* سجل الأعضاء */
 .mem-segs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
