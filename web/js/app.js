@@ -2076,7 +2076,7 @@ const MP_SECS = {
   contact: { i: '📞', t: 'التواصل والعنوان', f: [['phone', 'الموبايل', 'tel'], ['phone2', 'موبايل إضافي', 'tel'], ['whatsapp', 'واتساب', 'tel'],
     ['email', 'البريد الإلكتروني', 'email'], ['gov', 'المحافظة', 'sel', 'governorate'], ['district', 'المركز / المدينة', 'dist'], ['address', 'العنوان التفصيلي', 'text']] },
   edu: { i: '🎓', t: 'المؤهلات والخبرات', f: [['qualification', 'المؤهل', 'sel', 'qualification'], ['specialization', 'التخصص', 'text'],
-    ['university', 'الجامعة / المعهد', 'text'], ['grad_year', 'سنة التخرج', 'year'], ['languages', 'اللغات', 'langs'], ['courses', 'الدورات التدريبية', 'courses']] },
+    ['school_type', 'نوع المدرسة', 'stype'], ['university', 'الجامعة / المعهد', 'uni'], ['faculty', 'الكلية / القسم', 'fac'], ['grad_year', 'سنة التخرج', 'year'], ['languages', 'اللغات', 'langs'], ['courses', 'الدورات التدريبية', 'courses']] },
   health: { i: '🩺', t: 'الصحة والطوارئ', f: [['blood_type', 'فصيلة الدم', 'sel', 'blood_type'], ['chronic', 'الأمراض المزمنة', 'multi', 'chronic'],
     ['special_needs', 'الاحتياجات الخاصة', 'sel', 'special_need'], ['emergency', 'جهة اتصال للطوارئ', 'emerg']] }
 };
@@ -2104,8 +2104,11 @@ const mpVal = (p, k) => { const v = p[k];
   if (k === 'emergency') { const e = v || {}; return e.name ? `${e.name}${e.relation ? ' (' + e.relation + ')' : ''}${e.phone ? ' — ' + e.phone : ''}` : ''; }
   return v == null ? '' : String(v); };
 const mpFilled = (p, k) => { const v = p[k]; return Array.isArray(v) ? v.length > 0 : k === 'emergency' ? !!(v && v.phone) : v != null && v !== ''; };
+// نوع المدرسة للمؤهلات المدرسية فقط، والجامعة/الكلية للمؤهل فوق المتوسط فأعلى
+const mpApplies = (p, k) => k === 'school_type' ? QUAL_SCHOOL.includes(p.qualification)
+  : k === 'university' || k === 'faculty' ? QUAL_UNI.includes(p.qualification) || !!p.university : true;
 function mpCard(key, p, rows, editable = true) {
-  const S0 = MP_SECS[key] || {}, fs = S0.f || [], done = fs.filter(x => mpFilled(p, x[0])).length;
+  const S0 = MP_SECS[key] || {}, fs = (S0.f || []).filter(x => mpApplies(p, x[0])), done = fs.filter(x => mpFilled(p, x[0])).length;
   const pct = fs.length ? Math.round(100 * done / fs.length) : 100;
   return `<section class="card mp-sec" id="mp-${key}"><div class="mp-sh"><span class="mp-ic">${S0.i || ''}</span><h2>${esc(S0.t || '')}</h2>
     ${fs.length ? `<span class="mp-pct ${pct === 100 ? 'ok' : ''}">${numAr(pct)}%</span>` : ''}<span class="sp"></span>
@@ -2145,6 +2148,9 @@ function mpField([k, l, t, list], p) {
   const v = p[k], sel = (opts, val, name = k) => `<select class="input" name="${name}"><option value="">— اختر —</option>${opts.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
   if (t === 'sel') return `<label class="f"><span>${l}</span>${sel(listOpts(list), v || '')}</label>`;
   if (t === 'year') return `<label class="f"><span>${l}</span>${sel(yearOpts(), v ? String(v) : '')}</label>`;
+  if (t === 'stype') { const o = listOpts('school_type'); if (v && !o.includes(v)) o.push(v); return `<label class="f" data-q="school"><span>${l}</span>${sel(o, v || '')}</label>`; }
+  if (t === 'uni') return `<label class="f" data-q="uni"><span>${l}</span>${uniSelect(v)}</label>`;
+  if (t === 'fac') return `<label class="f" data-q="uni"><span>${l}</span><span id="mpFac">${facSelect(p.university, v)}</span></label>`;
   if (t === 'dist') return `<label class="f"><span>${l}</span><span id="mpDist">${mpDistInput(p.gov, v)}</span></label>`;
   if (t === 'multi') return `<div class="f"><span>${l}</span><div class="mp-chk">${listOpts(list).map(o => `<label><input type="checkbox" name="${k}" value="${esc(o)}"${(v || []).includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>`;
   if (t === 'langs') return `<div class="f"><span>${l}</span><div class="mp-rows" data-rows="languages">${(v && v.length ? v : [{}]).map(x => mpLangRow(x)).join('')}</div><button type="button" class="btn sm sec" data-add="languages">+ لغة</button></div>`;
@@ -2155,6 +2161,16 @@ function mpField([k, l, t, list], p) {
       <label class="f"><span>موبايله</span><input class="input" name="em_phone" inputmode="tel" dir="ltr" value="${esc(e.phone)}" placeholder="01xxxxxxxxx"></label></div>`; }
   return `<label class="f"><span>${l}</span><input class="input" name="${k}" ${t === 'tel' ? 'inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"' : t === 'email' ? 'type="email" dir="ltr"' : ''} value="${esc(v)}"></label>`;
 }
+// الجامعات مجمّعة حسب النوع، والكليات حسب الجامعة المختارة
+const uniSelect = (v, name = 'university') => { const L = S.lists.university || [], g = [...new Set(L.map(x => x.parent))];
+  const known = L.some(x => x.value === v);
+  return `<select class="input" name="${name}"><option value="">— اختر الجامعة / المعهد —</option>${v && !known ? `<option selected>${esc(v)}</option>` : ''}${g.map(c => `<optgroup label="${esc(c)}">${L.filter(x => x.parent === c).map(x => `<option${x.value === v ? ' selected' : ''}>${esc(x.value)}</option>`).join('')}</optgroup>`).join('')}</select>`; };
+const facSelect = (uni, v, name = 'faculty') => { const o = (S.lists.faculty || []).filter(x => x.parent === uni).map(x => x.value);
+  if (v && !o.includes(v)) o.unshift(v);
+  return `<select class="input" name="${name}"${uni ? '' : ' disabled'}><option value="">${uni ? '— اختر الكلية / القسم —' : 'اختر الجامعة أولاً'}</option>${o.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`; };
+// المؤهل ⇒ ما يظهر: جامعة/كلية للمؤهل فوق المتوسط فأعلى، ونوع المدرسة للمؤهلات المدرسية
+const QUAL_UNI = ['مؤهل فوق متوسط', 'عالي (بكالوريوس/ليسانس)', 'دبلوم دراسات عليا', 'ماجستير', 'دكتوراه'];
+const QUAL_SCHOOL = ['إعدادية', 'مؤهل متوسط', 'دبلوم متوسط'];
 const mpDistInput = (gov, v) => { const o = (S.lists.district || []).filter(x => x.parent === gov).map(x => x.value);
   return o.length ? `<select class="input" name="district"><option value="">— اختر —</option>${o.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`
     : `<input class="input" name="district" value="${esc(v)}" placeholder="${gov ? 'اكتب المركز / المدينة' : 'اختر المحافظة أولاً'}"${gov ? '' : ' disabled'}>`; };
@@ -2170,6 +2186,12 @@ function mpForm(key, p) {
 function bindMpForm(key, p) {
   const f = $('#mpf'); $('#modal [data-close]').onclick = closeModal;
   const gov = f.querySelector('[name=gov]'); if (gov) gov.onchange = () => { $('#mpDist').innerHTML = mpDistInput(gov.value, ''); };
+  const uni = f.querySelector('[name=university]'); if (uni) uni.onchange = () => { $('#mpFac').innerHTML = facSelect(uni.value, ''); };
+  const q = f.querySelector('[name=qualification]');
+  const qsync = () => { if (!q) return; const v = q.value;
+    f.querySelectorAll('[data-q=uni]').forEach(x => { x.hidden = !(QUAL_UNI.includes(v) || (!v && uni && uni.value)); });
+    f.querySelectorAll('[data-q=school]').forEach(x => { x.hidden = !QUAL_SCHOOL.includes(v); }); };
+  if (q) { q.onchange = qsync; qsync(); }
   f.addEventListener('click', e => {
     if (e.target.dataset.rm != null) { const rows = e.target.closest('.mp-rows'); e.target.closest('.mp-row').remove(); if (!rows.children.length) rows.insertAdjacentHTML('beforeend', rows.dataset.rows === 'languages' ? mpLangRow({}) : mpCourseRow({})); }
     const a = e.target.dataset.add; if (a) f.querySelector(`[data-rows=${a}]`).insertAdjacentHTML('beforeend', a === 'languages' ? mpLangRow({}) : mpCourseRow({}));
@@ -2189,7 +2211,7 @@ function bindMpForm(key, p) {
         if ((n || ph) && !(n && r && /^01\d{9}$/.test(ph))) return err('جهة الطوارئ: الاسم وصلة القرابة وموبايل صحيح (11 رقماً).');
         fields.emergency = n ? { name: n, relation: r, phone: ph } : {};
       } else {
-        const el = f.querySelector(`[name=${k}]`); if (!el) continue; let v = el.value.trim();
+        const el = f.querySelector(`[name=${k}]`); if (!el) continue; let v = el.closest('[data-q]')?.hidden ? '' : el.value.trim();
         if (t === 'tel') { v = toEnDigits(v); if (v && !/^01\d{9}$/.test(v)) return err(`${MP_SECS[key].f.find(x => x[0] === k)[1]}: 11 رقماً ويبدأ بـ 01`); }
         fields[k] = v;
       }
@@ -2436,7 +2458,8 @@ function familyView(pr, admin, embed) {
       <div class="fmc-av"><img class="ph" alt="" src="${avSrc(m.gender, m.birth_date, m.relation)}"></div>
       <div class="fmc-b"><b>${esc(m.full_name)}</b>
         <div class="fmc-c">${chip('', esc(m.relation), 'rel')}${m.birth_date ? chip('🎂', ageOf(m.birth_date)) : ''}
-          ${kid ? chip('🎒', esc(m.edu_grade || m.edu_stage || '')) + chip('🏫', esc(m.school_type || '')) + (m.edu_track ? chip('📚', esc(m.edu_track)) : '') : ''}
+          ${kid ? chip('🎒', esc(m.edu_grade || m.edu_stage || '')) + chip('🏫', esc(m.school_type || '')) + (m.edu_track ? chip('📚', esc(m.edu_track)) : '')
+            + (m.university ? chip('🎓', esc(m.university + (m.faculty ? ' — ' + m.faculty : ''))) : '') : ''}
           ${m.special_needs ? chip('♿', 'ذوي الهمم') : ''}${m.national_id ? chip('🪪', 'الرقم القومي ✓', 'ok') : ''}</div>
         ${pend.includes(m.id) ? '<span class="fc warn">⏳ طلب تعديل قيد المراجعة</span>' : ''}
         ${miss.length ? `<span class="fc miss">ناقص: ${miss.join('، ')}</span>` : ''}
@@ -2458,6 +2481,7 @@ function famGradeOpts(stage, sel) {
   if (sel && !l.includes(sel)) l.unshift(sel);
   return options(l, sel);
 }
+const FAM_UNI_STAGES = ['جامعي', 'خريج'];
 function famForm(m = {}, canDel = true, self = false) {
   const lock = self && m.id && m.national_id, kid = !m.relation || KIDS.includes(m.relation);
   const rel = listOpts('relation', RELATIONS); if (m.relation && !rel.includes(m.relation)) rel.push(m.relation);
@@ -2476,9 +2500,12 @@ function famForm(m = {}, canDel = true, self = false) {
         <label class="f"><span>المرحلة</span><select class="input" name="edu_stage">${options(listOpts('edu_stage'), m.edu_stage)}</select></label>
         <label class="f"><span>الصف</span><select class="input" name="edu_grade">${famGradeOpts(m.edu_stage, m.edu_grade)}</select></label></div>
       <div id="fsug"></div>
-      <div class="grid2">
+      <div class="grid2" id="fsch">
         <label class="f"><span>نوع المدرسة</span><select class="input" name="school_type">${options(st, m.school_type)}</select></label>
-        <label class="f" id="ftrk"><span>الشعبة</span><select class="input" name="edu_track">${options(listOpts('edu_track'), m.edu_track)}</select></label></div></div>
+        <label class="f" id="ftrk"><span>الشعبة</span><select class="input" name="edu_track">${options(listOpts('edu_track'), m.edu_track)}</select></label></div>
+      <div id="funi">
+        <label class="f"><span>الجامعة / المعهد</span>${uniSelect(m.university)}</label>
+        <label class="f"><span>الكلية / القسم</span><span id="ffac">${facSelect(m.university, m.faculty)}</span></label></div></div>
     <label class="f row"><input type="checkbox" name="special_needs" ${m.special_needs ? 'checked' : ''}> من ذوي الهمم</label>
     ${lock ? '<label class="f"><span>سبب التعديل (لو غيّرت الاسم أو الرقم)</span><input class="input" name="reason" placeholder="مثال: تصحيح خطأ في الاسم"></label>' : ''}
     <div id="ferr"></div>
@@ -2493,7 +2520,9 @@ function bindFamForm(m, personId) {
   const sync = () => {   // إظهار الدراسة للأبناء، والشعبة للثانوي، واقتراح الصف من السن
     const kid = KIDS.includes(el('relation').value) || !el('relation').value;
     $('#fedu').hidden = !kid;
-    $('#ftrk').hidden = el('edu_stage').value !== 'ثانوي';
+    const stg = el('edu_stage').value, uniStage = FAM_UNI_STAGES.includes(stg), noSch = ['', 'لم يلتحق', 'لا ينطبق'].includes(stg);
+    $('#funi').hidden = !uniStage; $('#fsch').hidden = uniStage || noSch;
+    $('#ftrk').hidden = stg !== 'ثانوي';
     const sg = kid && suggestGrade(el('birth_date').value);
     $('#fsug').innerHTML = sg && (sg.stage !== el('edu_stage').value || (sg.grade && sg.grade !== el('edu_grade').value))
       ? `<button type="button" class="chip" id="fsugb">💡 المقترح حسب السن: ${esc(sg.grade || sg.stage)} — اضغط للاختيار</button>` : '';
@@ -2514,6 +2543,7 @@ function bindFamForm(m, personId) {
   el('national_id').oninput = nid; el('relation').onchange = sync; el('birth_date').onchange = sync;
   el('edu_stage').onchange = () => { el('edu_grade').innerHTML = famGradeOpts(el('edu_stage').value, ''); sync(); };
   el('edu_grade').onchange = sync;
+  el('university').onchange = () => { $('#ffac').innerHTML = facSelect(el('university').value, ''); };
   nid(); sync();
   const del = $('#modal [data-act=delFam]');
   if (del) del.onclick = async () => {
@@ -2525,8 +2555,13 @@ function bindFamForm(m, personId) {
     e.preventDefault();
     el('gender').disabled = false; const d = formData(f); nid(); if (m.id) d.id = m.id;
     if (d.national_id && !natidInfo(d.national_id).valid) { $('#ferr').innerHTML = `<div class="alert bad">${esc(natidInfo(d.national_id).error)}</div>`; return; }
-    if ($('#fedu').hidden) { d.edu_stage = d.edu_grade = d.school_type = d.edu_track = ''; }
-    else if (d.edu_stage !== 'ثانوي') d.edu_track = '';
+    d.faculty = el('faculty').value;   // قد يكون معطّلاً فلا يُلتقط
+    if ($('#fedu').hidden) { d.edu_stage = d.edu_grade = d.school_type = d.edu_track = d.university = d.faculty = ''; }
+    else {
+      if (d.edu_stage !== 'ثانوي') d.edu_track = '';
+      if ($('#funi').hidden) d.university = d.faculty = '';
+      if ($('#fsch').hidden) d.school_type = d.edu_track = '';
+    }
     const r = await busy(f.querySelector('[type=submit]'), () => personId
       ? call('SAVE_FAMILY_MEMBER', { personId, member: d }) : call('SAVE_MY_FAMILY_MEMBER', { member: d }));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
