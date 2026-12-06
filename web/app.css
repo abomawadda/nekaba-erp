@@ -1145,7 +1145,8 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .ga-wp-grid div i{position:absolute;inset-inline-start:0;bottom:0;height:3px;background:var(--brand2)}
 .ga-wp-grid b{color:var(--brand)}
 .ed-tbl.ga-print{table-layout:fixed;width:100%}
-.ed-tbl.ga-print td,.ed-tbl.ga-print th{font-size:8.5px;padding:2.5px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.ed-tbl.ga-print td,.ed-tbl.ga-print th{font-size:8.5px;padding:5px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
+.ed-tbl.ga-print th{padding:5.5px 3px}
 .ed-tbl.ga-print tbody tr:nth-child(even) td{background:#f8f6fc}
 .ed-tbl.ga-print thead{display:table-header-group}.ed-tbl.ga-print tr{break-inside:avoid}
 .ed-tbl.ga-wp-tbl td,.ed-tbl.ga-wp-tbl th{font-size:10px;padding:3px 6px}
