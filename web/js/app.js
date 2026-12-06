@@ -2134,6 +2134,7 @@ function myProfileView(pr) {
   ${mpCard('health', p)}
   </div>
   <div class="mp-note muted">🔒 بياناتك الصحية لا يراها إلا المسؤول المختص. الاسم والرقم القومي وتاريخ الميلاد تُستنتج من الرقم القومي ولا تُعدَّل إلا بطلب.</div>
+  ${familyView(pr, false, true)}
   ${profileBody(pr, false, 'board')}${profileBody(pr, false, 'career')}
   <a class="card mp-hist-link" href="#/history"><span>🕓</span><div><b>سجلي مع النقابة</b><small>كل ما قدمته لك النقابة ومعاملاتك معها على خط زمني واحد</small></div><i>‹</i></a>
   ${docsBox('person', p.id, '📎 مستنداتي <small class="muted" style="font-weight:400">(صورة البطاقة، المؤهل، شهادات الميلاد، القرارات…)</small>')}
@@ -2417,26 +2418,40 @@ function suggestGrade(bd) {
   return a < 4 ? { stage: 'لم يلتحق', grade: '' } : T[a] ? { stage: T[a][0], grade: T[a][1] } : null;
 }
 const KIDS = ['ابن', 'ابنة', 'حفيد', 'حفيدة'];
-function familyView(pr, admin) {
-  const f = pr.family || [], pend = pr.fam_pending || [], edit = !admin || can('profile.edit');
-  const grp = [['👩‍❤️‍👨 الزوج / الزوجة', x => x.relation === 'زوج' || x.relation === 'زوجة'], ['🧒 الأبناء', x => KIDS.includes(x.relation)], ['👪 آخرون', x => !['زوج', 'زوجة'].concat(KIDS).includes(x.relation)]];
+// مسارات الأسرة: لكل مسار لون وأيقونة وزر إضافة بصلة القرابة جاهزة
+const FAM_TRK = [
+  { k: 'sp', t: 'الزوج / الزوجة', i: '💍', rel: ['زوج', 'زوجة'], add: g => g === 'أنثى' ? 'زوج' : 'زوجة' },
+  { k: 'kid', t: 'الأبناء', i: '🧒', rel: ['ابن', 'ابنة'], add: () => 'ابن' },
+  { k: 'par', t: 'الوالدان', i: '🏡', rel: ['أب', 'أم'], add: () => 'أب' },
+  { k: 'oth', t: 'أقارب آخرون', i: '👪', rel: null, add: () => 'أخ' }];
+function familyView(pr, admin, embed) {
+  const f = (pr.family || []).filter(m => m.active !== false), pend = pr.fam_pending || [], edit = !admin || can('profile.edit');
+  const g = (pr.person || {}).gender, inTrk = (t, m) => t.rel ? t.rel.includes(m.relation) : !FAM_TRK.some(x => x.rel && x.rel.includes(m.relation));
   const card = m => {
-    const miss = [!m.national_id && 'الرقم القومي', !m.birth_date && 'تاريخ الميلاد', KIDS.includes(m.relation) && !m.edu_stage && 'المرحلة الدراسية'].filter(Boolean);
-    const sg = KIDS.includes(m.relation) && m.birth_date ? suggestGrade(m.birth_date) : null;
+    const kid = KIDS.includes(m.relation), sg = kid && m.birth_date ? suggestGrade(m.birth_date) : null;
     const off = sg && sg.grade && m.edu_grade && sg.grade !== m.edu_grade && sg.stage !== 'جامعي';
-    return `<div class="fam"><div class="av"><img class="ph" alt="" src="${avSrc(m.gender, m.birth_date, m.relation)}"></div>
-      <div class="nm"><b>${esc(m.full_name)}${m.special_needs ? ' <small title="من ذوي الهمم">♿</small>' : ''}</b>
-        <span class="muted">${esc(m.relation)}${m.birth_date ? ' · ' + ageOf(m.birth_date) : ''}${m.edu_grade ? ' · ' + esc(m.edu_grade) : m.edu_stage ? ' · ' + esc(m.edu_stage) : ''}${m.school_type ? ' · ' + esc(m.school_type) : ''}</span>
-        ${pend.includes(m.id) ? '<span class="pill warn">⏳ طلب تعديل قيد المراجعة</span>' : ''}
-        ${miss.length ? `<span class="fam-miss">ناقص: ${miss.join('، ')}</span>` : ''}
-        ${off ? `<span class="fam-miss">💡 حسب السن غالباً «${esc(sg.grade)}» — راجع الصف</span>` : ''}</div>
+    const miss = [!m.national_id && 'الرقم القومي', !m.birth_date && 'الميلاد', kid && !m.edu_stage && 'المرحلة الدراسية'].filter(Boolean);
+    const chip = (i, v, c = '') => v ? `<span class="fc ${c}">${i} ${v}</span>` : '';
+    return `<div class="fmc">
+      <div class="fmc-av"><img class="ph" alt="" src="${avSrc(m.gender, m.birth_date, m.relation)}"></div>
+      <div class="fmc-b"><b>${esc(m.full_name)}</b>
+        <div class="fmc-c">${chip('', esc(m.relation), 'rel')}${m.birth_date ? chip('🎂', ageOf(m.birth_date)) : ''}
+          ${kid ? chip('🎒', esc(m.edu_grade || m.edu_stage || '')) + chip('🏫', esc(m.school_type || '')) + (m.edu_track ? chip('📚', esc(m.edu_track)) : '') : ''}
+          ${m.special_needs ? chip('♿', 'ذوي الهمم') : ''}${m.national_id ? chip('🪪', 'الرقم القومي ✓', 'ok') : ''}</div>
+        ${pend.includes(m.id) ? '<span class="fc warn">⏳ طلب تعديل قيد المراجعة</span>' : ''}
+        ${miss.length ? `<span class="fc miss">ناقص: ${miss.join('، ')}</span>` : ''}
+        ${off ? `<span class="fc miss">💡 حسب السن غالباً «${esc(sg.grade)}»</span>` : ''}</div>
       ${edit ? `<button class="btn sm sec" data-act="editFam" data-id="${m.id}">تعديل</button>` : ''}</div>`;
   };
-  return `<div class="card"><h2>👨‍👩‍👧 ${admin ? 'الأسرة' : 'أسرتي'}<span class="sp"></span>
+  const trk = t => { const l = f.filter(m => inTrk(t, m)); if (!l.length && (t.k === 'oth' || t.k === 'par')) return '';
+    const sub = t.k === 'kid' && l.length ? ` · ${numAr(l.filter(m => m.relation === 'ابن').length)} ولد و${numAr(l.filter(m => m.relation === 'ابنة').length)} بنت` : '';
+    return `<div class="ftrk ftrk-${t.k}"><div class="ftrk-h"><i>${t.i}</i><b>${t.t}</b><small>${numAr(l.length)}${sub}</small><span class="sp"></span>
+      ${edit && !(t.k === 'sp' && l.length && g !== 'ذكر') ? `<button class="btn sm sec" data-act="addFam" data-rel="${t.add(g)}">+ إضافة</button>` : ''}</div>
+      ${l.length ? l.map(card).join('') : `<div class="ftrk-e">${t.k === 'sp' ? 'لم تُسجَّل بعد' : 'لا يوجد أبناء مسجّلون'}</div>`}</div>`; };
+  return `<div class="card ${embed ? 'mp-sec' : ''}" ${embed ? 'id="mp-fam"' : ''}><h2>👨‍👩‍👧 ${admin ? 'الأسرة' : 'أسرتي'} <small class="muted" style="font-weight:400">(${numAr(f.length)})</small><span class="sp"></span>
       ${edit ? '<button class="btn sm" data-act="addFam">+ إضافة فرد</button>' : ''}</h2>
-    ${!admin ? '<div class="muted" style="margin-bottom:8px">اكتب الرقم القومي لكل فرد — هنستنتج منه تاريخ الميلاد والنوع، ونقترح الصف الدراسي للأبناء. البيانات دي بتُستخدم في الرحلات والمصايف والكتب.</div>' : ''}
-    ${f.length ? grp.map(([t, fn]) => { const l = f.filter(fn); return l.length ? `<div class="fam-grp">${t} <small>(${numAr(l.length)})</small></div>` + l.map(card).join('') : ''; }).join('')
-      : '<div class="empty">لسه ما سجّلتش حد من أسرتك</div>'}</div>`;
+    ${!admin && !embed ? '<div class="muted" style="margin-bottom:8px">اكتب الرقم القومي لكل فرد — هنستنتج منه تاريخ الميلاد والنوع، ونقترح الصف الدراسي للأبناء. البيانات دي بتُستخدم في الرحلات والمصايف والكتب.</div>' : ''}
+    ${FAM_TRK.map(trk).join('')}</div>`;
 }
 function famGradeOpts(stage, sel) {
   const l = (S.lists.edu_grade || []).filter(x => x.parent === stage).map(x => x.value);
@@ -8316,7 +8331,7 @@ function bindPage(gridOnly) {
 
   on('editSelf', () => openModal(selfForm(pr.person), () => bindSelfForm(pid)));
   on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person)); });
-  on('addFam', () => openModal(famForm(), () => bindFamForm({}, pid)));
+  on('addFam', b => { const m0 = b.dataset.rel ? { relation: b.dataset.rel } : {}; openModal(famForm(m0), () => bindFamForm({}, pid)); });
   on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid, !pid), () => bindFamForm(m, pid)); });
   on('request', () => openModal(requestForm(pr.person), () => {
     $('#modal [data-close]').onclick = closeModal;
