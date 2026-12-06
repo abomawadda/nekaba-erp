@@ -8114,14 +8114,15 @@ function bindPage(gridOnly) {
     toast('اتحدّث ✓'); render(); });
   app.querySelectorAll('[data-act=chqAdminDel]').forEach(b => b.onclick = async () => {
     const c = S.cheque; if (!c) return;
-    const ok = await uiConfirm({
+    const reason = await uiPrompt({
       title: `حذف الشيك (${c.cheque_no || 'بدون رقم'}) نهائياً`,
-      msg: `سيتم حذف الشيك بقيمة ${money(c.amount)} ج وحذف قيده المحاسبي وسطوره بالكامل وإزالة أثره من كشف البنك وميزان المراجعة ودفتر اليومية (بدون قيد عكسي). هل تود المتابعة؟`,
-      tone: 'bad', okText: 'حذف نهائي'
+      msg: `⚠️ الحذف النهائي للحالات الاستثنائية فقط (شيك مُسجَّل مرتين أو لم يصدر أصلاً). لو الشيك صدر فعلاً ثم أُلغي استخدم «إلغاء الشيك» بقيد عكسي بدلاً من الحذف.\n\nسيُحذف الشيك بقيمة ${money(c.amount)} ج وقيده وسطوره، وتُحفظ نسخة كاملة منه في سجل التدقيق مع السبب. غير مسموح في الفترات المقفولة.`,
+      label: 'سبب الحذف (إجباري — 10 أحرف على الأقل)', tone: 'bad', okText: 'حذف نهائي'
     });
-    if (!ok) return;
-    const r = await busy(b, () => call('BANK_CHQ_ADMIN_DELETE', { id: c.id }));
-    if (!r.success) return toast(r.message || 'تعذر الحذف — تأكد من تطبيق الترحيل 97 في Supabase', true);
+    if (!reason) return;
+    if (reason.trim().length < 10) return toast('اكتب السبب بوضوح (10 أحرف على الأقل).', true);
+    const r = await busy(b, () => call('BANK_CHQ_ADMIN_DELETE', { id: c.id, reason: reason.trim() }));
+    if (!r.success) return toast(r.message || 'تعذر الحذف', true);
     toast('تم حذف الشيك وقيده نهائياً ✓'); location.hash = '#/cheques'; render();
   });
   app.querySelectorAll('[data-act=chqVoid]').forEach(b => b.onclick = async () => {
