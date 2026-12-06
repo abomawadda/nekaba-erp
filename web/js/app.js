@@ -73,7 +73,7 @@ const RELATIONS = ['زوج', 'زوجة', 'ابن', 'ابنة', 'أب', 'أم', '
 const MARITAL = ['أعزب', 'متزوج', 'مطلق', 'أرمل'];
 const ORGS = ['النقابة العامة', 'نقابة مستقلة', 'غير منضم'];
 const STATES = ['نشط', 'موقوف', 'إجازة بدون أجر', 'نقل', 'معاش', 'استقالة', 'وفاة', 'انتهاء'];
-const FIELD_LBL = { full_name: 'الاسم', national_id: 'الرقم القومي', job_id: 'الرقم الوظيفي', insurance_no: 'الرقم التأميني',
+const FIELD_LBL = { family: 'بيانات فرد من الأسرة', full_name: 'الاسم', national_id: 'الرقم القومي', job_id: 'الرقم الوظيفي', insurance_no: 'الرقم التأميني',
   hire_date: 'تاريخ التعيين', retirement_date: 'تاريخ المعاش', monthly_dues: 'الاستقطاع الشهري', person_type: 'نوع الشخص',
   job_title: 'الوظيفة', grade: 'الدرجة', workplace: 'جهة العمل', union_org: 'التنظيم النقابي', member_state: 'الحالة',
   phone: 'الموبايل', phone2: 'موبايل 2', email: 'البريد', address: 'العنوان', qualification: 'المؤهل',
@@ -2329,34 +2329,67 @@ function requestForm(p) {
 }
 
 // ───────── الأسرة ─────────
+// الصف المقترح من تاريخ الميلاد: السن في 1 أكتوبر من العام الدراسي الحالي (اقتراح فقط — العضو يختار)
+function suggestGrade(bd) {
+  if (!bd) return null;
+  const b = new Date(bd), n = new Date(), y = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1, ref = new Date(y, 9, 1);
+  let a = ref.getFullYear() - b.getFullYear(); if (ref < new Date(ref.getFullYear(), b.getMonth(), b.getDate())) a--;
+  const T = { 4: ['رياض أطفال', 'كي جي 1'], 5: ['رياض أطفال', 'كي جي 2'], 6: ['ابتدائي', '1 ابتدائي'], 7: ['ابتدائي', '2 ابتدائي'], 8: ['ابتدائي', '3 ابتدائي'],
+    9: ['ابتدائي', '4 ابتدائي'], 10: ['ابتدائي', '5 ابتدائي'], 11: ['ابتدائي', '6 ابتدائي'], 12: ['إعدادي', '1 إعدادي'], 13: ['إعدادي', '2 إعدادي'],
+    14: ['إعدادي', '3 إعدادي'], 15: ['ثانوي', '1 ثانوي'], 16: ['ثانوي', '2 ثانوي'], 17: ['ثانوي', '3 ثانوي'], 18: ['جامعي', 'الفرقة الأولى'],
+    19: ['جامعي', 'الفرقة الثانية'], 20: ['جامعي', 'الفرقة الثالثة'], 21: ['جامعي', 'الفرقة الرابعة'] };
+  return a < 4 ? { stage: 'لم يلتحق', grade: '' } : T[a] ? { stage: T[a][0], grade: T[a][1] } : null;
+}
+const KIDS = ['ابن', 'ابنة', 'حفيد', 'حفيدة'];
 function familyView(pr, admin) {
-  const f = pr.family || [];
+  const f = pr.family || [], pend = pr.fam_pending || [], edit = !admin || can('profile.edit');
+  const grp = [['👩‍❤️‍👨 الزوج / الزوجة', x => x.relation === 'زوج' || x.relation === 'زوجة'], ['🧒 الأبناء', x => KIDS.includes(x.relation)], ['👪 آخرون', x => !['زوج', 'زوجة'].concat(KIDS).includes(x.relation)]];
+  const card = m => {
+    const miss = [!m.national_id && 'الرقم القومي', !m.birth_date && 'تاريخ الميلاد', KIDS.includes(m.relation) && !m.edu_stage && 'المرحلة الدراسية'].filter(Boolean);
+    const sg = KIDS.includes(m.relation) && m.birth_date ? suggestGrade(m.birth_date) : null;
+    const off = sg && sg.grade && m.edu_grade && sg.grade !== m.edu_grade && sg.stage !== 'جامعي';
+    return `<div class="fam"><div class="av">${relIcon(m.relation)}</div>
+      <div class="nm"><b>${esc(m.full_name)}${m.special_needs ? ' <small title="من ذوي الهمم">♿</small>' : ''}</b>
+        <span class="muted">${esc(m.relation)}${m.birth_date ? ' · ' + ageOf(m.birth_date) : ''}${m.edu_grade ? ' · ' + esc(m.edu_grade) : m.edu_stage ? ' · ' + esc(m.edu_stage) : ''}${m.school_type ? ' · ' + esc(m.school_type) : ''}</span>
+        ${pend.includes(m.id) ? '<span class="pill warn">⏳ طلب تعديل قيد المراجعة</span>' : ''}
+        ${miss.length ? `<span class="fam-miss">ناقص: ${miss.join('، ')}</span>` : ''}
+        ${off ? `<span class="fam-miss">💡 حسب السن غالباً «${esc(sg.grade)}» — راجع الصف</span>` : ''}</div>
+      ${edit ? `<button class="btn sm sec" data-act="editFam" data-id="${m.id}">تعديل</button>` : ''}</div>`;
+  };
   return `<div class="card"><h2>👨‍👩‍👧 ${admin ? 'الأسرة' : 'أسرتي'}<span class="sp"></span>
-      ${(!admin || can('profile.edit')) ? '<button class="btn sm" data-act="addFam">+ إضافة فرد</button>' : ''}</h2>
-    
-    ${f.length ? f.map(m => `<div class="fam"><div class="av">${relIcon(m.relation)}</div>
-      <div class="nm"><b>${esc(m.full_name)}</b><span class="muted">${esc(m.relation)}${m.birth_date ? ' · ' + ageOf(m.birth_date) : ''}
-        ${m.edu_stage ? ' · ' + esc(m.edu_stage) + (m.edu_grade ? ' ' + esc(m.edu_grade) : '') : ''}${m.school_type ? ' · ' + esc(m.school_type) : ''}</span></div>
-      ${(!admin || can('profile.edit')) ? `<button class="btn sm sec" data-act="editFam" data-id="${m.id}">تعديل</button>` : ''}</div>`).join('')
+      ${edit ? '<button class="btn sm" data-act="addFam">+ إضافة فرد</button>' : ''}</h2>
+    ${!admin ? '<div class="muted" style="margin-bottom:8px">اكتب الرقم القومي لكل فرد — هنستنتج منه تاريخ الميلاد والنوع، ونقترح الصف الدراسي للأبناء. البيانات دي بتُستخدم في الرحلات والمصايف والكتب.</div>' : ''}
+    ${f.length ? grp.map(([t, fn]) => { const l = f.filter(fn); return l.length ? `<div class="fam-grp">${t} <small>(${numAr(l.length)})</small></div>` + l.map(card).join('') : ''; }).join('')
       : '<div class="empty">لسه ما سجّلتش حد من أسرتك</div>'}</div>`;
 }
-function famForm(m = {}, canDel = true) {
+function famGradeOpts(stage, sel) {
+  const l = (S.lists.edu_grade || []).filter(x => x.parent === stage).map(x => x.value);
+  if (sel && !l.includes(sel)) l.unshift(sel);
+  return options(l, sel);
+}
+function famForm(m = {}, canDel = true, self = false) {
+  const lock = self && m.id && m.national_id, kid = !m.relation || KIDS.includes(m.relation);
+  const rel = listOpts('relation', RELATIONS); if (m.relation && !rel.includes(m.relation)) rel.push(m.relation);
+  const st = listOpts('school_type'); if (m.school_type && !st.includes(m.school_type)) st.push(m.school_type);
   return `<h3>${m.id ? 'تعديل' : 'إضافة'} فرد من الأسرة</h3><form id="ff">
-    <label class="f"><span>الاسم</span><input class="input" name="full_name" value="${esc(m.full_name)}" required></label>
+    ${lock ? '<div class="alert warn">🔒 تغيير الاسم أو الرقم القومي أو صلة القرابة يُرسَل كطلب تعديل للنقابة. باقي البيانات تتحفظ فوراً.</div>' : ''}
+    <label class="f"><span>الرقم القومي</span><input class="input" name="national_id" inputmode="numeric" maxlength="14" dir="ltr" value="${esc(m.national_id)}" placeholder="14 رقم"></label>
+    <div id="fnid" class="nid-box"></div>
+    <label class="f"><span>الاسم رباعي</span><input class="input" name="full_name" value="${esc(m.full_name)}" required></label>
     <div class="grid2">
-      <label class="f"><span>صلة القرابة</span><select class="input" name="relation" required>${options(RELATIONS, m.relation)}</select></label>
+      <label class="f"><span>صلة القرابة</span><select class="input" name="relation" required>${options(rel, m.relation)}</select></label>
       <label class="f"><span>النوع</span><select class="input" name="gender">${options(['ذكر', 'أنثى'], m.gender)}</select></label></div>
-    <div class="grid2">
-      <label class="f"><span>تاريخ الميلاد</span><input class="input" type="date" name="birth_date" value="${esc(m.birth_date)}"></label>
-      <label class="f"><span>الرقم القومي (اختياري)</span><input class="input" name="national_id" inputmode="numeric" maxlength="14" value="${esc(m.national_id)}"></label></div>
-    <b>الدراسة (للأبناء)</b>
-    <div class="grid2">
-      <label class="f"><span>المرحلة</span><select class="input" name="edu_stage">${options(listOpts('edu_stage'), m.edu_stage)}</select></label>
-      <label class="f"><span>الصف</span><input class="input" name="edu_grade" value="${esc(m.edu_grade)}" placeholder="مثال: 3"></label></div>
-    <div class="grid2">
-      <label class="f"><span>نوع المدرسة</span><select class="input" name="school_type">${options(listOpts('school_type'), m.school_type)}</select></label>
-      <label class="f"><span>الشعبة (ثانوي)</span><input class="input" name="edu_track" value="${esc(m.edu_track)}"></label></div>
+    <label class="f"><span>تاريخ الميلاد</span><input class="input" type="date" name="birth_date" value="${esc(m.birth_date)}"></label>
+    <div id="fedu" ${kid ? '' : 'hidden'}><b>🎒 الدراسة</b>
+      <div class="grid2">
+        <label class="f"><span>المرحلة</span><select class="input" name="edu_stage">${options(listOpts('edu_stage'), m.edu_stage)}</select></label>
+        <label class="f"><span>الصف</span><select class="input" name="edu_grade">${famGradeOpts(m.edu_stage, m.edu_grade)}</select></label></div>
+      <div id="fsug"></div>
+      <div class="grid2">
+        <label class="f"><span>نوع المدرسة</span><select class="input" name="school_type">${options(st, m.school_type)}</select></label>
+        <label class="f" id="ftrk"><span>الشعبة</span><select class="input" name="edu_track">${options(listOpts('edu_track'), m.edu_track)}</select></label></div></div>
     <label class="f row"><input type="checkbox" name="special_needs" ${m.special_needs ? 'checked' : ''}> من ذوي الهمم</label>
+    ${lock ? '<label class="f"><span>سبب التعديل (لو غيّرت الاسم أو الرقم)</span><input class="input" name="reason" placeholder="مثال: تصحيح خطأ في الاسم"></label>' : ''}
     <div id="ferr"></div>
     <div class="acts"><button class="btn" type="submit">حفظ</button>
       ${m.id && canDel ? '<button class="btn bad" type="button" data-act="delFam">حذف</button>' : ''}
@@ -2364,21 +2397,49 @@ function famForm(m = {}, canDel = true) {
 }
 function bindFamForm(m, personId) {
   $('#modal [data-close]').onclick = closeModal;
+  const f = $('#ff'), el = n => f.elements[n];
   const after = r => { closeModal(); if (personId) S.person = r.profile; else S.me.profile = r.profile; render(); };
+  const sync = () => {   // إظهار الدراسة للأبناء، والشعبة للثانوي، واقتراح الصف من السن
+    const kid = KIDS.includes(el('relation').value) || !el('relation').value;
+    $('#fedu').hidden = !kid;
+    $('#ftrk').hidden = el('edu_stage').value !== 'ثانوي';
+    const sg = kid && suggestGrade(el('birth_date').value);
+    $('#fsug').innerHTML = sg && (sg.stage !== el('edu_stage').value || (sg.grade && sg.grade !== el('edu_grade').value))
+      ? `<button type="button" class="chip" id="fsugb">💡 المقترح حسب السن: ${esc(sg.grade || sg.stage)} — اضغط للاختيار</button>` : '';
+    const b = $('#fsugb'); if (b) b.onclick = () => { el('edu_stage').value = sg.stage; el('edu_grade').innerHTML = famGradeOpts(sg.stage, sg.grade); el('edu_grade').value = sg.grade; sync(); };
+  };
+  const nid = () => {
+    const v = el('national_id').value.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+    if (v !== el('national_id').value) el('national_id').value = v;
+    const box = $('#fnid');
+    if (!v) { box.innerHTML = ''; el('birth_date').readOnly = false; el('gender').disabled = false; return; }
+    if (v.length < 14) { box.innerHTML = `<small class="muted">${numAr(v.length)} / ١٤</small>`; return; }
+    const i = natidInfo(v);
+    if (!i.valid) { box.innerHTML = `<small class="bad-t">⚠️ ${esc(i.error)}</small>`; return; }
+    el('birth_date').value = i.birthDate; el('birth_date').readOnly = true; el('gender').value = i.gender; el('gender').disabled = true;
+    box.innerHTML = `<small class="ok-t">✓ ${esc(i.gender)} · مواليد ${esc(i.birthDate)} (${numAr(i.age)} سنة) · ${esc(i.govName)}</small>`;
+    sync();
+  };
+  el('national_id').oninput = nid; el('relation').onchange = sync; el('birth_date').onchange = sync;
+  el('edu_stage').onchange = () => { el('edu_grade').innerHTML = famGradeOpts(el('edu_stage').value, ''); sync(); };
+  el('edu_grade').onchange = sync;
+  nid(); sync();
   const del = $('#modal [data-act=delFam]');
   if (del) del.onclick = async () => {
     if (!(await uiConfirm(`هل تريد إزالة «${m.full_name}» من أفراد الأسرة الحاليين؟ ستظل البيانات التاريخية محفوظة في السجل.`, { title: '🗑️ حذف فرد من الأسرة', tone: 'bad', okText: 'حذف من الأسرة' }))) return;
     const r = await busy(del, () => call('REMOVE_MY_FAMILY_MEMBER', { id: m.id }));
     if (!r.success) return toast(r.message, true); toast('اتشال'); after(r);
   };
-  $('#ff').onsubmit = async e => {
+  f.onsubmit = async e => {
     e.preventDefault();
-    const d = formData(e.target); if (m.id) d.id = m.id;
-    if (d.national_id && !/^[23]\d{13}$/.test(d.national_id)) { $('#ferr').innerHTML = '<div class="alert bad">الرقم القومي 14 رقم</div>'; return; }
-    const r = await busy(e.target.querySelector('[type=submit]'), () => personId
+    el('gender').disabled = false; const d = formData(f); nid(); if (m.id) d.id = m.id;
+    if (d.national_id && !natidInfo(d.national_id).valid) { $('#ferr').innerHTML = `<div class="alert bad">${esc(natidInfo(d.national_id).error)}</div>`; return; }
+    if ($('#fedu').hidden) { d.edu_stage = d.edu_grade = d.school_type = d.edu_track = ''; }
+    else if (d.edu_stage !== 'ثانوي') d.edu_track = '';
+    const r = await busy(f.querySelector('[type=submit]'), () => personId
       ? call('SAVE_FAMILY_MEMBER', { personId, member: d }) : call('SAVE_MY_FAMILY_MEMBER', { member: d }));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-    toast('اتحفظ ✓'); after(r);
+    toast(r.pending ? 'اتحفظ ✓ — وتغيير الاسم/الرقم القومي اتبعت للنقابة للمراجعة' : 'اتحفظ ✓'); after(r);
   };
 }
 
@@ -8130,7 +8191,7 @@ function bindPage(gridOnly) {
   on('editSelf', () => openModal(selfForm(pr.person), () => bindSelfForm(pid)));
   on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person)); });
   on('addFam', () => openModal(famForm(), () => bindFamForm({}, pid)));
-  on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid), () => bindFamForm(m, pid)); });
+  on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid, !pid), () => bindFamForm(m, pid)); });
   on('request', () => openModal(requestForm(pr.person), () => {
     $('#modal [data-close]').onclick = closeModal;
     $('#rf').onsubmit = async e => { e.preventDefault();
