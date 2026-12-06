@@ -149,6 +149,25 @@ begin
   if not exists (select 1 from core.notifications where person_id = pid and kind = 'طلب تعديل' and created_at >= now()) then
     fails := fails || '8.5 لم يصل إشعار للعضو عند البت في طلبه'; end if;
 
+  -- ═════ 9) الجامعات والكليات (migration 117) ═════
+  n := n + 1; r := api.handle_core('UPDATE_MY_PROFILE', '{"fields":{"faculty":"كلية التجارة","university":"جامعة المنصورة"}}', sm);
+  if not coalesce((r->>'success')::boolean, false) or (select faculty from core.persons where id = pid) is distinct from 'كلية التجارة' then
+    fails := fails || '9.1 حفظ الجامعة ثم الكلية فشل: ' || coalesce(r->>'message',''); end if;
+
+  n := n + 1;
+  begin
+    perform api.set_person_field(pid, 'faculty', 'تمريض');
+    fails := fails || '9.2 كلية لا تتبع الجامعة قُبلت';
+  exception when others then null; end;
+
+  n := n + 1; perform api.set_person_field(pid, 'university', 'المعهد الفني للتمريض');
+  if (select faculty from core.persons where id = pid) is not null then fails := fails || '9.3 تغيير الجامعة لم يمسح الكلية القديمة'; end if;
+
+  n := n + 1; r := api.handle_core('SAVE_MY_FAMILY_MEMBER', '{"member":{"full_name":"اختبار جامعي","relation":"ابن","edu_stage":"جامعي","university":"جامعة القاهرة","faculty":"كلية الطب","school_type":"حكومي"}}', sm);
+  if not coalesce((r->>'success')::boolean, false)
+     or (select school_type is null and faculty = 'كلية الطب' from core.family_members where id = (r->>'id')::uuid) is not true then
+    fails := fails || '9.4 فرد جامعي: الحفظ أو مسح نوع المدرسة فشل: ' || coalesce(r->>'message',''); end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
