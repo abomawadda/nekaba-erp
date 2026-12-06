@@ -8121,15 +8121,9 @@ function bindPage(gridOnly) {
       tone: 'warn', okText: `تحويل الكل إلى معاش (${numAr(due.length)})`
     });
     if (!ok) return;
-    let done = 0;
-    await busy(b, async () => {
-      for (const x of due) {
-        const rd = legalRetireDate(x);
-        if (!x.retirement_date && rd) await call('SAVE_PERSON', { id: x.id, fields: { retirement_date: rd }, reason: 'تحديث تاريخ المعاش القانوني' });
-        const r = await call('ADD_MOVEMENT', { personId: x.id, field: 'member_state', toValue: 'معاش', effectiveDate: rd, kind: 'إحالة للمعاش', notes: 'تحويل تلقائي لبلوغ سن المعاش القانوني' });
-        if (r.success) done++;
-      }
-    });
+    const r = await busy(b, () => call('RETIRE_SYNC', {}));
+    if (!r.success) return toast(r.message, true);
+    const done = +r.updated || 0;
     S.memAll = null; S.gaData = null; S.promoAdm = null;
     toast(`تم تحويل ${numAr(done)} عضو إلى «معاش» وإلغاء حالة «نشط» ✓`);
     render();
