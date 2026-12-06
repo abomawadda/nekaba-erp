@@ -1810,3 +1810,11 @@ td.nm{min-width:max-content}
 .pr-pdf-kpis .ed-kpi b{font-size:13px!important}
 .pr-pdf-kpis .pr-kpi-tot{background:#f3eefc!important;border-color:#c4b5fd!important}
 .pr-pdf-kpis .pr-kpi-tot b{color:#3b1f6e!important}
+
+/* ── كشف الجمعية العمومية (الشاشة + الطباعة العمودية A4): مسافة صفوف مريحة غير مضغوطة ومنع التداخل ── */
+body:not(.member-app) .bnk-stmt-tbl.ga-tbl thead th,.bnk-stmt-tbl.ga-tbl thead th{padding:11px 8px;font-size:12.5px}
+body:not(.member-app) .bnk-stmt-tbl.ga-tbl tbody td,.bnk-stmt-tbl.ga-tbl tbody td{padding:11px 8px;line-height:1.5;font-size:13px}
+.ed-tbl.ga-print thead th{padding:7.5px 4px!important;font-size:9px!important;line-height:1.45!important}
+.ed-tbl.ga-print tbody td{padding:7.5px 4px!important;font-size:9px!important;line-height:1.5!important}
+.ed-tbl.ga-print tfoot th{padding:7.5px 6px!important;font-size:9.5px!important}
+
