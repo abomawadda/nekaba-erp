@@ -33,6 +33,7 @@ async function call(action, payload = {}) {
   if (r && r.success && r.token && !/^LOGIN_/.test(action)) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
   return r || { success: false, message: 'رد غير متوقع.' };
 }
+window.toastTheme = n => toast('المظهر: ' + n);
 function toast(msg, bad = false) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 3200);
@@ -509,7 +510,7 @@ function loginView() {
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
-  return `<div class="login lg2">${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
+  return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
     <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
 }
 function bindLogin() {
@@ -676,6 +677,7 @@ function shell(title, body) {
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
       ${S.kind === 'staff' && hasMemberProfile() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
+      <button type="button" class="theme-btn" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
       <button data-act="logout">خروج</button></div>
     <div class="wrap">${body}${appFoot()}</div></div></div>
     ${isStaff() ? `<nav class="nav">${(mob.length > 5 ? mob.slice(0, 4) : mob).map(n => `<a href="${n[0]}" class="${h.startsWith(n[0]) ? 'on' : ''}"><i>${n[1]}</i>${n[2]}</a>`).join('')}${mob.length > 5 ? '<button type="button" data-act="drawerToggle"><i>☰</i>الأقسام</button>' : ''}</nav>`
