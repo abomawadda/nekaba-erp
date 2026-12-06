@@ -468,7 +468,7 @@ async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } f
 
 // ───────── الدخول ─────────
 // ── بوابة الدخول الموحدة (نفس نمط الكتب ورعايتي): اختيار الفئة ثم الدخول أو التسجيل ──
-const APP_NAME = C.APP_NAME || 'نقابتي', APP_SLOGAN = C.APP_SLOGAN || 'نقابتك في جيبك… كل خدماتك في مكان واحد';
+const APP_NAME = C.APP_NAME || 'نقابتي', APP_SLOGAN = C.APP_SLOGAN || 'نقابتك معاك… في كل خطوة';
 const ENTRY = {
   emp: { ic: '👔', t: 'المصرية للاتصالات', s: 'أعضاء النقابة العامة والمستقلة', id: 'الرقم الوظيفي', ph: 'مثال: 97117' },
   retiree: { ic: '🧓', t: 'المعاشات', s: 'المحالون للمعاش والمستقيلون', id: 'الرقم الوظيفي أو رقم العضوية', ph: '97117 أو G-2026-00001', reg: true, org: 'آخر جهة عمل / سنترال', orgReq: true },
@@ -479,19 +479,19 @@ const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 's
 function loginView() {
   const t = S.lgTab || 'pick', c = ENTRY[t], mode = S.lgMode || 'login';
   const hero = `<aside class="lg-hero"><div class="lg-brand"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(C.ORG_NAME)}</small></div></div>
-    <h1>${esc(APP_SLOGAN)}</h1>
+    <h1 class="slogan">${esc(APP_SLOGAN)}</h1>
     <ul class="lg-feat"><li>🎁 المنح والمزايا</li><li>🚌 الرحلات والأنشطة والمصايف</li><li>📚 الكتب بالتقسيط</li><li>🩺 الرعاية الطبية «رعايتي»</li></ul>
     <small class="lg-foot">بوابة واحدة للأعضاء والمعاشات والتعهيد والزوار</small></aside>`;
   let body;
   if (t === 'pick') body = `<div class="lg-ttl"><h2>أهلاً بك 👋</h2><p>اختر فئتك للدخول</p></div>
-    <button type="button" class="lg-cat main" data-lg="emp"><i>${ENTRY.emp.ic}</i><span><b>${ENTRY.emp.t}</b><small>${ENTRY.emp.s}</small></span><em>الأساسي</em></button>
+    <button type="button" class="lg-cat main" data-lg="emp"><i>${ENTRY.emp.ic}</i><span><b>${ENTRY.emp.t}</b></span><em>الأساسي</em></button>
     <div class="lg-sep"><span>فئات أخرى · دخول أو تسجيل جديد</span></div>
-    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i>${ENTRY[k].ic}</i><span><b>${ENTRY[k].t}</b><small>${ENTRY[k].s}</small></span></button>`).join('')}</div>
+    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i>${ENTRY[k].ic}</i><span><b>${ENTRY[k].t}</b></span></button>`).join('')}</div>
     <button type="button" class="lg-admin" data-lg="adm">⚙️ دخول الإدارة والموظفين</button>`;
   else {
     const isAdm = t === 'adm', head = isAdm ? { ic: '⚙️', t: 'دخول الإدارة', s: 'اسم المستخدم وكلمة المرور' } : c;
     const tabs = c && c.reg ? `<div class="lg-seg"><button type="button" data-lgm="login" class="${mode === 'login' ? 'on' : ''}">دخول</button><button type="button" data-lgm="register" class="${mode === 'register' ? 'on' : ''}">تسجيل جديد</button></div>` : '';
-    const top = `<div class="lg-chosen"><i>${head.ic}</i><span><b>${head.t}</b><small>${head.s}</small></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
+    const top = `<div class="lg-chosen"><i>${head.ic}</i><span><b>${head.t}</b></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
     if (c && c.reg && mode === 'register') body = top + `<div class="lg-note">✨ التسجيل مرة واحدة — يظهر لك <b>رقم عضوية</b> تدخل به بعد ذلك مع آخر 4 أرقام من القومي أو الموبايل.</div>
       <form id="rf" novalidate>
         <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
@@ -510,7 +510,7 @@ function loginView() {
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
-  return `<div class="login lg2">${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small>${esc(APP_SLOGAN)}</small></div>
+  return `<div class="login lg2">${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
     <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}</main></div>`;
 }
 function bindLogin() {
