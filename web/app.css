@@ -1795,3 +1795,16 @@ td.nm{min-width:max-content}
   .pf-tbl th{width:42%;padding:9px 10px;font-size:12px}
   .pf-tbl td{padding:9px 10px;font-size:13px}
 }
+
+/* ── ضمان اتجاه التاريخ في تقارير PDF + تنسيق كشف الترقيات (عنوان سطرين + شبكة البطاقات 4 أعمدة + جدول عمودي مريح) ── */
+.ed-tbl .dt,.erp-doc .dt{direction:ltr!important;unicode-bidi:bidi-override;white-space:nowrap;display:inline-block}
+.pr-pdf-tbl td,.pr-pdf-tbl th{padding:5px 4px!important;font-size:10.5px!important}
+.pr-pdf-tbl td.nm{font-size:11px!important}
+.pr-ttl-l1{display:block;line-height:1.35}
+.pr-ttl-l2{display:block;font-size:.78em;font-weight:800;color:#9a6b12;margin-top:3px}
+.pr-pdf-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+.pr-pdf-kpis .ed-kpi{padding:6px 8px!important;border-radius:8px}
+.pr-pdf-kpis .ed-kpi small{font-size:9.5px!important}
+.pr-pdf-kpis .ed-kpi b{font-size:13px!important}
+.pr-pdf-kpis .pr-kpi-tot{background:#f3eefc!important;border-color:#c4b5fd!important}
+.pr-pdf-kpis .pr-kpi-tot b{color:#3b1f6e!important}
