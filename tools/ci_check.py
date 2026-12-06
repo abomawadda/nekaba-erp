@@ -23,6 +23,13 @@ for rel in tracked:
             if m not in SAFE and not SAFE_RE.match(m):
                 errors.append(f'{rel}:{n}: رقم يشبه بيانات شخصية ({m[:3]}…) — البيانات الشخصية لا تُرفع للمستودع')
 
+# 4) اختبارات الانحدار محفوظة وتنتهي دائماً بـ raise (rollback) فلا تكتب على البيانات
+T = ROOT / 'tests' / 'sql' / 'regression.sql'
+if not T.exists():
+    errors.append('tests/sql/regression.sql غير موجود')
+elif 'raise exception using message' not in T.read_text(encoding='utf-8'):
+    errors.append('tests/sql/regression.sql: يجب أن ينتهي بـ raise حتى يُلغى كل ما كتبته الاختبارات')
+
 # 2، 3) migrations الجديدة (من 29 نوفمبر 2026؛ ما قبلها مطبّق ومراجَع)
 CUTOFF = '20261129'
 DEFINES = re.compile(r'create\s+(or\s+replace\s+)?function|patch_function', re.I)
