@@ -8,6 +8,17 @@ const S = { token: null, me: null, lists: {}, kind: null };
 try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp_token'); S.kind = localStorage.getItem('erp_kind') || sessionStorage.getItem('erp_kind'); S.viewAs = localStorage.getItem('erp_view') || ''; } catch (_) {}
 
 // ───────── الاتصال ─────────
+// بوابة واحدة: فتح منظومة الكتب بجلسة يصدرها الخادم (BOOKS_SSO) دون دخول ثانٍ
+document.addEventListener('click', async e => {
+  const a = e.target.closest && e.target.closest('[data-books-sso]'); if (!a || !S.token) return;
+  e.preventDefault();
+  const w = window.open('about:blank', '_blank');
+  const r = await call('BOOKS_SSO');
+  const url = r && r.success ? C.BOOKS_URL + '/#sso=' + encodeURIComponent(JSON.stringify({ token: r.booksToken, user: r.user })) : C.BOOKS_URL;
+  if (r && !r.success) toast(r.message, true);
+  if (w) { try { w.opener = null; } catch (_) {} w.location.replace(url); } else location.href = url;
+});
+
 async function call(action, payload = {}) {
   let r;
   try {
@@ -487,9 +498,10 @@ function loginView() {
         <div id="lerr" aria-live="polite"></div><button class="btn block gold" type="submit">إنشاء الحساب</button></form>`;
     else body = top + `<form id="lf" novalidate>
         <label class="f"><span>${isAdm ? 'اسم المستخدم' : esc(c.id)}</span><input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="${isAdm ? 'username' : esc(c.ph)}" required></label>
-        <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر 4 أرقام من الرقم القومي أو رقم الموبايل'}</span>
-          <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric"'}>
+        <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر 4 أرقام من الرقم القومي'}</span>
+          <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric" maxlength="4"'}>
           <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">👁</button></div></label>
+        ${isAdm ? '' : `<label class="f"><span>رقم الموبايل المسجّل${t === 'emp' || t === 'retiree' ? '' : ' (للأعضاء)'}</span><input class="input" name="mobile" id="lfMob" inputmode="tel" maxlength="13" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>`}
         ${isAdm ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
         <label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
@@ -539,13 +551,15 @@ function bindLogin() {
     const f = e.target, id = toEnDigits(f.id.value.trim()), secret = toEnDigits(f.secret.value.trim()), remember = f.remember.checked;
     const err = m => { $('#lerr').innerHTML = `<div class="alert bad">${esc(m)}</div>`; };
     if (!id) return err(t === 'adm' ? 'اكتب اسم المستخدم.' : 'اكتب ' + (ENTRY[t] || ENTRY.emp).id + '.');
-    if (!secret) return err(t === 'adm' ? 'اكتب كلمة المرور.' : 'اكتب آخر 4 أرقام من الرقم القومي أو رقم الموبايل المسجّل.');
+    if (!secret) return err(t === 'adm' ? 'اكتب كلمة المرور.' : 'اكتب آخر 4 أرقام من الرقم القومي.');
+    const mobile = f.mobile ? toEnDigits(f.mobile.value.trim()) : '';
     $('#lerr').innerHTML = '';
     // الإدارة باسم مستخدم · رقم وظيفي (أرقام) ⇒ عضو · رقم عضوية G- ⇒ حساب فعاليات
     const kind = t === 'adm' ? (loginKind(id) === 'staff' ? 'staff' : 'member') : /^g-/i.test(id) ? 'guest' : (t === 'emp' || t === 'retiree') && /^\d+$/.test(id) ? 'member' : 'guest';
+    if (kind === 'member' && (secret.length !== 4 || mobile.replace(/\D/g, '').length < 10)) return err(t === 'adm' ? 'دخول الأعضاء من «دخول الأعضاء» بالرقم الوظيفي وآخر 4 من القومي والموبايل.' : 'اكتب آخر 4 أرقام من القومي ورقم الموبايل المسجّل (11 رقماً).');
     const btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
     const r = await busy(btn, () => call(kind === 'staff' ? 'LOGIN_ADMIN' : kind === 'member' ? 'LOGIN_MEMBER' : 'LOGIN_GUEST',
-      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret } : { memberNo: id.toUpperCase(), secret }));
+      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret, mobile } : { memberNo: id.toUpperCase(), secret }));
     btn.textContent = 'دخول';
     if (!r.success && r.need2fa) { const bx = $('#lfOtpBox'); if (bx) { bx.hidden = false; setTimeout(() => $('#lfOtp') && $('#lfOtp').focus(), 50); } return err(r.message); }
     if (!r.success) return err(r.message || 'تعذّر الدخول. حاول مرة أخرى.');
@@ -1237,10 +1251,10 @@ const MEMBER_SERVICES = [
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
   { i: '📱', b: 'أجهزة بالتقسيط', s: 'العروض المتاحة', href: '#/devices', key: 'devices' },
   { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', key: 'umrah' },
-  { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, key: 'books' },
+  { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, sso: true, key: 'books' },
 ];
 const QUICK = ['grants', 'medical', 'books', 'trips', 'mytrips', 'profile'];
-const svcTile = t => `<a class="qa" href="${esc(t.href)}" ${t.ext ? 'target="_blank" rel="noopener"' : ''}><span class="qa-ic">${t.i}</span><b>${esc(t.b)}</b>${t.s ? `<small>${esc(t.s)}</small>` : ''}</a>`;
+const svcTile = t => `<a class="qa" href="${esc(t.href)}" ${t.ext ? 'target="_blank" rel="noopener"' : ''}${t.sso ? ' data-books-sso' : ''}><span class="qa-ic">${t.i}</span><b>${esc(t.b)}</b>${t.s ? `<small>${esc(t.s)}</small>` : ''}</a>`;
 function trackItem(x) {
   const st = x.stages || [], idx = Math.max(0, +x.idx || 0), pct = st.length > 1 ? Math.round((idx / (st.length - 1)) * 100) : 100;
   return `<a class="trk" href="${esc(x.mylink || '#/myrequests')}"><div class="trk-hd"><span class="trk-ic">${x.icon || '📄'}</span><div style="flex:1;min-width:0"><b>${esc(x.module || x.title || 'طلب')}</b>
@@ -2434,6 +2448,7 @@ function adminView() {
         ${can('profile.edit') ? '<a class="btn sm" href="#/memberlists" style="text-decoration:none">📋 الكشوف</a>' : ''}
         <a class="btn sm sec" href="#/garoster" style="text-decoration:none">🏛️ الجمعية العمومية</a>
         ${can('profile.view') ? '<a class="btn sm sec" href="#/former" style="text-decoration:none">🗂️ غير العاملين</a>' : ''}
+        ${((S.me || {}).roles || []).some(r => r === 'SYS_ADMIN' || r === 'TREASURER') ? `<a class="btn sm sec" href="${esc(C.BOOKS_URL)}" target="_blank" rel="noopener" data-books-sso style="text-decoration:none">📚 إدارة الكتب</a>` : ''}
       </div>
       ${!searching && S.memAll ? gaStatsHTML((S.memAll || []).filter(x => x.union_org === 'النقابة العامة' && x.member_state === 'نشط' && !(x.retirement_date && x.retirement_date <= gaToday()))) : ''}
       ${searching ? `<div class="alert" style="margin:10px 0 0">نتائج البحث عن «<b>${esc(S.q)}</b>»: ${numAr(all.length)} نتيجة <button class="btn sm sec" data-act="memClear" style="margin-inline-start:8px">✕ عرض كل الأعضاء</button></div>`
