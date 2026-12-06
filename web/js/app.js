@@ -19,6 +19,9 @@ document.addEventListener('click', async e => {
   if (w) { try { w.opener = null; } catch (_) {} w.location.replace(url); } else location.href = url;
 });
 
+// تذييل موحّد: الحقوق ورقم الإصدار (من config.js)
+const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>·</span>الإصدار ${esc(C.APP_VERSION || '')}</footer>`;
+
 async function call(action, payload = {}) {
   let r;
   try {
@@ -508,7 +511,7 @@ function loginView() {
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
   return `<div class="login lg2">${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small>${esc(APP_SLOGAN)}</small></div>
-    <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div></main></div>`;
+    <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}</main></div>`;
 }
 function bindLogin() {
   const app = $('#app');
@@ -675,7 +678,7 @@ function shell(title, body) {
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
       ${S.kind === 'staff' && hasMemberProfile() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
       <button data-act="logout">خروج</button></div>
-    <div class="wrap">${body}</div></div></div>
+    <div class="wrap">${body}${appFoot()}</div></div></div>
     ${isStaff() ? `<nav class="nav">${(mob.length > 5 ? mob.slice(0, 4) : mob).map(n => `<a href="${n[0]}" class="${h.startsWith(n[0]) ? 'on' : ''}"><i>${n[1]}</i>${n[2]}</a>`).join('')}${mob.length > 5 ? '<button type="button" data-act="drawerToggle"><i>☰</i>الأقسام</button>' : ''}</nav>`
       : `<nav class="nav mnav">${MEMBER_TABS.map(([href, ic, t, alt]) => `<a href="${href}" class="${[href, ...(alt || [])].some(x => h.startsWith(x)) ? 'on' : ''}"><i>${ic}</i><span>${t}</span></a>`).join('')}</nav>`}`;
 }
@@ -1464,7 +1467,7 @@ async function exportPromoPNG(mode) {
     const dpr = 2; cv.width = W * dpr; cv.height = H * dpr;
     const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#3b1f6e'; ctx.fillRect(0, 0, W, 118);
+    ctx.fillStyle = '#46256b'; ctx.fillRect(0, 0, W, 118);
     ctx.fillStyle = '#c99738'; ctx.fillRect(0, 118, W, 5);
     if (logoImg) {
       ctx.save(); ctx.beginPath(); ctx.arc(W - 72, 59, 36, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
@@ -1489,7 +1492,7 @@ async function exportPromoPNG(mode) {
     ctx.fillStyle = '#e9d5ff'; ctx.font = '700 12.5px Cairo, Tahoma, Arial';
     ctx.fillText(`صفحة ${numAr(pg + 1)} من ${numAr(totalPages)}`, PAD + 127, 86);
     let y = HDR;
-    ctx.fillStyle = '#3b1f6e'; ctx.fillRect(PAD, y, W - PAD * 2, TH);
+    ctx.fillStyle = '#46256b'; ctx.fillRect(PAD, y, W - PAD * 2, TH);
     ctx.fillStyle = '#c99738'; ctx.fillRect(PAD, y + TH - 3, W - PAD * 2, 3);
     ctx.font = '800 14px Cairo, Tahoma, Arial'; ctx.fillStyle = '#ffffff';
     let x = W - PAD;
@@ -1505,7 +1508,7 @@ async function exportPromoPNG(mode) {
         ctx.fillStyle = '#ede9fe'; ctx.fillRect(PAD, y, W - PAD * 2, RH);
         ctx.fillStyle = '#c99738'; ctx.fillRect(W - PAD - 5, y, 5, RH);
         ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 1; ctx.strokeRect(PAD, y, W - PAD * 2, RH);
-        ctx.direction = 'rtl'; ctx.font = '800 15px Cairo, Tahoma, Arial'; ctx.fillStyle = '#3b1f6e'; ctx.textAlign = 'right';
+        ctx.direction = 'rtl'; ctx.font = '800 15px Cairo, Tahoma, Arial'; ctx.fillStyle = '#46256b'; ctx.textAlign = 'right';
         ctx.fillText(`🏛️ ${ln.title}`, W - PAD - 16, y + RH / 2);
         ctx.textAlign = 'left'; ctx.fillText(`${numAr(ln.count)} عضو`, PAD + 14, y + RH / 2);
         y += RH; continue;
@@ -2849,7 +2852,7 @@ function meetingMinutesHTML(m) {
     .map((a, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(a.full_name)}</b></td><td>${esc(a.role || 'عضو مجلس إدارة')}</td><td class="c">${esc(a.status)}</td><td>${esc(a.notes || '')}</td></tr>`).join('');
   const decHtml = (m.decisions || []).map(d => `<div class="ed-box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
-      <b style="color:#3b1f6e">قرار رقم (${esc(d.decision_no)}) — [${esc(d.category)}]</b>
+      <b style="color:#46256b">قرار رقم (${esc(d.decision_no)}) — [${esc(d.category)}]</b>
       <small style="font-weight:700;color:#475569">${d.amount != null && +d.amount > 0 ? 'السقف المالي: ' + money(d.amount) + ' ج · ' : ''}${esc(d.status)}</small>
     </div>
     <div>${esc(d.text)}</div>
@@ -2941,7 +2944,7 @@ function decisionExtractHTML(d) {
       [3, 'نتيجة التصويت', d.votes_for != null ? `موافق ${numAr(d.votes_for)} / معترض ${numAr(d.votes_against ?? 0)} / ممتنع ${numAr(d.votes_abstain ?? 0)}` : 'معتمد بالإجماع'],
     ]) + `<div class="ed-sec">منطوق القرار المعتمد</div>
       <div class="ed-box gold" style="font-size:14.5px;padding:14px 16px">
-        <div style="font-weight:800;color:#3b1f6e;margin-bottom:6px">بعد الاطلاع على لائحة النظام الأساسي واللائحة المالية، قرّر مجلس إدارة اللجنة النقابية في جلسته رقم (${numAr(d.meeting_no)}) المنعقدة بتاريخ ${dt(d.meeting_date)} ما يلي:</div>
+        <div style="font-weight:800;color:#46256b;margin-bottom:6px">بعد الاطلاع على لائحة النظام الأساسي واللائحة المالية، قرّر مجلس إدارة اللجنة النقابية في جلسته رقم (${numAr(d.meeting_no)}) المنعقدة بتاريخ ${dt(d.meeting_date)} ما يلي:</div>
         <div style="font-weight:700;color:#0f172a">${esc(d.text)}</div>
       </div>
       <div class="ed-sec">بيانات التنفيذ والمتابعة المالية</div>` + edGrid([
@@ -5110,20 +5113,20 @@ function financialStatementsReportHTML(t = S.trial) {
     ]) + `<div class="ed-sec">أولاً: الحساب الختامي — قائمة الإيرادات والمصروفات (${dt(t.from)} ← ${dt(t.to)})</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الحساب / المجموعة المحاسبية</th><th class="n" style="width:140px">المبلغ (ج.م)</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
       <tbody>
-        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">١. الإيرادات المحققة خلال الفترة</td><td class="n">${money(revTot)}</td><td class="c">١٠٠٪</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#46256b"><td colspan="2">١. الإيرادات المحققة خلال الفترة</td><td class="n">${money(revTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(rev, revTot, 'لا توجد إيرادات مسجّلة في الفترة')}
-        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">٢. المصروفات والمنح والأنشطة خلال الفترة</td><td class="n">${money(expTot)}</td><td class="c">١٠٠٪</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#46256b"><td colspan="2">٢. المصروفات والمنح والأنشطة خلال الفترة</td><td class="n">${money(expTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(exp, expTot, 'لا توجد مصروفات مسجّلة في الفترة')}
       </tbody>
       <tfoot><tr><th colspan="2">${surplus >= 0 ? 'صافي فائض الإيرادات عن المصروفات المرحّل لقائمة المركز المالي' : 'صافي عجز الفترة المرحّل لقائمة المركز المالي'}</th><th class="n">${money(Math.abs(surplus))}</th><th class="c">${revTot > 0 ? pct(Math.abs(surplus), revTot) : '—'}</th></tr></tfoot></table>
       <div class="ed-sec">ثانياً: الميزانية العمومية (قائمة المركز المالي) كما في ${dt(t.to)}</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الأصول والخصوم وصافي الأرصدة والصناديق</th><th class="n" style="width:140px">الرصيد (ج.م)</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
       <tbody>
-        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">أولاً: الأصول (النقدية بالصندوق والبنوك والعُهد والمدينون)</td><td class="n">${money(astTot)}</td><td class="c">١٠٠٪</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#46256b"><td colspan="2">أولاً: الأصول (النقدية بالصندوق والبنوك والعُهد والمدينون)</td><td class="n">${money(astTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(ast, astTot, 'لا توجد أرصدة أصول')}
-        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">ثانياً: الخصوم والالتزامات المتداولة</td><td class="n">${money(liaTot)}</td><td class="c">${pct(liaTot, rightTot)}</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#46256b"><td colspan="2">ثانياً: الخصوم والالتزامات المتداولة</td><td class="n">${money(liaTot)}</td><td class="c">${pct(liaTot, rightTot)}</td></tr>
         ${renderSec(lia, rightTot, 'لا توجد التزامات قائمة')}
-        <tr style="background:#eee8f7;font-weight:800;color:#3b1f6e"><td colspan="2">ثالثاً: المال الاحتياطي والصناديق والفائض المتراكم</td><td class="n">${money(fndTot + accum)}</td><td class="c">${pct(fndTot + accum, rightTot)}</td></tr>
+        <tr style="background:#eee8f7;font-weight:800;color:#46256b"><td colspan="2">ثالثاً: المال الاحتياطي والصناديق والفائض المتراكم</td><td class="n">${money(fndTot + accum)}</td><td class="c">${pct(fndTot + accum, rightTot)}</td></tr>
         ${renderSec(fnd, rightTot, '—')}
         <tr><td class="c">—</td><td>صافي الفائض / (العجز) المتراكم للنشاط حتى ${dt(t.to)}</td><td class="n"><b>${money(accum)}</b></td><td class="c">${pct(Math.abs(accum), rightTot)}</td></tr>
       </tbody>
@@ -5735,7 +5738,7 @@ function generalAssemblyReportHTML(rep) {
     status: `${numAr(items.length)} عضو بالكشف`, statusCls: 'ok',
     body: edGrid([
       [3, 'أعضاء النقابة العامة النشطون (لهم حق التصويت)', `<b>${numAr(rep.active_voting)} عضو</b>`],
-      [3, 'النصاب القانوني للاجتماع الأول (٥٠٪ + ١)', `<b style="color:#3b1f6e">${numAr(rep.quorum_first)} عضو حاضر</b>`],
+      [3, 'النصاب القانوني للاجتماع الأول (٥٠٪ + ١)', `<b style="color:#46256b">${numAr(rep.quorum_first)} عضو حاضر</b>`],
       [3, 'النصاب القانوني للاجتماع الثاني (٢٥٪)', `<b>${numAr(rep.quorum_second)} عضو حاضر</b>`],
       [3, 'إجمالي المقيدين بالنقابة العامة (نشط + معاش)', `<b>${numAr(rep.total_general_union)} عضو</b>`],
       [4, 'استيفاء الرقم القومي بالكشف', `${numAr(comp.with_nid || 0)} من ${numAr(items.length)}`],

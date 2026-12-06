@@ -24,11 +24,11 @@
   const visible = p => mgr() || ((p.nd || p.gm) && p.on !== false);
 
   // ── الرسوم الافتراضية: رموز SVG خفيفة في القوائم، ورسوم كرتونية في صفحة الجهة ──
-  const GR = { doctor: ['#8a4fd8', '#5a2d9c'], hospital: ['#6c3fc4', '#3b1f6e'], lab: ['#35b3b9', '#0e7c86'], radiology: ['#4a8bd6', '#1b4f8a'], pharmacy: ['#4cc17e', '#1e8a4c'], center: ['#e0a440', '#b26a00'] };
+  const GR = { doctor: ['#8a4fd8', '#7c4bb6'], hospital: ['#6c3fc4', '#46256b'], lab: ['#35b3b9', '#0e7c86'], radiology: ['#4a8bd6', '#1b4f8a'], pharmacy: ['#4cc17e', '#1e8a4c'], center: ['#e0a440', '#b26a00'] };
   const BODY = {
     m: '<circle cx="60" cy="46" r="17" fill="#fff"/><path d="M60 26c-11 0-18 7-18 16 4-6 10-8 18-8s14 2 18 8c0-9-7-16-18-16z" fill="#2a1456" opacity=".35"/><path d="M24 112c2-24 16-36 36-36s34 12 36 36z" fill="#fff"/><path d="M52 77l8 16 8-16" fill="#d9ccf2"/><path d="M44 80c-2 14 2 22 10 24" stroke="#2a1456" stroke-width="3" fill="none" opacity=".55"/><circle cx="55" cy="104" r="4" fill="#2a1456" opacity=".55"/>',
     f: '<path d="M60 24c-16 0-24 11-24 25 0 10 3 20 8 26l-8 6c6 3 14 5 24 5s18-2 24-5l-8-6c5-6 8-16 8-26 0-14-8-25-24-25z" fill="#e9dcff"/><ellipse cx="60" cy="50" rx="13" ry="15" fill="#fff"/><path d="M24 112c2-22 15-32 36-32s34 10 36 32z" fill="#fff"/><path d="M48 78c4 8 8 12 12 12s8-4 12-12" fill="#e9dcff"/><path d="M44 84c-2 12 2 18 10 20" stroke="#2a1456" stroke-width="3" fill="none" opacity=".55"/><circle cx="55" cy="104" r="4" fill="#2a1456" opacity=".55"/>',
-    n: '<circle cx="60" cy="44" r="16" fill="#fff"/><path d="M26 108c3-22 16-33 34-33s31 11 34 33z" fill="#fff"/><path d="M42 72c-6 16-2 30 10 32" stroke="#fff" stroke-width="4" fill="none"/><path d="M60 92v-10m-5 5h10" stroke="#5a2d9c" stroke-width="4"/>',
+    n: '<circle cx="60" cy="44" r="16" fill="#fff"/><path d="M26 108c3-22 16-33 34-33s31 11 34 33z" fill="#fff"/><path d="M42 72c-6 16-2 30 10 32" stroke="#fff" stroke-width="4" fill="none"/><path d="M60 92v-10m-5 5h10" stroke="#7c4bb6" stroke-width="4"/>',
     hospital: '<rect x="26" y="40" width="68" height="62" rx="6" fill="#fff"/><rect x="44" y="22" width="32" height="26" rx="5" fill="#fff"/><path d="M60 27v16M52 35h16" stroke="#6c3fc4" stroke-width="5"/><g fill="#d9ccf2"><rect x="34" y="56" width="10" height="9" rx="2"/><rect x="55" y="56" width="10" height="9" rx="2"/><rect x="76" y="56" width="10" height="9" rx="2"/><rect x="34" y="72" width="10" height="9" rx="2"/><rect x="76" y="72" width="10" height="9" rx="2"/></g><rect x="52" y="84" width="16" height="18" rx="2" fill="#6c3fc4"/>',
     lab: '<path d="M54 24v26l-20 40c-3 7 1 12 8 12h36c7 0 11-5 8-12L66 50V24z" fill="#fff"/><path d="M40 82h40l6 12c1 3-1 6-4 6H38c-3 0-5-3-4-6z" fill="#35b3b9" opacity=".6"/><circle cx="56" cy="74" r="4" fill="#0e7c86"/><circle cx="66" cy="66" r="3" fill="#0e7c86"/><rect x="48" y="20" width="24" height="6" rx="3" fill="#fff"/>',
     radiology: '<rect x="30" y="22" width="60" height="78" rx="8" fill="#fff"/><path d="M60 34v56M60 44h-16M60 44h16M60 56h-18M60 56h18M60 68h-16M60 68h16M60 80h-12M60 80h12" stroke="#4a8bd6" stroke-width="4" stroke-linecap="round"/>',
@@ -40,11 +40,11 @@
     [/اسنان|أسنان|فم/, '<path d="M-8-8c3-2 5 0 8 0s5-2 8 0c3 4 0 9-1 13-1 4-3 4-4 0l-3-5-3 5c-1 4-3 4-4 0-1-4-4-9-1-13z" fill="none" stroke="#0e7c86" stroke-width="2.4"/>'],
     [/عظام|عمود|كسور/, '<path d="M-7 7l14-14" stroke="#b26a00" stroke-width="4" stroke-linecap="round"/><circle cx="-8" cy="5" r="3.2" fill="#b26a00"/><circle cx="-5" cy="8" r="3.2" fill="#b26a00"/><circle cx="8" cy="-5" r="3.2" fill="#b26a00"/><circle cx="5" cy="-8" r="3.2" fill="#b26a00"/>'],
     [/اطفال|أطفال|حديثي/, '<circle r="9" fill="none" stroke="#d9488f" stroke-width="2.4"/><circle cx="-3" cy="-1" r="1.4" fill="#d9488f"/><circle cx="3" cy="-1" r="1.4" fill="#d9488f"/><path d="M-3 4q3 3 6 0" stroke="#d9488f" stroke-width="1.8" fill="none"/>'],
-    [/مخ|اعصاب|أعصاب|نفسي/, '<path d="M-2-9c-6 0-9 4-8 8-2 3 0 8 4 8 1 2 4 3 6 1zM2-9c6 0 9 4 8 8 2 3 0 8-4 8-1 2-4 3-6 1z" fill="none" stroke="#5a2d9c" stroke-width="2.2"/>'],
+    [/مخ|اعصاب|أعصاب|نفسي/, '<path d="M-2-9c-6 0-9 4-8 8-2 3 0 8 4 8 1 2 4 3 6 1zM2-9c6 0 9 4 8 8 2 3 0 8-4 8-1 2-4 3-6 1z" fill="none" stroke="#7c4bb6" stroke-width="2.2"/>'],
     [/نساء|توليد/, '<circle cy="-3" r="6" fill="none" stroke="#d9488f" stroke-width="2.4"/><path d="M0 3v8M-4 8h8" stroke="#d9488f" stroke-width="2.4"/>'],
     [/انف|أنف|اذن|أذن|سمع/, '<path d="M3-9c-7 0-10 5-10 10 0 4 3 5 3 8 0 2 2 3 4 1M3-9c5 0 7 4 7 8s-4 5-5 8" fill="none" stroke="#1e8a4c" stroke-width="2.3"/>'],
-    [/جلد|تجميل/, '<circle r="8" fill="none" stroke="#c9a227" stroke-width="2.4"/><circle cx="-2" cy="-2" r="2" fill="#c9a227"/><circle cx="3" cy="3" r="1.5" fill="#c9a227"/>'],
-    [/باطن|هضم|كبد|سكر/, '<path d="M-6-8c8 0 2 8 9 8 4 0 4 8-3 8-6 0-9-4-9-8" fill="none" stroke="#5a2d9c" stroke-width="2.4"/>'],
+    [/جلد|تجميل/, '<circle r="8" fill="none" stroke="#e5a11b" stroke-width="2.4"/><circle cx="-2" cy="-2" r="2" fill="#e5a11b"/><circle cx="3" cy="3" r="1.5" fill="#e5a11b"/>'],
+    [/باطن|هضم|كبد|سكر/, '<path d="M-6-8c8 0 2 8 9 8 4 0 4 8-3 8-6 0-9-4-9-8" fill="none" stroke="#7c4bb6" stroke-width="2.4"/>'],
     [/مسالك|كلى|كلي/, '<path d="M-3-9c-6 0-8 6-6 11s7 8 9 2c1-3-2-4-2-7 0-2 2-6-1-6z" fill="none" stroke="#c0392b" stroke-width="2.3"/>'],
     [/صدر|رئ/, '<path d="M-2-9v8l-6 4c-2 3-1 7 2 6l4-2V-1M2-9v8l6 4c2 3 1 7-2 6l-4-2V-1" fill="none" stroke="#1b4f8a" stroke-width="2.2"/>'],
     [/طبيعي|تأهيل|تاهيل/, '<circle cy="-7" r="3" fill="#b26a00"/><path d="M0-3v7l-5 6M0 4l5 6M-6-1h12" stroke="#b26a00" stroke-width="2.4" fill="none" stroke-linecap="round"/>']];

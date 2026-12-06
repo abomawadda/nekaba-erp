@@ -147,7 +147,7 @@
     const w = window.open('', '_blank'); if (!w) return N().toast('اسمح بالنوافذ المنبثقة لعرض البطاقة', true);
     w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بطاقة</title><base href="${location.origin}${location.pathname.replace(/[^/]*$/, '')}">${FONTS}
       <link rel="stylesheet" href="app.css"><style>@page{size:A4 ${landscape ? 'landscape' : 'portrait'};margin:0}body{margin:0;background:#eee;display:grid;place-items:center;min-height:100vh}
-      .bar{position:fixed;top:10px;left:10px;display:flex;gap:8px;z-index:5}.bar button{font:700 14px Cairo;border:0;border-radius:10px;padding:8px 16px;background:#3b1f6e;color:#fff;cursor:pointer}@media print{.bar{display:none}body{background:#fff}}</style></head>
+      .bar{position:fixed;top:10px;left:10px;display:flex;gap:8px;z-index:5}.bar button{font:700 14px Cairo;border:0;border-radius:10px;padding:8px 16px;background:#46256b;color:#fff;cursor:pointer}@media print{.bar{display:none}body{background:#fff}}</style></head>
       <body><div class="bar"><button onclick="print()">🖨️ طباعة / حفظ PDF</button><button onclick="close()">إغلاق</button></div>${html}</body></html>`);
     w.document.close();
   }
