@@ -1892,7 +1892,7 @@ function profileBody(pr, admin, part) {
       ['الرقم القومي', p.national_id, 0, 1],
       ['الرقم التأميني', p.insurance_no, 0, 1],
       ['تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1],
-      ...(p.retirement_date ? [['تاريخ المعاش', dt(p.retirement_date), 1]] : []),
+      ...(() => { const r = legalRetireInfo(p); return r ? [['تاريخ المعاش القانوني', `${dt(r.date)}${r.age ? ` <small class="muted">(سن ${numAr(r.age)} — قانون ١٤٨)</small>` : ''}`, 1]] : []; })(),
       ...(p.monthly_dues != null ? [['الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])
     ])}
     ${reqPending.length ? `<div class="alert warn" style="margin-top:10px">طلبات تعديل تحت المراجعة: ${reqPending.map(r => esc(FIELD_LBL[r.field] || r.field) + ' ← ' + esc(r.new_value)).join(' · ')}
@@ -1912,7 +1912,8 @@ function profileBody(pr, admin, part) {
       ['التخصص', p.specialization],
       ['الحالة الاجتماعية', p.marital_status],
       ['النوع', p.gender],
-      ['تاريخ الميلاد', p.birth_date ? dt(p.birth_date) : '', 1],
+      ['تاريخ الميلاد', (p.birth_date || birthFromNid(p.national_id)) ? dt(p.birth_date || birthFromNid(p.national_id)) : '', 1],
+      ['السن الحالي', exactAgeAr(p.birth_date || birthFromNid(p.national_id)), 0],
       ['فصيلة الدم', p.blood_type],
       ...(em.name ? [['جهة اتصال للطوارئ', `${em.name}${em.relation ? ' (' + em.relation + ')' : ''}${em.phone ? ' — ' + em.phone : ''}`]] : [])
     ])}
@@ -2122,13 +2123,43 @@ function bindSec() {
 const memF = () => (S.memF = S.memF || { seg: 'all', wp: '' });
 const MEM_EXCL = new Set(['معاش', 'وفاة', 'استقالة']);
 const memVisible = x => !MEM_EXCL.has(x.member_state) || !!x.has_dues;
-const retireDateFromNid = nid => {
+const birthFromNid = nid => {
   const m = String(nid || '').trim().match(/^([23])(\d{2})(\d{2})(\d{2})\d{7}$/);
   if (!m) return '';
-  const yr = (m[1] === '2' ? 1900 : 2000) + (+m[2]) + 60;
+  const yr = (m[1] === '2' ? 1900 : 2000) + (+m[2]);
   return `${yr}-${m[3]}-${m[4]}`;
 };
-const legalRetireDate = x => (x && x.retirement_date) || retireDateFromNid(x && x.national_id) || '';
+// سن وتاريخ المعاش القانوني وفقاً للمادة 41 من قانون التأمينات الاجتماعية والمعاشات رقم 148 لسنة 2019
+const law148Retire = birth => {
+  const m = String(birth || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const bd = `${m[1]}-${m[2]}-${m[3]}`;
+  const age = bd < '1972-07-01' ? 60
+    : bd < '1973-07-01' ? 61
+    : bd < '1974-07-01' ? 62
+    : bd < '1975-07-01' ? 63
+    : bd < '1976-07-01' ? 64
+    : 65;
+  return { date: `${(+m[1]) + age}-${m[2]}-${m[3]}`, age };
+};
+const retireDateFromNid = nid => { const r = law148Retire(birthFromNid(nid)); return r ? r.date : ''; };
+const legalRetireInfo = x => {
+  const bd = (x && x.birth_date) || birthFromNid(x && x.national_id);
+  const r = law148Retire(bd);
+  if (r) return r;
+  return (x && x.retirement_date) ? { date: x.retirement_date, age: null } : null;
+};
+const legalRetireDate = x => { const r = legalRetireInfo(x); return r ? r.date : ''; };
+const exactAgeAr = birth => {
+  const m = String(birth || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const [ty, tm, td] = todayEg().split('-').map(Number);
+  let y = ty - (+m[1]), mo = tm - (+m[2]);
+  if (td < (+m[3])) mo--;
+  if (mo < 0) { y--; mo += 12; }
+  if (y < 0) return '';
+  return `${numAr(y)} سنة${mo ? ` و${numAr(mo)} شهر` : ''}`;
+};
 const isDueLegalRetire = x => {
   if (!x || !['نشط', 'موقوف', 'إجازة بدون أجر'].includes(x.member_state)) return false;
   const rd = legalRetireDate(x);
@@ -2198,12 +2229,13 @@ function adminView() {
         <span class="muted" style="font-size:12.5px">للبحث بالرقم القومي أو الموبايل استخدم مربع البحث أعلى الصفحة.</span></div>`}
     </div>
     ${grid('mem', [
+      { t: 'م', v: (x, i) => `<span class="ml-idx">${numAr((i || 0) + 1)}</span>`, raw: () => 0 },
       { t: 'الرقم الوظيفي', v: x => x.job_id ? `<span class="m-job-pill">${esc(x.job_id)}</span>` : '<span class="muted">—</span>', raw: x => jobSortNum(x.job_id), num: true },
       { t: 'الاسم الرباعي', v: x => `<div class="m-nm">${esc(x.full_name)}</div>`, raw: x => x.full_name },
       { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
       { t: 'الدرجة', v: x => esc(x.grade || '—'), raw: x => x.grade || '' },
+      { t: 'المعاش القانوني', v: x => { const r = legalRetireInfo(x); return r ? `<span title="${r.age ? 'سن ' + r.age + ' — قانون ١٤٨ لسنة ٢٠١٩' : ''}">${dt(r.date)}</span>` : '<span class="muted">—</span>'; }, raw: x => legalRetireDate(x) },
       { t: 'الموبايل', v: x => x.phone ? `<span class="dt">${esc(x.phone)}</span>` : '<span class="muted">—</span>', raw: x => x.phone || '' },
-      { t: 'البريد الإلكتروني', v: x => x.email ? `<span class="dt" style="font-size:12px">${esc(x.email)}</span>` : '<span class="muted">—</span>', raw: x => x.email || '' },
       { t: 'التنظيم', v: x => `<span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org || '؟')}</span>`, raw: x => x.union_org || '' },
       { t: 'الحالة', v: x => stPill(x), raw: x => x.member_state || '' },
     ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
