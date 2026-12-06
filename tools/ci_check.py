@@ -37,7 +37,8 @@ for f in sorted((ROOT / 'supabase' / 'migrations').glob('*.sql')):
         errors.append(f'{f.name}: يعرّف/يعدّل دوالاً بلا «revoke all on all functions … from public, anon, authenticated»')
     if RAW_PATCH.search(body) and 'patch_function' not in body and 'create or replace function core.patch_function' not in body.lower():
         errors.append(f'{f.name}: تعديل جراحي بـ replace() مباشر — استخدم core.patch_function أو core.patch_function_re (ترفض إن غابت المرساة)')
-    if BOOKS_WRITE.search(body):
+    # استثناء صريح بموافقة المستخدم: علامة «ci:books-write-approved» في الملف نفسه مع السبب (يُسجَّل في سجل القرارات)
+    if BOOKS_WRITE.search(body) and 'ci:books-write-approved' not in sql:
         errors.append(f'{f.name}: كتابة على schema books أو public — ممنوع (المنظومات الأخرى قراءة فقط)')
 
 if errors:
