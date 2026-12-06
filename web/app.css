@@ -1848,3 +1848,7 @@ html,body{-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
 @media(min-width:640px){.card{padding:20px}}
 @media(min-width:1280px){.wrap,.nav{max-width:1040px}}
 @media(max-width:380px){.wrap{padding-inline:12px}.card{padding:14px}}
+
+/* الشعار بخط رقعة مميز */
+.slogan{font-family:'Aref Ruqaa',Amiri,serif!important;font-weight:700!important;letter-spacing:0;color:#f9b224}
+.lg-mob small.slogan{font-size:1.35em;line-height:1.5}
