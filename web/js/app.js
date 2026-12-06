@@ -4198,22 +4198,37 @@ function chequesView() {
       <button class="btn" type="button" data-act="chqReorderSave">✓ تأكيد وحفظ الترتيب</button>
       <button class="btn sec" type="button" data-act="chqReorderReset" title="العودة للترتيب التلقائي (تاريخ الصرف ثم تاريخ الشيك ثم رقم الشيك)">↺ الترتيب التلقائي</button>
       <button class="btn sec" type="button" data-act="chqReorderCancel">إلغاء</button>
-    </div>` : '') + grid('chq', [
-    { t: 'تاريخ الإصدار', v: c => dt(c.issue_date), raw: c => c.issue_date },
-    { t: 'رقم الشيك', v: c => `<span class="dt">${esc(c.cheque_no || '—')}</span>`, raw: c => c.cheque_no || '' },
-    { t: 'الاسم', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
-    { t: 'الغرض والبيان', v: c => purposeCell(c.purpose, c.notes), raw: c => purposeLabel(c.purpose, c.notes) },
-    { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
-    { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
-    { t: 'تاريخ الصرف', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date || 'لم يُصرف' },
-    ...(S.chqReorder ? [{
+    </div>` : '') + (() => {
+    const uncleared = rows.filter(c => c.status !== 'ملغى' && !c.cleared_date);
+    const mainRows = S.chqReorder ? rows : rows.filter(c => c.status === 'ملغى' || !!c.cleared_date);
+    const baseCols = [
+      { t: 'تاريخ الإصدار', v: c => dt(c.issue_date), raw: c => c.issue_date },
+      { t: 'رقم الشيك', v: c => `<span class="dt">${esc(c.cheque_no || '—')}</span>`, raw: c => c.cheque_no || '' },
+      { t: 'الاسم', v: c => `<b>${esc(c.payee_name)}</b>`, raw: c => c.payee_name },
+      { t: 'الغرض والبيان', v: c => purposeCell(c.purpose, c.notes), raw: c => purposeLabel(c.purpose, c.notes) },
+      { t: 'المبلغ', v: c => money(c.amount), raw: c => +c.amount, num: true },
+      { t: 'الحالة', v: c => stPill(c.status), raw: c => c.status },
+      { t: 'تاريخ الصرف', v: c => c.status === 'ملغى' ? '<span class="pill bad">ملغى</span>' : c.cleared_date ? `<span class="pill ok">${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف</span>', raw: c => c.status === 'ملغى' ? 'ملغى' : c.cleared_date || 'لم يُصرف' },
+    ];
+    const actCol = canEdit ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / تعديل / إلغاء">⚙️</button>`, raw: () => '' }] : [];
+    const mvCol = S.chqReorder ? [{
       t: 'ترتيب',
       v: (c, i) => `<span style="display:inline-flex;gap:3px;white-space:nowrap"><button class="btn sm sec" type="button" data-chqmv="up:${c.id}" title="تحريك لأعلى"${i === 0 ? ' disabled' : ''}>▲</button><button class="btn sm sec" type="button" data-chqmv="dn:${c.id}" title="تحريك لأسفل"${i >= rows.length - 1 ? ' disabled' : ''}>▼</button></span>`,
       raw: () => ''
-    }] : []),
-    ...(canEdit ? [{ t: 'إجراء', v: c => c.status === 'ملغى' ? '' : `<button class="btn sm sec" data-chqq="${c.id}" title="تاريخ الصرف / لم يُصرف / إلغاء">⚙️</button>`, raw: () => '' }] : []),
-  ], rows, { title: '🧾 الشيكات', file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
-    foot: `<tr><td colspan="4"><b>الإجمالي المصروف (بدون الملغى ولم يُصرف)</b></td><td class="n"><b>${money((S.cheques || []).filter(c => c.status !== 'ملغى' && c.cleared_date).reduce((x, c) => x + +c.amount, 0))}</b></td><td colspan="${(canEdit ? 3 : 2) + (S.chqReorder ? 1 : 0)}"></td></tr>` });
+    }] : [];
+    const unTot = uncleared.reduce((x, c) => x + +c.amount, 0);
+    const clTot = mainRows.filter(c => c.status !== 'ملغى' && c.cleared_date).reduce((x, c) => x + +c.amount, 0);
+    return (!S.chqReorder && uncleared.length ? `<div style="border-inline-start:4px solid #d97706;border-radius:12px;margin-bottom:12px">${grid('chq_un', [...baseCols, ...actCol], uncleared, {
+        title: `⏳ شيكات لم تُصرف (${numAr(uncleared.length)} شيك — لا تظهر في كشف الحساب البنكي النهائي)`,
+        file: 'uncleared-cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا توجد شيكات غير منصرفة',
+        foot: `<tr><td colspan="4"><b>إجمالي الشيكات التي لم تُصرف بعد</b></td><td class="n"><b>${money(unTot)}</b></td><td colspan="${canEdit ? 3 : 2}"></td></tr>`
+      })}</div>` : '')
+      + grid('chq', [...baseCols, ...mvCol, ...actCol], mainRows, {
+        title: S.chqReorder ? '🧾 الشيكات (وضع الترتيب اليدوي)' : '🧾 سجل الشيكات المنصرفة',
+        file: 'cheques', attr: c => `data-chq="${c.id}"`, empty: 'لا شيكات',
+        foot: `<tr><td colspan="4"><b>الإجمالي المصروف (بدون الملغى ولم يُصرف)</b></td><td class="n"><b>${money(clTot)}</b></td><td colspan="${(canEdit ? 3 : 2) + (S.chqReorder ? 1 : 0)}"></td></tr>`
+      });
+  })();
 }
 function chequeView() {
   const c = S.cheque; if (!c) return '';
@@ -6146,7 +6161,12 @@ const ldgArrow = k => {
 function ledgerPrepared() {
   const l = S.ledger || {};
   const showRev = !!S.ldgShowRev;
-  const rawItems = (l.items || []).filter(x => showRev || (x.status !== 'معكوس' && !x.reversal && !/^عكس\s+قيد-/.test(String(x.description || '').trim())));
+  const isBankAcc = !!(l.account && l.account.code === '1102');
+  const isUnclearedBankChq = x => isBankAcc && !!(x.cheque_no || x.issue_date) && !x.cleared_date && x.status !== 'معكوس';
+  const baseItems = (l.items || []).filter(x => showRev || (x.status !== 'معكوس' && !x.reversal && !/^عكس\s+قيد-/.test(String(x.description || '').trim())));
+  const unclearedItems = baseItems.filter(isUnclearedBankChq);
+  const unclearedAmt = +unclearedItems.reduce((s, x) => s + (+x.credit || 0), 0).toFixed(2);
+  const rawItems = baseItems.filter(x => !isUnclearedBankChq(x));
   let parsed = rawItems.map(x => {
     const p = parseLedgerRow(x);
     const isChq = !!(x.cheque_no || x.issue_date);
@@ -6186,7 +6206,7 @@ function ledgerPrepared() {
     rows = rows.map(x => { rb = +(rb + Number(x.debit || 0) - Number(x.credit || 0)).toFixed(2); return { ...x, _bal: rb }; });
   }
   const closeBal = !q ? +(openBal + totIn - totOut).toFixed(2) : (chrono.length ? chrono[chrono.length - 1]._bal : openBal);
-  return { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal };
+  return { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal, unclearedCnt: unclearedItems.length, unclearedAmt };
 }
 function ledgerBodyHTML(openBal, yr, rows) {
   const re = !!S.ldgReorder;
@@ -6205,7 +6225,7 @@ function ledgerBodyHTML(openBal, yr, rows) {
     </tr>`).join('') || `<tr><td colspan="${re ? 10 : 9}" class="c">لا توجد حركات مطابقة</td></tr>`);
 }
 function ledgerView() {
-  const { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal } = ledgerPrepared();
+  const { l, years, yr, q, showRev, openBal, rows, totIn, totOut, closeBal, unclearedCnt, unclearedAmt } = ledgerPrepared();
   const accTitle = l.account ? `${l.account.code} — ${l.account.name}` : 'كشف الحساب';
   const canEdit = can('treasury.cheque.issue') || can('finance.journal');
   const hasManual = (l.items || []).some(x => x.sort_order != null);
@@ -6243,6 +6263,10 @@ function ledgerView() {
       <div class="tile"><i style="color:var(--bad)">⬇️</i><b style="color:var(--bad)">${money(totOut)}</b><small>إجمالي المنصرف (−)</small></div>
       <div class="tile"><i>⚖️</i><b>${money(closeBal)}</b><small>الرصيد الختامي</small></div>
     </div>
+    ${unclearedCnt ? `<div class="alert warn" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <span>⏳ <b>ملاحظة مطابقة بنكية:</b> يوجد <b>${numAr(unclearedCnt)}</b> شيك صادر لم يُصرف من البنك بعد بقيمة <b>${money(unclearedAmt)} ج.م</b> — مُستبعدة من هذا الكشف البنكي النهائي وتظهر في سجل الشيكات تحت بند «شيكات لم تُصرف».</span>
+      <a href="#/cheques" class="btn sm sec" style="text-decoration:none">عرض الشيكات غير المنصرفة ←</a>
+    </div>` : ''}
     <div class="bnk-stmt-wrap">
       <table class="bnk-stmt-tbl">
         <thead><tr>
