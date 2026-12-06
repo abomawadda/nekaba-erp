@@ -2122,6 +2122,56 @@ function bindSec() {
 const memF = () => (S.memF = S.memF || { seg: 'all', wp: '' });
 const MEM_EXCL = new Set(['معاش', 'وفاة', 'استقالة']);
 const memVisible = x => !MEM_EXCL.has(x.member_state) || !!x.has_dues;
+const retireDateFromNid = nid => {
+  const m = String(nid || '').trim().match(/^([23])(\d{2})(\d{2})(\d{2})\d{7}$/);
+  if (!m) return '';
+  const yr = (m[1] === '2' ? 1900 : 2000) + (+m[2]) + 60;
+  return `${yr}-${m[3]}-${m[4]}`;
+};
+const legalRetireDate = x => (x && x.retirement_date) || retireDateFromNid(x && x.national_id) || '';
+const isDueLegalRetire = x => {
+  if (!x || !['نشط', 'موقوف', 'إجازة بدون أجر'].includes(x.member_state)) return false;
+  const rd = legalRetireDate(x);
+  return !!(rd && rd <= todayEg());
+};
+function newPersonForm() {
+  const today = todayEg();
+  const wps = listOpts('workplace'), jts = listOpts('job_title'), grds = [...new Set([...PROMO_ORD, ...listOpts('grade')])];
+  return `<h3>➕ إضافة عضو جديد</h3><form id="npf">
+    <div class="form-sec"><div class="form-sec-hd"><span>🏢 ١. البيانات الأساسية والوظيفية</span></div>
+      <div class="grid2">
+        <label class="f"><span>الاسم الرباعي *</span><input class="input" name="full_name" required placeholder="الاسم الرباعي كاملاً"></label>
+        <label class="f"><span>الرقم الوظيفي</span><input class="input" name="job_id" dir="ltr" inputmode="numeric" placeholder="مثال: 115400"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>الرقم القومي (١٤ رقم)</span><input class="input" name="national_id" id="npNid" dir="ltr" maxlength="14" inputmode="numeric" placeholder="يحسب تاريخ المعاش تلقائياً"></label>
+        <label class="f"><span>الرقم التأميني</span><input class="input" name="insurance_no" dir="ltr" inputmode="numeric"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>المسمى الوظيفي</span><input class="input" name="job_title" list="npJobT" placeholder="مثال: فني أول / مهندس ثالث"><datalist id="npJobT">${jts.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+        <label class="f"><span>جهة العمل</span><select class="input" name="workplace">${options(wps, '')}</select></label>
+      </div>
+      <div class="grid3">
+        <label class="f"><span>الدرجة الوظيفية</span><select class="input" name="grade">${options(grds, '')}</select></label>
+        <label class="f"><span>التنظيم النقابي</span><select class="input" name="union_org">${options(ORGS, 'النقابة العامة', false)}</select></label>
+        <label class="f"><span>الحالة</span><select class="input" name="member_state">${options(STATES, 'نشط', false)}</select></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>تاريخ التعيين</span><input class="input" type="date" name="hire_date"></label>
+        <label class="f"><span>تاريخ المعاش القانوني</span><input class="input" type="date" name="retirement_date" id="npRet"></label>
+      </div>
+    </div>
+    <div class="form-sec"><div class="form-sec-hd"><span>📇 ٢. بيانات التواصل (اختياري)</span></div>
+      <div class="grid3">
+        <label class="f"><span>الموبايل</span><input class="input" name="phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"></label>
+        <label class="f"><span>البريد الإلكتروني</span><input class="input" name="email" dir="ltr" type="email"></label>
+        <label class="f"><span>المؤهل</span><select class="input" name="qualification">${options(listOpts('qualification'), '')}</select></label>
+      </div>
+      <label class="f"><span>العنوان</span><input class="input" name="address"></label>
+    </div>
+    <div id="ferr"></div>
+    <div class="acts"><button class="btn gold" type="submit">💾 إضافة العضو</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
 const MEM_SEGS = [['all', 'الكل', () => true], ['active', 'نشط', x => x.member_state === 'نشط'], ['general', 'النقابة العامة', x => x.union_org === 'النقابة العامة'],
   ['indep', 'نقابة مستقلة', x => x.union_org === 'نقابة مستقلة'], ['other', 'حالات أخرى', x => x.member_state !== 'نشط']];
 function adminView() {
@@ -2136,6 +2186,8 @@ function adminView() {
   return `<div class="card mem-head">
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;min-width:200px">👥 سجل الأعضاء</h2>
+        ${can('profile.edit') ? '<button class="btn sm gold" type="button" data-act="personNew">+ إضافة عضو جديد</button>' : ''}
+        ${can('profile.movement') ? (() => { const dueN = (S.memAll || []).filter(isDueLegalRetire).length; return `<button class="btn sm ${dueN ? 'bad' : 'sec'}" type="button" data-act="syncRetire" title="تحويل الأعضاء الذين بلغوا سن المعاش القانوني إلى حالة معاش تلقائياً">🔄 تحديث المعاش القانوني${dueN ? ` (${numAr(dueN)})` : ''}</button>`; })() : ''}
         ${can('profile.edit') ? '<a class="btn sm" href="#/memberlists" style="text-decoration:none">📋 الكشوف</a>' : ''}
         <a class="btn sm sec" href="#/garoster" style="text-decoration:none">🏛️ الجمعية العمومية</a>
       </div>
@@ -7785,6 +7837,69 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
   const memWp = $('#memWp'); if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
   on('memClear', () => { S.q = ''; S.results = null; render(); });
+  on('personNew', async () => {
+    if (!S.lists || !S.lists.workplace || !S.lists.grade) {
+      const lr = await call('GET_LISTS'); if (lr.success && lr.lists) S.lists = lr.lists;
+    }
+    openModal(newPersonForm(), () => {
+      const nid = $('#npNid'), ret = $('#npRet');
+      if (nid && ret) nid.oninput = () => { const rd = retireDateFromNid(nid.value); if (rd && !ret.value) ret.value = rd; };
+      $('#npf').onsubmit = async e => {
+        e.preventDefault();
+        $('#ferr').innerHTML = '';
+        const d = formData(e.target);
+        if (d.phone && !/^01\d{9}$/.test(d.phone)) { $('#ferr').innerHTML = '<div class="alert bad">الموبايل لازم 11 رقم ويبدأ بـ 01</div>'; return; }
+        if (d.national_id && !/^[23]\d{13}$/.test(d.national_id)) { $('#ferr').innerHTML = '<div class="alert bad">الرقم القومي لازم 14 رقم ويبدأ بـ 2 أو 3</div>'; return; }
+        const mvFields = ['union_org', 'member_state', 'workplace', 'job_title', 'grade'];
+        const mvs = [];
+        mvFields.forEach(k => { if (d[k]) mvs.push([k, d[k]]); delete d[k]; });
+        const allowed = ['full_name','job_id','national_id','insurance_no','hire_date','retirement_date','phone','email','address','qualification'];
+        const fields = {};
+        allowed.forEach(k => {
+          let v = (d[k] || '').trim();
+          if ((k === 'hire_date' || k === 'retirement_date') && v && typeof parseAnyDate === 'function') { const pd = parseAnyDate(v); if (pd) v = pd; }
+          if (v) fields[k] = v;
+        });
+        if (!fields.retirement_date && fields.national_id) { const rd = retireDateFromNid(fields.national_id); if (rd) fields.retirement_date = rd; }
+        const mvDate = fields.hire_date || todayEg();
+        const btn = e.target.querySelector('[type=submit]');
+        await busy(btn, async () => {
+          const r = await call('SAVE_PERSON', { id: null, fields });
+          if (!r.success || !r.profile) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message || 'تعذر إضافة العضو')}</div>`; return; }
+          const newId = r.profile.person.id;
+          for (const [field, toValue] of mvs) {
+            await call('ADD_MOVEMENT', { personId: newId, field, toValue, effectiveDate: mvDate, kind: 'افتتاحي', notes: 'إضافة عضو جديد' });
+          }
+          S.memAll = null; S.gaData = null; S.promoAdm = null; S.person = null;
+          closeModal(); toast('تمت إضافة العضو بنجاح ✓');
+          location.hash = '#/person/' + newId;
+        });
+      };
+    }, 'lg');
+  });
+  on('syncRetire', async b => {
+    const due = (S.memAll || []).filter(isDueLegalRetire);
+    if (!due.length) return toast('جميع الأعضاء محدثون — لا يوجد عضو نشط بلغ سن المعاش القانوني ✓');
+    const preview = due.slice(0, 12).map(x => `• ${x.full_name} (${x.job_id || '—'}) — ${fmtDate(legalRetireDate(x))}`).join('\n');
+    const ok = await uiConfirm({
+      title: `تحويل ${numAr(due.length)} عضو إلى «معاش»`,
+      msg: `الأعضاء التالية أسماؤهم بلغوا تاريخ المعاش القانوني وما زالت حالتهم «نشط» — سيتم تحويلهم إلى «معاش» تلقائياً وإلغاء حالة «نشط»:\n${preview}${due.length > 12 ? `\n… وعدد ${numAr(due.length - 12)} آخرين` : ''}`,
+      tone: 'warn', okText: `تحويل الكل إلى معاش (${numAr(due.length)})`
+    });
+    if (!ok) return;
+    let done = 0;
+    await busy(b, async () => {
+      for (const x of due) {
+        const rd = legalRetireDate(x);
+        if (!x.retirement_date && rd) await call('SAVE_PERSON', { id: x.id, fields: { retirement_date: rd }, reason: 'تحديث تاريخ المعاش القانوني' });
+        const r = await call('ADD_MOVEMENT', { personId: x.id, field: 'member_state', toValue: 'معاش', effectiveDate: rd, kind: 'إحالة للمعاش', notes: 'تحويل تلقائي لبلوغ سن المعاش القانوني' });
+        if (r.success) done++;
+      }
+    });
+    S.memAll = null; S.gaData = null; S.promoAdm = null;
+    toast(`تم تحويل ${numAr(done)} عضو إلى «معاش» وإلغاء حالة «نشط» ✓`);
+    render();
+  });
   const qs = $('#qs');
   if (qs) qs.onsubmit = async e => { e.preventDefault(); S.q = formData(qs).q;
     const r = await busy(qs.querySelector('button'), () => call('SEARCH_PERSONS', { q: S.q }));
