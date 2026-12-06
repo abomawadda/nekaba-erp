@@ -1,0 +1,611 @@
+// نقابتي (منصة النقابة) — الواجهة (بلا إطار عمل). كل اتصال عبر call(action, payload).
+(() => {
+'use strict';
+const C = window.ERP_CONFIG;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = { token: null, me: null, lists: {}, kind: null };
+try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp_token'); S.kind = localStorage.getItem('erp_kind') || sessionStorage.getItem('erp_kind'); S.viewAs = localStorage.getItem('erp_view') || ''; } catch (_) {}
+
+// ───────── الاتصال ─────────
+// بوابة واحدة: فتح منظومة الكتب بجلسة يصدرها الخادم (BOOKS_SSO) دون دخول ثانٍ
+document.addEventListener('click', async e => {
+  const a = e.target.closest && e.target.closest('[data-books-sso]'); if (!a || !S.token) return;
+  e.preventDefault();
+  const w = window.open('about:blank', '_blank');
+  const r = await call('BOOKS_SSO');
+  const url = r && r.success ? C.BOOKS_URL + '/#sso=' + encodeURIComponent(JSON.stringify({ token: r.booksToken, user: r.user })) : C.BOOKS_URL;
+  if (r && !r.success) toast(r.message, true);
+  if (w) { try { w.opener = null; } catch (_) {} w.location.replace(url); } else location.href = url;
+});
+
+// تذييل موحّد: الحقوق ورقم الإصدار (من config.js)
+const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>·</span>الإصدار ${esc(C.APP_VERSION || '')}</footer>`;
+
+async function call(action, payload = {}) {
+  let r;
+  try {
+    const res = await fetch(C.API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, payload, token: S.token }) });
+    r = await res.json();
+  } catch (_) { r = { success: false, message: 'تعذّر الاتصال. تأكد من الإنترنت وحاول تاني.' }; }
+  if (r && r.expired) { logout(true); }
+  if (r && r.success && r.token && !/^LOGIN_/.test(action)) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
+  return r || { success: false, message: 'رد غير متوقع.' };
+}
+function toast(msg, bad = false) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), 3200);
+}
+function saveSession(token, kind, remember = true) {
+  S.token = token; S.kind = kind; touchActivity();
+  try { const st = remember ? localStorage : sessionStorage, other = remember ? sessionStorage : localStorage;
+    st.setItem('erp_token', token); st.setItem('erp_kind', kind); other.removeItem('erp_token'); other.removeItem('erp_kind'); } catch (_) {}
+}
+function logout(expired) {
+  S.token = null; S.me = null;
+  try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
+  if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
+  location.hash = '#/login'; render();
+}
+
+// ── خروج تلقائي لحسابات الإدارة بعد 30 دقيقة بلا نشاط (مشترك بين التبويبات عبر localStorage) ──
+const IDLE_MS = 30 * 60 * 1000;
+const touchActivity = () => { try { localStorage.setItem('erp_last_act', String(Date.now())); } catch (_) {} };
+const lastActivity = () => { try { return +localStorage.getItem('erp_last_act') || Date.now(); } catch (_) { return Date.now(); } };
+let _actT = 0;
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; touchActivity(); } }, { passive: true }));
+if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} }
+setInterval(() => { if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط 30 دقيقة.', true); } }, 60000);
+
+// ── تحويل الأرقام العربية (٠-٩) والفارسية (۰-۹) إلى إنجليزية فور الكتابة في الحقول الرقمية ──
+const toEnDigits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+addEventListener('input', e => {
+  const t = e.target; if (!t || t.tagName !== 'INPUT') return;
+  const numeric = t.dataset.digits !== undefined || /numeric|tel|decimal/.test(t.inputMode || '') || ['tel', 'number'].includes(t.type);
+  if (!numeric) return;
+  const v = toEnDigits(t.value); if (v === t.value) return;
+  const pos = t.selectionStart; t.value = v; try { t.setSelectionRange(pos, pos); } catch (_) {}
+}, true);
+
+// ───────── مفردات ─────────
+const RELATIONS = ['زوج', 'زوجة', 'ابن', 'ابنة', 'أب', 'أم', 'أخ', 'أخت', 'حفيد', 'حفيدة', 'أخرى'];
+const MARITAL = ['أعزب', 'متزوج', 'مطلق', 'أرمل'];
+const ORGS = ['النقابة العامة', 'نقابة مستقلة', 'غير منضم'];
+const STATES = ['نشط', 'موقوف', 'إجازة بدون أجر', 'نقل', 'معاش', 'استقالة', 'وفاة', 'انتهاء'];
+const FIELD_LBL = { family: 'بيانات فرد من الأسرة', full_name: 'الاسم', national_id: 'الرقم القومي', job_id: 'الرقم الوظيفي', insurance_no: 'الرقم التأميني',
+  hire_date: 'تاريخ التعيين', retirement_date: 'تاريخ المعاش', monthly_dues: 'الاستقطاع الشهري', person_type: 'نوع الشخص',
+  job_title: 'الوظيفة', grade: 'الدرجة', workplace: 'جهة العمل', union_org: 'التنظيم النقابي', member_state: 'الحالة',
+  phone: 'الموبايل', phone2: 'موبايل 2', email: 'البريد', address: 'العنوان', qualification: 'المؤهل',
+  specialization: 'التخصص', marital_status: 'الحالة الاجتماعية', blood_type: 'فصيلة الدم', special_needs: 'احتياجات خاصة' };
+const todayEg = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } };
+const fmtDate = v => {
+  if (!v) return '';
+  const s = String(v).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?))?/);
+  return m ? `${m[1]}/${m[2]}/${m[3]}${m[4] ? ' ' + m[4] : ''}` : s;
+};
+// عرض التاريخ بترتيب يوم / شهر / سنة من اليمين لليسار (اليوم أقصى اليمين) مع إبقاء النص المنسوخ dd/mm/yyyy
+const ORG_HEAD = 'النقابة العامة للاتصالات', ORG_COMMITTEE = 'اللجنة النقابية باتصالات الدقهلية';
+const dtHTML = s => esc(s);
+const dt = v => v ? `<span class="dt" dir="ltr">${esc(fmtDate(v))}</span>` : '';
+// اختصار الغرض والبيان وإزالة التكرارات والأوصاف العامة:
+// «منحة زواج — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج ابنة»
+// «دعم نشاط — مركز ثان مسابقة رمضان 2024 — مصروف إداري — مركز ثان مسابقة رمضان 2024» ← «مركز ثان مسابقة رمضان 2024»
+const PURPOSE_GENERIC = new Set(['منحة', 'منح', 'عهدة', 'عهده', 'صرف', 'مصروف', 'مصروفات', 'مصروف إداري', 'مصروفات إدارية', 'أخرى', 'اخرى', 'شيك', 'دعم', 'دعم نشاط', 'نشاط', 'رعاية', 'مساهمة']);
+const _normAr = s => String(s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+const _dedupParts = raw => {
+  const arr = String(raw || '').split(/\s+[—–\-·|]\s+|\s*[،؛]\s*/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out = [];
+  for (const x of arr) {
+    const nx = _normAr(x);
+    // مطابقة «منحة زواج» مع «رعاية زواج …» أو «منحة وفاة» مع «رعاية وفاة …»
+    const k = nx.replace(/^(منحه|رعايه|مصروفات?|دعم)\s+/, '');
+    const i = out.findIndex(u => {
+      const nu = _normAr(u), ku = nu.replace(/^(منحه|رعايه|مصروفات?|دعم)\s+/, '');
+      return nu === nx || nu.includes(nx) || nx.includes(nu) || (k.length >= 4 && ku.length >= 4 && (ku === k || ku.includes(k) || k.includes(ku)));
+    });
+    if (i === -1) out.push(x);
+    else if (x.length > out[i].length || (/^رعاية/.test(x) && /^منحة/.test(out[i]) && x.length >= out[i].length)) out[i] = x;
+  }
+  const spec = out.filter(x => !PURPOSE_GENERIC.has(x) && !PURPOSE_GENERIC.has(_normAr(x)));
+  return spec.length ? spec : out;
+};
+const purposeLabel = (purpose, notes) => (_dedupParts([purpose, notes].filter(Boolean).join(' — '))[0] || '').slice(0, 70);
+const purposeExtra = (purpose, notes) => _dedupParts([purpose, notes].filter(Boolean).join(' — ')).slice(1).join(' — ').slice(0, 75);
+const purposeCell = (purpose, notes) => { const m = purposeLabel(purpose, notes), x = purposeExtra(purpose, notes);
+  return `<b>${esc(m || '—')}</b>${x ? `<div class="pur-x">${esc(x)}</div>` : ''}`; };
+const relIcon = r => ({ 'ابن': '👦', 'ابنة': '👧', 'زوج': '👨', 'زوجة': '👩', 'أب': '👴', 'أم': '👵', 'حفيد': '🧒', 'حفيدة': '🧒' }[r] || '🧑');
+const ageOf = d => { if (!d) return ''; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear();
+  if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a >= 0 ? a + ' سنة' : ''; };
+const listOpts = (key, fallback = []) => (S.lists[key] ? S.lists[key].map(x => x.value) : fallback);
+const options = (arr, sel, blank = true) => (blank ? '<option value="">— اختر —</option>' : '') +
+  arr.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+const can = p => !!(S.me && S.me.perms && p in S.me.perms);
+const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member';
+const hasMemberProfile = () => !!(S.me && S.me.profile && S.me.profile.person);
+
+// ───────── النوافذ المؤسسية والتقويم العربي المخصص (ERP Modal & Custom Calendar) ─────────
+let dpState = null;
+function closeDP() {
+  const p = $('#dpPop'), b = $('#dpBack');
+  if (p) p.remove();
+  if (b) b.classList.remove('on');
+  dpState = null;
+}
+function ensureDPBackdrop() {
+  let b = $('#dpBack');
+  if (!b) { b = document.createElement('div'); b.id = 'dpBack'; b.className = 'dp-backdrop'; b.onclick = closeDP; document.body.appendChild(b); }
+  return b;
+}
+function openDP(el) {
+  closeDP();
+  const mode = el.dataset.dp || 'date', now = new Date();
+  const raw = (el.value || '').trim();
+  const m = raw.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+  let yr = m ? +m[1] : now.getFullYear(), mo = m ? +m[2] - 1 : now.getMonth();
+  if (mo < 0 || mo > 11) mo = now.getMonth();
+  let minV = el.dataset.dpMin || '', maxV = el.dataset.dpMax || '';
+  const lk = dpLinked(el);                              // منطقية التواريخ: النهاية لا تسبق البداية والعكس
+  if (lk.after && lk.after > minV) minV = lk.after;
+  if (lk.before && (!maxV || lk.before < maxV)) maxV = lk.before;
+  const pop = document.createElement('div');
+  pop.id = 'dpPop'; pop.className = 'dp-pop';
+  document.body.appendChild(pop);
+  ensureDPBackdrop().classList.add('on');
+  dpState = { el, pop };
+
+  const setVal = v => {
+    el.value = v;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    closeDP();
+  };
+  const pad = n => String(n).padStart(2, '0');
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const AR_MO = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  const draw = () => {
+    const yStart = Math.min(1950, yr - 5), yEnd = Math.max(now.getFullYear() + 10, yr + 5);
+    const yOpts = []; for (let y = yEnd; y >= yStart; y--) yOpts.push(`<option value="${y}" ${y === yr ? 'selected' : ''}>${y}</option>`);
+    if (mode === 'month') {
+      const curYm = `${yr}-${pad(mo + 1)}`;
+      pop.innerHTML = `<div class="dp-hd">
+          <button type="button" class="dp-nav" data-dpn="-1" title="السنة السابقة">‹</button>
+          <select class="dp-sel" data-dpy>${yOpts.join('')}</select>
+          <button type="button" class="dp-nav" data-dpn="1" title="السنة التالية">›</button>
+        </div>
+        <div class="dp-bd"><div class="dp-months">${AR_MO.map((nm, i) => {
+          const ym = `${yr}-${pad(i + 1)}`;
+          return `<button type="button" class="dp-m ${raw === ym ? 'on' : ''}" data-dpval="${ym}">${pad(i + 1)} · ${nm}</button>`;
+        }).join('')}</div></div>
+        <div class="dp-ft">
+          <button type="button" data-dpval="${now.getFullYear()}-${pad(now.getMonth() + 1)}">الشهر الحالي</button>
+          <button type="button" data-dpval="${yr}-01">يناير ${yr}</button>
+          ${!el.required ? '<button type="button" class="dp-clr" data-dpval="">مسح</button>' : ''}
+        </div>`;
+      pop.querySelectorAll('[data-dpn]').forEach(b => (b.onclick = () => { yr += +b.dataset.dpn; draw(); }));
+      pop.querySelector('[data-dpy]').onchange = e => { yr = +e.target.value; draw(); };
+      pop.querySelectorAll('[data-dpval]').forEach(b => (b.onclick = () => setVal(b.dataset.dpval)));
+      return;
+    }
+    const first = new Date(yr, mo, 1), start = new Date(first);
+    start.setDate(1 - ((first.getDay() + 1) % 7)); // يبدأ الأسبوع يوم السبت
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const isoD = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const out = d.getMonth() !== mo;
+      const dis = (minV && isoD < minV) || (maxV && isoD > maxV);
+      cells.push(`<button type="button" class="dp-d ${out ? 'out' : ''} ${isoD === todayIso ? 'today' : ''} ${isoD === raw ? 'on' : ''}" ${dis ? 'disabled' : ''} data-dpval="${isoD}">${d.getDate()}</button>`);
+    }
+    pop.innerHTML = `<div class="dp-hd">
+        <button type="button" class="dp-nav" data-dpm="-1" title="الشهر السابق">‹</button>
+        <select class="dp-sel" data-dpmsel>${AR_MO.map((nm, i) => `<option value="${i}" ${i === mo ? 'selected' : ''}>${pad(i + 1)} — ${nm}</option>`).join('')}</select>
+        <select class="dp-sel" data-dpy style="max-width:86px">${yOpts.join('')}</select>
+        <button type="button" class="dp-nav" data-dpm="1" title="الشهر التالي">›</button>
+      </div>
+      <div class="dp-bd">
+        <div class="dp-dow">${['سبت', 'أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة'].map(w => `<span>${w}</span>`).join('')}</div>
+        <div class="dp-days">${cells.join('')}</div>
+      </div>
+      <div class="dp-ft">
+        <button type="button" data-dpval="${todayIso}">اليوم</button>
+        <button type="button" data-dpval="${yr}-${pad(mo + 1)}-01">أول الشهر</button>
+        <button type="button" data-dpval="${yr}-01-01">أول السنة</button>
+        ${!el.required ? '<button type="button" class="dp-clr" data-dpval="">مسح</button>' : ''}
+      </div>`;
+    pop.querySelectorAll('[data-dpm]').forEach(b => (b.onclick = () => {
+      mo += +b.dataset.dpm;
+      if (mo < 0) { mo = 11; yr--; } else if (mo > 11) { mo = 0; yr++; }
+      draw();
+    }));
+    pop.querySelector('[data-dpmsel]').onchange = e => { mo = +e.target.value; draw(); };
+    pop.querySelector('[data-dpy]').onchange = e => { yr = +e.target.value; draw(); };
+    pop.querySelectorAll('[data-dpval]').forEach(b => (b.onclick = () => setVal(b.dataset.dpval)));
+  };
+  draw();
+
+  if (window.innerWidth > 520) {
+    const r = el.getBoundingClientRect(), pw = 308, ph = pop.offsetHeight || 340;
+    let left = Math.min(window.innerWidth - pw - 10, Math.max(10, r.right - pw));
+    let top = r.bottom + 6;
+    if (top + ph > window.innerHeight - 10 && r.top > ph + 10) top = r.top - ph - 6;
+    else if (top + ph > window.innerHeight - 10) top = Math.max(10, window.innerHeight - ph - 10);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+}
+
+document.addEventListener('mousedown', e => {
+  if (!dpState) return;
+  if (dpState.pop.contains(e.target) || dpState.el === e.target || e.target.closest('.dp-field')?.contains(dpState.el)) return;
+  closeDP();
+});
+let dlgState = null;
+function closeDlg(val) {
+  closeDP();
+  const d = $('#dlg');
+  if (d) { d.hidden = true; d.innerHTML = ''; }
+  if (dlgState) { const fn = dlgState; dlgState = null; fn(val); }
+}
+function uiDialog(o = {}) {
+  closeDP();
+  return new Promise(resolve => {
+    if (dlgState) closeDlg(null);
+    dlgState = resolve;
+    const d = $('#dlg'), tone = o.tone || 'info';
+    const ic = o.icon || ({ bad: '⚠️', warn: '⚡', ok: '✓', info: '🛡️' }[tone] || '🛡️');
+    const btnCls = tone === 'bad' ? 'bad' : tone === 'warn' ? 'gold' : '';
+    const isPrompt = o.mode === 'prompt', isAlert = o.mode === 'alert';
+    const kind = o.kind || 'text';
+    const inputHtml = !isPrompt ? '' : kind === 'textarea'
+      ? `<label class="f" style="margin-top:8px">${o.label ? `<span>${esc(o.label)}</span>` : ''}<textarea class="input" id="dlgIn" rows="3" placeholder="${esc(o.placeholder || '')}">${esc(o.value || '')}</textarea></label>`
+      : `<label class="f" style="margin-top:8px">${o.label ? `<span>${esc(o.label)}</span>` : ''}<input class="input" id="dlgIn" ${kind === 'date' ? 'type="date"' : kind === 'amount' ? 'inputmode="decimal" data-tafqeet="1"' : kind === 'numeric' ? 'inputmode="numeric" dir="ltr"' : 'type="text"'} value="${esc(o.value ?? '')}" placeholder="${esc(o.placeholder || '')}" autocomplete="off"></label>`;
+    d.hidden = false;
+    d.innerHTML = `<div class="dlg-box ${esc(tone)}" role="dialog" aria-modal="true">
+      <div class="dlg-hd"><div class="dlg-ic">${ic}</div><h4>${esc(o.title || (isPrompt ? 'إدخال بيانات إجرائية' : isAlert ? 'تنبيه من المنظومة' : 'تأكيد الإجراء'))}</h4></div>
+      <div class="dlg-bd">
+        ${o.msg ? `<p>${esc(o.msg)}</p>` : ''}${o.html || ''}
+        ${inputHtml}
+        <div class="dlg-err" id="dlgErr" hidden></div>
+      </div>
+      <div class="dlg-ft">
+        <button type="button" class="btn ${btnCls}" id="dlgOk">${esc(o.okText || (isAlert ? 'حسناً' : 'تأكيد المتابعة'))}</button>
+        ${isAlert ? '' : `<button type="button" class="btn sec" id="dlgCancel">${esc(o.cancelText || 'إلغاء')}</button>`}
+      </div></div>`;
+    enhanceUI(d);
+    const inp = d.querySelector('#dlgIn'), err = d.querySelector('#dlgErr');
+    const submit = () => {
+      if (!isPrompt) return closeDlg(true);
+      const val = (inp ? inp.value : '').trim();
+      if (o.required !== false && !val) {
+        err.textContent = o.errMsg || 'يرجى استيفاء هذا الحقل للمتابعة.';
+        err.hidden = false;
+        inp && inp.focus();
+        return;
+      }
+      closeDlg(val);
+    };
+    d.querySelector('#dlgOk').onclick = submit;
+    const cancelBtn = d.querySelector('#dlgCancel');
+    if (cancelBtn) cancelBtn.onclick = () => closeDlg(isPrompt ? null : false);
+    d.onclick = ev => { if (ev.target === d) closeDlg(isAlert ? true : isPrompt ? null : false); };
+    if (inp) {
+      setTimeout(() => { inp.focus(); if (inp.select && kind !== 'date') inp.select(); }, 20);
+      if (kind !== 'textarea') inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); submit(); } });
+    } else {
+      setTimeout(() => d.querySelector('#dlgOk')?.focus(), 20);
+    }
+  });
+}
+const uiAlert = (msg, o = {}) => uiDialog({ mode: 'alert', ...(typeof msg === 'object' ? msg : { msg, ...o }) });
+const uiConfirm = (msg, o = {}) => uiDialog({ mode: 'confirm', ...(typeof msg === 'object' ? msg : { msg, ...o }) });
+const uiPrompt = (msg, o = {}) => uiDialog({ mode: 'prompt', ...(typeof msg === 'object' ? msg : { msg, ...o }) });
+
+try {
+  if (localStorage.getItem('nekaba_side_mini') === '1') document.body.classList.add('side-mini');
+  S.navClosed = JSON.parse(localStorage.getItem('nekaba_nav_closed') || '{}') || {};
+} catch (_) { S.navClosed = {}; }
+function saveNavPrefs() {
+  try {
+    localStorage.setItem('nekaba_side_mini', document.body.classList.contains('side-mini') ? '1' : '0');
+    localStorage.setItem('nekaba_nav_closed', JSON.stringify(S.navClosed || {}));
+  } catch (_) {}
+}
+
+document.addEventListener('click', e => {
+  const sgt = e.target.closest('[data-sgt]');
+  if (sgt) {
+    const g = sgt.dataset.sgt, box = sgt.closest('[data-sgbox]');
+    if (box) {
+      const shut = box.classList.toggle('shut');
+      S.navClosed = S.navClosed || {};
+      if (shut) S.navClosed[g] = true; else delete S.navClosed[g];
+      saveNavPrefs();
+    }
+    return;
+  }
+  const actEl = e.target.closest('[data-act]');
+  if (!actEl) return;
+  const act = actEl.dataset.act;
+  if (act === 'drawerToggle') document.body.classList.toggle('drawer-open');
+  else if (act === 'drawerClose') document.body.classList.remove('drawer-open');
+  else if (act === 'sideMini') {
+    const mini = document.body.classList.toggle('side-mini');
+    document.querySelectorAll('.side-pin').forEach(p => { p.textContent = mini ? '⇤' : '⇥'; p.title = mini ? 'توسيع الشريط الجانبي' : 'طي الشريط الجانبي'; });
+    saveNavPrefs();
+  } else if (act === 'navFoldAll') {
+    S.navClosed = S.navClosed || {};
+    document.querySelectorAll('[data-sgbox]').forEach(box => { box.classList.add('shut'); S.navClosed[box.dataset.sgbox] = true; });
+    saveNavPrefs();
+  } else if (act === 'navOpenAll') {
+    S.navClosed = {};
+    document.querySelectorAll('[data-sgbox]').forEach(box => box.classList.remove('shut'));
+    saveNavPrefs();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (dpState) closeDP();
+    else if (dlgState) closeDlg(null);
+    else if (!$('#modal').hidden) closeModal();
+    else document.body.classList.remove('drawer-open');
+  }
+});
+
+// أزواج التواريخ المرتبطة (بداية ⇐ نهاية) داخل النموذج نفسه
+const DP_PAIRS = [['start_date', 'end_date'], ['from', 'to'], ['fromDate', 'toDate'], ['apply_open', 'apply_close'], ['order_open', 'order_close'],
+  ['booking_open', 'booking_close'], ['election_date', 'start_date'], ['election_date', 'approval_date'], ['hire_date', 'retirement_date'], ['effectiveDate', 'expectedReturn'], ['bmfrom', 'bmto']];
+function dpLinked(el) {
+  const scope = el.form || el.closest('.card, .modal, form, .row') || document, key = el.name || el.id, out = {};
+  const get = k => { const o = scope.querySelector(`[name="${k}"], #${k}`); return o && o !== el ? (o.value || '').slice(0, 10) : ''; };
+  DP_PAIRS.forEach(([a, b]) => {
+    if (key === b) { const v = get(a); if (v && (!out.after || v > out.after)) out.after = v; }
+    if (key === a) { const v = get(b); if (v && (!out.before || v < out.before)) out.before = v; }
+  });
+  return out;
+}
+// يمنع حفظ نموذج فيه نهاية تسبق بدايتها
+document.addEventListener('submit', e => {
+  const f = e.target; if (!(f instanceof HTMLFormElement)) return;
+  for (const [a, b] of DP_PAIRS) {
+    const A = f.elements[a], B = f.elements[b];
+    if (A && B && A.value && B.value && B.value.slice(0, 10) < A.value.slice(0, 10)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const la = (A.closest('label') || {}).innerText || a, lb = (B.closest('label') || {}).innerText || b;
+      if (typeof toast === 'function') toast(`«${lb.trim()}» لا يسبق «${la.trim()}»`, true);
+      B.focus(); return;
+    }
+  }
+}, true);
+// كل حقل تاريخ يُضاف لاحقاً بأي طريقة يأخذ تقويم المنظومة تلقائياً (لا تقويم المتصفح)
+new MutationObserver(ms => {
+  for (const m of ms) for (const n of m.addedNodes) {
+    if (n.nodeType !== 1) continue;
+    if (n.matches && n.matches('input[type="date"], input[type="month"]') ? true : n.querySelector && n.querySelector('input[type="date"], input[type="month"]')) {
+      enhanceUI(n.matches('input') ? n.parentNode : n);
+    }
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });
+
+// جداول السجلات (.bnk-stmt-tbl) تأخذ عناوين الأعمدة على خلاياها لتُعرض بطاقات على الموبايل (المصفوفات bm-t/pm تبقى بتمرير)
+function cardifyTables(root) {
+  (root.querySelectorAll ? root : document).querySelectorAll('table.bnk-stmt-tbl:not(.mc):not(.bm-t)').forEach(t => {
+    const hr = t.tHead && t.tHead.rows[t.tHead.rows.length - 1]; if (!hr || t.tHead.rows.length > 1) return;
+    const lbl = [...hr.cells].map(c => c.textContent.replace(/[▲▼↕]/g, '').trim());
+    [...t.tBodies].concat(t.tFoot ? [t.tFoot] : []).forEach(b => [...b.rows].forEach(r => { let i = 0;
+      [...r.cells].forEach(c => { if (!c.dataset.l) c.dataset.l = lbl[i] || ''; i += c.colSpan || 1; }); }));
+    t.classList.add('mc');
+  });
+}
+let _cfq = 0;
+new MutationObserver(() => { if (!_cfq) _cfq = requestAnimationFrame(() => { _cfq = 0; cardifyTables(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
+function enhanceUI(root = document) {
+  root.querySelectorAll('input[type="date"], input[type="month"]').forEach(el => {
+    const mode = el.type;
+    el.dataset.dp = mode;
+    if (el.min) el.dataset.dpMin = el.min;
+    if (el.max) el.dataset.dpMax = el.max;
+    el.type = 'text';
+    el.dir = 'ltr';
+    el.autocomplete = 'off';
+    if (!el.placeholder) el.placeholder = mode === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD';
+    const wrap = document.createElement('div');
+    wrap.className = 'dp-field';
+    if (el.style.flex) { wrap.style.flex = el.style.flex; el.style.flex = ''; }
+    if (el.style.maxWidth) { wrap.style.maxWidth = el.style.maxWidth; el.style.maxWidth = ''; }
+    if (el.style.minWidth) { wrap.style.minWidth = el.style.minWidth; el.style.minWidth = ''; }
+    el.parentNode.insertBefore(wrap, el);
+    wrap.appendChild(el);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'dp-btn'; btn.tabIndex = -1; btn.textContent = '📅'; btn.title = 'فتح التقويم';
+    wrap.appendChild(btn);
+    btn.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); openDP(el); };
+    el.addEventListener('click', () => openDP(el));
+    el.addEventListener('blur', () => {
+      const v = el.value.trim(); if (!v) return;
+      if (mode === 'date' && typeof parseAnyDate === 'function') { const isoD = parseAnyDate(v); if (isoD) el.value = isoD; }
+    });
+  });
+  root.querySelectorAll('input[name="amount"]:not([data-tfq]), input[data-tafqeet]:not([data-tfq])').forEach(el => {
+    if (['hidden', 'checkbox', 'radio'].includes(el.type)) return;
+    el.dataset.tfq = '1';
+    const box = document.createElement('div');
+    box.className = 'amt-words';
+    el.insertAdjacentElement('afterend', box);
+    const sync = () => {
+      const n = +String(el.value || '').replace(/,/g, '');
+      box.textContent = n > 0 && typeof tafqeet === 'function' ? '💰 ' + tafqeet(n) : '';
+    };
+    el.addEventListener('input', sync);
+    sync();
+  });
+}
+
+function openModal(html, onMount, cls = '') {
+  closeDP();
+  const m = $('#modal');
+  m.className = ('modal ' + cls).trim();
+  let title = 'نافذة إجرائية', rest = html;
+  const hm = String(html).match(/<h3[^>]*>([\s\S]*?)<\/h3>/i);
+  if (hm) { title = hm[1]; rest = String(html).replace(hm[0], ''); }
+  m.innerHTML = `<div class="sheet">
+    <div class="m-head"><h3>${title}</h3><button type="button" class="m-x" data-mclose title="إغلاق">✕</button></div>
+    <div class="m-body">${rest}</div></div>`;
+  m.hidden = false;
+  m.onclick = e => { if (e.target === m) closeModal(); };
+  m.querySelector('[data-mclose]').onclick = closeModal;
+  m.querySelectorAll('[data-close]').forEach(b => { b.onclick = closeModal; });
+  onMount && onMount(m);
+  enhanceUI(m);
+}
+function closeModal() { closeDP(); const m = $('#modal'); m.hidden = true; m.className = 'modal'; m.innerHTML = ''; }
+const formData = el => Object.fromEntries([...el.querySelectorAll('[name]')].map(i =>
+  [i.name, i.type === 'checkbox' ? i.checked : i.value.trim()]));
+async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; } }
+
+// ───────── الدخول ─────────
+// ── بوابة الدخول الموحدة (نفس نمط الكتب ورعايتي): اختيار الفئة ثم الدخول أو التسجيل ──
+const APP_NAME = C.APP_NAME || 'نقابتي', APP_SLOGAN = C.APP_SLOGAN || 'نقابتك معاك… في كل خطوة';
+const ENTRY = {
+  emp: { ic: '👔', t: 'المصرية للاتصالات', s: 'أعضاء النقابة العامة والمستقلة', id: 'الرقم الوظيفي', ph: 'مثال: 97117' },
+  retiree: { ic: '🧓', t: 'المعاشات', s: 'المحالون للمعاش والمستقيلون', id: 'الرقم الوظيفي أو رقم العضوية', ph: '97117 أو G-2026-00001', reg: true, org: 'آخر جهة عمل / سنترال', orgReq: true },
+  outsource: { ic: '🏢', t: 'التعهيد', s: 'العاملون بشركات التعهيد', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'الشركة', orgReq: true, orgList: ['Tedata', 'IBS', 'Proserve', 'عقود يومية'] },
+  guest: { ic: '🤝', t: 'الزوار', s: 'غير الأعضاء — الفعاليات فقط', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'جهة العمل (اختياري)' },
+};
+const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 'staff' : 'member';
+function loginView() {
+  const t = S.lgTab || 'pick', c = ENTRY[t], mode = S.lgMode || 'login';
+  const hero = `<aside class="lg-hero"><div class="lg-brand"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(C.ORG_NAME)}</small></div></div>
+    <h1 class="slogan">${esc(APP_SLOGAN)}</h1>
+    <ul class="lg-feat"><li>🎁 المنح والمزايا</li><li>🚌 الرحلات والأنشطة والمصايف</li><li>📚 الكتب بالتقسيط</li><li>🩺 الرعاية الطبية «رعايتي»</li></ul>
+    <small class="lg-foot">بوابة واحدة للأعضاء والمعاشات والتعهيد والزوار</small></aside>`;
+  let body;
+  if (t === 'pick') body = `<div class="lg-ttl"><h2>أهلاً بك 👋</h2><p>اختر فئتك للدخول</p></div>
+    <button type="button" class="lg-cat main" data-lg="emp"><i>${ENTRY.emp.ic}</i><span><b>${ENTRY.emp.t}</b></span><em>الأساسي</em></button>
+    <div class="lg-sep"><span>فئات أخرى · دخول أو تسجيل جديد</span></div>
+    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i>${ENTRY[k].ic}</i><span><b>${ENTRY[k].t}</b></span></button>`).join('')}</div>`;
+  else {
+    const isAdm = t === 'adm', head = isAdm ? { ic: '⚙️', t: 'دخول الإدارة', s: 'اسم المستخدم وكلمة المرور' } : c;
+    const tabs = c && c.reg ? `<div class="lg-seg"><button type="button" data-lgm="login" class="${mode === 'login' ? 'on' : ''}">دخول</button><button type="button" data-lgm="register" class="${mode === 'register' ? 'on' : ''}">تسجيل جديد</button></div>` : '';
+    const top = `<div class="lg-chosen"><i>${head.ic}</i><span><b>${head.t}</b></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
+    if (c && c.reg && mode === 'register') body = top + `<div class="lg-note">✨ التسجيل مرة واحدة — يظهر لك <b>رقم عضوية</b> تدخل به بعد ذلك مع آخر 4 أرقام من القومي أو الموبايل.</div>
+      <form id="rf" novalidate>
+        <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
+        <label class="f"><span>الرقم القومي (14 رقماً)</span><input class="input" name="nationalId" inputmode="numeric" maxlength="14" required dir="ltr" data-digits></label>
+        <label class="f"><span>رقم الموبايل</span><input class="input" name="mobile" inputmode="tel" maxlength="11" required dir="ltr" placeholder="01xxxxxxxxx" data-digits></label>
+        <label class="f"><span>${esc(c.org)}</span>${c.orgList ? `<select class="input" name="org" required>${options(c.orgList, '')}</select>` : `<input class="input" name="org" ${c.orgReq ? 'required' : ''}>`}</label>
+        <div id="lerr" aria-live="polite"></div><button class="btn block gold" type="submit">إنشاء الحساب</button></form>`;
+    else body = top + `<form id="lf" novalidate>
+        <label class="f"><span>${isAdm ? 'اسم المستخدم' : esc(c.id)}</span><input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="${isAdm ? 'username' : esc(c.ph)}" required></label>
+        <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر 4 أرقام من الرقم القومي'}</span>
+          <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric" maxlength="4"'}>
+          <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">👁</button></div></label>
+        ${isAdm ? '' : `<label class="f"><span>رقم الموبايل المسجّل${t === 'emp' || t === 'retiree' ? '' : ' (للأعضاء)'}</span><input class="input" name="mobile" id="lfMob" inputmode="tel" maxlength="13" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>`}
+        ${isAdm ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
+        <label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
+        <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
+      ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
+  }
+  return `<div class="login lg2">${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
+    <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
+}
+function bindLogin() {
+  const app = $('#app');
+  app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
+  app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { S.lgMode = b.dataset.lgm; render(); });
+  const t = S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');
+  if (idIn) setTimeout(() => idIn.focus(), 50);
+  const eye = $('#lfEye'); if (eye) eye.onclick = () => { const show = sec.type === 'password'; sec.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈' : '👁'; };
+  const rf = $('#rf');
+  if (rf) rf.onsubmit = async e => {
+    e.preventDefault(); const d = formData(rf); d.nationalId = toEnDigits(d.nationalId); d.mobile = toEnDigits(d.mobile);
+    const r = await busy(rf.querySelector('[type=submit]'), () => call('GUEST_REGISTER', { ...d, category: t }));
+    if (!r.success) { $('#lerr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    S.lgMode = 'login'; render();
+    setTimeout(() => { const i = $('#lfId'); if (i) i.value = r.memberNo; }, 0);
+    uiDialog({ mode: 'alert', title: r.exists ? 'لديك حساب بالفعل' : '✅ تم إنشاء حسابك', msg: `رقم عضويتك: ${r.memberNo}\nاحفظه — تدخل به مع آخر 4 أرقام من القومي أو الموبايل.` });
+  };
+  const ab = $('#actvBtn');
+  if (ab) ab.onclick = () => openModal(`<h3>🔑 طلب تفعيل حساب عضو (تحديث الرقم القومي والموبايل)</h3>
+    <p class="muted" style="font-size:13px">إذا لم يكن رقمك القومي مسجّلاً بقاعدة بيانات اللجنة بعد، أرسل بياناتك ليتم التحقق وتفعيل دخولك للبوابة:</p>
+    <form id="actvf">
+      <label class="f"><span>الرقم الوظيفي</span><input class="input" name="job_id" inputmode="numeric" required placeholder="مثال: 97117"></label>
+      <label class="f"><span>الرقم القومي كاملاً (14 رقماً)</span><input class="input" name="national_id" inputmode="numeric" minlength="14" maxlength="14" required placeholder="14 رقماً"></label>
+      <label class="f"><span>رقم الموبايل للتواصل</span><input class="input" name="phone" inputmode="tel" required placeholder="01xxxxxxxxx"></label>
+      <div id="ferr"></div>
+      <div class="acts"><button class="btn gold" type="submit">إرسال طلب التفعيل</button><button class="btn sec" type="button" data-close>إلغاء</button></div>
+    </form>`, () => {
+    $('#modal [data-close]').onclick = closeModal;
+    $('#actvf').onsubmit = async e => {
+      e.preventDefault();
+      const r = await busy(e.target.querySelector('[type=submit]'), () => call('ACTV_REQUEST', formData(e.target)));
+      if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+      closeModal();
+      toast(`تم استلام طلب التفعيل للأستاذ/ ${r.full_name} — سيتم التفعيل عقب المراجعة ✓`);
+    };
+  });
+  const lf = $('#lf'); if (!lf) return;
+  lf.onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, id = toEnDigits(f.id.value.trim()), secret = toEnDigits(f.secret.value.trim()), remember = f.remember.checked;
+    const err = m => { $('#lerr').innerHTML = `<div class="alert bad">${esc(m)}</div>`; };
+    if (!id) return err(t === 'adm' ? 'اكتب اسم المستخدم.' : 'اكتب ' + (ENTRY[t] || ENTRY.emp).id + '.');
+    if (!secret) return err(t === 'adm' ? 'اكتب كلمة المرور.' : 'اكتب آخر 4 أرقام من الرقم القومي.');
+    const mobile = f.mobile ? toEnDigits(f.mobile.value.trim()) : '';
+    $('#lerr').innerHTML = '';
+    // الإدارة باسم مستخدم · رقم وظيفي (أرقام) ⇒ عضو · رقم عضوية G- ⇒ حساب فعاليات
+    const kind = t === 'adm' ? (loginKind(id) === 'staff' ? 'staff' : 'member') : /^g-/i.test(id) ? 'guest' : (t === 'emp' || t === 'retiree') && /^\d+$/.test(id) ? 'member' : 'guest';
+    if (kind === 'member' && (secret.length !== 4 || mobile.replace(/\D/g, '').length < 10)) return err(t === 'adm' ? 'دخول الأعضاء من «دخول الأعضاء» بالرقم الوظيفي وآخر 4 من القومي والموبايل.' : 'اكتب آخر 4 أرقام من القومي ورقم الموبايل المسجّل (11 رقماً).');
+    const btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
+    const r = await busy(btn, () => call(kind === 'staff' ? 'LOGIN_ADMIN' : kind === 'member' ? 'LOGIN_MEMBER' : 'LOGIN_GUEST',
+      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret, mobile } : { memberNo: id.toUpperCase(), secret }));
+    btn.textContent = 'دخول';
+    if (!r.success && r.need2fa) { const bx = $('#lfOtpBox'); if (bx) { bx.hidden = false; setTimeout(() => $('#lfOtp') && $('#lfOtp').focus(), 50); } return err(r.message); }
+    if (!r.success) return err(r.message || 'تعذّر الدخول. حاول مرة أخرى.');
+    if (r.newDevice) setTimeout(() => toast('⚠️ دخول من جهاز جديد — سُجّل في «حسابي ← الأمان». لو لم تكن أنت غيّر كلمة المرور فوراً.', true), 1500);
+    S.need2faSetup = !!r.need2faSetup;
+    saveSession(r.token, kind, remember);
+    S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
+    location.hash = kind === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
+  };
+}
+
+// ───────── تطبيق الفعاليات لغير الموظفين (معاش غير مسجّل · تعهيد · زائر) — الفعاليات والكتب فقط ─────────
+const GST_CAT = { retiree: 'معاش / استقالة', outsource: 'شركات التعهيد', guest: 'زائر' };
+function guestView() {
+  const g = S.gst || {}, ev = S.gstEv || [], st = { 'جديد': ['warn', '⏳ طلبك قيد المراجعة'], 'مقبول': ['warn', '✅ مقبول — بانتظار السداد'], 'مؤكد': ['ok', '🎫 حجز مؤكد'], 'مرفوض': ['bad', 'لم يُقبل الطلب'] };
+  return `<div class="gst"><header class="gst-hd"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(g.name || '')} · ${esc(g.member_no || '')}</small></div>
+      <button class="btn sm sec" data-gst="logout">خروج</button></header>
+    <main class="gst-main">
+      <section class="card gst-hi"><h2>أهلاً ${esc((g.name || '').split(' ')[0])} 👋</h2><div class="chips"><span class="pill">${esc(GST_CAT[g.category] || '')}</span>${g.org ? `<span class="pill">${esc(g.org)}</span>` : ''}<span class="pill dt">${esc(g.member_no || '')}</span></div>
+        <div class="muted" style="margin-top:6px">حسابك مخصّص للاشتراك في الفعاليات والمبادرات المتاحة لغير الموظفين.</div></section>
+      <a class="card gst-books" href="${esc(C.BOOKS_URL)}" target="_blank" rel="noopener"><i>📚</i><span><b>مبادرة الكتب الخارجية بالتقسيط</b><small>ادخل أو سجّل بنفس فئتك على منظومة الكتب</small></span><em>↗</em></a>
+      <h3 class="gst-h">🎟️ الفعاليات المتاحة للحجز</h3>
+      ${ev.map(a => { const m = st[a.myStatus];
+        return `<article class="card gst-ev"><div class="gst-ev-top"><b>${esc(a.title)}</b><span class="pill">${esc(a.kind || '')}</span></div>
+          <div class="gst-meta"><span>📅 ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''}</span>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}<span>💺 متبقٍ ${numAr(a.seatsLeft)}</span>${a.price != null ? `<span>💵 ${money(a.price)} ج</span>` : ''}</div>
+          ${a.description ? `<p class="muted gst-desc">${esc(a.description)}</p>` : ''}
+          ${a.bookingNo ? `<div class="gst-pay"><span>رقم الحجز <b class="dt">${esc(a.bookingNo)}</b></span><span>الأفراد <b>${numAr(1 + (+a.companions || 0))}</b></span><span>المطلوب <b>${money(a.amount)} ج</b></span><span>المسدد <b>${money(a.paid)} ج</b></span>${+a.amount > +a.paid ? `<span>المتبقي <b class="gst-due">${money(a.amount - a.paid)} ج</b></span>` : ''}</div>` : ''}
+          <div class="gst-act">${m ? `<span class="pill ${m[0]}">${m[1]}</span>${a.myStatus === 'جديد' ? `<button class="btn sm sec" data-gst="cancel" data-id="${a.id}">إلغاء الطلب</button>` : ''}`
+            : `<button class="btn sm" data-gst="req" data-id="${a.id}" ${a.seatsLeft ? '' : 'disabled'}>${a.seatsLeft ? 'اطلب الاشتراك' : 'اكتمل العدد'}</button>`}</div></article>`; }).join('')
+        || '<div class="card empty">لا توجد فعاليات مفتوحة للحجز الآن — تابعنا قريباً 🌟</div>'}
+    </main></div>`;
+}
+async function renderGuest() {
+  const app = $('#app'); app.innerHTML = '<div class="spin" style="margin-top:40vh"></div>';
+  const [me, ev] = await Promise.all([call('GST_ME'), call('GST_EVENTS')]);
+  if (!me.success) return toast(me.message, true);
+  S.gst = me.guest; S.gstEv = ev.success ? ev.items : []; app.innerHTML = guestView();
+  app.querySelectorAll('[data-gst]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.gst;
+    if (k === 'logout') return logout();
+    if (k === 'req') { const n = await uiDialog({ mode: 'prompt', kind: 'numeric', title: 'طلب الاشتراك', label: 'عدد المرافقين (0 إن لم يوجد)', value: '0' }); if (n == null) return;
+      const r = await call('GST_REQUEST', { activityId: b.dataset.id, companions: toEnDigits(String(n)) || 0 }); if (!r.success) return toast(r.message, true); toast('تم إرسال طلبك ✓'); }
+    if (k === 'cancel') { const r = await call('GST_CANCEL', { activityId: b.dataset.id }); if (!r.success) return toast(r.message, true); toast('أُلغي الطلب'); }
+    renderGuest();
+  });
+}
+
