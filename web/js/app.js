@@ -616,7 +616,7 @@ function navModel() {
   const pay = fin || can('treasury.payment.request') || can('treasury.payment.approve') || can('treasury.cheque.issue');
   if (isStaff()) return [
     ['الرئيسية', [['#/dash', '📊', 'لوحة القيادة', true], ['#/inbox', '📥', 'صندوق الاعتمادات', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
+    ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/profadmin', '📊', 'جودة ملفات الأعضاء', can('profile.view')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
     ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/devadmin', '📱', 'الأجهزة والعمرة', can('devices.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true], ['#/promotions', '📈', 'الترقيات', can('promo.manage')], ['#/occasions', '🎈', 'المناسبات والتهاني', true]]],
@@ -2865,22 +2865,57 @@ function requestsView() {
     <div class="ph-grid">${ph.map(x => `<div class="ph-it"><img src="${x.url}" alt=""><b>${esc(x.full_name)}</b><small class="muted">${esc(x.job_id || '')}${x.has_old ? ' · تغيير صورة' : ' · أول صورة'}</small>
       <div class="row"><button class="btn sm" data-act="phOk" data-id="${x.id}">اعتماد</button><button class="btn sm bad" data-act="phNo" data-id="${x.id}">رفض</button></div></div>`).join('')}</div></div>` : ''}
   <div class="card"><h2>📝 طلبات تعديل البيانات</h2>
+    <div class="subtabs">${['معلّق', 'معتمد', 'مرفوض'].map(t => `<button data-crst="${t}" class="${(S.crSt || 'معلّق') === t ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${items.length ? items.map(r => `<div class="card" style="box-shadow:none;border:1px solid var(--line)">
       <b>${esc(r.full_name)}</b> <span class="muted">(${esc(r.job_id || '')})</span>
       <div>${esc(FIELD_LBL[r.field] || r.field)}: <span class="muted">${esc(r.old_value || '—')}</span> ← <b>${esc(r.new_value)}</b></div>
       ${r.reason ? `<div class="muted">السبب: ${esc(r.reason)}</div>` : ''}
-      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="approve" data-id="${r.id}">اعتماد</button>
-        <button class="btn sm bad" data-act="reject" data-id="${r.id}">رفض</button><button class="btn sm sec" data-crprint="${r.id}">🖨️ طباعة</button></div></div>`).join('')
-      : '<div class="empty">مفيش طلبات معلّقة 👌</div>'}</div>`;
+      ${r.status !== 'معلّق' ? `<div class="muted" style="font-size:12.5px">${esc(r.status)} · ${dt(String(r.decided_at || '').slice(0, 10))}${r.decision_note ? ' · ' + esc(r.decision_note) : ''}</div>` : ''}
+      <div class="row" style="margin-top:8px">${r.status === 'معلّق' ? `<button class="btn sm" data-act="approve" data-id="${r.id}">اعتماد</button>
+        <button class="btn sm bad" data-act="reject" data-id="${r.id}">رفض</button>` : ''}<button class="btn sm sec" data-crprint="${r.id}">🖨️ طباعة</button></div></div>`).join('')
+      : `<div class="empty">مفيش طلبات ${esc(S.crSt || 'معلّق')}ة 👌</div>`}</div>`;
 }
+// ───────── جودة ملفات الأعضاء (المرحلة 5) ─────────
+function profAdminView() {
+  const t = S.paTab || 'comp';
+  const tabs = `<div class="subtabs"><button data-patab="comp" class="${t === 'comp' ? 'on' : ''}">📈 اكتمال الملفات</button><button data-patab="nid" class="${t === 'nid' ? 'on' : ''}">🪪 فروق الرقم القومي${S.paNid ? ` (${numAr(S.paNid.length)})` : ''}</button></div>`;
+  if (t === 'nid') {
+    const it = S.paNid || [];
+    return `<div class="card"><h2>🪪 فروق الرقم القومي</h2>${tabs}
+      <div class="muted" style="margin:8px 0">سجلات تاريخ ميلادها أو نوعها لا يطابق المستنتج من الرقم القومي، أو رقمها القومي غير صالح. «تطبيق» يعدّل الميلاد والنوع حسب الرقم (لو الخطأ في الرقم نفسه صحّحه من ملف العضو).</div>
+      ${it.length ? `<div class="tbl-wrap"><table class="bt"><thead><tr><th>الرقم الوظيفي</th><th>الاسم</th><th>الرقم القومي</th><th>المسجّل</th><th>حسب الرقم</th><th></th></tr></thead><tbody>
+      ${it.map(x => `<tr><td><a href="#/person/${x.person_id}">${esc(x.job_id || '—')}</a></td><td>${esc(x.full_name)}${x.kind === 'family' ? ' <small class="pill">أسرة</small>' : ''}</td><td dir="ltr">${esc(x.national_id)}</td>
+        <td>${esc(x.birth_date || '—')} · ${esc(x.gender || '—')}</td>
+        <td>${x.valid ? `<b>${esc(x.nid_birth)} · ${esc(x.nid_gender)}</b>` : `<span class="bad-t">${esc(x.error)}</span>`}</td>
+        <td>${x.valid && can('profile.edit') ? `<button class="btn sm" data-act="nidFix" data-kind="${x.kind}" data-id="${x.id}">تطبيق</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">لا توجد فروق 👌</div>'}</div>`;
+  }
+  const d = S.paData; if (!d) return '<div class="spin"></div>';
+  const b = d.bands || {}, wps = (S.lists.workplace || []).map(x => x.value);
+  const bar = (l, v, mx) => `<div class="bar"><span>${esc(l)}</span><div><i style="width:${Math.max(2, 100 * v / (mx || 1))}%"></i></div><b>${numAr(v)}</b></div>`;
+  return `<div class="card"><h2>📈 اكتمال ملفات الأعضاء</h2>${tabs}
+    <select class="input" id="paw" style="margin:8px 0">${options(wps, S.paWp || '', false).replace('<option', '<option value="">كل جهات العمل</option><option')}</select>
+    <div class="kpis">${[['👥', numAr(d.total), 'عضو'], ['📊', numAr(d.avg || 0) + '%', 'متوسط الاكتمال'], ['✅', numAr(b.full || 0), 'مكتمل 100%'], ['🟢', numAr(b.high || 0), '75–99%'], ['🟡', numAr(b.mid || 0), '50–74%'], ['🔴', numAr(b.low || 0), 'أقل من 50%']]
+      .map(([i, v, l]) => `<div class="kpi"><i>${i}</i><div><b>${v}</b><small>${l}</small></div></div>`).join('')}</div></div>
+  <div class="mp-grid"><div class="card"><h2>🧩 البيانات الناقصة</h2>${(d.fields || []).map(f => bar(f.label, f.missing, d.total)).join('') || '<div class="empty">لا نقص</div>'}</div>
+    <div class="card"><h2>🏢 حسب جهة العمل <small class="muted">(متوسط %)</small></h2>${(d.workplaces || []).map(w => bar(w.workplace + ' (' + numAr(w.count) + ')', w.avg, 100)).join('')}</div></div>
+  <div class="card"><h2>📋 الأقل اكتمالاً <small class="muted">(أول ${numAr((d.lowest || []).length)})</small></h2>
+    <div class="tbl-wrap"><table class="bt"><thead><tr><th>الرقم الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th>%</th><th>الناقص</th></tr></thead><tbody>
+    ${(d.lowest || []).map(x => `<tr><td><a href="#/person/${x.id}">${esc(x.job_id)}</a></td><td>${esc(x.full_name)}</td><td>${esc(x.workplace || '—')}</td><td><b>${numAr(x.pct)}%</b></td><td class="muted" style="font-size:12px">${esc(x.missing || '')}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+const LIST_PARENT = { district: 'governorate', edu_grade: 'edu_stage' };
 function listsView() {
-  const keys = { workplace: 'جهات العمل', job_title: 'الوظائف', grade: 'الدرجات', qualification: 'المؤهلات',
-    edu_stage: 'المراحل الدراسية', school_type: 'أنواع المدارس', movement_kind: 'أنواع الحركات' };
-  const k = S.listKey || 'workplace';
+  const keys = { workplace: 'جهات العمل', job_title: 'الوظائف', grade: 'الدرجات', qualification: 'المؤهلات', movement_kind: 'أنواع الحركات',
+    marital_status: 'الحالة الاجتماعية', blood_type: 'فصائل الدم', chronic: 'الأمراض المزمنة', special_need: 'الاحتياجات الخاصة',
+    language: 'اللغات', language_level: 'مستويات اللغة', governorate: 'المحافظات', district: 'المراكز (حسب المحافظة)',
+    relation: 'صلة القرابة', emergency_relation: 'صلة جهة الطوارئ', edu_stage: 'المراحل الدراسية', edu_grade: 'الصفوف (حسب المرحلة)',
+    edu_track: 'الشعب', school_type: 'أنواع المدارس' };
+  const k = S.listKey || 'workplace', par = LIST_PARENT[k], pv = S.listPar || (par && (S.lists[par] || [])[0] || {}).value || '';
   return `<div class="card"><h2>🗂️ القوائم</h2>
     <select class="input" id="lk">${Object.entries(keys).map(([a, b]) => `<option value="${a}" ${a === k ? 'selected' : ''}>${b}</option>`).join('')}</select>
+    ${par ? `<select class="input" id="lpar" style="margin-top:8px">${options((S.lists[par] || []).map(x => x.value), pv, false)}</select>` : ''}
     <form id="la" class="row" style="margin-top:10px"><input class="input" style="flex:1" name="value" placeholder="قيمة جديدة" required><button class="btn">إضافة</button></form>
-    <div class="list" style="margin-top:10px">${(S.lists[k] || []).map(x => `<div class="li"><div class="nm">${esc(x.value)}</div>
+    <div class="list" style="margin-top:10px">${(S.lists[k] || []).filter(x => !par || x.parent === pv).map(x => `<div class="li"><div class="nm">${esc(x.value)}</div>
       <button class="btn sm bad" data-act="hideItem" data-v="${esc(x.value)}">إخفاء</button></div>`).join('') || '<div class="empty">القائمة فاضية</div>'}</div></div>`;
 }
 
@@ -7595,9 +7630,15 @@ async function render() {
   }
   else if (h.startsWith('#/requests')) {
     title = 'طلبات التعديل'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const [r, pq] = await Promise.all([call('LIST_CHANGE_REQUESTS'), call('PHOTO_PENDING')]); S.requests = r.success ? r.items : []; S.photoReqs = pq.success ? pq.items : []; body = requestsView();
+    const [r, pq] = await Promise.all([call('LIST_CHANGE_REQUESTS', { status: S.crSt || 'معلّق' }), call('PHOTO_PENDING')]); S.requests = r.success ? r.items : []; S.photoReqs = pq.success ? pq.items : []; body = requestsView();
   }
   else if (h.startsWith('#/lists')) { title = 'القوائم'; body = listsView(); }
+  else if (h.startsWith('#/profadmin')) {
+    title = 'جودة ملفات الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    if ((S.paTab || 'comp') === 'comp' && !S.paData) { const r = await call('PADM_COMPLETENESS', S.paWp ? { workplace: S.paWp } : {}); S.paData = r.success ? r : { total: 0, bands: {} }; }
+    if (S.paTab === 'nid' && !S.paNid) { const r = await call('PADM_NID_ISSUES'); S.paNid = r.success ? r.items : []; }
+    body = profAdminView();
+  }
   else if (h.startsWith('#/trips')) {
     title = 'الرحلات والفعاليات'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
@@ -8430,6 +8471,13 @@ function bindPage(gridOnly) {
   on('phNo', async b => {
     const note = await uiPrompt({ title: 'رفض الصورة الشخصية', msg: 'السبب يظهر للعضو عشان يرفع صورة مناسبة:', label: 'سبب الرفض', tone: 'bad', okText: 'رفض' });
     if (!note) return; const r = await busy(b, () => call('PHOTO_DECIDE', { id: b.dataset.id, approve: false, note })); toast(r.success ? 'اترفضت' : r.message, !r.success); render(); });
+  app.querySelectorAll('[data-crst]').forEach(b => b.onclick = () => { S.crSt = b.dataset.crst; render(); });
+  app.querySelectorAll('[data-patab]').forEach(b => b.onclick = () => { S.paTab = b.dataset.patab; render(); });
+  const paw = $('#paw'); if (paw) paw.onchange = () => { S.paWp = paw.value; S.paData = null; render(); };
+  on('nidFix', async b => {
+    const reason = await uiPrompt({ title: 'تطبيق بيانات الرقم القومي', msg: 'هيتعدّل تاريخ الميلاد والنوع ليطابقوا الرقم القومي. اكتب السبب للتدقيق:', label: 'السبب', okText: 'تطبيق' });
+    if (!reason) return; const r = await busy(b, () => call('PADM_NID_FIX', { kind: b.dataset.kind, id: b.dataset.id, reason }));
+    toast(r.success ? 'اتصحح ✓' : r.message, !r.success); if (r.success) { S.paNid = null; render(); } });
   on('mpPhoto', () => openModal(photoModal(S.me.profile.person), () => bindPhotoModal(S.me.profile.person)));
   on('reject', async b => {
     const note = await uiPrompt({ title: 'رفض طلب تعديل البيانات', msg: 'أدخل سبب رفض الطلب ليظهر للعضو في ملفه:', label: 'سبب الرفض (إجباري)', tone: 'bad', okText: 'تأكيد الرفض' });
@@ -8437,15 +8485,16 @@ function bindPage(gridOnly) {
     const r = await busy(b, () => call('DECIDE_CHANGE_REQUEST', { id: b.dataset.id, approve: false, note }));
     toast(r.success ? 'اترفض' : r.message, !r.success); render(); });
 
-  const lk = $('#lk'); if (lk) lk.onchange = () => { S.listKey = lk.value; render(); };
+  const lk = $('#lk'); if (lk) lk.onchange = () => { S.listKey = lk.value; S.listPar = ''; render(); };
+  const lpar = $('#lpar'); if (lpar) lpar.onchange = () => { S.listPar = lpar.value; render(); };
   const la = $('#la');
   if (la) la.onsubmit = async e => { e.preventDefault();
-    const r = await call('SAVE_LIST_ITEM', { listKey: S.listKey || 'workplace', value: formData(la).value });
+    const r = await call('SAVE_LIST_ITEM', { listKey: S.listKey || 'workplace', value: formData(la).value, ...(lpar ? { parent: lpar.value, sort: (S.lists[S.listKey] || []).length + 1 } : {}) });
     if (!r.success) return toast(r.message, true); await loadLists(); render(); };
   on('hideItem', async b => {
     const ok = await uiConfirm({ title: 'إخفاء عنصر من القائمة', msg: `هل تريد إخفاء «${b.dataset.v}» من خيارات الإدخال الجديدة؟`, tone: 'warn', okText: 'إخفاء العنصر' });
     if (!ok) return;
-    const r = await call('SAVE_LIST_ITEM', { listKey: S.listKey || 'workplace', value: b.dataset.v, active: false });
+    const r = await call('SAVE_LIST_ITEM', { listKey: S.listKey || 'workplace', value: b.dataset.v, active: false, ...(lpar ? { parent: lpar.value } : {}) });
     if (!r.success) return toast(r.message, true); await loadLists(); render(); });
 
   // ── المجلس ──
