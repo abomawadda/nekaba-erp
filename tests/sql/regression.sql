@@ -1,0 +1,146 @@
+-- اختبارات الانحدار لمنطق الخادم (الأولوية 4 — مراجعة 6 ديسمبر)
+-- التشغيل: الصق الملف كاملاً في SQL Editor أو execute_sql على مشروع mynekaba.
+-- الكتلة تنتهي دائماً بـ raise ⇒ كل ما كتبته الاختبارات يُلغى (rollback) نجحت أو فشلت؛ لا أثر على البيانات.
+-- النتيجة: رسالة «✓ نجحت كل الاختبارات (N)» أو «✗ فشل K من N» مع قائمة الإخفاقات.
+-- عند إضافة ميزة: أضف حالتها هنا قبل الدمج.
+
+do $tests$
+declare
+  n int := 0; fails text[] := '{}';
+  sa jsonb; sm jsonb; r jsonb; v numeric; v2 numeric; t text; pid uuid; fid uuid;
+
+begin
+  select jsonb_build_object('uid', id, 'pid', person_id, 'sv', session_ver) into sa from core.users where username = 'admin';
+  select jsonb_build_object('uid', u.id, 'pid', u.person_id, 'sv', u.session_ver) into sm
+    from core.users u where u.username is null and u.person_id is not null and u.active
+      and not exists (select 1 from core.user_roles x where x.user_id = u.id and x.role not in ('MEMBER','NON_MEMBER')) limit 1;
+  if sa is null or sm is null then raise exception 'إعداد الاختبار: لا يوجد مستخدم admin أو عضو نشط'; end if;
+  pid := (sm->>'pid')::uuid;
+
+  -- ═════ 1) المحاسبة: سلامة القيود ═════
+  n := n + 1; select coalesce(sum(debit - credit), 0) into v from finance.lines;
+  if v <> 0 then fails := fails || format('1.1 مجموع كل السطور ليس صفراً (%s)', v); end if;
+
+  n := n + 1; select count(*) into v from (select entry_id from finance.lines group by entry_id having sum(debit) <> sum(credit)) q;
+  if v > 0 then fails := fails || format('1.2 %s قيد غير متوازن', v); end if;
+
+  n := n + 1; select count(*) into v from finance.entries e where not exists (select 1 from finance.lines l where l.entry_id = e.id);
+  if v > 0 then fails := fails || format('1.3 %s قيد بلا سطور', v); end if;
+
+  n := n + 1; select count(*) into v from finance.lines where debit < 0 or credit < 0 or (debit > 0 and credit > 0);
+  if v > 0 then fails := fails || format('1.4 %s سطر بمدين/دائن سالب أو بالاثنين', v); end if;
+
+  n := n + 1; select count(*) into v from finance.lines l where not exists (select 1 from finance.accounts a where a.code = l.account and a.postable);
+  if v > 0 then fails := fails || format('1.5 %s سطر على حساب غير موجود أو غير قابل للترحيل', v); end if;
+
+  n := n + 1; select count(*) into v from (select entry_no from finance.entries group by entry_no having count(*) > 1) q;
+  if v > 0 then fails := fails || format('1.6 %s رقم قيد مكرر', v); end if;
+
+  -- ═════ 2) الشيكات غير المصروفة (قرار 7–8 ديسمبر) ═════
+  n := n + 1;
+  select coalesce(sum(debit - credit), 0) into v from finance.lines where account = '1102' and finance.entry_is_effective(entry_id);
+  select coalesce(sum(debit - credit), 0) into v2 from finance.lines where account = '1102' and finance.entry_in_bank(entry_id);
+  if v2 - v <> (select coalesce(sum(amount), 0) from treasury.cheques where bank_account = '1102' and status <> 'ملغى' and cleared_date is null) then
+    fails := fails || format('2.1 الفرق بين كشف البنك (%s) والدفتر (%s) لا يساوي الشيكات المعلّقة', v2, v); end if;
+
+  n := n + 1; select coalesce(sum(l.debit - l.credit), 0) into v from finance.lines l where not finance.entry_is_effective(l.entry_id);
+  if v <> 0 then fails := fails || format('2.2 صافي قيود الشيكات الملغاة ليس صفراً (%s)', v); end if;
+
+  n := n + 1; select coalesce(sum(debit), 0) into v from finance.trial_balance('1900-01-01', current_date);
+  select coalesce(sum(credit), 0) into v2 from finance.trial_balance('1900-01-01', current_date);
+  if v <> v2 then fails := fails || format('2.3 ميزان المراجعة غير متوازن (%s ≠ %s)', v, v2); end if;
+
+  n := n + 1; t := pg_get_functiondef('api.ops_statement(jsonb)'::regprocedure);
+  if position('entry_in_bank' in t) = 0 then fails := fails || '2.4 كشف البنك لا يستخدم entry_in_bank'; end if;
+
+  n := n + 1; t := pg_get_functiondef('finance.trial_balance(date,date)'::regprocedure);
+  if position('entry_in_bank' in t) > 0 then fails := fails || '2.5 ميزان المراجعة يستبعد الشيكات غير المصروفة (يجب أن تُثبت مصروفاً مستحقاً)'; end if;
+
+  -- ═════ 3) حوكمة الحذف ═════
+  n := n + 1; r := treasury.admin_delete_cheque(jsonb_build_object('id', (select id from treasury.cheques limit 1)), (sa->>'uid')::uuid);
+  if (r->>'success')::boolean then fails := fails || '3.1 حذف شيك بلا سبب قُبل'; end if;
+
+  n := n + 1; r := treasury.admin_delete_cheque(jsonb_build_object('id', (select id from treasury.cheques limit 1), 'reason', 'سبب كافٍ للاختبار'), (sm->>'uid')::uuid);
+  if (r->>'success')::boolean then fails := fails || '3.2 عضو عادي حذف شيكاً'; end if;
+
+  n := n + 1;
+  if not exists (select 1 from audit.log where action = 'MEMO' and entity_id = 'MEMO-2026-12-08') then
+    fails := fails || '3.3 مذكرة الحذف السابق غير موجودة'; end if;
+
+  -- ═════ 4) الموجّه والصلاحيات (migration 115) ═════
+  n := n + 1; r := api.handle_core('GET_ME', '{}', sa);
+  if r->>'success' = 'false' then fails := fails || '4.1 GET_ME للمدير فشل'; end if;
+
+  n := n + 1; r := api.handle_core('SEARCH_PERSONS', '{"limit":1}', sm);
+  if (r->>'success')::boolean then fails := fails || '4.2 عضو عادي بحث في الأعضاء'; end if;
+
+  n := n + 1; r := api.handle_core('SEARCH_PERSONS', '{"limit":1}', sa);
+  if not (r->>'success')::boolean or jsonb_array_length(r->'items') <> 1 then fails := fails || '4.3 بحث المدير لم يرجع نتيجة'; end if;
+
+  n := n + 1; r := api.handle_core('XYZ_UNKNOWN', '{}', sa);
+  if (r->>'success')::boolean or r->>'message' not like 'عملية غير معروفة%' then fails := fails || '4.4 عملية مجهولة لم تُرفض'; end if;
+
+  n := n + 1; r := api.handle_core('GET_ME', '{}', sa || '{"sv":-1}');
+  if not coalesce((r->>'expired')::boolean, false) then fails := fails || '4.5 جلسة بإصدار قديم لم تنتهِ'; end if;
+
+  n := n + 1; r := api.handle_core('ADD_MOVEMENT', jsonb_build_object('personId', pid, 'field', 'grade', 'toValue', 'x', 'effectiveDate', '2026-13-45'), sa);
+  if r->>'message' is distinct from 'تاريخ غير صحيح (yyyy-mm-dd).' then fails := fails || '4.6 خطأ التاريخ لم يُترجم لرسالة'; end if;
+
+  n := n + 1; r := api.handle_core('MY_COMPLETENESS', '{}', sm);
+  if (r->>'pct') is null then fails := fails || '4.7 اكتمال ملف العضو لم يرجع نسبة'; end if;
+
+  n := n + 1; r := api.handle_core('MY_HISTORY', jsonb_build_object('personId', (select id from core.persons where id <> pid limit 1)), sm);
+  if (r->>'success')::boolean then fails := fails || '4.8 عضو قرأ سجل غيره'; end if;
+
+  n := n + 1;
+  if exists (select 1 from information_schema.columns where table_schema = 'core' and table_name = 'persons'
+             and column_name not in (select column_name from information_schema.columns where table_schema = 'core' and table_name = 'person_current')) then
+    fails := fails || '4.9 core.person_current ينقصه أعمدة من core.persons'; end if;
+
+  -- ═════ 5) الرقم القومي والأسرة ═════
+  n := n + 1; r := core.natid_info('123');
+  if (r->>'valid')::boolean then fails := fails || '5.1 رقم قومي قصير اعتُبر صالحاً'; end if;
+
+  n := n + 1;
+  begin
+    perform core.family_prepare('{"full_name":"اختبار","relation":"ابن","gender":"أنثى"}', pid, true);
+    fails := fails || '5.2 ابن بنوع أنثى قُبل';
+  exception when others then null; end;
+
+  n := n + 1;
+  begin
+    perform core.family_prepare('{"full_name":"اختبار","relation":"ابن","birth_date":"2999-01-01"}', pid, true);
+    fails := fails || '5.3 تاريخ ميلاد في المستقبل قُبل';
+  exception when others then null; end;
+
+  n := n + 1;
+  begin
+    perform core.family_prepare('{"full_name":"اختبار","relation":"قيمة_غير_موجودة"}', pid, true);
+    fails := fails || '5.4 صلة قرابة خارج القائمة قُبلت';
+  exception when others then null; end;
+
+  n := n + 1; r := api.handle_core('SAVE_MY_FAMILY_MEMBER', '{"member":{"full_name":"اختبار انحدار","relation":"ابن"}}', sm);
+  if not coalesce((r->>'success')::boolean, false) then fails := fails || '5.5 إضافة ابن صحيح فشلت: ' || coalesce(r->>'message',''); end if;
+
+  -- ═════ 6) الصور ═════
+  n := n + 1; r := api.handle_core('PHOTO_UPLOAD', '{"data":"aGVsbG8="}', sm);
+  if (r->>'success')::boolean then fails := fails || '6.1 رفع صورة ليست JPEG قُبل'; end if;
+
+  n := n + 1; r := api.handle_core('PHOTO_PENDING', '{}', sm);
+  if (r->>'success')::boolean then fails := fails || '6.2 عضو عادي رأى الصور المعلّقة'; end if;
+
+  -- ═════ 7) الأمان ═════
+  n := n + 1;
+  select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+  where s.nspname in ('api','core','finance','treasury','benefits','grants','activities','governance','audit')
+    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+    and not (s.nspname = 'api' and p.proname = 'handle');
+  if v > 0 then fails := fails || format('7.1 %s دالة قابلة للتنفيذ من anon/authenticated', v); end if;
+
+  -- ═════ النتيجة (دائماً raise ⇒ rollback) ═════
+  if cardinality(fails) = 0 then
+    raise exception using message = format('✓ نجحت كل الاختبارات (%s) — لم يُحفظ شيء', n), errcode = 'P0001';
+  else
+    raise exception using message = format('✗ فشل %s من %s:%s%s', cardinality(fails), n, E'\n  • ', array_to_string(fails, E'\n  • ')), errcode = 'P0002';
+  end if;
+end $tests$;
