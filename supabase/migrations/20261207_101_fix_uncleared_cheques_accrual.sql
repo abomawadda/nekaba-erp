@@ -23,18 +23,18 @@ returns boolean language sql stable as $$
   );
 $$;
 
+-- ملاحظة: core.patch_function تستبدل كل مواضع المرساة (مرتان في كل دالة) وترفض إن غابت.
 do $$
-declare d text := pg_get_functiondef('api.ops_statement(jsonb)'::regprocedure);
 begin
-  if position('finance.entry_in_bank' in d) = 0 then
-    execute replace(d, 'finance.entry_is_effective(e.id)', 'finance.entry_in_bank(e.id)');
+  if position('finance.entry_in_bank' in pg_get_functiondef('api.ops_statement(jsonb)'::regprocedure)) = 0 then
+    perform core.patch_function('api.ops_statement(jsonb)'::regprocedure,
+      $a$finance.entry_is_effective(e.id)$a$, $b$finance.entry_in_bank(e.id)$b$);
   end if;
 
-  d := pg_get_functiondef('api.bank_recon(text,date,numeric)'::regprocedure);
-  if position('bk.bal - (select coalesce(sum(amount), 0) from dit)' in d) > 0 then
-    d := replace(d, 'bk.bal - (select coalesce(sum(amount), 0) from dit)',
-                    'bk.bal + (select coalesce(sum(amount), 0) from oc) - (select coalesce(sum(amount), 0) from dit)');
-    execute d;
+  if position('bk.bal - (select coalesce(sum(amount), 0) from dit)' in pg_get_functiondef('api.bank_recon(text,date,numeric)'::regprocedure)) > 0 then
+    perform core.patch_function('api.bank_recon(text,date,numeric)'::regprocedure,
+      $a$bk.bal - (select coalesce(sum(amount), 0) from dit)$a$,
+      $b$bk.bal + (select coalesce(sum(amount), 0) from oc) - (select coalesce(sum(amount), 0) from dit)$b$);
   end if;
 end $$;
 
