@@ -2023,3 +2023,26 @@ img.ph{width:100%;height:100%;object-fit:cover;display:block;border-radius:inher
   .top button{background:rgba(255,255,255,.92);color:#2a1456}
   .top .gs input{background:rgba(255,255,255,.96)}
 }
+
+/* ═══ خطوط حديثة (Readex Pro للعناوين + IBM Plex Sans Arabic للنصوص) في الدخول وبطاقة التهنئة ═══ */
+:root{--f-modern:'IBM Plex Sans Arabic',Cairo,system-ui,sans-serif;--f-display:'Readex Pro','IBM Plex Sans Arabic',Cairo,sans-serif}
+.login,.login .input,.login .btn,.login button,.pcg,.pcg .btn{font-family:var(--f-modern)}
+.lg-mob b,.lg-ttl h2,.lg-cat b,.lg-chosen b,.login .btn,.pcg-name,.pcg-grade{font-family:var(--f-display);letter-spacing:0}
+.pcg-k{font-family:var(--f-display);font-weight:700;font-size:38px}
+.pcg-wish{font-family:var(--f-modern);font-weight:600}
+.pcg-grade span{font-family:var(--f-modern)}
+/* ═══ الموبايل الطولي: الشاشة كلها بلا تمرير — الشعار أعلى، البطاقة تمتد لتملأ الوسط، التذييل أسفل ═══ */
+@media (max-width:899px) and (orientation:portrait){
+  .lg-panel{justify-content:space-between;align-items:stretch;overflow:hidden}
+  .lg-panel{padding-top:calc(54px + env(safe-area-inset-top))!important}
+  .lg-mob{flex:0 0 auto;margin-top:-44px}
+  .lg2 .box{justify-content:space-around}
+  .lg2 .box{flex:1 1 auto;min-height:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;justify-content:space-evenly;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .lg2 .box::-webkit-scrollbar{display:none}
+  .lg2 .box>form{display:grid}
+  .lg-cat.main{padding-block:clamp(10px,2.4vh,20px)}
+  .lg-cats .lg-cat{padding-block:clamp(10px,2.6vh,22px)}
+  .lg-cats .lg-cat i{width:clamp(36px,6.5vh,56px);height:clamp(36px,6.5vh,56px);font-size:clamp(20px,3.6vh,30px)}
+  .login .input{padding-block:clamp(7px,1.5vh,12px)}
+  .lg-credit,.login .app-foot,.lg-admin{flex:0 0 auto;text-align:center}
+}

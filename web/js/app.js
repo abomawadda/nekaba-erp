@@ -1827,7 +1827,7 @@ function promoCongratsCard(p, pm) {
 async function promoCardPNG() {
   const pm = S.promo || {}, w = pm.won; if (!w) return;
   const p = S.me.profile.person, name = (p.full_name || '').split(' ').slice(0, 3).join(' ');
-  try { await document.fonts.ready; } catch (e) {}
+  try { await Promise.all(['700 60px "Readex Pro"', '600 30px "IBM Plex Sans Arabic"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'); c.direction = 'rtl'; c.textAlign = 'center';
   const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2e1650'); g.addColorStop(.55, '#46256b'); g.addColorStop(1, '#7c4bb6');
@@ -1838,17 +1838,17 @@ async function promoCardPNG() {
   const logo = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = 'img/logo-union.png'; });
   if (logo) { c.save(); c.beginPath(); c.arc(W / 2, 200, 82, 0, 7); c.fillStyle = '#fff'; c.fill(); c.clip(); c.drawImage(logo, W / 2 - 70, 130, 140, 140); c.restore(); }
   const T = (t, y, font, col) => { c.font = font; c.fillStyle = col; c.fillText(t, W / 2, y); };
-  T(C.ORG_NAME, 330, '600 34px Cairo', '#e9dcff');
-  T('ألف مبروك', 470, '700 110px "Aref Ruqaa", "El Messiri", serif', '#f9b224');
-  T(name, 590, '800 64px Cairo', '#fff');
-  T('تتقدّم النقابة بخالص التهنئة بمناسبة صدور قرار ترقيتك إلى', 680, '600 34px Cairo', '#e9dcff');
+  T(C.ORG_NAME, 330, '500 34px "IBM Plex Sans Arabic", Cairo', '#e9dcff');
+  T('ألف مبروك', 470, '700 104px "Readex Pro", Cairo', '#f9b224');
+  T(name, 590, '700 64px "Readex Pro", Cairo', '#fff');
+  T('تتقدّم النقابة بخالص التهنئة بمناسبة صدور قرار ترقيتك إلى', 680, '500 34px "IBM Plex Sans Arabic", Cairo', '#e9dcff');
   c.fillStyle = 'rgba(249,178,36,.14)'; c.strokeStyle = '#f9b224'; c.lineWidth = 3;
   c.beginPath(); c.roundRect(170, 720, W - 340, 150, 36); c.fill(); c.stroke();
-  T('الدرجة', 770, '600 30px Cairo', '#ffd76a'); T(w.to, 840, '800 62px Alexandria, Cairo', '#fff');
+  T('الدرجة', 770, '500 30px "IBM Plex Sans Arabic", Cairo', '#ffd76a'); T(w.to, 840, '700 62px "Readex Pro", Cairo', '#fff');
   const meta = [w.eff && 'اعتباراً من ' + fmtDate(w.eff), w.dec_no && 'أمر إداري رقم ' + w.dec_no, w.dec_date && 'بتاريخ ' + fmtDate(w.dec_date)].filter(Boolean).join('  ·  ');
-  if (meta) T(meta, 950, '600 32px Cairo', '#fff');
-  T('متمنّين لك دوام التوفيق والمزيد من النجاح', 1060, '500 40px "El Messiri", Cairo', '#ffd76a');
-  T((pm.round && pm.round.title) || 'حركة الترقيات', 1200, '500 28px Cairo', '#cdb8ee');
+  if (meta) T(meta, 950, '500 32px "IBM Plex Sans Arabic", Cairo', '#fff');
+  T('متمنّين لك دوام التوفيق والمزيد من النجاح', 1060, '600 38px "IBM Plex Sans Arabic", Cairo', '#ffd76a');
+  T((pm.round && pm.round.title) || 'حركة الترقيات', 1200, '400 28px "IBM Plex Sans Arabic", Cairo', '#cdb8ee');
   cv.toBlob(async b => {
     const file = new File([b], 'promotion-congrats.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'ألف مبروك الترقية' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
