@@ -626,10 +626,10 @@ function homeView() {
   const bd = (pr.board || []).find(x => !x.to_date), sub = [p.grade, p.workplace].filter(Boolean);
   return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="m-hero">
       <div class="m-hero-row"><div class="m-av m-av-ph">${photoImg(p)}</div>
-        <div style="flex:1;min-width:0"><div class="m-hi">${esc(C.ORG_NAME)}</div><h2>${esc((p.full_name || '').split(' ').slice(0, 3).join(' '))}</h2>
-          ${sub.length ? `<div class="m-sub">${sub.map(esc).join(' · ')}</div>` : ''}
+        <div style="flex:1;min-width:0"><div class="m-hi">${esc(C.ORG_NAME)}</div><h2 title="${esc(p.full_name)}">${esc(nameParts(p.full_name).first)}</h2>
           <div class="m-tags">${bd ? `<span class="m-tag ok">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}</span></div></div></div>
-      <div class="m-stats"><a href="#/mybenefits"><b>${money(ms.ben || 0)}</b><small>النقابة جنبك بـ</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
+      <div class="mm-meta">${memberMeta(p)}</div>
+      <div class="m-stats"><a href="#/mybenefits"><b>${numAr(Math.round(+ms.ben || 0).toLocaleString('en'))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
     ${promoBox}${window.SOC ? window.SOC.homeHTML() : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
@@ -928,17 +928,23 @@ function mpCard(key, p, rows, editable = true) {
     ${editable && fs.length ? `<button class="btn sm sec" data-act="mpEdit" data-sec="${key}">✏️ تعديل</button>` : ''}</div>
     ${pfTiles(rows || fs.map(([k, l]) => [l, mpVal(p, k), 0, /phone|whatsapp|email/.test(k)]))}</section>`;
 }
+// ── بيانات الهوية الوظيفية الموحّدة (الرئيسية والملف): الوظيفة · الدرجة · جهة العمل بنفس الترتيب والأيقونات ──
+const memberMeta = p => [['💼', 'الوظيفة', p.job_title], ['🎖️', 'الدرجة', p.grade], ['🏢', 'جهة العمل', p.workplace]].filter(x => x[2])
+  .map(([i, l, v]) => `<span class="mm-chip" title="${l}: ${esc(v)}"><i>${i}</i><span><small>${l}</small><b>${esc(v)}</b></span></span>`).join('');
+const nameParts = n => { const w = String(n || '').trim().split(/\s+/); return { first: w.slice(0, 2).join(' '), rest: w.slice(2).join(' ') }; };
 function myProfileView(pr) {
   const p = pr.person, c = pr.pcomp || { pct: 0, missing: [] }, bd = p.birth_date || birthFromNid(p.national_id);
   const st = p.member_state || '', R = 2 * Math.PI * 34, off = R * (1 - (c.pct || 0) / 100);
   const secOf = f => Object.keys(MP_SECS).find(k => MP_SECS[k].f.some(x => x[0] === f)) || '';
   return `<div class="mp">
-  <div class="mp-hero">
-    <button class="mp-av" data-act="mpPhoto" title="الصورة الشخصية">${mpAvatar(p)}<i class="mp-cam">📷</i>${p.photo_status === 'معلّقة' ? '<i class="mp-phst">⏳</i>' : ''}</button>
-    <div class="mp-who"><h1>${esc(p.full_name)}</h1>
-      <div class="mp-tags"><span>🆔 ${esc(p.job_id || '—')}</span>${st ? `<span class="pill ${st === 'نشط' ? 'ok' : 'warn'}">${esc(st)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}</div>
-      <div class="mp-sub">${esc([p.job_title, p.workplace].filter(Boolean).join(' · '))}</div></div>
-    <div class="mp-ring" title="اكتمال الملف"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="bg"/><circle cx="40" cy="40" r="34" class="fg" stroke-dasharray="${R.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><b>${numAr(c.pct || 0)}%</b><small>مكتمل</small></div>
+  <div class="mp-hero mp2">
+    <div class="mp2-top">
+      <button class="mp-av" data-act="mpPhoto" title="الصورة الشخصية">${mpAvatar(p)}<i class="mp-cam">📷</i>${p.photo_status === 'معلّقة' ? '<i class="mp-phst">⏳</i>' : ''}</button>
+      <div class="mp-who">${(() => { const n = nameParts(p.full_name); return `<h1 title="${esc(p.full_name)}"><span>${esc(n.first)}</span>${n.rest ? `<small>${esc(n.rest)}</small>` : ''}</h1>`; })()}
+        <div class="mp-tags"><span class="mp-id">رقم ${esc(p.job_id || '—')}</span>${st ? `<span class="pill ${st === 'نشط' ? 'ok' : 'warn'}">${esc(st)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}</div></div>
+    </div>
+    <div class="mm-meta">${memberMeta(p)}</div>
+    <div class="mp2-prog" title="اكتمال الملف"><div><span>اكتمال الملف</span><b>${numAr(c.pct || 0)}٪</b></div><i><s style="width:${Math.max(0, Math.min(100, c.pct || 0))}%"></s></i></div>
   </div>
   ${c.missing && c.missing.length ? `<div class="card mp-miss"><b>أكمل ملفك:</b> ${c.missing.map(m => secOf(m.field) ? `<button class="chip" data-act="mpEdit" data-sec="${secOf(m.field)}">+ ${esc(m.label)}</button>` : `<span class="chip">${esc(m.label)}</span>`).join('')}</div>` : ''}
   <div class="mp-grid">
