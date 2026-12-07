@@ -7723,6 +7723,8 @@ async function boot() {
   else if (!location.hash || location.hash === '#/login') location.hash = isStaff() ? '#/dash' : '#/home';
   render();
 }
+// البحث العام يبدأ دائماً من نتائج نظيفة: فلتر الجدول القديم كان يخفي العضو الموجود
+function memGridReset() { if (S.grid && S.grid.mem) S.grid.mem.q = ''; }
 async function render() {
   const app = $('#app'), h = location.hash || '#/login';
   if (h.startsWith('#/verify/')) { app.innerHTML = verifyView(null); const r = await call('VERIFY_CARD', { token: h.split('/')[2] }); app.innerHTML = verifyView(r); return; }
@@ -8610,7 +8612,7 @@ function bindPage(gridOnly) {
   }, 'lg'); });
 
   const gs = $('#gs');
-  if (gs) gs.onsubmit = async e => { e.preventDefault(); S.q = formData(gs).q; if (!S.q) return;
+  if (gs) gs.onsubmit = async e => { e.preventDefault(); S.q = formData(gs).q; if (!S.q) return; memGridReset();
     const r = await call('SEARCH_PERSONS', { q: S.q }); S.results = r.success ? r.items : []; if (!r.success) toast(r.message, true);
     if (location.hash.startsWith('#/admin')) render(); else location.hash = '#/admin'; };
   app.querySelectorAll('[data-actst]').forEach(b => b.onclick = () => { (S.actF = S.actF || {}).st = b.dataset.actst; render(); });
@@ -8619,7 +8621,7 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
   app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; render(); });
   const memWp = $('#memWp'); if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
-  on('memClear', () => { S.q = ''; S.results = null; render(); });
+  on('memClear', () => { S.q = ''; S.results = null; memGridReset(); render(); });
   on('personNew', async () => {
     if (!S.lists || !S.lists.workplace || !S.lists.grade) {
       const lr = await call('GET_LISTS'); if (lr.success && lr.lists) S.lists = lr.lists;
@@ -8683,7 +8685,7 @@ function bindPage(gridOnly) {
     render();
   });
   const qs = $('#qs');
-  if (qs) qs.onsubmit = async e => { e.preventDefault(); S.q = formData(qs).q;
+  if (qs) qs.onsubmit = async e => { e.preventDefault(); S.q = formData(qs).q; memGridReset();
     const r = await busy(qs.querySelector('button'), () => call('SEARCH_PERSONS', { q: S.q }));
     S.results = r.success ? r.items : []; if (!r.success) toast(r.message, true); render(); };
   app.querySelectorAll('[data-person]').forEach(li => li.onclick = () => { location.hash = '#/person/' + li.dataset.person; });
