@@ -1460,6 +1460,24 @@ html,body{overflow-x:clip}
 .promo-box{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,#fff7e0,#fdf0c8);border:1px solid #f2d194;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:22px}
 .promo-box div{display:flex;flex-direction:column;font-size:14px}.promo-box small{color:#7a5d00;font-size:12px}
 .promo-box.won{background:linear-gradient(135deg,#46256b,#8a4fd8);color:#fff;border:0}.promo-box.won small{color:#e9dcff}
+/* بطاقة تهنئة الترقية */
+.pcg{position:relative;overflow:hidden;text-align:center;color:#fff;border-radius:22px;padding:22px 18px 16px;margin-bottom:14px;background:radial-gradient(circle at 50% 0,#8a4fd8 0,transparent 60%),linear-gradient(160deg,#2e1650,#46256b 55%,#7c4bb6);box-shadow:0 10px 28px rgba(70,37,107,.35);outline:2px solid #f9b224;outline-offset:-8px;animation:pcgIn .6s ease-out}
+.pcg-top{display:flex;flex-direction:column;align-items:center;gap:4px}.pcg-top img{width:54px;height:54px;border-radius:50%;background:#fff;padding:3px}.pcg-top small{color:#e9dcff;font-size:12px}
+.pcg-k{font-family:'Aref Ruqaa',var(--f-ruqaa);font-size:40px;color:var(--gold);line-height:1.3;margin-top:6px;text-shadow:0 2px 10px rgba(249,178,36,.35)}
+.pcg-name{margin:0;font-size:22px;font-weight:800}
+.pcg-msg{margin:6px 0 10px;font-size:13.5px;color:#e9dcff}
+.pcg-grade{display:inline-flex;flex-direction:column;min-width:60%;padding:8px 22px;border:2px solid var(--gold);border-radius:16px;background:rgba(249,178,36,.14);font-family:var(--f-kufi);font-size:24px;font-weight:800}
+.pcg-grade span{font-family:Cairo;font-size:12px;font-weight:600;color:#ffd76a}
+.pcg-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.pcg-meta span{display:flex;flex-direction:column;background:rgba(255,255,255,.1);border-radius:12px;padding:5px 12px;font-size:13px}.pcg-meta i{font-style:normal;font-size:11px;color:#cdb8ee}
+.pcg-wish{font-family:var(--f-ruqaa);color:#ffd76a;font-size:16px;margin:12px 0 8px}
+.pcg-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px dashed rgba(255,255,255,.25);padding-top:10px}.pcg-foot small{color:#cdb8ee;font-size:11.5px}
+.pcg-foot .btn{background:var(--gold);color:#2e1650;font-weight:700}
+.pcg-conf{position:absolute;inset:0;pointer-events:none}
+.pcg-conf i{position:absolute;top:-14px;left:calc(var(--i) * 7.2%);width:8px;height:4px;background:hsl(calc(var(--i) * 47),90%,65%);animation:pcgFall calc(2.6s + var(--i) * .17s) linear calc(var(--i) * -.3s) infinite;opacity:.8}
+@keyframes pcgFall{to{transform:translateY(420px) rotate(540deg)}}
+@keyframes pcgIn{from{transform:scale(.94);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pcg,.pcg-conf i{animation:none}.pcg-conf{display:none}}
 
 /* ── المناسبات والتهاني ── */
 :root{--f-kufi:Alexandria,Cairo,sans-serif;--f-ruqaa:'El Messiri',Cairo,sans-serif;--f-amiri:Amiri,serif}
