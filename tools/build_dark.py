@@ -22,6 +22,7 @@ ROOT_VARS = """--bg:#100c17; --card:#1b1526; --ink:#ece6f5; --mute:#a99fba; --li
   --sh:0 2px 12px rgba(0,0,0,.45); color-scheme:dark"""
 EXTRA = f"""
 {P} img[src$=".png"]:not([src*=logo]){{filter:brightness(.92)}}
+{P} img[src*="logo-union"]{{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}}
 {P} ::-webkit-scrollbar{{background:#100c17}} {P} ::-webkit-scrollbar-thumb{{background:#3b3050;border-radius:8px}}
 {P} .input::placeholder{{color:#7d7290}}
 {P} [style*="background:#fff"],{P} [style*="background: #fff"],{P} [style*="background:white"]{{background:#1b1526!important}}
