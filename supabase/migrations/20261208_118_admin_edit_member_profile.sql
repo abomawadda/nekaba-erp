@@ -10,3 +10,6 @@ $b$elsif p_action = 'UPDATE_MY_PROFILE' then
       pid := (p->>'personId')::uuid;
       if not exists (select 1 from core.persons where id = pid) then return api.err('العضو غير موجود.'); end if;
     elsif pid is null or not core.can(uid,'profile.self.edit') then return api.err('غير مسموح.'); end if;$b$);
+
+revoke all on all functions in schema api from public, anon, authenticated;
+revoke all on all functions in schema core from public, anon, authenticated;
