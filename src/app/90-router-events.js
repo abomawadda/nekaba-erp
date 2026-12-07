@@ -75,6 +75,7 @@ async function render() {
   if (!S.token || !S.me || h === '#/login') { app.innerHTML = loginView(); return bindLogin(); }
   if (S.kind === 'guest') { document.title = APP_NAME; return renderGuest(); }
   let title = APP_NAME, body = '';
+  if (!h.startsWith('#/person/')) S.personHash = null;
   document.body.classList.toggle('member-app', !isStaff());
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) {
@@ -177,10 +178,13 @@ async function render() {
     body = formerView(); }
   else if (h.startsWith('#/person/')) {
     title = 'ملف عضو'; const id = h.split('/')[2];
-    if (!S.person || S.person.person.id !== id) {
+    // يُعاد الجلب من الخادم عند كل فتح للملف (لتظهر تعديلات العضو أو غيره)، ويُحتفظ به فقط أثناء إعادة الرسم داخل نفس الشاشة
+    const entered = S.personHash !== h; S.personHash = h;
+    if (!S.person || S.person.person.id !== id || entered) {
       app.innerHTML = shell(title, '<div class="spin"></div>');
       const r = await call('GET_PERSON', { id }); if (!r.success) return toast(r.message, true);
-      S.person = r.profile; S.personBen = null; S.ptab = 'data';
+      const keepTab = S.person && S.person.person.id === id ? S.ptab : 'data';
+      S.person = r.profile; S.personBen = null; S.ptab = keepTab || 'data';
       if (can('benefits.view')) { const b = await call('BEN_PERSON', { personId: id }); S.personBen = b.success ? b.benefits : null; }
     }
     body = personView();
@@ -859,7 +863,7 @@ function bindPage(gridOnly) {
   const pid = admin ? S.person.person.id : null;
 
   on('editSelf', () => openModal(selfForm(pr.person), () => bindSelfForm(pid)));
-  on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person)); });
+  on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person, pid)); });
   on('addFam', b => { const m0 = b.dataset.rel ? { relation: b.dataset.rel } : {}; openModal(famForm(m0), () => bindFamForm({}, pid)); });
   on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid, !pid), () => bindFamForm(m, pid)); });
   on('request', () => openModal(requestForm(pr.person), () => {
