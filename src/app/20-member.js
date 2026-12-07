@@ -996,7 +996,7 @@ function mpForm(key, p) {
   return `<h3>${S0.i} ${esc(S0.t)}</h3><form id="mpf">${S0.f.map(f => mpField(f, p)).join('')}<div id="ferr"></div>
     <div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
-function bindMpForm(key, p) {
+function bindMpForm(key, p, personId) {
   const f = $('#mpf'); $('#modal [data-close]').onclick = closeModal;
   const gov = f.querySelector('[name=gov]'); if (gov) gov.onchange = () => { $('#mpDist').innerHTML = mpDistInput(gov.value, ''); };
   const uni = f.querySelector('[name=university]'); if (uni) uni.onchange = () => { $('#mpFac').innerHTML = facSelect(uni.value, ''); };
@@ -1029,9 +1029,10 @@ function bindMpForm(key, p) {
         fields[k] = v;
       }
     }
-    const r = await busy(f.querySelector('[type=submit]'), () => call('UPDATE_MY_PROFILE', { fields }));
+    const r = await busy(f.querySelector('[type=submit]'), () => call('UPDATE_MY_PROFILE', personId ? { fields, personId } : { fields }));
     if (!r.success) return err(r.message);
     closeModal(); toast('اتحفظ ✓');
+    if (personId) { if (r.profile) S.person = r.profile; S.memAll = null; S.former = null; S.gaData = null; render(); return; }
     const me = await call('GET_ME'); if (me.success) S.me = me; render();
   };
 }
