@@ -625,7 +625,7 @@ function homeView() {
     : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة (الترقية بالأقدمية والاختيار وفق اللائحة)</small></div></div>` : '';
   const bd = (pr.board || []).find(x => !x.to_date), sub = [p.grade, p.workplace].filter(Boolean);
   return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="m-hero">
-      <div class="m-hero-row"><div class="m-av">${esc((p.full_name || '؟').trim()[0])}</div>
+      <div class="m-hero-row"><div class="m-av m-av-ph">${photoImg(p)}</div>
         <div style="flex:1;min-width:0"><div class="m-hi">${esc(C.ORG_NAME)}</div><h2>${esc((p.full_name || '').split(' ').slice(0, 3).join(' '))}</h2>
           ${sub.length ? `<div class="m-sub">${sub.map(esc).join(' · ')}</div>` : ''}
           <div class="m-tags">${bd ? `<span class="m-tag ok">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}</span></div></div></div>
@@ -895,7 +895,7 @@ const MP_SECS = {
 };
 // ── الصورة الشخصية: المعتمدة من الخادم (PHOTO_GET) وإلا صورة افتراضية حسب النوع والسن ──
 const avSrc = (gender, bd, rel) => { const a = exactAgeYears(bd), f = gender === 'أنثى' || ['ابنة', 'زوجة', 'أم', 'أخت', 'حفيدة'].includes(rel);
-  const kid = a != null ? a < 16 : ['ابن', 'ابنة', 'حفيد', 'حفيدة'].includes(rel); return 'img/av/' + (kid ? (f ? 'girl' : 'boy') : (f ? 'woman' : 'man')) + '.svg'; };
+  const kid = a != null ? a < 16 : ['ابن', 'ابنة', 'حفيد', 'حفيدة'].includes(rel); return 'img/av/' + (kid ? (f ? 'girl' : 'boy') : a != null && a >= 55 ? (f ? 'oldwoman' : 'oldman') : (f ? 'woman' : 'man')) + '.svg'; };
 S.photos = S.photos || {};
 const photoImg = (p, cls = '') => { const bd = p.birth_date || birthFromNid(p.national_id), d = avSrc(p.gender, bd);
   return `<img class="ph ${cls}" alt="" src="${S.photos[p.id] || d}"${p.has_photo && !S.photos[p.id] ? ` data-photo="${p.id}"` : ''}>`; };

@@ -477,33 +477,8 @@ const ENTRY = {
   guest: { ic: '🤝', t: 'الزوار', s: 'غير الأعضاء — الفعاليات فقط', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'جهة العمل (اختياري)' },
 };
 const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 'staff' : 'member';
-// ── رسوم الأشخاص (Vector) لفئات الدخول بدل الرموز التعبيرية — بأسلوب مسطّح واقعي بظلال خفيفة ──
-const LG_PEOPLE = (() => {
-  const face = (skin, shade) => `<path d="M50 70v10" stroke="${shade}" stroke-width="12" stroke-linecap="round"/>
-    <ellipse cx="50" cy="47" rx="17" ry="20" fill="${skin}"/><ellipse cx="33.5" cy="49" rx="3" ry="4.5" fill="${shade}"/><ellipse cx="66.5" cy="49" rx="3" ry="4.5" fill="${shade}"/>
-    <path d="M37 60q13 12 26 0q-3 9-13 10q-10-1-13-10z" fill="${shade}" opacity=".35"/>
-    <ellipse cx="43" cy="48" rx="1.8" ry="2.1" fill="#2b2118"/><ellipse cx="57" cy="48" rx="1.8" ry="2.1" fill="#2b2118"/>
-    <path d="M39.5 43.5q3.5-2 7 0M53.5 43.5q3.5-2 7 0" stroke="#3a2a1e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    <path d="M50 49v6.5q-1.5 1-3 .5" stroke="${shade}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-    <path d="M45 61q5 3 10 0" stroke="#8a4a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
-  const wrap = (bg, body) => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="50" cy="50" r="50"/></clipPath></defs>
-    <g clip-path="url(#lgc)"><rect width="100" height="100" fill="${bg}"/>${body}</g></svg>`;
-  return {
-    emp: wrap('#e9e1f5', `<path d="M12 100q2-24 38-26q36 2 38 26z" fill="#2f3a4f"/><path d="M41 75l9 14l9-14z" fill="#fff"/><path d="M48 77h4l1.5 4l-3.5 17l-3.5-17z" fill="#7c4bb6"/>
-      <path d="M41 75l-7 6l9 9zM59 75l7 6l-9 9z" fill="#3d4a63"/>${face('#e2b48f', '#c99470')}
-      <path d="M32 44q-2-22 18-23q20 1 18 23q-3-11-9-13q-9 5-24 3q-2 4-3 10z" fill="#2b2118"/>`),
-    retiree: wrap('#fdf0d5', `<path d="M12 100q2-24 38-26q36 2 38 26z" fill="#6b5b4b"/><path d="M41 75l9 12l9-12z" fill="#f4efe6"/><path d="M38 76l12 24M62 76l-12 24" stroke="#57493b" stroke-width="2"/>
-      ${face('#dcae8c', '#c39373')}<path d="M33 41q1-19 17-19q16 0 17 19q-4-8-10-9q-7 3-14 0q-6 2-10 9z" fill="#d9d6d0"/>
-      <path d="M42 56q8 4 16 0q-2 6-8 6q-6 0-8-6z" fill="#d9d6d0"/><path d="M37 46h10M53 46h10M47 46q3-2 6 0" stroke="#3b3b3b" stroke-width="1.5" fill="none"/>
-      <rect x="37.5" y="43" width="9.5" height="7" rx="2.5" fill="none" stroke="#3b3b3b" stroke-width="1.5"/><rect x="53" y="43" width="9.5" height="7" rx="2.5" fill="none" stroke="#3b3b3b" stroke-width="1.5"/>`),
-    outsource: wrap('#dff1ea', `<path d="M12 100q2-24 38-26q36 2 38 26z" fill="#3c6e91"/><path d="M26 82l10-7l6 25h-12zM74 82l-10-7l-6 25h12z" fill="#f2a530"/>
-      <path d="M27 90h14M59 90h14" stroke="#e8eef2" stroke-width="2.5"/>${face('#c8936c', '#ad7a56')}
-      <path d="M31 40q0-20 19-20q19 0 19 20z" fill="#f6c23c"/><rect x="28" y="38" width="44" height="5" rx="2.5" fill="#e0a920"/><path d="M50 20v18" stroke="#e0a920" stroke-width="3"/>`),
-    guest: wrap('#fde6ea', `<path d="M12 100q2-24 38-26q36 2 38 26z" fill="#b5476b"/><path d="M38 76q12 10 24 0" stroke="#e8d3da" stroke-width="3" fill="none"/>
-      <path d="M30 48q-4-28 20-28q24 0 20 28q2 14-6 22l-3-30q-11 6-22 0l-3 30q-8-8-6-22z" fill="#2c1f2a"/>${face('#ecc1a0', '#d4a07e')}
-      <path d="M33 42q4-17 17-17q13 0 17 17q-8-8-17-9q-9 1-17 9z" fill="#2c1f2a"/>`),
-  };
-})();
+// ── رسوم الأشخاص: مكتبة Avataaars (DiceBear، مجانية للاستخدام التجاري) مولَّدة مسبقاً في web/img/av ──
+const LG_PEOPLE = Object.fromEntries([['emp', 'man'], ['retiree', 'oldman'], ['outsource', 'worker'], ['guest', 'guest']].map(([k, f]) => [k, `<img src="img/av/${f}.svg" alt="">`]));
 const LG_ICONS = {
   grant: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S9.5 3 7 4.5 8.5 8 12 8zm0 0s2.5-5 5-3.5S15.5 8 12 8z"/></svg>',
   trip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18c2.5 0 2.5-1.5 5-1.5s2.5 1.5 5 1.5 2.5-1.5 5-1.5 2 1 3 1.3"/><path d="M12 14V4l6 4-6 2"/><path d="M6 14h12"/></svg>',
@@ -560,7 +535,7 @@ function loginQuickView() {
   const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
   return `<div class="login lg2 lg-q"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
   <main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b></div>
-    <div class="box"><div class="lg-me"><div class="lg-av">${esc(nm.trim()[0] || '؟')}</div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
+    <div class="box"><div class="lg-me"><div class="lg-av"><img src="${esc(v.av || 'img/av/man.svg')}" alt=""></div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
       <p>الرقم الوظيفي <b dir="ltr">${esc(v.id)}</b> · الموبايل المنتهي بـ <b dir="ltr">${esc(String(v.mobile).slice(-3))}</b></p></div>
       <form id="lf" novalidate><input type="hidden" name="id" value="${esc(v.id)}"><input type="hidden" name="mobile" value="${esc(v.mobile)}">
         <label class="f lg-pin"><span>آخر 4 أرقام من رقمك القومي</span><input class="input" name="secret" id="lfSec" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="• • • •" required></label>
@@ -632,7 +607,7 @@ function bindLogin() {
     saveSession(r.token, kind, remember);
     S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
     location.hash = kind === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
-    try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' ') })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
+    try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
 
