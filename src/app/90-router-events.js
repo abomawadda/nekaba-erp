@@ -400,6 +400,7 @@ function bindPage(gridOnly) {
     const r = await call('PROMO_ROUND_SAVE', f); if (!r.success) return toast(r.message, true); toast('تم الحفظ'); render(); };
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
+  on('promoCardSave', () => promoCardPNG());
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {

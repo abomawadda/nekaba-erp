@@ -1805,12 +1805,62 @@ function bindPromoFilters() {
   });
   const q = $('#prQ'); if (q) { let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.promoF.q = q.value; redraw(); }, 250); }; }
 }
+// ── بطاقة تهنئة العضو عند اعتماد ترقيته (تظهر في الرئيسية + حفظها صورة للمشاركة) ──
+function promoCongratsCard(p, pm) {
+  const w = pm.won, name = (p.full_name || '').split(' ').slice(0, 3).join(' ');
+  const meta = [w.eff ? `<span><i>سريان الدرجة</i><b>${dt(w.eff)}</b></span>` : '',
+    w.dec_no ? `<span><i>الأمر الإداري</i><b>رقم ${esc(w.dec_no)}</b></span>` : '',
+    w.dec_date ? `<span><i>تاريخ الأمر</i><b>${dt(w.dec_date)}</b></span>` : ''].join('');
+  return `<div class="pcg" role="region" aria-label="تهنئة بالترقية">
+    <div class="pcg-conf" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+    <div class="pcg-top"><img src="img/logo-union.png" alt=""><small>${esc(C.ORG_NAME)}</small></div>
+    <div class="pcg-k">ألف مبروك</div>
+    <h3 class="pcg-name">${esc(name)}</h3>
+    <p class="pcg-msg">تتقدّم النقابة بخالص التهنئة بمناسبة صدور قرار ترقيتك إلى</p>
+    <div class="pcg-grade"><span>الدرجة</span>${esc(w.to)}</div>
+    ${meta ? `<div class="pcg-meta">${meta}</div>` : ''}
+    <p class="pcg-wish">متمنّين لك دوام التوفيق والمزيد من النجاح</p>
+    <div class="pcg-foot"><small>${esc((pm.round && pm.round.title) || 'حركة الترقيات')}</small>
+      <button class="btn sm" data-act="promoCardSave">📥 حفظ البطاقة صورة</button></div>
+  </div>`;
+}
+async function promoCardPNG() {
+  const pm = S.promo || {}, w = pm.won; if (!w) return;
+  const p = S.me.profile.person, name = (p.full_name || '').split(' ').slice(0, 3).join(' ');
+  try { await Promise.all(['700 60px "Readex Pro"', '600 30px "IBM Plex Sans Arabic"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'); c.direction = 'rtl'; c.textAlign = 'center';
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2e1650'); g.addColorStop(.55, '#46256b'); g.addColorStop(1, '#7c4bb6');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const cols = ['#f9b224', '#ffd76a', '#ffffff', '#c9a7ff', '#ff8fb1'];
+  for (let i = 0; i < 90; i++) { const x = (i * 137.5) % W, y = (i * 89.3) % (H * .42); c.save(); c.translate(x, y); c.rotate(i); c.globalAlpha = .55; c.fillStyle = cols[i % 5]; c.fillRect(-7, -3, 14, 6); c.restore(); }
+  c.strokeStyle = '#f9b224'; c.lineWidth = 6; c.strokeRect(40, 40, W - 80, H - 80); c.lineWidth = 1.5; c.strokeRect(58, 58, W - 116, H - 116);
+  const logo = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = 'img/logo-union.png'; });
+  if (logo) { c.save(); c.beginPath(); c.arc(W / 2, 200, 82, 0, 7); c.fillStyle = '#fff'; c.fill(); c.clip(); c.drawImage(logo, W / 2 - 70, 130, 140, 140); c.restore(); }
+  const T = (t, y, font, col) => { c.font = font; c.fillStyle = col; c.fillText(t, W / 2, y); };
+  T(C.ORG_NAME, 330, '500 34px "IBM Plex Sans Arabic", Cairo', '#e9dcff');
+  T('ألف مبروك', 470, '700 104px "Readex Pro", Cairo', '#f9b224');
+  T(name, 590, '700 64px "Readex Pro", Cairo', '#fff');
+  T('تتقدّم النقابة بخالص التهنئة بمناسبة صدور قرار ترقيتك إلى', 680, '500 34px "IBM Plex Sans Arabic", Cairo', '#e9dcff');
+  c.fillStyle = 'rgba(249,178,36,.14)'; c.strokeStyle = '#f9b224'; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(170, 720, W - 340, 150, 36); c.fill(); c.stroke();
+  T('الدرجة', 770, '500 30px "IBM Plex Sans Arabic", Cairo', '#ffd76a'); T(w.to, 840, '700 62px "Readex Pro", Cairo', '#fff');
+  const meta = [w.eff && 'اعتباراً من ' + fmtDate(w.eff), w.dec_no && 'أمر إداري رقم ' + w.dec_no, w.dec_date && 'بتاريخ ' + fmtDate(w.dec_date)].filter(Boolean).join('  ·  ');
+  if (meta) T(meta, 950, '500 32px "IBM Plex Sans Arabic", Cairo', '#fff');
+  T('متمنّين لك دوام التوفيق والمزيد من النجاح', 1060, '600 38px "IBM Plex Sans Arabic", Cairo', '#ffd76a');
+  T((pm.round && pm.round.title) || 'حركة الترقيات', 1200, '400 28px "IBM Plex Sans Arabic", Cairo', '#cdb8ee');
+  cv.toBlob(async b => {
+    const file = new File([b], 'promotion-congrats.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'ألف مبروك الترقية' }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+}
 function homeView() {
   const pr = S.me.profile, p = pr.person, c = pr.completeness;
   const elig = pr.eligibleToday, ms = S.mySum || { ben: 0, fam: (pr.family || []).length };
   const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
   const quick = QUICK.map(k => k === 'profile' ? { i: '🪪', b: 'ملفي', href: '#/profile' } : MEMBER_SERVICES.find(x => x.key === k));
-  const pm = S.promo || {}, promoBox = pm.won ? `<div class="promo-box won">🎉 <div><b>مبروك! صدر قرار ترقيتك إلى «${esc(pm.won.to)}»</b><small>${esc(pm.round.title)}${pm.won.eff ? ' · اعتباراً من ' + dt(pm.won.eff) : ''}${pm.won.dec_no ? ' · أمر إداري رقم ' + esc(pm.won.dec_no) : ''}${pm.won.dec_date ? ' بتاريخ ' + dt(pm.won.dec_date) : ''}</small></div></div>`
+  const pm = S.promo || {}, promoBox = pm.won ? promoCongratsCard(p, pm)
     : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة (الترقية بالأقدمية والاختيار وفق اللائحة)</small></div></div>` : '';
   const bd = (pr.board || []).find(x => !x.to_date), sub = [p.grade, p.workplace].filter(Boolean);
   return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="m-hero">
@@ -7923,6 +7973,7 @@ function bindPage(gridOnly) {
     const r = await call('PROMO_ROUND_SAVE', f); if (!r.success) return toast(r.message, true); toast('تم الحفظ'); render(); };
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
+  on('promoCardSave', () => promoCardPNG());
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
