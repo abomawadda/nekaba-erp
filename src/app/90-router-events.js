@@ -3025,8 +3025,14 @@ window.addEventListener('hashchange', () => {
   closeDP();
   if (dlgState) closeDlg(null);
   if (!$('#modal').hidden) closeModal();
-  render();
+  // الانتقال لتبويب/صفحة أخرى يبدأ من أعلى الصفحة (لا عند تغيير مرشحات نفس الصفحة)
+  const base = (location.hash || '').split('?')[0], top = base !== lastRoute; lastRoute = base;
+  const toTop = () => { window.scrollTo(0, 0); document.scrollingElement && (document.scrollingElement.scrollTop = 0); document.querySelectorAll('.main,.content').forEach(e => e.scrollTop = 0); };
+  if (top) toTop();
+  Promise.resolve(render()).finally(() => { if (top) requestAnimationFrame(toTop); });
 });
+let lastRoute = (location.hash || '').split('?')[0];
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 boot();
 window.__erp = { S, call, grantRequestHTML, printDoc, closeModal };   // للاختبار الآلي ومعاينة النماذج
 })();

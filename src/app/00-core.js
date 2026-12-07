@@ -22,17 +22,50 @@ document.addEventListener('click', async e => {
 // تذييل موحّد: الحقوق ورقم الإصدار (من config.js)
 const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>·</span>الإصدار ${esc(C.APP_VERSION || '')}</footer>`;
 
+// ── العمل دون إنترنت: آخر نسخة من بيانات «القراءة» تُحفظ على الجهاز وتُعرض عند الانقطاع.
+// العمليات (حفظ/اعتماد/دفع…) لا تُنفَّذ دون اتصال إطلاقاً — كل منطق مالي يبقى على الخادم.
+const OC_PFX = 'erp_oc:';
+const OC_WRITE = /SAVE|UPDATE|DELETE|DEL_|_DEL|ADD|APPROVE|REJECT|CREATE|SET|SUBMIT|POST|PAY|LOGIN|LOGOUT|STATUS|REACT|SEND|CANCEL|ISSUE|VOID|CLOSE|OPEN|UPLOAD|IMPORT|RESET|CHANGE|REGISTER|BATCH|TOGGLE|MARK|ASSIGN|REQUEST|VERIFY|PIN|PASS|READ|SEEN|REMOVE|RESTORE|MOVE|EDIT|GRANT|REVOKE|ARCHIVE/;
+const ocKey = (a, p) => OC_PFX + a + ':' + JSON.stringify(p || {});
+function ocClear() { try { Object.keys(localStorage).filter(k => k.startsWith(OC_PFX)).forEach(k => localStorage.removeItem(k)); } catch (_) {} }
+function ocPut(k, r) {
+  const v = JSON.stringify({ t: Date.now(), r }); if (v.length > 400000) return;
+  try { localStorage.setItem(k, v); } catch (_) { ocClear(); try { localStorage.setItem(k, v); } catch (__) {} }
+}
 async function call(action, payload = {}) {
-  let r;
+  let r, net = true;
+  const read = !OC_WRITE.test(action) && !!S.token;
   try {
     const res = await fetch(C.API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, payload, token: S.token }) });
     r = await res.json();
-  } catch (_) { r = { success: false, message: 'تعذّر الاتصال. تأكد من الإنترنت وحاول تاني.' }; }
-  if (r && r.expired) { logout(true); }
+  } catch (_) { net = false; }
+  if (!net) {
+    if (read) { try { const c = JSON.parse(localStorage.getItem(ocKey(action, payload)) || 'null'); if (c && c.r) { netState(false); return Object.assign({}, c.r, { offline: true, cachedAt: c.t }); } } catch (_) {} }
+    netState(false);
+    return { success: false, offline: true, message: read ? 'لا يوجد اتصال بالإنترنت، وهذه الصفحة لم تُفتح من قبل على هذا الجهاز.' : 'لا يوجد اتصال بالإنترنت — لا يمكن تنفيذ هذه العملية الآن. ستعمل فور عودة الاتصال.' };
+  }
+  netState(true);
+  if (r && r.expired) { ocClear(); logout(true); }
+  if (r && r.success && /^LOGIN_/.test(action)) ocClear();
+  if (r && r.success && read) ocPut(ocKey(action, payload), r);
   if (r && r.success && r.token && !/^LOGIN_/.test(action)) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
   return r || { success: false, message: 'رد غير متوقع.' };
 }
+// شريط حالة الاتصال + تحديث تلقائي عند العودة
+let netOff = false;
+function netState(on) {
+  on = on && navigator.onLine !== false;
+  if (on === !netOff) return; netOff = !on;
+  let bar = document.getElementById('netBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'netBar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
+  bar.textContent = netOff ? '📡 أنت غير متصل بالإنترنت — تعرض آخر بيانات محفوظة، والعمليات متوقفة حتى عودة الاتصال' : '✅ عاد الاتصال — جارٍ التحديث';
+  bar.className = netOff ? 'off' : 'on';
+  document.body.classList.toggle('is-offline', netOff);
+  if (!netOff) setTimeout(() => { if (!netOff) bar.className = ''; }, 2500);
+}
+window.addEventListener('offline', () => netState(false));
+window.addEventListener('online', () => { netState(true); if (S.token) { if (!S.me) boot(); else render(); } });
 window.toastTheme = n => toast('المظهر: ' + n);
 function toast(msg, bad = false) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
@@ -45,6 +78,7 @@ function saveSession(token, kind, remember = true) {
 }
 function logout(expired) {
   S.token = null; S.me = null;
+  ocClear();
   try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
   if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
   location.hash = '#/login'; render();
