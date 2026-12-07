@@ -684,7 +684,13 @@
 :where(:root[data-theme=dark]) .fc.miss{background:#352d1b;color:#e7be9e}
 @media(min-width:900px){:where(:root[data-theme=dark]) .top button{background:rgba(27,21,38,.92);color:#cdbcee}
 :where(:root[data-theme=dark]) .top .gs input{background:rgba(27,21,38,.96)}
-}
+}:where(:root[data-theme=dark]) .lg-slides{background:linear-gradient(135deg,#221930,#352d1b);border:1px solid #3b2c4e}
+:where(:root[data-theme=dark]) .lg-slide b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .lg-dots s{background:#37284f}
+:where(:root[data-theme=dark]) .lg-trust{background:#202920}
+:where(:root[data-theme=dark]) .lg-me h2{color:#cbb4e5}
+:where(:root[data-theme=dark]) .lg-other{color:#b193d3}
+
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
 :where(:root[data-theme=dark]) ::-webkit-scrollbar{background:#100c17} :where(:root[data-theme=dark]) ::-webkit-scrollbar-thumb{background:#3b3050;border-radius:8px}

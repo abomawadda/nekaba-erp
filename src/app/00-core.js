@@ -477,15 +477,25 @@ const ENTRY = {
   guest: { ic: '🤝', t: 'الزوار', s: 'غير الأعضاء — الفعاليات فقط', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'جهة العمل (اختياري)' },
 };
 const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 'staff' : 'member';
+// ── «مرحباً بعودتك»: يُحفظ على هذا الجهاز فقط (عند «تذكرني») الرقم الوظيفي والموبايل والاسم الأول ⇒ الدخول التالي بآخر 4 أرقام فقط ──
+const LG_KEY = 'erp_last_member';
+const lgSaved = () => { try { const v = JSON.parse(localStorage.getItem(LG_KEY) || 'null'); return v && v.id && v.mobile ? v : null; } catch (_) { return null; } };
+const lgGreet = () => { const h = new Date().getHours(); return h < 12 ? ['صباح الخير', '☀️'] : h < 18 ? ['مساء الخير', '🌤️'] : ['مساء الخير', '🌙']; };
+const LG_SLIDES = [['🎁', 'المنح والمزايا', 'قدّم طلب منحتك وتابعها حتى الصرف'], ['🚌', 'الرحلات والمصايف', 'احجز مكانك وتابع دورك أولاً بأول'], ['📚', 'الكتب بالتقسيط', 'اطلب كتبك وتابع أقساطك بسهولة'], ['🩺', 'رعايتي الطبية', 'الدليل الطبي وخصومات الأعضاء']];
 function loginView() {
-  const t = S.lgTab || 'pick', c = ENTRY[t], mode = S.lgMode || 'login';
+  if (!S.lgTab && lgSaved()) S.lgTab = 'quick';
+  const t = S.lgTab || 'pick'; if (t === 'quick') return loginQuickView();
+  const _t = t, c = ENTRY[t], mode = S.lgMode || 'login';
   const hero = `<aside class="lg-hero"><div class="lg-brand"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(C.ORG_NAME)}</small></div></div>
     <h1 class="slogan">${esc(APP_SLOGAN)}</h1>
     <ul class="lg-feat"><li>🎁 المنح والمزايا</li><li>🚌 الرحلات والأنشطة والمصايف</li><li>📚 الكتب بالتقسيط</li><li>🩺 الرعاية الطبية «رعايتي»</li></ul>
     <small class="lg-foot">بوابة واحدة للأعضاء والمعاشات والتعهيد والزوار</small></aside>`;
   let body;
-  if (t === 'pick') body = `<div class="lg-ttl"><h2>أهلاً بك 👋</h2><p>اختر فئتك للدخول</p></div>
-    <button type="button" class="lg-cat main" data-lg="emp"><i>${ENTRY.emp.ic}</i><span><b>${ENTRY.emp.t}</b></span><em>الأساسي</em></button>
+  const [gr, gi] = lgGreet();
+  if (t === 'pick') body = `<div class="lg-ttl"><h2>${gr} ${gi}</h2><p>أهلاً بك في بوابة أعضاء النقابة</p></div>
+    <div class="lg-slides" aria-hidden="true">${LG_SLIDES.map((x, i) => `<div class="lg-slide${i ? '' : ' on'}"><i>${x[0]}</i><span><b>${x[1]}</b><small>${x[2]}</small></span></div>`).join('')}
+      <div class="lg-dots">${LG_SLIDES.map((_, i) => `<s class="${i ? '' : 'on'}"></s>`).join('')}</div></div>
+    <button type="button" class="lg-cta" data-lg="emp"><span><b>دخول الأعضاء</b><small>العاملون بالمصرية للاتصالات</small></span><i>←</i></button>
     <div class="lg-sep"><span>فئات أخرى · دخول أو تسجيل جديد</span></div>
     <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i>${ENTRY[k].ic}</i><span><b>${ENTRY[k].t}</b></span></button>`).join('')}</div>`;
   else {
@@ -511,13 +521,31 @@ function loginView() {
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
   return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
-    <div class="box">${body}</div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
+    <div class="box">${body}<div class="lg-trust">🔒 دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</div></div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
+}
+function loginQuickView() {
+  const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
+  return `<div class="login lg2 lg-q"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
+  <main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b></div>
+    <div class="box"><div class="lg-me"><div class="lg-av">${esc(nm.trim()[0] || '؟')}</div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
+      <p>الرقم الوظيفي <b dir="ltr">${esc(v.id)}</b> · الموبايل المنتهي بـ <b dir="ltr">${esc(String(v.mobile).slice(-3))}</b></p></div>
+      <form id="lf" novalidate><input type="hidden" name="id" value="${esc(v.id)}"><input type="hidden" name="mobile" value="${esc(v.mobile)}">
+        <label class="f lg-pin"><span>آخر 4 أرقام من رقمك القومي</span><input class="input" name="secret" id="lfSec" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="• • • •" required></label>
+        <input type="checkbox" name="remember" checked hidden>
+        <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
+      <button type="button" class="lg-other" data-lgforget>ليس أنت؟ الدخول بحساب آخر</button>
+      <div class="lg-trust">🔒 دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</div></div>
+    <div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}</main></div>`;
 }
 function bindLogin() {
   const app = $('#app');
+  clearInterval(S.lgSlideT); const sl = app.querySelectorAll('.lg-slide'), dots = app.querySelectorAll('.lg-dots s');
+  if (sl.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let k = 0; S.lgSlideT = setInterval(() => { if (!document.body.contains(sl[0])) return clearInterval(S.lgSlideT); sl[k].classList.remove('on'); dots[k].classList.remove('on'); k = (k + 1) % sl.length; sl[k].classList.add('on'); dots[k].classList.add('on'); }, 3200); }
+  const fg = app.querySelector('[data-lgforget]'); if (fg) fg.onclick = () => { try { localStorage.removeItem(LG_KEY); } catch (_) {} S.lgTab = 'emp'; S.lgMode = 'login'; render(); };
+  const q = S.lgTab === 'quick', qs = q && $('#lfSec'); if (qs) { setTimeout(() => qs.focus(), 80); qs.oninput = () => { qs.value = toEnDigits(qs.value).replace(/\D/g, '').slice(0, 4); if (qs.value.length === 4) $('#lf').requestSubmit(); }; }
   app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
   app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { S.lgMode = b.dataset.lgm; render(); });
-  const t = S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');
+  const t = S.lgTab === 'quick' ? 'emp' : S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');
   if (idIn) setTimeout(() => idIn.focus(), 50);
   const eye = $('#lfEye'); if (eye) eye.onclick = () => { const show = sec.type === 'password'; sec.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈' : '👁'; };
   const rf = $('#rf');
@@ -571,6 +599,7 @@ function bindLogin() {
     saveSession(r.token, kind, remember);
     S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
     location.hash = kind === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' ') })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
 
