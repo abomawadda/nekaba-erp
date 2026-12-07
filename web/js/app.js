@@ -2913,20 +2913,30 @@ function personView() {
   const tabs = [['data', '🏢 البيانات'], ['family', `👨‍👩‍👧 الأسرة (${fam.length})`], ['ben', '🏅 المزايا', !!b], ['career', '🕓 المسيرة'], ['board', '🏛️ المجلس', (pr.board || []).length > 0], ['card', '💳 البطاقة'], ['docs', '📎 المستندات']].filter(t => t[2] !== false);
   const kpi = (i, v, l, t) => `<a class="kpi" ${t ? `data-ptab="${t}"` : ''}><i>${i}</i><div><b>${v}</b><small>${l}</small></div></a>`;
   const body = tab === 'docs' ? docsBox('person', p.id, '📎 مستندات العضو (بطاقة، مؤهل، قرارات…)') : tab === 'card' ? cardView(pr, true) : tab === 'family' ? familyView(pr, true) : tab === 'ben' ? benefitsBody(b, '🏅 ما استفاد به من النقابة', can('benefits.manage')) : tab === 'career' ? profileBody(pr, true, 'career')
-    : tab === 'board' ? profileBody(pr, true, 'board') : `<div class="dgrid">${profileBody(pr, true, 'job')}${profileBody(pr, true, 'personal')}</div>`;
+    : tab === 'board' ? profileBody(pr, true, 'board') : (() => { const ed = can('profile.edit'), bd = p.birth_date || birthFromNid(p.national_id);
+      return `<div class="mp mp-adm"><div class="mp-grid">
+        ${mpCard('personal', p, [['الاسم', p.full_name], ['الرقم القومي', p.national_id, 0, 1], ['تاريخ الميلاد', bd ? dt(bd) : '', 1], ['السن', exactAgeAr(bd), 0], ['النوع', p.gender], ['محافظة الميلاد', p.birth_gov], ['الحالة الاجتماعية', p.marital_status]], ed)}
+        ${mpCard('contact', p, null, ed)}
+        ${profileBody(pr, true, 'job')}
+        ${mpCard('edu', p, null, ed)}
+        ${mpCard('health', p, null, ed)}
+      </div>${profileBody(pr, true, 'personal')}</div>`; })();
   return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
-    <div class="card p360"><div class="pav">${esc((p.full_name || '؟').trim()[0])}</div>
-      <div class="pinfo"><h1>${esc(p.full_name)}</h1>
-        <div class="muted">${[p.job_title, p.workplace, p.job_id ? 'رقم وظيفي ' + p.job_id : ''].filter(Boolean).map(esc).join(' · ') || '—'}</div>
-        <div class="row" style="margin-top:6px"><span class="pill ${pr.eligibleToday ? 'ok' : 'warn'}">${pr.eligibleToday ? 'مستحق الدعم' : 'غير مستحق الدعم'}</span>
-          ${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}${p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(p.member_state)}</span>` : ''}
-          ${board ? `<span class="pill ok">🏛️ ${esc(board.role)}</span>` : ''}</div></div>
-      <div class="pacts">
+    <div class="mp mp-adm"><div class="mp-hero mp2">
+      <div class="mp2-top">
+        <span class="mp-av">${mpAvatar(p)}</span>
+        <div class="mp-who">${(() => { const n = nameParts(p.full_name); return `<h1 title="${esc(p.full_name)}"><span>${esc(n.first)}</span>${n.rest ? `<small>${esc(n.rest)}</small>` : ''}</h1>`; })()}
+          <div class="mp-tags"><span class="mp-id">رقم ${esc(p.job_id || '—')}</span>${p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(p.member_state)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}
+            <span class="pill ${pr.eligibleToday ? 'ok' : 'warn'}">${pr.eligibleToday ? 'مستحق الدعم' : 'غير مستحق الدعم'}</span>${board ? `<span class="pill ok">🏛️ ${esc(board.role)}</span>` : ''}</div></div>
+      </div>
+      <div class="mm-meta">${memberMeta(p)}</div>
+      ${pr.pcomp ? `<div class="mp2-prog" title="اكتمال الملف"><div><span>اكتمال الملف</span><b>${numAr(pr.pcomp.pct || 0)}٪</b></div><i><s style="width:${Math.max(0, Math.min(100, pr.pcomp.pct || 0))}%"></s></i></div>` : ''}
+      <div class="pacts mp-adm-acts">
         ${b && +b.total > 0 ? '<button class="btn sm gold" data-act="prtPersonBen">🖨️ تقرير المزايا</button>' : ''}
-        ${(pr.board || []).length ? `<button class="btn sm gold" data-bmrep="${p.id}">🏛️ تقرير عضو المجلس</button>` : ''}
-        </div></div>
+        ${(pr.board || []).length ? `<button class="btn sm gold" data-bmrep="${p.id}">🏛️ تقرير عضو المجلس</button>` : ''}</div>
+    </div></div>
     <div class="kpis p-kpis">${b ? kpi('🏅', money(b.total), 'إجمالي ما استفاد به', 'ben') : ''}${kpi('👨‍👩‍👧', numAr(fam.length), 'أفراد الأسرة', 'family')}
-      ${kpi('📋', c.percent + '%', 'اكتمال الملف' + (c.missing.length ? ' — ناقص ' + c.missing.length : ''), 'data')}${kpi('🕓', numAr((pr.movements || []).length), 'حركة مسجّلة', 'career')}</div>
+      ${pr.pcomp ? '' : kpi('📋', c.percent + '%', 'اكتمال الملف' + (c.missing.length ? ' — ناقص ' + c.missing.length : ''), 'data')}${kpi('🕓', numAr((pr.movements || []).length), 'حركة مسجّلة', 'career')}</div>
     ${c.missing.length ? `<div class="alert warn">بيانات ناقصة: ${c.missing.map(esc).join('، ')}</div>` : ''}
     <div class="subtabs">${tabs.map(([k, t]) => `<button data-ptab="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${body}`;
