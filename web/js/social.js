@@ -105,6 +105,7 @@
         <label>${F.subj}<input name="subject" ${F.ph ? `placeholder="${F.ph}"` : ''} value="${esc(same ? e.sub || '' : '')}" ${k === 'other' ? '' : 'required'}></label></div>` : ''}
       ${F.sex ? `<div class="oc-kinds sm"><label><input type="radio" name="sex" value="ولد" ${sex !== 'بنت' ? 'checked' : ''}><span>👦 ولد</span></label><label><input type="radio" name="sex" value="بنت" ${sex === 'بنت' ? 'checked' : ''}><span>👧 بنت</span></label></div>` : ''}
       ${F.title ? `<label>عنوان المناسبة<input name="title" required value="${esc(same ? e.t || '' : '')}" placeholder="مثال: حصول نجل الزميل على الدكتوراه"></label>` : ''}
+      ${M.feed && M.feed.mgr ? `<label>⏳ تظهر على الرئيسية حتى (اختياري)<input type="date" name="until" value="${esc(e.until || '')}"><small class="muted">بعد هذا التاريخ تختفي البطاقة من الرئيسية تلقائياً؛ فارغ = بلا انتهاء.</small></label>` : ''}
       <div class="grid2"><label>${F.date}<input type="date" name="date" value="${esc(e.date || new Date().toISOString().slice(0, 10))}"></label>
         ${F.style ? `<label>صيغة بطاقة النعي<select name="style"><option value="islamic" ${e.st !== 'neutral' ? 'selected' : ''}>إسلامية (آية قرآنية)</option><option value="neutral" ${e.st === 'neutral' ? 'selected' : ''}>عامة محايدة</option></select></label>` : ''}</div>
       <label>${k === 'death' ? 'كلمة النعي (اختياري)' : 'رسالة قصيرة (اختياري)'}<textarea name="body" rows="2">${esc(same ? e.b || '' : '')}</textarea></label>

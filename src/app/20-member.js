@@ -441,7 +441,10 @@ function promoAdminView() {
       <label class="f"><span>اسم الحركة</span><input class="input" name="title" required value="${esc(r ? r.title : 'حركة ترقيات يناير 2027')}"></label>
       <label class="f"><span>تاريخ القطع المحفوظ للحركة</span><input class="input" name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label>
       <button class="btn" style="align-self:end">${r ? 'حفظ' : 'إنشاء الحركة'}</button></div>
-      ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>` : ''}</form>
+      ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>
+      <div class="pr-hrow pr-cg"><label class="f"><span>🎉 تظهر بطاقة التهنئة من</span><input class="input" name="cg_from" type="date" value="${esc(r.congrats_from || '')}"></label>
+        <label class="f"><span>⏳ وتختفي بعد</span><input class="input" name="cg_until" type="date" value="${esc(r.congrats_until || '')}"></label></div>
+      <small class="muted">اتركهما فارغين لتظهر التهنئة فور الاعتماد ودون انتهاء. اضغط «حفظ» لتطبيق المؤقت.</small>` : ''}</form>
       ${r ? `<div class="row" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);gap:8px;align-items:flex-end;flex-wrap:wrap">
         <label class="f" style="min-width:210px;flex:0 1 240px;margin:0"><span>📅 حساب المستحقين حتى تاريخ محدد</span><input class="input" id="prAsOf" type="date" value="${esc(activeCutoff)}"></label>
         <button type="button" class="btn sm" id="prAsOfBtn">🔍 حساب المدد حتى هذا التاريخ</button>

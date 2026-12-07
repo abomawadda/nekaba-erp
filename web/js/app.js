@@ -22,17 +22,50 @@ document.addEventListener('click', async e => {
 // تذييل موحّد: الحقوق ورقم الإصدار (من config.js)
 const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>·</span>الإصدار ${esc(C.APP_VERSION || '')}</footer>`;
 
+// ── العمل دون إنترنت: آخر نسخة من بيانات «القراءة» تُحفظ على الجهاز وتُعرض عند الانقطاع.
+// العمليات (حفظ/اعتماد/دفع…) لا تُنفَّذ دون اتصال إطلاقاً — كل منطق مالي يبقى على الخادم.
+const OC_PFX = 'erp_oc:';
+const OC_WRITE = /SAVE|UPDATE|DELETE|DEL_|_DEL|ADD|APPROVE|REJECT|CREATE|SET|SUBMIT|POST|PAY|LOGIN|LOGOUT|STATUS|REACT|SEND|CANCEL|ISSUE|VOID|CLOSE|OPEN|UPLOAD|IMPORT|RESET|CHANGE|REGISTER|BATCH|TOGGLE|MARK|ASSIGN|REQUEST|VERIFY|PIN|PASS|READ|SEEN|REMOVE|RESTORE|MOVE|EDIT|GRANT|REVOKE|ARCHIVE/;
+const ocKey = (a, p) => OC_PFX + a + ':' + JSON.stringify(p || {});
+function ocClear() { try { Object.keys(localStorage).filter(k => k.startsWith(OC_PFX)).forEach(k => localStorage.removeItem(k)); } catch (_) {} }
+function ocPut(k, r) {
+  const v = JSON.stringify({ t: Date.now(), r }); if (v.length > 400000) return;
+  try { localStorage.setItem(k, v); } catch (_) { ocClear(); try { localStorage.setItem(k, v); } catch (__) {} }
+}
 async function call(action, payload = {}) {
-  let r;
+  let r, net = true;
+  const read = !OC_WRITE.test(action) && !!S.token;
   try {
     const res = await fetch(C.API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, payload, token: S.token }) });
     r = await res.json();
-  } catch (_) { r = { success: false, message: 'تعذّر الاتصال. تأكد من الإنترنت وحاول تاني.' }; }
-  if (r && r.expired) { logout(true); }
+  } catch (_) { net = false; }
+  if (!net) {
+    if (read) { try { const c = JSON.parse(localStorage.getItem(ocKey(action, payload)) || 'null'); if (c && c.r) { netState(false); return Object.assign({}, c.r, { offline: true, cachedAt: c.t }); } } catch (_) {} }
+    netState(false);
+    return { success: false, offline: true, message: read ? 'لا يوجد اتصال بالإنترنت، وهذه الصفحة لم تُفتح من قبل على هذا الجهاز.' : 'لا يوجد اتصال بالإنترنت — لا يمكن تنفيذ هذه العملية الآن. ستعمل فور عودة الاتصال.' };
+  }
+  netState(true);
+  if (r && r.expired) { ocClear(); logout(true); }
+  if (r && r.success && /^LOGIN_/.test(action)) ocClear();
+  if (r && r.success && read) ocPut(ocKey(action, payload), r);
   if (r && r.success && r.token && !/^LOGIN_/.test(action)) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
   return r || { success: false, message: 'رد غير متوقع.' };
 }
+// شريط حالة الاتصال + تحديث تلقائي عند العودة
+let netOff = false;
+function netState(on) {
+  on = on && navigator.onLine !== false;
+  if (on === !netOff) return; netOff = !on;
+  let bar = document.getElementById('netBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'netBar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
+  bar.textContent = netOff ? '📡 أنت غير متصل بالإنترنت — تعرض آخر بيانات محفوظة، والعمليات متوقفة حتى عودة الاتصال' : '✅ عاد الاتصال — جارٍ التحديث';
+  bar.className = netOff ? 'off' : 'on';
+  document.body.classList.toggle('is-offline', netOff);
+  if (!netOff) setTimeout(() => { if (!netOff) bar.className = ''; }, 2500);
+}
+window.addEventListener('offline', () => netState(false));
+window.addEventListener('online', () => { netState(true); if (S.token) { if (!S.me) boot(); else render(); } });
 window.toastTheme = n => toast('المظهر: ' + n);
 function toast(msg, bad = false) {
   const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
@@ -45,6 +78,7 @@ function saveSession(token, kind, remember = true) {
 }
 function logout(expired) {
   S.token = null; S.me = null;
+  ocClear();
   try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
   if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
   location.hash = '#/login'; render();
@@ -1717,7 +1751,10 @@ function promoAdminView() {
       <label class="f"><span>اسم الحركة</span><input class="input" name="title" required value="${esc(r ? r.title : 'حركة ترقيات يناير 2027')}"></label>
       <label class="f"><span>تاريخ القطع المحفوظ للحركة</span><input class="input" name="cutoff" type="date" required value="${esc(r ? r.cutoff : '2027-01-01')}"></label>
       <button class="btn" style="align-self:end">${r ? 'حفظ' : 'إنشاء الحركة'}</button></div>
-      ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>` : ''}</form>
+      ${r ? `<label class="md-chk"><input type="checkbox" name="show" ${r.show_due ? 'checked' : ''}> إظهار رسالة «في انتظار الدرجة» للأعضاء المستوفين</label>
+      <div class="pr-hrow pr-cg"><label class="f"><span>🎉 تظهر بطاقة التهنئة من</span><input class="input" name="cg_from" type="date" value="${esc(r.congrats_from || '')}"></label>
+        <label class="f"><span>⏳ وتختفي بعد</span><input class="input" name="cg_until" type="date" value="${esc(r.congrats_until || '')}"></label></div>
+      <small class="muted">اتركهما فارغين لتظهر التهنئة فور الاعتماد ودون انتهاء. اضغط «حفظ» لتطبيق المؤقت.</small>` : ''}</form>
       ${r ? `<div class="row" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);gap:8px;align-items:flex-end;flex-wrap:wrap">
         <label class="f" style="min-width:210px;flex:0 1 240px;margin:0"><span>📅 حساب المستحقين حتى تاريخ محدد</span><input class="input" id="prAsOf" type="date" value="${esc(activeCutoff)}"></label>
         <button type="button" class="btn sm" id="prAsOfBtn">🔍 حساب المدد حتى هذا التاريخ</button>
@@ -10642,8 +10679,14 @@ window.addEventListener('hashchange', () => {
   closeDP();
   if (dlgState) closeDlg(null);
   if (!$('#modal').hidden) closeModal();
-  render();
+  // الانتقال لتبويب/صفحة أخرى يبدأ من أعلى الصفحة (لا عند تغيير مرشحات نفس الصفحة)
+  const base = (location.hash || '').split('?')[0], top = base !== lastRoute; lastRoute = base;
+  const toTop = () => { window.scrollTo(0, 0); document.scrollingElement && (document.scrollingElement.scrollTop = 0); document.querySelectorAll('.main,.content').forEach(e => e.scrollTop = 0); };
+  if (top) toTop();
+  Promise.resolve(render()).finally(() => { if (top) requestAnimationFrame(toTop); });
 });
+let lastRoute = (location.hash || '').split('?')[0];
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 boot();
 window.__erp = { S, call, grantRequestHTML, printDoc, closeModal };   // للاختبار الآلي ومعاينة النماذج
 })();
