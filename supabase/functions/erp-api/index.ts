@@ -39,7 +39,7 @@ const secret = () => (secretP ||= sql`select value from core.secrets where key =
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
 const sign = async (b: string) => createHmac('sha256', await secret()).update(b).digest('base64url');
 async function issue(session: any) {
-  const ttl = session.kind === 'staff' ? 3 * 24 * 3600 : 180 * 24 * 3600;   // العضو تبقى جلسته على جهازه
+  const ttl = session.kind === 'staff' ? 12 * 3600 : 180 * 24 * 3600;   // العضو تبقى جلسته على جهازه
   const body = b64(JSON.stringify({ s: session, exp: Math.floor(Date.now() / 1000) + ttl }));
   return body + '.' + await sign(body);
 }
