@@ -39,7 +39,7 @@ const secret = () => (secretP ||= sql`select value from core.secrets where key =
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
 const sign = async (b: string) => createHmac('sha256', await secret()).update(b).digest('base64url');
 async function issue(session: any) {
-  const ttl = session.kind === 'staff' ? 12 * 3600 : 180 * 24 * 3600;   // العضو تبقى جلسته على جهازه
+  const ttl = session.kind === 'staff' ? 3 * 24 * 3600 : 180 * 24 * 3600;   // العضو تبقى جلسته على جهازه
   const body = b64(JSON.stringify({ s: session, exp: Math.floor(Date.now() / 1000) + ttl }));
   return body + '.' + await sign(body);
 }
@@ -80,7 +80,7 @@ const run = (action: string, payload: unknown, session: unknown) =>
   sql.begin(async (tx: any) => (await tx`select api.handle(${action}, ${tx.json(payload ?? {})}, ${session ? tx.json(session) : null}) as r`)[0].r);
 
 async function handle(action: string, payload: any, token: string, ip: string, ua: string) {
-  if (action === 'LOGIN_MEMBER' || action === 'LOGIN_ADMIN' || action === 'LOGIN_GUEST') {
+  if (action === 'LOGIN_MEMBER' || action === 'LOGIN_ADMIN' || action === 'LOGIN_GUEST' || action === 'LOGIN_LINK') {
     const k = action === 'LOGIN_ADMIN' ? 'ADM:' + String(payload?.username || '').toLowerCase().trim()
             : action === 'LOGIN_GUEST' ? 'GST:' + String(payload?.memberNo || '').toUpperCase().trim()
                                        : 'MEM:' + String(payload?.jobId || '').trim();
