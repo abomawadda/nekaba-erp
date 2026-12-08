@@ -1,5 +1,5 @@
 // ───────── الأنشطة والرحلات ─────────
-const BK_PILL = { 'مؤكد': 'ok', 'بانتظار السداد': 'warn', 'قائمة انتظار': 'warn', 'ملغى': 'bad', 'منتهٍ': '' };
+const BK_PILL = { 'شاركت ✓': 'ok', 'مؤكد': 'ok', 'بانتظار السداد': 'warn', 'قائمة انتظار': 'warn', 'ملغى': 'bad', 'منتهٍ': '' };
 const bkPill = s => `<span class="pill ${BK_PILL[s] ?? ''}">${esc(s)}</span>`;
 function tripsView() {
   const all = S.acts || [], mgr = can('activities.manage'), f = (S.actF = S.actF || { st: '', yr: '', q: '' });
@@ -8,7 +8,8 @@ function tripsView() {
   const q = f.q.trim().toLowerCase();
   const items = all.filter(a => (!f.st || a.status === f.st) && (!f.yr || String(a.start_date || '').startsWith(f.yr))
     && (!q || [a.title, a.location, a.kind].some(v => String(v || '').toLowerCase().includes(q))));
-  const stCls = st => st === 'الحجز مفتوح' ? 'ok' : st === 'ملغى' ? 'bad' : st === 'مسودة' ? 'warn' : '';
+  const grp = { open: items.filter(a => a.status === 'الحجز مفتوح'), past: items.filter(actIsPast) };
+  grp.next = items.filter(a => !grp.open.includes(a) && !grp.past.includes(a) && a.status !== 'ملغى');
   return `<div class="card act-head">
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;min-width:180px">🚌 الأنشطة والرحلات</h2>
@@ -24,14 +25,24 @@ function tripsView() {
         ${yrs.length > 1 ? `<select class="input" id="actyr" style="flex:1;min-width:110px"><option value="">كل السنوات</option>${yrs.map(y => `<option ${y === f.yr ? 'selected' : ''}>${y}</option>`).join('')}</select>` : ''}
       </div>` : ''}
     </div>
-    <div class="act-grid">${items.map(a => `<div class="card act-card" data-trip="${a.id}">
-      <div class="row" style="align-items:flex-start;gap:8px"><h3 style="margin:0;flex:1">🚌 ${esc(a.title)}</h3>${a.myStatus ? bkPill(a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(a.status)}</span>`}</div>
+    ${f.st ? `<div class="act-grid">${items.map(actCard).join('') || '<div class="card empty">لا توجد أنشطة مطابقة</div>'}</div>`
+      : [['🟢 مفتوحة للحجز', grp.open, 'لا توجد أنشطة مفتوحة للحجز حالياً'], ['🗓️ أنشطة قادمة', grp.next, 'لا توجد أنشطة قادمة معلنة'], ['✅ أنشطة سابقة', grp.past, 'لا توجد أنشطة سابقة']]
+        .filter(([, l], i) => l.length || i === 0).map(([t, l, e]) => `<div class="act-sec"><h3>${t} <small>${numAr(l.length)}</small></h3>
+          <div class="act-grid">${l.map(actCard).join('') || `<div class="card empty">${e}</div>`}</div></div>`).join('')}`;
+}
+const actIsPast = a => ['انتهى', 'مغلق'].includes(a.status) || (a.status !== 'الحجز مفتوح' && String(a.start_date || '') < new Date().toISOString().slice(0, 10));
+function actCard(a) {
+  const stCls = st => st === 'الحجز مفتوح' ? 'ok' : st === 'ملغى' ? 'bad' : st === 'مسودة' ? 'warn' : '';
+  const past = actIsPast(a), used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0);
+  return `<div class="card act-card${past ? ' past' : ''}" data-trip="${a.id}">
+      <div class="row" style="align-items:flex-start;gap:8px"><h3 style="margin:0;flex:1">🚌 ${esc(a.title)}</h3>${a.myStatus ? bkPill(past && a.myStatus !== 'ملغى' ? 'شاركت ✓' : a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(past ? (a.status === 'مغلق' ? 'تم التنفيذ' : a.status) : a.status)}</span>`}</div>
       <div class="muted" style="margin-top:4px">${[dt(a.start_date), esc(a.location || ''), esc(a.kind || '')].filter(Boolean).join(' · ')}</div>
-      <div class="row" style="margin-top:8px;gap:6px">${a.memberPrice != null ? `<span class="pill ok">للعضو من ${money(a.memberPrice)} ج</span>` : ''}
-        <span class="pill">${numAr(a.seatsLeft)} / ${numAr(a.capacity)} مقعد متاح</span></div></div>`).join('') || '<div class="card empty">لا توجد أنشطة مطابقة</div>'}</div>`;
+      <div class="row" style="margin-top:8px;gap:6px">${past ? `<span class="pill">👥 ${numAr(used)} مشارك</span>`
+        : `${a.memberPrice != null ? `<span class="pill ok">للعضو من ${money(a.memberPrice)} ج</span>` : ''}<span class="pill">${numAr(a.seatsLeft)} / ${numAr(a.capacity)} مقعد متاح</span>`}</div></div>`;
 }
 function tripView() {
   const a = S.trip; if (!a) return '';
+  if (['انتهى', 'مغلق'].includes(a.status)) return doneTripView(a);
   const mb = a.myBooking, fam = (S.me.profile && S.me.profile.family) || [];
   const prices = (a.prices || []).map(p => kvh(`${esc(p.label)} <small class="muted">(${esc(p.applies_to)}${p.max_age != null ? ' حتى ' + p.max_age + ' سنة' : ''}${p.takes_seat ? '' : ' · بدون كرسي'})</small>`,
     p.applies_to !== 'المرافق' && a.eligible !== false && +p.member_price < +p.full_price ? `${money(p.member_price)} <s class="muted">${money(p.full_price)}</s>` : money(p.full_price))).join('');
@@ -57,6 +68,32 @@ function tripView() {
   ${a.whatsapp_link && mb ? `<a class="card" style="display:block;text-decoration:none" href="${esc(a.whatsapp_link)}" target="_blank" rel="noopener">💬 جروب الرحلة على واتساب</a>` : ''}
   ${can('activities.manage') ? `<a class="btn" style="display:block;text-align:center;text-decoration:none" href="#/actadmin/${a.id}">⚙️ إدارة النشاط</a>` : ''}`;
 }
+function doneTripView(a) {
+  const mb = a.myBooking, closed = a.status === 'مغلق', used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0);
+  const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
+  const sups = a.supervisors || [];
+  const fact = (i, l, v) => `<div class="dt-fact"><i>${i}</i><div><small>${l}</small><b>${v}</b></div></div>`;
+  const myCard = mb ? (() => {
+    const ppl = mb.people || [], cnt = f => ppl.filter(f).length;
+    return `<div class="card dt-my"><div class="dt-my-h"><div><small>حجزي</small><b>${esc(mb.booking_no)}</b></div>${bkPill(mb.status)}</div>
+      <div class="dt-pax">${ppl.map(p => `<div class="dt-p ${isMem(p) ? 'm' : isComp(p) ? 'c' : 'f'}"><span class="dt-av">${isMem(p) ? '👤' : isComp(p) ? '🧳' : '👪'}</span>
+        <div class="dt-pn"><b>${esc(p.full_name)}</b><small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}</small></div><span class="dt-pp">${+p.price ? money(p.price) : '<em>معفى</em>'}</span></div>`).join('')}</div>
+      <div class="dt-legend"><span class="m">عضو ${cnt(isMem)}</span><span class="f">أسرة ${cnt(p => !isMem(p) && !isComp(p))}</span><span class="c">مرافق ${cnt(isComp)}</span></div>
+      <div class="dt-sum"><div><small>الإجمالي</small><b>${money(mb.total)}</b></div>${+mb.subsidy ? `<div class="g"><small>دعم النقابة</small><b>${money(mb.subsidy)}</b></div>` : ''}
+        <div class="ok"><small>المدفوع</small><b>${money(mb.paid)}</b></div>${+mb.total > +mb.paid ? `<div class="bad"><small>المتبقي</small><b>${money(+mb.total - +mb.paid)}</b></div>` : ''}</div>
+      <button class="btn sec block" style="margin-top:12px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
+  })() : `<div class="card dt-none"><i>📭</i><b>لم تشارك في هذا النشاط</b><small>${closed ? 'تم تنفيذ النشاط وإغلاق الحجز' : 'انتهى النشاط'} — تابع «الأنشطة المفتوحة للحجز» لتشارك في القادم.</small><a class="btn sm" href="#/trips" style="text-decoration:none;margin-top:10px">🚌 الأنشطة المتاحة</a></div>`;
+  return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
+  <div class="dt-hero"><div class="dt-badge">${closed ? '✅ تم التنفيذ · النشاط مغلق' : '✅ انتهى النشاط'}</div>
+    <h1>${esc(a.title)}</h1>${a.description ? `<p>${esc(a.description)}</p>` : ''}
+    <div class="dt-facts">${fact('📅', 'التاريخ', dt(a.start_date) + (a.end_date && a.end_date !== a.start_date ? ' — ' + dt(a.end_date) : ''))}
+      ${a.location ? fact('📍', 'الوجهة', esc(a.location)) : ''}${fact('👥', 'المشاركون', used + ' فرد')}
+      ${a.decision ? fact('📜', 'قرار المجلس', esc(a.decision.decision_no)) : ''}</div></div>
+  ${myCard}
+  ${sups.length ? `<div class="card"><h2>🧑‍✈️ مشرفو الرحلة</h2><div class="dt-sups">${sups.map(x => `<span class="dt-sup">${esc(x.full_name)}</span>`).join('')}</div></div>` : ''}
+  ${a.decision && a.decision.text ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار ${esc(a.decision.decision_no)}</small><div>${esc(a.decision.text)}</div></div>` : ''}
+  ${can('activities.manage') ? `<a class="btn" style="display:block;text-align:center;text-decoration:none" href="#/actadmin/${a.id}">⚙️ إدارة النشاط</a>` : ''}`;
+}
 function myBookingCard(b, a) {
   return `<div class="card"><h2>🎫 حجزي ${esc(b.booking_no)}<span class="sp"></span>${bkPill(b.status)}</h2>
     ${b.status === 'قائمة انتظار' ? `<div class="alert warn">أنت رقم ${b.waitlistNo} في قائمة الانتظار — هيتأكد لك تلقائياً لو فضي مكان.</div>` : ''}
@@ -68,10 +105,14 @@ function myBookingCard(b, a) {
     <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
 }
 function myTripsView() {
-  return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>` +
-    ((S.myBk || []).map(b => `<div class="card" data-trip="${b.activity.id}" style="cursor:pointer"><h2>${esc(b.activity.title)}<span class="sp"></span>${bkPill(b.status)}</h2>
-      <div class="muted">${dt(b.activity.start_date)} · ${b.people.length} فرد · ${money(b.total)} ج${+b.paid ? ' · مدفوع ' + money(b.paid) : ''}</div></div>`).join('')
-     || '<div class="card empty">لا توجد حجوزات</div>');
+  const all = (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity);
+  const past = all.filter(b => actIsPast(b.activity)), cur = all.filter(b => !past.includes(b));
+  const card = b => `<div class="card act-card${past.includes(b) ? ' past' : ''}" data-trip="${b.activity.id}" style="cursor:pointer"><div class="row" style="align-items:flex-start;gap:8px"><h3 style="margin:0;flex:1">🚌 ${esc(b.activity.title)}</h3>${bkPill(b.status)}</div>
+      <div class="muted" style="margin-top:4px">${dt(b.activity.start_date)} · ${esc(b.booking_no)}</div>
+      <div class="row" style="margin-top:8px;gap:6px"><span class="pill">👥 ${numAr(b.people.length)} فرد</span><span class="pill">${money(b.total)} ج</span>${+b.paid ? `<span class="pill ok">مدفوع ${money(b.paid)}</span>` : ''}${+b.total > +b.paid ? `<span class="pill bad">متبقٍ ${money(+b.total - +b.paid)}</span>` : ''}</div></div>`;
+  return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
+    <div class="act-sec"><h3>🎫 حجوزاتي الحالية <small>${numAr(cur.length)}</small></h3><div class="act-grid">${cur.map(card).join('') || '<div class="card empty">لا توجد حجوزات حالية</div>'}</div></div>
+    <div class="act-sec"><h3>✅ أنشطة شاركت فيها <small>${numAr(past.length)}</small></h3><div class="act-grid">${past.map(card).join('') || '<div class="card empty">لم تشارك في أنشطة سابقة بعد</div>'}</div></div>`;
 }
 function actAdminView() {
   const a = S.trip, s = S.actSum || {}, items = S.actBk || [], invs = a?.invitees || []; if (!a) return '';
@@ -127,7 +168,7 @@ function actAdminView() {
     <div class="act-sups">${a.supervisors.map(x => `<div class="act-sup"><b>${esc(x.full_name)}</b><small>${esc(x.task)} · إعفاء ${x.self_exempt_pct}%${x.decision_ref ? ' · ' + esc(x.decision_ref) : ''}</small>${lock ? '' : `<button class="act-x" type="button" data-act="actSupDel" data-pid="${x.person_id}" title="إزالة">×</button>`}</div>`).join('')}</div></div>` : ''}
   ${invs.length ? `<div class="card"><h2>🎖️ المدعوون (${invs.length}) <small class="muted">بدون تحمل أو ميزة</small><span class="sp"></span>${lock ? '' : '<button class="btn sm sec" type="button" data-act="actInvAdd">+ مدعو</button>'}</h2>${invs.map(iv => `<div class="kv" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>${esc(iv.full_name)}</b> <span class="pill">${esc(iv.job_title)}</span>${iv.organization ? ` <small class="muted">· ${esc(iv.organization)}</small>` : ''}</div>${lock ? '' : `<button class="btn sm bad" style="padding:2px 8px" type="button" data-act="actInvDel" data-id="${iv.id}">×</button>`}</div>`).join('')}</div>` : ''}
   <div class="card"><h2>🎫 الحجوزات والمشاركون <small class="muted">(${items.length} حجز · ${tot.n} فرد)</small></h2>
-    ${items.length ? `<div class="tbl-wrap"><table class="ed-tbl act-tbl"><thead><tr><th class="c">#</th><th>العضو / الحجز</th><th class="c">عضو</th><th class="c">أسرة</th><th class="c">مرافق</th><th class="n">المطلوب</th><th class="n">المدفوع</th><th class="n">الدعم</th><th class="c">الحالة</th><th></th></tr></thead>
+    ${items.length ? `<div class="tbl-wrap"><table class="ed-tbl actbk-tbl"><thead><tr><th class="c">#</th><th>العضو / الحجز</th><th class="c">عضو</th><th class="c">أسرة</th><th class="c">مرافق</th><th class="n">المطلوب</th><th class="n">المدفوع</th><th class="n">الدعم</th><th class="c">الحالة</th><th></th></tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><th colspan="2">الإجمالي</th><th class="c" colspan="3">${tot.n} فرد</th><th class="n">${money(tot.req)}</th><th class="n">${money(tot.paid)}</th><th class="n">${money(tot.sub)}</th><th colspan="2"></th></tr></tfoot></table></div>
       <div class="muted" style="font-size:12px;margin-top:4px">اضغط على أي حجز لعرض أفراده${lock ? '' : ' وأدواته'}.</div>` : '<div class="empty">لا حجوزات بعد</div>'}</div>`;
 }
