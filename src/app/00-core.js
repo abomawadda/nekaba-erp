@@ -78,7 +78,7 @@ function saveSession(token, kind, remember = true) {
 }
 function logout(expired) {
   S.token = null; S.me = null;
-  ocClear();
+  ocClear(); if (window.nkDraftsClear) nkDraftsClear();
   try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
   if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
   location.hash = '#/login'; render();

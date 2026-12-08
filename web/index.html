@@ -19,23 +19,26 @@
 <meta name="apple-mobile-web-app-title" content="نقابتي">
 </head>
 <body>
-<div id="app"><div class="splash" role="status" aria-label="جارٍ التحميل">
+<div id="nkSplash" class="splash sp-ov" role="status" aria-label="جارٍ التحميل">
   <div class="sp-glow" aria-hidden="true"></div>
   <div class="sp-logo"><span class="sp-ring" aria-hidden="true"></span><img src="img/logo-union.png" alt="شعار النقابة"></div>
   <h1 class="sp-name">نقابتي</h1>
   <p class="sp-slogan">نقابتك معاك… في كل خطوة</p>
   <div class="sp-bar" aria-hidden="true"><i></i></div>
   <small class="sp-org">النقابة العامة بالدقهلية</small>
-</div></div>
+</div>
+<div id="app"></div>
 <div id="modal" class="modal" hidden></div>
 <div id="dlg" class="dlg" hidden></div>
 <div id="toast" class="toast" hidden></div>
+<script src="js/splash.js"></script>
 <script src="js/config.js"></script>
 <script src="js/reayati.js"></script>
 <script src="js/medical.js"></script>
 <script src="js/social.js"></script>
 <script src="js/natid.js"></script>
 <script src="js/app.js"></script>
+<script src="js/drafts.js"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
 </body>
 </html>
