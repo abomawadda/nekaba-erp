@@ -630,9 +630,9 @@ function homeView() {
   return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="m-hero">
       <div class="m-hero-row"><div class="m-av m-av-ph">${photoImg(p)}</div>
         <div style="flex:1;min-width:0"><div class="m-hi">${esc(C.ORG_NAME)}</div><h2 title="${esc(p.full_name)}">${esc(nameParts(p.full_name).first)}</h2>
-          <div class="m-tags">${bd ? `<span class="m-tag ok">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}</span></div></div></div>
+          <div class="m-tags">${bd ? `<span class="m-tag ok">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}${p.union_org ? ` · ${esc(p.union_org)}` : ''}</span></div></div></div>
       <div class="mm-meta">${memberMeta(p)}</div>
-      <div class="m-stats"><a href="#/mybenefits"><b>${numAr(Math.round(+ms.ben || 0).toLocaleString('en'))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
+      <div class="m-stats"><a href="#/mybenefits"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
     ${promoBox}${window.SOC ? window.SOC.homeHTML() : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
@@ -932,9 +932,19 @@ function mpCard(key, p, rows, editable = true) {
     ${pfTiles(rows || fs.map(([k, l]) => [l, mpVal(p, k), 0, /phone|whatsapp|email/.test(k)]))}</section>`;
 }
 // ── بيانات الهوية الوظيفية الموحّدة (الرئيسية والملف): الوظيفة · الدرجة · جهة العمل بنفس الترتيب والأيقونات ──
-const memberMeta = p => [['💼', 'الوظيفة', p.job_title], ['🎖️', 'الدرجة', p.grade], ['🏢', 'جهة العمل', p.workplace]].filter(x => x[2])
-  .map(([i, l, v]) => `<span class="mm-chip" title="${l}: ${esc(v)}"><i>${i}</i><span><small>${l}</small><b>${esc(v)}</b></span></span>`).join('');
-const nameParts = n => { const w = String(n || '').trim().split(/\s+/); return { first: w.slice(0, 2).join(' '), rest: w.slice(2).join(' ') }; };
+const memberMeta = p => [['💼', 'الوظيفة', p.job_title, ' wide'], ['🎖️', 'الدرجة', p.grade, ''], ['🏢', 'جهة العمل', p.workplace, '']].filter(x => x[2])
+  .map(([i, l, v, w]) => `<span class="mm-chip${w}" title="${l}: ${esc(v)}"><i>${i}</i><span><small>${l}</small><b>${esc(v)}</b></span></span>`).join('');
+const NAME_PRE = /^(عبد|عبدال|ابو|أبو|أبي|ابي|أم|ام|بو)$/, NAME_SUF = /^(الدين|الله|الإسلام|الاسلام|الحق|العرب|النبي|الرسول|الدولة)$/;
+const nameTokens = n => {
+  const w = String(n || '').trim().split(/\s+/).filter(Boolean), out = [];
+  for (let i = 0; i < w.length; i++) {
+    let t = w[i];
+    while (NAME_PRE.test(t.split(' ').pop()) && i + 1 < w.length) t += ' ' + w[++i];
+    if (out.length && NAME_SUF.test(t) && !NAME_PRE.test(out[out.length - 1].split(' ')[0])) out[out.length - 1] += ' ' + t; else out.push(t);
+  }
+  return out;
+};
+const nameParts = n => { const w = nameTokens(n); return { first: w.slice(0, 3).join(' '), rest: w.slice(3).join(' ') }; };
 function myProfileView(pr) {
   const p = pr.person, c = pr.pcomp || { pct: 0, missing: [] }, bd = p.birth_date || birthFromNid(p.national_id);
   const st = p.member_state || '', R = 2 * Math.PI * 34, off = R * (1 - (c.pct || 0) / 100);
