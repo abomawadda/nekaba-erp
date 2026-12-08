@@ -2364,7 +2364,7 @@ function bindMpForm(key, p, personId) {
     }
     const r = await busy(f.querySelector('[type=submit]'), () => call('UPDATE_MY_PROFILE', personId ? { fields, personId } : { fields }));
     if (!r.success) return err(r.message);
-    closeModal(); toast('اتحفظ ✓');
+    closeModal(); toast(updActive() ? '✓ تم حفظ التعديل في ملفك. أكمل المراجعة ثم اضغط «بياناتي صحيحة» في آخر الصفحة.' : 'اتحفظ ✓');
     if (personId) { if (r.profile) S.person = r.profile; S.memAll = null; S.former = null; S.gaData = null; render(); return; }
     const me = await call('GET_ME'); if (me.success) S.me = me; render();
   };
@@ -8302,7 +8302,8 @@ function bindPage(gridOnly) {
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   on('promoCardSave', () => promoCardPNG());
-  if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; bindUpdBanner(); }
+  if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; }
+  bindUpdBanner();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
