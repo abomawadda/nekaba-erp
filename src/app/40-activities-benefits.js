@@ -1051,3 +1051,69 @@ function bindGrids() {
   document.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => printDoc(gridReportHTML(b.dataset.gp), { landscape: gridPrintCols(b.dataset.gp) > 7 }));
 }
 
+
+// ───────── توزيع مزايا نشاط سابق (migration 136) ─────────
+const BD_KINDS = ['دعم', 'منحة', 'جائزة', 'بدل', 'إعفاء', 'خصم', 'ميزة عينية'];
+function benDistView() {
+  const d = S.bd || {}, ev = d.events || [];
+  return `<div class="card row"><button class="btn" data-act="bdNew">➕ توزيع نشاط سابق</button>
+      <span class="muted" style="flex:1;font-size:13px">سجّل مزايا رحلات وأنشطة نُفّذت سابقاً: تُضاف لسجل كل عضو في «مزاياي» بتاريخ النشاط الحقيقي، بلا قيود محاسبية.</span></div>
+    ${grid('bd', [
+      { t: 'التاريخ', v: e => dt(e.date), raw: e => e.date },
+      { t: 'النشاط', v: e => `<b>${esc(e.title)}</b>${e.decision ? `<br><small class="muted">${esc(e.decision)}</small>` : ''}`, raw: e => e.title },
+      { t: 'البند', v: e => `<span class="pill">${esc(e.kind)}</span> ${esc(e.category)}`, raw: e => e.kind + ' — ' + e.category },
+      { t: 'المستفيدون', v: e => numAr(e.n), raw: e => e.n },
+      { t: 'الإجمالي', v: e => money(e.total), raw: e => e.total },
+      { t: 'الحالة', v: e => e.status === 'معتمد' ? '<span class="pill ok">معتمد</span>' : '<span class="pill bad">ملغى</span>', raw: e => e.status },
+    ], ev, { title: '🎁 توزيعات الأنشطة السابقة', file: 'past-events', attr: e => `data-bd="${e.id}"`, empty: 'لا توجد توزيعات بعد — ابدأ بـ «➕ توزيع نشاط سابق»' })}`;
+}
+function bdForm(ev) {
+  const cats = (S.bd && S.bd.categories) || [];
+  return `<h3>🎁 ${ev ? 'إضافة مستفيدين: ' + esc(ev.title) : 'توزيع مزايا نشاط سابق'}</h3><form id="bdf">
+    ${ev ? '' : `<label class="f"><span>اسم النشاط</span><input class="input" name="title" required maxlength="150" placeholder="مثال: رحلة الإسكندرية — صيف 2024"></label>
+    <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="kind">${BD_KINDS.map(k => `<option>${k}</option>`).join('')}</select></label>
+      <label class="f"><span>البند</span><input class="input" name="category" required list="bdcats" placeholder="دعم رحلة"><datalist id="bdcats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label></div>
+    <div class="grid2"><label class="f"><span>تاريخ النشاط</span><input class="input" type="date" name="date" required max="${new Date().toISOString().slice(0, 10)}"></label>
+      <label class="f"><span>السند (قرار/كشف) — اختياري</span><input class="input" name="decision" maxlength="120"></label></div>`}
+    <label class="f"><span>المبلغ الافتراضي لكل عضو (إن لم يُكتب بجوار الرقم)</span><input class="input" name="amount" type="number" min="0" step="0.01" dir="ltr"></label>
+    <label class="f"><span>الكشف: سطر لكل عضو — <b>الرقم الوظيفي</b> ثم المبلغ (اختياري) ثم ملاحظة (اختياري). يمكن اللصق من Excel مباشرة.</span>
+      <textarea class="input" name="text" rows="7" dir="ltr" placeholder="12345	300	مع مرافق&#10;12346&#10;12347	150"></textarea></label>
+    <div id="bdPrev"></div><div id="ferr"></div>
+    <div class="acts"><button class="btn sec" type="button" data-act="bdPreview">🔍 معاينة</button><button class="btn" type="submit" disabled>✔️ اعتماد التوزيع</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bindBdForm(ev) {
+  const f = $('#bdf'), sub = f.querySelector('[type=submit]'); let rows = null;
+  const val = () => formData(f);
+  f.querySelector('[name=text]').oninput = () => { rows = null; sub.disabled = true; $('#bdPrev').innerHTML = ''; };
+  f.querySelector('[data-act=bdPreview]').onclick = async () => {
+    const d = val(); const r = await call('BEN_DIST_PREVIEW', { text: d.text, amount: d.amount, category: ev ? ev.category : d.category, date: ev ? ev.date : d.date, eventId: ev && ev.id });
+    if (!r.success) return toast(r.message, true);
+    rows = r.rows; const ok = rows.filter(x => !x.error), bad = rows.length - ok.length, warn = ok.filter(x => x.warn).length;
+    const tot = ok.reduce((a, x) => a + +x.amount, 0);
+    $('#bdPrev').innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><span class="pill ok">${numAr(ok.length)} صالح</span>${bad ? `<span class="pill bad">${numAr(bad)} مرفوض</span>` : ''}${warn ? `<span class="pill warn">${numAr(warn)} للتأكد</span>` : ''}<span class="pill">الإجمالي ${money(tot)}</span></div>
+      <div class="gtw" style="max-height:300px;overflow:auto"><table class="pm"><thead><tr><th>#</th><th>الرقم</th><th>الاسم</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
+      ${rows.map(x => `<tr class="${x.error ? 'old' : ''}"><td>${numAr(x.n)}</td><td dir="ltr">${esc(x.job_id)}</td><td>${esc(x.name || '—')}${x.workplace ? `<br><small class="muted">${esc(x.workplace)}</small>` : ''}</td><td>${x.amount != null ? money(x.amount) : '—'}</td>
+        <td>${x.error ? `<span class="pill bad">${esc(x.error)}</span>` : x.warn ? `<span class="pill warn">${esc(x.warn)}</span>` : ''} <small>${esc(x.note || '')}</small></td></tr>`).join('')}</tbody></table></div>
+      ${bad ? '<div class="muted" style="font-size:12px">الأسطر المرفوضة لن تُسجّل؛ صحّحها في الكشف وأعد المعاينة إن أردت.</div>' : ''}`;
+    sub.disabled = !ok.length;
+  };
+  f.onsubmit = async e => { e.preventDefault(); if (!rows) return;
+    const ok = rows.filter(x => !x.error); const d = val();
+    if (!confirm(`اعتماد تسجيل ${ok.length} ميزة في سجلات الأعضاء؟`)) return;
+    const r = await call('BEN_DIST_POST', { event: ev ? { id: ev.id } : { title: d.title, kind: d.kind, category: d.category, date: d.date, decision: d.decision },
+      rows: ok.map(x => ({ personId: x.personId, amount: x.amount, note: x.note })) });
+    if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    closeModal(); toast(`سُجّلت ${numAr(r.inserted)} ميزة ✓${r.skipped ? ` (تخطّي ${numAr(r.skipped)} مكرر)` : ''}`); render(); };
+}
+async function openBdEvent(ev) {
+  const r = await call('BEN_DIST_ROWS', { id: ev.id }); if (!r.success) return toast(r.message, true);
+  openModal(`<h3>🎁 ${esc(ev.title)}</h3><div class="muted">${dt(ev.date)} · ${esc(ev.kind)} — ${esc(ev.category)}${ev.decision ? ' · ' + esc(ev.decision) : ''} · بواسطة ${esc(ev.by || '')}</div>
+    <div class="row" style="gap:6px;margin:8px 0"><span class="pill">${numAr(ev.n)} مستفيد</span><span class="pill">${money(ev.total)}</span><span style="flex:1"></span>
+      ${ev.status === 'معتمد' ? '<button class="btn sm" data-act="bdMore">➕ إضافة مستفيدين</button><button class="btn sm bad" data-act="bdCancel">إلغاء التوزيع</button>' : '<span class="pill bad">ملغى</span>'}</div>
+    <div class="gtw" style="max-height:420px;overflow:auto"><table class="pm"><thead><tr><th>الرقم</th><th>الاسم</th><th>جهة العمل</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
+    ${r.rows.map(x => `<tr class="${x.status === 'ملغاة' ? 'old' : ''}"><td dir="ltr">${esc(x.job_id || '')}</td><td>${esc(x.name)}</td><td><small>${esc(x.workplace || '')}</small></td><td>${money(x.amount)}</td><td><small>${esc(x.notes || '')}</small></td></tr>`).join('')}</tbody></table></div>`, m => {
+    const more = m.querySelector('[data-act=bdMore]'); if (more) more.onclick = () => openModal(bdForm(ev), () => bindBdForm(ev));
+    const c = m.querySelector('[data-act=bdCancel]'); if (c) c.onclick = async () => { const reason = prompt('سبب إلغاء التوزيع كله (يُلغى من سجلات كل المستفيدين):'); if (!reason) return;
+      const x = await call('BEN_DIST_CANCEL', { id: ev.id, reason }); if (!x.success) return toast(x.message, true); closeModal(); toast('أُلغي التوزيع'); render(); };
+  });
+}
