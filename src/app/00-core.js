@@ -78,9 +78,9 @@ function saveSession(token, kind, remember = true) {
 }
 function logout(expired) {
   S.token = null; S.me = null;
-  ocClear(); if (window.nkDraftsClear) nkDraftsClear();
+  ocClear(); if (!expired && window.nkDraftsClear) nkDraftsClear();   // انتهاء الجلسة لا يمسح ما كتبه المستخدم
   try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
-  if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
+  if (expired) { toast('انتهت الجلسة. سجّل الدخول تاني — ما كتبته محفوظ.', true); try { if (!/^#\/login/.test(location.hash)) sessionStorage.setItem('nk_back', location.hash); } catch (_) {} }
   location.hash = '#/login'; render();
 }
 
@@ -643,7 +643,8 @@ function bindLogin() {
     S.need2faSetup = !!r.need2faSetup; S.mfaDeadline = r.mfaDeadline || ''; S.mfaBlocked = !!r.mfaBlocked;
     saveSession(r.token, kind, remember);
     S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
-    location.hash = kind === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
+    location.hash = back && !S.mfaBlocked ? back : kind === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
     try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
