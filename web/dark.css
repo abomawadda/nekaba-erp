@@ -693,6 +693,7 @@
 :where(:root[data-theme=dark]) .lg-ic{background:#1d1526;color:#b193d3}
 :where(:root[data-theme=dark]) .lg-av{background:#2b203d}
 :where(:root[data-theme=dark]) .m-av.m-av-ph{background:#1d1526}
+:where(:root[data-theme=dark]) .oc-more{color:#cbb4e5}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

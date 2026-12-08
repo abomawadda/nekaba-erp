@@ -3,7 +3,10 @@ async function loadLists() { const r = await call('GET_LISTS'); if (r.success) S
 // ───────── التثبيت كتطبيق (PWA) ─────────
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (location.hash.startsWith('#/home')) render(); });
-window.addEventListener('appinstalled', () => { installEvt = null; toast('اتثبّت التطبيق ✓'); });
+// يُتذكَّر التثبيت على الجهاز فلا تظهر بطاقة التثبيت في الرئيسية مرة أخرى (تبقى في «المزيد»)
+const markInstalled = () => { try { localStorage.setItem('erp_installed', '1'); } catch (_) { } };
+const installed = () => { if (isStandalone()) { markInstalled(); return true; } try { return localStorage.getItem('erp_installed') === '1'; } catch (_) { return false; } };
+window.addEventListener('appinstalled', () => { installEvt = null; markInstalled(); toast('اتثبّت التطبيق ✓'); });
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 function installCard() {
@@ -258,7 +261,7 @@ async function render() {
     S.grtTypes = t.success ? t.items : []; S.grtList = l.items; S.grtCounts = l.counts || {}; body = grantsAdminView();
   }
   else if (h.startsWith('#/grants')) {
-    title = 'المنح والمناسبات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الرعاية الاجتماعية'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
     S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
   }
@@ -2242,7 +2245,9 @@ function bindPage(gridOnly) {
     S.openAdv = r.open; printDoc(openAdvancesReportHTML(r.open || []));
   });
 
-  on('install', async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; render(); });
+  on('install', async () => {
+    if (!installEvt) return toast(isIOS() ? 'من Safari: زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»' : installed() ? 'المنصة مثبّتة على هذا الجهاز ✓ افتحها من أيقونتها' : 'افتح قائمة المتصفح ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»');
+    installEvt.prompt(); const ch = await installEvt.userChoice; installEvt = null; if (ch && ch.outcome === 'accepted') markInstalled(); render(); });
   // ── الأخبار ──
   const newsOpen = n => openModal(newsForm(n), () => {
     $('#modal [data-close]').onclick = closeModal;
