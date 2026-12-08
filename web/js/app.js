@@ -2402,8 +2402,8 @@ function profileBody(pr, admin, part) {
       ['الرقم القومي', p.national_id, 0, 1],
       ['الرقم التأميني', p.insurance_no, 0, 1],
       ['تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1],
-      ...(() => { const r = legalRetireInfo(p); return r ? [['تاريخ المعاش القانوني', `${dt(r.date)}${r.age ? ` <small class="muted">(سن ${numAr(r.age)} — قانون ١٤٨)</small>` : ''}`, 1]] : []; })(),
-      ...(p.monthly_dues != null ? [['الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])
+      ...(() => { const r = updActive() ? null : legalRetireInfo(p); return r ? [['تاريخ المعاش القانوني', `${dt(r.date)}${r.age ? ` <small class="muted">(سن ${numAr(r.age)} — قانون ١٤٨)</small>` : ''}`, 1]] : []; })(),
+      ...(p.monthly_dues != null && !updActive() ? [['الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])
     ])}
     ${reqPending.length ? `<div class="alert warn" style="margin-top:10px">طلبات تعديل تحت المراجعة: ${reqPending.map(r => esc(FIELD_LBL[r.field] || r.field) + ' ← ' + esc(r.new_value)).join(' · ')}
       <button class="btn sm sec" data-act="myCrPrint" style="margin-inline-start:8px">طباعة الطلب</button></div>` : ''}
