@@ -2187,3 +2187,12 @@ body.upd-mode .main{margin-inline-start:0!important}
 .upc-old{text-decoration:line-through;opacity:.65}.upc-new{font-weight:700;color:#0b6e4f}
 .upc-card{border:2px solid #f0a500}
 .ja-ch summary{cursor:pointer;font-size:13px;font-weight:700}
+
+/* رأس رابط تحديث البيانات بطابع شاشة التحميل */
+.upd-hero{position:relative;overflow:hidden;margin:-26px -24px 16px;padding:26px 16px 18px;border-radius:15px 15px 0 0;text-align:center;color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;background:radial-gradient(60% 60% at 85% 0%,rgba(249,178,36,.22),transparent 60%),radial-gradient(70% 70% at 10% 100%,rgba(124,75,182,.5),transparent 60%),linear-gradient(160deg,#2a1347,#1a0b2e)}
+.upd-hero .sp-glow{top:-90px}
+.upd-hero .sp-name{font-size:34px;margin-top:6px}
+.upd-hero .sp-slogan{font-size:24px!important;line-height:1.5}
+.upd-ttl{margin-top:8px;background:#f9b224;color:#2a1347;font-weight:800;border-radius:999px;padding:5px 18px;animation:spUp .6s .6s ease-out both}
+.upd-org{color:#c9b9e1;font-size:12.5px;animation:spUp .6s .75s both}
+@media (prefers-reduced-motion:reduce){.upd-hero *{animation:none!important}}
