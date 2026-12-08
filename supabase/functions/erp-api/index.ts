@@ -51,6 +51,10 @@ async function verify(token: string) {
   const t = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
   return t.exp > Date.now() / 1000 ? t.s : null;
 }
+// الوقت المتبقي في الرمز (ثوانٍ) — لتجديد الجلسة تلقائياً ما دام المستخدم نشطاً
+function remaining(token: string) {
+  try { return JSON.parse(Buffer.from(String(token).split('.')[0], 'base64url').toString('utf8')).exp - Date.now() / 1000; } catch { return 0; }
+}
 
 // ── حد محاولات الدخول (5 خطأ ⇒ قفل 15 دقيقة) ──
 const LOCKED = { success: false, message: 'تم إيقاف الدخول مؤقتاً بسبب تكرار المحاولات الخاطئة. حاول بعد 15 دقيقة.' };
@@ -100,6 +104,8 @@ async function handle(action: string, payload: any, token: string, ip: string, u
   const res = await run(action, payload, session);
   // تغيير كلمة المرور / تفعيل التحقق بخطوتين / الخروج من الأجهزة الأخرى: جلسة جديدة لهذا الجهاز فقط
   if (res && res.success && res.session && (action === 'CHANGE_PASSWORD' || action.startsWith('SEC_'))) { res.token = await issue(res.session); }
+  // جلسة منزلقة: الإدارة تنتهي بعد 12 ساعة خمول لا 12 ساعة من الدخول؛ يُجدَّد الرمز بعد ساعة من إصداره
+  else if (res && !res.expired && remaining(token) < (session.kind === 'staff' ? 11 * 3600 : 170 * 24 * 3600)) { res.token = await issue(session); }
   if (res) delete res.session;
   return res;
 }

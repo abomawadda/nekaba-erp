@@ -53,7 +53,7 @@
   function scan() {
     Array.prototype.forEach.call(document.querySelectorAll('form'), function (f) { if (!done.has(f) && ok(f)) { done.add(f); restore(f); } });
     // نموذج اختفى والصفحة ظاهرة = أغلقه المستخدم أو انتقل ⇒ احذف مسوّدته
-    if (document.visibilityState === 'visible') live.forEach(function (k, f) { if (!f.isConnected) { live.delete(f); var o = load(); if (o[k]) { delete o[k]; store(o); } } });
+    if (document.visibilityState === 'visible' && !/^#\/login/.test(location.hash)) live.forEach(function (k, f) { if (!f.isConnected) { live.delete(f); var o = load(); if (o[k]) { delete o[k]; store(o); } } });
   }
   function onEdit(e) {
     var f = e.target && e.target.form; if (!f || !done.has(f) || SKIP_NAME.test(e.target.name || '')) return;

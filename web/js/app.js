@@ -78,9 +78,9 @@ function saveSession(token, kind, remember = true) {
 }
 function logout(expired) {
   S.token = null; S.me = null;
-  ocClear(); if (window.nkDraftsClear) nkDraftsClear();
+  ocClear(); if (!expired && window.nkDraftsClear) nkDraftsClear();   // انتهاء الجلسة لا يمسح ما كتبه المستخدم
   try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
-  if (expired) toast('انتهت الجلسة. سجّل الدخول تاني.', true);
+  if (expired) { toast('انتهت الجلسة. سجّل الدخول تاني — ما كتبته محفوظ.', true); try { if (!/^#\/login/.test(location.hash)) sessionStorage.setItem('nk_back', location.hash); } catch (_) {} }
   location.hash = '#/login'; render();
 }
 
@@ -643,7 +643,8 @@ function bindLogin() {
     S.need2faSetup = !!r.need2faSetup; S.mfaDeadline = r.mfaDeadline || ''; S.mfaBlocked = !!r.mfaBlocked;
     saveSession(r.token, kind, remember);
     S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
-    location.hash = kind === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
+    location.hash = back && !S.mfaBlocked ? back : kind === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
     try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
@@ -2482,18 +2483,27 @@ function pfTiles(items) {
 }
 const MV_ICON = { member_state: '🔖', union_org: '🏛️', workplace: '📍', job_title: '💼', grade: '🎖️' };
 function movementsHTML(pr, admin = false) {
-  const m = (pr.movements || []).slice().sort((a, b) => String(b.effective_date).localeCompare(String(a.effective_date)));
-  if (!m.length) return '<div class="empty">لا توجد حركات مسجّلة</div>';
-  const per = {}; (pr.periods || []).forEach(x => { per[x.field + '|' + x.from_date] = x.days; });
-  const seen = new Set();
-  const kindLbl = k => /افتتاحي|استيراد/.test(k || '') ? '' : k;
-  return `<div class="cr-tl">${m.map(x => {
-    const d = per[x.field + '|' + x.effective_date], cur = !seen.has(x.field); seen.add(x.field);
-    const k = kindLbl(x.kind), lbl = FIELD_LBL[x.field] || x.field;
-    return `<div class="cr-it${cur ? ' cur' : ''}"><span class="cr-dot">${MV_ICON[x.field] || '•'}</span>
-      <div class="cr-card"><div class="cr-hd"><small>${esc(lbl)}</small>${cur ? '<span class="pill ok">الحالي</span>' : ''}${k ? `<span class="pill">${esc(k)}</span>` : ''}${admin && can('users.manage') && x.id ? `<button type="button" class="btn sm bad" style="margin-inline-start:auto;padding:2px 7px;font-size:11px" data-mvdel="${esc(x.id)}" title="حذف هذه الحركة (المدير)">🗑️</button>` : ''}</div>
-        <div class="cr-val">${x.from_value && x.from_value !== x.to_value ? `<s>${esc(x.from_value)}</s> ← ` : ''}<b>${esc(x.to_value)}</b></div>
-        <div class="cr-meta"><span>📅 ${dt(x.effective_date)}</span>${d != null ? `<span>⏳ ${durTxt(d).replace('مدة ', '')}</span>` : ''}${x.decision_ref ? `<span>📄 قرار ${esc(x.decision_ref)}</span>` : ''}</div></div></div>`;
+  const all = pr.movements || [];
+  if (!all.length) return '<div class="empty">لا توجد حركات مسجّلة</div>';
+  const hire = (pr.person || {}).hire_date, PH = '2000-01-01';
+  const realDate = x => x.effective_date && x.effective_date !== PH ? x.effective_date : null;
+  const ORDER = ['job_title', 'grade', 'workplace', 'union_org', 'member_state'];
+  const fields = [...new Set(all.map(x => x.field))].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+  const days = d => d ? Math.max(0, Math.round((Date.now() - new Date(d)) / 864e5)) : null;
+  return `<div class="cr2">${fields.map(f => {
+    // ترتيب زمني تصاعدي ثم دمج القيم المتكررة المتتالية (بيانات الاستيراد كثيراً ما تكرر نفس القيمة)
+    const seq = all.filter(x => x.field === f).sort((a, b) => String(a.effective_date).localeCompare(String(b.effective_date)) || String(a.created_at).localeCompare(String(b.created_at)));
+    const steps = []; seq.forEach(x => { const last = steps[steps.length - 1];
+      if (last && String(last.to_value).trim() === String(x.to_value).trim()) { if (!realDate(last) && realDate(x)) Object.assign(last, { effective_date: x.effective_date }); last.ids.push(x.id); return; }
+      steps.push({ ...x, ids: [x.id] }); });
+    const cur = steps[steps.length - 1], since = realDate(cur) || (steps.length === 1 ? hire : null), d = days(since);
+    const prev = steps.slice(0, -1).reverse();
+    const kind = x => /افتتاحي|استيراد/.test(x.kind || '') ? '' : x.kind;
+    const del = x => admin && can('users.manage') ? x.ids.filter(Boolean).map(id => `<button type="button" class="cr2-del" data-mvdel="${esc(id)}" title="حذف هذه الحركة (المدير)">🗑️</button>`).join('') : '';
+    return `<div class="cr2-f"><div class="cr2-hd"><span class="cr2-i">${MV_ICON[f] || '•'}</span><small>${esc(FIELD_LBL[f] || f)}</small>${kind(cur) ? `<span class="pill">${esc(kind(cur))}</span>` : ''}${del(cur)}</div>
+      <div class="cr2-v">${esc(cur.to_value || '—')}</div>
+      <div class="cr2-m">${since ? `<span>📅 منذ ${dt(since)}</span>` : ''}${d != null ? `<span>⏳ ${durTxt(d).replace('مدة ', '')}</span>` : ''}${cur.decision_ref ? `<span>📄 قرار ${esc(cur.decision_ref)}</span>` : ''}</div>
+      ${prev.length ? `<details class="cr2-prev"><summary>السابق (${numAr(prev.length)})</summary>${prev.map(x => `<div class="cr2-p"><b>${esc(x.to_value || '—')}</b><small>${realDate(x) ? dt(x.effective_date) : 'قبل ذلك'}${kind(x) ? ' · ' + esc(kind(x)) : ''}${x.decision_ref ? ' · قرار ' + esc(x.decision_ref) : ''}</small>${del(x)}</div>`).join('')}</details>` : ''}</div>`;
   }).join('')}</div>`;
 }
 const durTxt = d => { const y = Math.floor(d / 365), mo = Math.floor((d % 365) / 30);
@@ -2555,7 +2565,7 @@ function requestForm(p) {
 // ───────── سجلي مع النقابة (المرحلة 6) ─────────
 const HIST_G = [['', 'الكل'], ['ben', '🤝 الدعم'], ['act', '🎫 الأنشطة'], ['grant', '🎁 المنح'], ['job', '🏢 الوظيفة'], ['board', '🏛️ المجلس'], ['req', '📝 الطلبات'], ['fam', '👨‍👩‍👧 الأسرة']];
 function historyView() {
-  const all = (S.hist || []).filter(x => !(x.g === 'job' && /استيراد/.test(x.t || ''))), g = S.histG || '';
+  const all = (S.hist || []).filter((x, i, a) => !(x.g === 'job' && /استيراد|افتتاحي/.test(x.t || '')) && a.findIndex(y => y.t === x.t && y.date === x.date && (y.s || '') === (x.s || '')) === i), g = S.histG || '';
   const it = g ? all.filter(x => x.g === g) : all, sum = it.reduce((a, x) => a + (+x.amount || 0), 0);
   const years = [...new Set(it.map(x => String(x.date).slice(0, 4)))];
   return `<div class="card"><h2>🕓 سجلي مع النقابة</h2>
