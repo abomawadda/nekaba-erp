@@ -159,12 +159,6 @@ function updChangesList(list) {
   L.forEach(c => { const k = c.field === 'family' ? 'f' + JSON.stringify(c.new) : c.field; if (!seen.has(k)) { seen.add(k); last.push(c); } });   // الأحدث لكل حقل
   return `<ul class="upc">${last.map(updChangeRow).join('')}</ul>`;
 }
-function updChangesCard(list, confirmedAt) {
-  if (!(list && list.length) && !confirmedAt) return '';
-  return `<div class="card upc-card"><h3 style="margin:0 0 6px">🆕 تحديثات العضو لبياناته <small class="muted" style="font-weight:400">(آخر 90 يوماً)</small></h3>
-    ${confirmedAt ? `<div class="pill ok" style="margin-bottom:6px">✅ أكّد صحة بياناته ${dt(String(confirmedAt).slice(0, 10))}</div>` : ''}
-    ${list && list.length ? updChangesList(list) + `<small class="muted">آخر تعديل: ${dt(String(list[0].at).slice(0, 10))}</small>` : '<div class="muted">أكّد البيانات دون تعديل.</div>'}</div>`;
-}
 function personView() {
   const pr = S.person; if (!pr) return '<div class="empty">...</div>';
   const p = pr.person, c = pr.completeness, b = S.personBen, fam = pr.family || [], board = (pr.board || []).find(x => !x.to_date);
@@ -181,7 +175,6 @@ function personView() {
         ${mpCard('health', p, null, ed)}
       </div>${profileBody(pr, true, 'personal')}</div>`; })();
   return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
-    ${updChangesCard(S.personUpd, p.profile_confirmed_at)}
     <div class="mp mp-adm"><div class="mp-hero mp2">
       <div class="mp2-top">
         <span class="mp-av">${mpAvatar(p)}</span>

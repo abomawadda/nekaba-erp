@@ -180,7 +180,35 @@ function joinAdminView() {
   <div class="card"><h3 style="margin-top:0">🆕 مسجّلون بالرابط — للمراجعة <span class="pill">${numAr(J.pending.length)}</span></h3>
     ${J.pending.length ? `<div class="ja-grid">${J.pending.map(p => jaPerson(p, true)).join('')}</div>` : '<div class="muted">لا يوجد مسجّلون بانتظار المراجعة.</div>'}</div>
   <div class="card"><h3 style="margin-top:0">✅ أكّدوا/حدّثوا بياناتهم <span class="pill">${numAr((J.confirmed || []).length)}</span></h3>
-    ${(J.confirmed || []).length ? `<div class="ja-grid">${J.confirmed.map(p => jaPerson(p, false)).join('')}</div>` : '<div class="muted">لم يؤكّد أحد بعد.</div>'}</div>`;
+    ${(J.confirmed || []).length ? jaConfirmed(J.confirmed) : '<div class="muted">لم يؤكّد أحد بعد.</div>'}</div>`;
+}
+const jaKey = c => c.field === 'family' ? 'f' + JSON.stringify(c.new) : c.field;
+function jaConfirmed(list) {
+  const nCh = p => new Set((p.changes || []).map(jaKey)).size, nFam = p => new Set((p.changes || []).filter(c => c.field === 'family').map(jaKey)).size;
+  const edited = list.filter(p => nCh(p)).length;
+  return `<div class="jc-bar"><input type="search" id="jcQ" placeholder="🔎 بحث بالاسم أو الرقم الوظيفي">
+    <div class="jc-seg" id="jcF"><button class="on" data-f="all">الكل <b>${numAr(list.length)}</b></button><button data-f="ed">عدّلوا <b>${numAr(edited)}</b></button><button data-f="ok">أكّدوا فقط <b>${numAr(list.length - edited)}</b></button></div>
+    <button class="btn sm sec" data-act="jcAll">⇕ فتح/طي الكل</button></div>
+  <div class="jc-list">${list.map(p => { const n = nameParts(p.full_name), c = nCh(p), f = nFam(p);
+    return `<details class="jc" data-k="${c ? 'ed' : 'ok'}" data-s="${esc((p.full_name || '') + ' ' + (p.job_id || ''))}"><summary>
+      <span class="ja-av">${esc((n.first || '؟').charAt(0))}</span>
+      <span class="jc-nm"><b>${esc(n.first)}</b>${n.rest ? ` <small>${esc(n.rest)}</small>` : ''}<small class="jc-sub">🪪 <span dir="ltr">${esc(p.job_id || '—')}</span> · ${dt(String(p.at).slice(0, 10))}</small></span>
+      <span class="jc-tags">${c ? `<span class="jc-t ed">✏️ ${numAr(c - f)} بند</span>${f ? `<span class="jc-t fam">👪 ${numAr(f)} أسرة</span>` : ''}` : '<span class="jc-t ok">✔️ بلا تعديل</span>'}</span>
+      <span class="jc-go">${c ? 'التفاصيل' : ''}</span></summary>
+      <div class="jc-body">${c ? updChangesList(p.changes) : '<div class="muted">أكّد صحة بياناته دون أي تعديل.</div>'}
+        <div class="jc-ft"><small class="muted">${p.link ? `🔗 ${esc(p.link)}` : ''}</small><a class="btn sm sec" href="#/person/${p.id}">فتح الملف ←</a></div></div></details>`; }).join('')}</div>
+  <div class="muted jc-none" hidden>لا نتائج مطابقة.</div><button class="btn sec jc-more" data-act="jcMore" hidden>عرض المزيد</button>`;
+}
+function bindJc() {
+  const L = $('.jc-list'); if (!L) return; let f = 'all', lim = 20;
+  const apply = () => { const q = ($('#jcQ').value || '').trim(); let n = 0, shown = 0;
+    L.querySelectorAll('.jc').forEach(d => { const m = (f === 'all' || d.dataset.k === f) && (!q || d.dataset.s.includes(q)); if (m) n++; const v = m && n <= lim; d.hidden = !v; if (v) shown++; });
+    $('.jc-none').hidden = !!n; $('.jc-more').hidden = n <= lim; $('.jc-more').textContent = `عرض المزيد (${numAr(n - shown)} متبقٍ)`; };
+  $('#jcQ').oninput = () => { lim = 20; apply(); };
+  $('#jcF').onclick = e => { const b = e.target.closest('button'); if (!b) return; f = b.dataset.f; lim = 20; $('#jcF').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); apply(); };
+  $('.jc-more').onclick = () => { lim += 20; apply(); };
+  $('[data-act=jcAll]').onclick = () => { const ds = [...L.querySelectorAll('.jc:not([hidden])')], o = !ds.every(d => d.open); ds.forEach(d => d.open = o); };
+  apply();
 }
 function jaPerson(p, pending) {
   const n = nameParts(p.full_name), ago = String(pending ? p.self_reg_at : p.at).slice(0, 10);
@@ -195,7 +223,7 @@ function jaPerson(p, pending) {
       <span class="ja-p-act"><a class="btn sm sec" href="#/person/${p.id}">فتح الملف</a>${pending ? `<button class="btn sm" data-act="jaOk" data-id="${p.id}">✓ تمت المراجعة</button>` : ''}</span></div></div>`;
 }
 function bindJoinAdmin() {
-  const app = $('#app'), f = $('#jaF'); if (!f) return;
+  const app = $('#app'), f = $('#jaF'); if (!f) return; bindJc();
   const reload = async () => { const r = await call('JOINADM_LIST'); if (r.success) { S.joinAdm = r; render(); } };
   f.onsubmit = async e => { e.preventDefault(); const r = await busy(f.querySelector('button'), () => call('JOINADM_CREATE', formData(f)));
     if (!r.success) return toast(r.message, true);
