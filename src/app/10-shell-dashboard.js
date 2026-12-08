@@ -119,7 +119,7 @@ function dashView() {
     ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')],
   ].filter(x => x[3]);
   const surplus = +rf.revenue - +rf.expense;
-  return (S.need2faSetup ? '<a class="alert warn sec-nudge" href="#/account">🔐 حسابك يملك صلاحيات مالية/إدارية — فعّل <b>التحقق بخطوتين</b> المجاني الآن من «حسابي ← الأمان».</a>' : '') + `<div class="hello"><div><h1>أهلاً${S.me.username ? '، ' + esc(S.me.username) : ''} 👋</h1><div class="muted">ملخص المنظومة لسنة ${y} — ${dt(todayEg())}</div></div></div>
+  return mfaNudge() + `<div class="hello"><div><h1>أهلاً${S.me.username ? '، ' + esc(S.me.username) : ''} 👋</h1><div class="muted">ملخص المنظومة لسنة ${y} — ${dt(todayEg())}</div></div></div>
     <div class="kpis">
       ${r.members ? kpi('👥', numAr(m.total), 'عضو مسجّل', '#/admin') : ''}
       ${f.bank !== undefined ? kpi('🏦', money(f.bank), 'رصيد البنك الدفتري', '#/ledger/1102') : ''}
@@ -180,6 +180,12 @@ function myReqView() {
 
 
 // ───────── إدارة النظام: المستخدمون والصلاحيات، سجل التدقيق ─────────
+function mfaNudge() {
+  if (!S.need2faSetup) return '';
+  if (S.mfaBlocked) return '<a class="alert bad sec-nudge" href="#/account">⛔ صلاحياتك المالية/الإدارية <b>موقوفة</b> لأن التحقق بخطوتين غير مفعّل. فعّله الآن من «حسابي ← الأمان» (دقيقة واحدة) لتعود فوراً.</a>';
+  const d = S.mfaDeadline ? Math.max(0, Math.ceil((new Date(S.mfaDeadline) - Date.now()) / 864e5)) : 0;
+  return `<a class="alert warn sec-nudge" href="#/account">🔐 دورك يتطلب <b>التحقق بخطوتين</b> — فعّله من «حسابي ← الأمان»${d ? `. متبقٍ <b>${numAr(d)} يوم</b> وبعدها تُوقف صلاحيات الدور حتى التفعيل` : ''}.</a>`;
+}
 const roleName = c => ((S.sys && S.sys.roles) || []).find(r => r.code === c)?.name || c;
 function usersView() {
   const d = S.sys || {}, users = d.users || [], roles = d.roles || [], perms = d.perms || [];
@@ -189,6 +195,7 @@ function usersView() {
       { t: 'العضو المرتبط', v: u => esc(u.person || '—'), raw: u => u.person || '' },
       { t: 'الأدوار', v: u => (u.roles || []).map(r => `<span class="pill ${r === 'SYS_ADMIN' ? 'bad' : 'ok'}">${esc(roleName(r))}</span>`).join(' ') || '<span class="muted">بلا دور</span>', raw: u => (u.roles || []).map(roleName).join('، ') },
       { t: 'الحالة', v: u => u.active ? '<span class="pill ok">نشط</span>' : '<span class="pill bad">موقوف</span>', raw: u => u.active ? 'نشط' : 'موقوف' },
+      { t: 'التحقق بخطوتين', v: u => u.totp ? '<span class="pill ok">🔐 مفعّل</span>' : u.mfa_needed ? '<span class="pill bad">مطلوب — غير مفعّل</span>' : '<span class="muted">—</span>', raw: u => u.totp ? 'مفعّل' : u.mfa_needed ? 'مطلوب' : '' },
       { t: 'آخر دخول', v: u => u.last_login ? dt(String(u.last_login).slice(0, 16).replace('T', ' ')) : '<span class="muted">لم يدخل</span>', raw: u => u.last_login || '' },
     ], users, { title: '🔐 المستخدمون', file: 'users', attr: u => `data-user="${esc(u.username)}"`, empty: 'لا مستخدمين' })}
     <div class="card"><div class="rl-hd"><h2>🎭 الأدوار والمهام <span class="pill">${numAr(roles.length)}</span></h2><button class="btn sm" data-act="roleNew">+ دور جديد</button></div>
