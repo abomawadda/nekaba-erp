@@ -198,6 +198,7 @@ function usersView() {
       { t: 'التحقق بخطوتين', v: u => u.totp ? '<span class="pill ok">🔐 مفعّل</span>' : u.mfa_needed ? '<span class="pill bad">مطلوب — غير مفعّل</span>' : '<span class="muted">—</span>', raw: u => u.totp ? 'مفعّل' : u.mfa_needed ? 'مطلوب' : '' },
       { t: 'آخر دخول', v: u => u.last_login ? dt(String(u.last_login).slice(0, 16).replace('T', ' ')) : '<span class="muted">لم يدخل</span>', raw: u => u.last_login || '' },
     ], users, { title: '🔐 المستخدمون', file: 'users', attr: u => `data-user="${esc(u.username)}"`, empty: 'لا مستخدمين' })}
+    ${tempRolesCard(users)}
     <div class="card"><div class="rl-hd"><h2>🎭 الأدوار والمهام <span class="pill">${numAr(roles.length)}</span></h2><button class="btn sm" data-act="roleNew">+ دور جديد</button></div>
       <div class="muted" style="font-size:13px">كل مستخدم عضو موظف يدخل باسم مستخدم وكلمة سر، وتُضاف له مهام الدور فوق صلاحياته كعضو. 🔐 = يتطلب تحققاً بخطوتين.</div>
       <div class="rl-grid">${roles.map(r => `<div class="rl ${r.kind === 'admin' ? 'adm' : ''}"><div class="rl-t"><b>${esc(r.name)}</b>${r.mfa ? '<span class="pill warn" title="يتطلب تحققاً بخطوتين">🔐</span>' : ''}${r.custom ? '<span class="pill">مخصّص</span>' : ''}</div>
@@ -208,6 +209,45 @@ function usersView() {
       <div class="gtw" style="margin-top:10px"><table class="pm"><thead><tr><th>الصلاحية</th>${roles.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>
       ${perms.map(pm => `<tr><td><span class="muted">${esc(pm.module)}</span> ${esc(pm.name)}</td>${roles.map(r => { const x = r.kind === 'admin' ? { max: null } : (r.perms || []).find(y => y.code === pm.code);
         return `<td class="c">${x ? (x.max != null ? `<span class="pill warn">${numAr(x.max)}</span>` : '<b class="dot">⬤</b>') : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
+function tempRolesCard(users) {
+  const rows = users.flatMap(u => (u.temp || []).map(t => ({ ...t, user: u.username })));
+  return `<div class="card"><div class="rl-hd"><h2>⏳ التكليفات المؤقتة والبدلاء <span class="pill">${numAr(rows.length)}</span></h2><button class="btn sm" data-act="tempNew">+ تكليف / بديل</button></div>
+    <div class="muted" style="font-size:13px">دور يُسند لمدة محددة (مثلاً بديل أمين الصندوق في إجازته) ويسقط تلقائياً بانتهاء المدة.</div>
+    ${rows.length ? `<div class="tr-list">${rows.map(t => { const d = Math.ceil((new Date(t.until) - Date.now()) / 864e5);
+      return `<div class="tr-it"><div><b dir="ltr">${esc(t.user)}</b> ← <span class="pill ok">${esc(roleName(t.role))}</span>${t.for ? ` <small class="muted">بدلاً من <b dir="ltr">${esc(t.for)}</b></small>` : ''}
+        <small class="muted" style="display:block">حتى ${dt(new Date(new Date(t.until) - 1).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }))} · متبقٍ ${numAr(d)} يوم${t.note ? ' · ' + esc(t.note) : ''}</small></div>
+        <button class="btn sm bad" data-tempend="${esc(t.user)}|${esc(t.role)}">إنهاء</button></div>`; }).join('')}</div>` : '<div class="muted" style="margin-top:8px">لا توجد تكليفات سارية.</div>'}</div>`;
+}
+function tempForm() {
+  const d = S.sys || {}, us = (d.users || []).filter(u => u.active), rs = (d.roles || []).filter(r => r.kind !== 'admin');
+  const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  return `<h3>⏳ تكليف مؤقت / بديل</h3><form id="tpf">
+    <label class="f"><span>المستخدم المكلَّف</span><select class="input" name="username" required><option value="">— اختر —</option>${us.map(u => `<option value="${esc(u.username)}">${esc(u.username)}${u.person ? ' — ' + esc(u.person) : ''}</option>`).join('')}</select></label>
+    <label class="f"><span>الدور</span><select class="input" name="role" required><option value="">— اختر —</option>${rs.map(r => `<option value="${esc(r.code)}">${esc(r.name)}${r.mfa ? ' 🔐' : ''}</option>`).join('')}</select></label>
+    <label class="f"><span>بدلاً من (اختياري)</span><select class="input" name="actingFor"><option value="">— تكليف إضافي —</option>${us.map(u => `<option value="${esc(u.username)}">${esc(u.username)}${u.person ? ' — ' + esc(u.person) : ''}</option>`).join('')}</select></label>
+    <label class="f"><span>ينتهي في نهاية يوم</span><input class="input" type="date" name="until" required min="${tomorrow}"></label>
+    <label class="f"><span>السبب / ملاحظة</span><input class="input" name="note" placeholder="مثال: إجازة سنوية لأمين الصندوق"></label>
+    <div class="muted" style="font-size:12.5px">الأدوار 🔐 تتطلب أن يفعّل المكلَّف التحقق بخطوتين.</div>
+    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">إسناد</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bindTempForm() {
+  $('#modal [data-close]').onclick = closeModal;
+  $('#tpf').onsubmit = async e => { e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f));
+    if (!d.actingFor) delete d.actingFor;
+    const r = await busy(f.querySelector('[type=submit]'), () => call('SYS_ROLE_TEMP', d));
+    if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    closeModal(); toast('تم الإسناد ✓'); render(); };
+}
+// فصل المهام: تنبيه عند جمع صلاحيات متعارضة لنفس المستخدم (التحقق الفعلي على الخادم عند كل عملية)
+const SOD = [['treasury.payment.request', 'treasury.payment.approve', 'طلب الصرف واعتماده'], ['treasury.payment.approve', 'treasury.cheque.issue', 'اعتماد الصرف وإصدار الشيك'],
+  ['grants.review', 'grants.approve', 'مراجعة المنح واعتمادها'], ['finance.journal', 'finance.period.close', 'تسجيل القيود وإقفال الفترة']];
+function sodWarn(codes) {
+  const rs = ((S.sys || {}).roles || []).filter(r => codes.includes(r.code));
+  if (rs.some(r => r.kind === 'admin')) return '';
+  const ps = new Set(rs.flatMap(r => (r.perms || []).map(p => p.code)));
+  const hits = SOD.filter(([a, b]) => ps.has(a) && ps.has(b)).map(x => x[2]);
+  return hits.length ? `<div class="alert warn">⚖️ تنبيه فصل المهام: هذه الأدوار تجمع ${hits.map(h => '«' + h + '»').join(' و')} لنفس الشخص. المنظومة تمنع نفس الشخص من تنفيذ المرحلتين على نفس المعاملة، لكن يُفضّل توزيعها على أشخاص مختلفين.</div>` : '';
 }
 const MOD_LBL = { core: '👤 الأعضاء والنظام', audit: '🕵️ التدقيق', governance: '🏛️ المجلس والقرارات', finance: '💰 الحسابات', treasury: '🏦 الخزينة والبنك', benefits: '🎁 المزايا', activities: '🎉 الأنشطة والأجهزة', grants: '🤝 المنح', reports: '📊 التقارير', medical: '🩺 الرعاية الطبية', hr: '🧑‍💼 الموارد البشرية والأجور', social: '💐 المناسبات' };
 const ADMIN_ONLY = ['users.manage', 'settings.manage'];
@@ -242,6 +282,7 @@ function userForm(u) {
     <label class="f"><span>ربط بعضو (اختياري) — ابحث بالاسم أو الرقم الوظيفي</span><div class="row"><input class="input" id="upq" style="flex:1" placeholder="${esc(u.person || 'بحث…')}"><button class="btn sm sec" type="button" id="ups">بحث</button></div>
       <select class="input" name="personId" id="upsel" style="margin-top:6px"><option value="${esc(u.person_id || '')}">${esc(u.person || '— بدون ربط —')}</option>${u.person_id ? '<option value="">— إلغاء الربط —</option>' : ''}</select></label>
     <div class="f"><span class="muted" style="font-size:13px">الأدوار</span><div class="rolebox">${roles.map(r => `<label><input type="checkbox" name="role" value="${esc(r.code)}" ${(u.roles || []).includes(r.code) ? 'checked' : ''}><span><b>${esc(r.name)}</b>${r.mfa ? ' 🔐' : ''}<small class="muted" style="display:block">${esc(r.description || (r.kind === 'admin' ? 'كل الصلاحيات' : numAr((r.perms || []).length) + ' صلاحية'))}</small></span></label>`).join('')}</div></div>
+    <div id="sodw">${sodWarn(u.roles || [])}</div>
     <label class="f"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}> الحساب نشط</label>
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
@@ -250,6 +291,7 @@ function bindUserForm(u) {
   $('#ups').onclick = async () => { const q = $('#upq').value.trim(); if (!q) return;
     const r = await call('SEARCH_PERSONS', { q }); if (!r.success) return toast(r.message, true);
     $('#upsel').innerHTML = '<option value="">— بدون ربط —</option>' + r.items.slice(0, 30).map(x => `<option value="${x.id}">${esc(x.full_name)} — ${esc(x.job_id || '')}</option>`).join(''); };
+  $('#uf').querySelectorAll('[name=role]').forEach(c => c.onchange = () => { $('#sodw').innerHTML = sodWarn([...$('#uf').querySelectorAll('[name=role]:checked')].map(i => i.value)); });
   $('#uf').onsubmit = async e => { e.preventDefault(); const f = e.target;
     const d = { username: f.username.value.trim().toLowerCase(), active: f.active.checked, roles: [...f.querySelectorAll('[name=role]:checked')].map(i => i.value) };
     if (f.password.value) d.password = f.password.value;
