@@ -1524,7 +1524,12 @@ function bindPage(gridOnly) {
   on('actRepUnpaid', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'unpaid')));
   const actDo = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, { activityId: S.trip.id, ...extra }));
     if (!r.success) return toast(r.message, true); toast(msg(r)); render(); };
-  on('actStatus', b => actDo(b, 'ACT_SET_STATUS', { status: b.dataset.s }, () => 'اتغيرت الحالة ✓'));
+  on('actStatus', async b => {
+    if (b.dataset.s === 'مغلق' && !(await uiConfirm({ title: 'إغلاق النشاط نهائياً', msg: 'بعد الإغلاق تتعطل كل أدوات التعديل والحجز، ولا يعيد تفعيلها إلا مدير المنظومة. هل تود المتابعة؟', tone: 'warn', okText: 'إغلاق النشاط' }))) return;
+    actDo(b, 'ACT_SET_STATUS', { status: b.dataset.s }, () => 'اتغيرت الحالة ✓');
+  });
+  on('actUnlock', () => { S.actUnlock = S.actUnlock === S.trip.id ? null : S.trip.id; render(); });
+  on('bkToggle', b => { const d = document.getElementById('bkd-' + b.dataset.id); if (d) { d.hidden = !d.hidden; b.classList.toggle('open', !d.hidden); } });
   on('actSeats', b => actDo(b, 'ACT_ASSIGN_SEATS', {}, r => `اتوزعت ${r.seats} كرسي بالأسبقية ✓`));
   on('actClose', async b => {
     const ok = await uiConfirm({ title: 'إقفال النشاط وترحيل المزايا', msg: 'سيتم إقفال النشاط وتسجيل دعم فرق السعر وحصة كل عضو من شيك دعم النشاط (مع استبعاد الإشراف والإعفاء) وإعفاءات المشرفين في سجل المزايا. هل تود المتابعة؟', tone: 'warn', okText: 'إقفال النشاط' });
