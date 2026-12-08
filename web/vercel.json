@@ -57,5 +57,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/u",
+      "destination": "/#/join/34ef7b68930fc9354853ca46",
+      "permanent": false
+    }
   ]
 }
