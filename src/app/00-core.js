@@ -585,6 +585,7 @@ function bindLogin() {
   if (sl.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let k = 0; S.lgSlideT = setInterval(() => { if (!document.body.contains(sl[0])) return clearInterval(S.lgSlideT); sl[k].classList.remove('on'); dots[k].classList.remove('on'); k = (k + 1) % sl.length; sl[k].classList.add('on'); dots[k].classList.add('on'); }, 3200); }
   const fg = app.querySelector('[data-lgforget]'); if (fg) fg.onclick = () => { try { localStorage.removeItem(LG_KEY); } catch (_) {} S.lgTab = 'emp'; S.lgMode = 'login'; render(); };
   const q = S.lgTab === 'quick', qs = q && $('#lfSec'); if (qs) { setTimeout(() => qs.focus(), 80); qs.oninput = () => { qs.value = toEnDigits(qs.value).replace(/\D/g, '').slice(0, 4); if (qs.value.length === 4) $('#lf').requestSubmit(); }; }
+  if (S.lgPrefill && $('#lfId')) { $('#lfId').value = S.lgPrefill; $('#lfId').dispatchEvent(new Event('input')); S.lgPrefill = null; }
   app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
   app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { S.lgMode = b.dataset.lgm; render(); });
   const t = S.lgTab === 'quick' ? 'emp' : S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');

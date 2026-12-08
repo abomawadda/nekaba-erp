@@ -66,7 +66,7 @@ const fail = (k: string) => sql`insert into core.auth_fails as f (k, fails, upda
 const clear = (k: string) => sql`delete from core.auth_fails where k = ${k}`;
 
 // ── حد معدل للعمليات المتاحة بلا دخول (التحقق من البطاقة، طلب التفعيل) لكل IP خلال 10 دقائق ──
-const RATE: Record<string, number> = { VERIFY_CARD: 60, ACTV_REQUEST: 10, GUEST_REGISTER: 5 };
+const RATE: Record<string, number> = { VERIFY_CARD: 60, ACTV_REQUEST: 10, GUEST_REGISTER: 5, JOIN_INFO: 40, JOIN_SUBMIT: 6 };
 async function throttled(k: string, max: number) {
   const [r] = await sql`insert into core.auth_fails as f (k, fails, updated_at) values (${k}, 1, now())
     on conflict (k) do update set
