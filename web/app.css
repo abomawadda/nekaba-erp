@@ -2168,3 +2168,16 @@ body.is-offline .btn:not(.ghost):not(.linkbtn){opacity:.75}
 body.upd-mode .side,body.upd-mode .side-backdrop,body.upd-mode .nav,body.upd-mode .menu-btn,body.upd-mode .rail-btn,body.upd-mode .bell,body.upd-mode .view-sw,body.upd-mode .crumb,body.upd-mode .mp-hero .mp-av .mp-cam{display:none!important}
 body.upd-mode .main{margin-inline-start:0!important}
 .upd-end{text-align:center}
+.ja-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ja-p{border:1px solid var(--line,#e5e2ee);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--card,#fff);border-inline-start:4px solid #7c4dbd}
+.ja-p.ok{border-inline-start-color:#1f9d6b}
+.ja-p-hd{display:flex;gap:10px;align-items:center}
+.ja-av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;color:#fff;background:linear-gradient(135deg,#5b2d91,#8e5cc9)}
+.ja-p.ok .ja-av{background:linear-gradient(135deg,#167a54,#2fbf86)}
+.ja-nm{display:block;font-weight:700;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ja-nm small{font-weight:400;opacity:.75}
+.ja-id{font-size:12px;opacity:.8}
+.ja-p-meta{display:flex;flex-wrap:wrap;gap:6px}
+.ja-p-meta span{font-size:12px;background:rgba(124,77,189,.08);border-radius:999px;padding:3px 9px}
+.ja-p-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line,#e5e2ee);padding-top:8px}
+.ja-p-act{display:flex;gap:6px}

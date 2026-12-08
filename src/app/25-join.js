@@ -174,16 +174,21 @@ function joinAdminView() {
       <div style="flex:1;min-width:0"><b>${esc(l.label)}</b> <span class="pill">${l.kind === 'update' ? '📝 تحديث' : '🆕 تسجيل'}</span>${l.workplace ? ` <span class="pill">${esc(l.workplace)}</span>` : ''}
         <small class="muted" style="display:block">${l.active ? 'سارٍ حتى' : 'منتهٍ/موقوف —'} ${dt(String(l.expires_at).slice(0, 10))} · ${l.kind === 'update' ? 'دخل' : 'سُجّل'} ${numAr(l.uses)} من ${numAr(l.max_uses)}${l.kind === 'update' ? ` · أكّد ${numAr(l.confirmed || 0)}` : ''}</small></div>
       ${l.active ? `<button class="btn sm" data-act="jaCopy" data-t="${l.token}">نسخ</button><button class="btn sm sec" data-act="jaWa" data-t="${l.token}" data-l="${esc(l.label)}" data-k="${l.kind || 'join'}">واتساب</button><button class="btn sm bad" data-act="jaStop" data-t="${l.token}">إيقاف</button>` : ''}</div>`).join('') : '<div class="muted">لا توجد روابط بعد.</div>'}</div>
-  <div class="card"><h3 style="margin-top:0">🆕 مسجّلون بالرابط — للمراجعة (${numAr(J.pending.length)})</h3>
-    ${J.pending.length ? `<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>الوظيفة / الدرجة</th><th>جهة العمل</th><th>التعيين</th><th>سُجّل</th><th></th></tr></thead><tbody>
-      ${J.pending.map(p => `<tr><td><a href="#/person/${p.id}">${esc(p.full_name)}</a></td><td dir="ltr">${esc(p.job_id)}</td><td>${esc(p.job_title || '')}<br><small class="muted">${esc(p.grade || '')}</small></td>
-        <td>${esc(p.workplace || '')}</td><td>${dt(p.hire_date)}</td><td>${dt(String(p.self_reg_at).slice(0, 10))}<br><small class="muted">${esc(p.link || '')}</small></td>
-        <td><button class="btn sm" data-act="jaOk" data-id="${p.id}">✓ تمت المراجعة</button></td></tr>`).join('')}</tbody></table></div>`
-      : '<div class="muted">لا يوجد مسجّلون بانتظار المراجعة.</div>'}</div>
-  <div class="card"><h3 style="margin-top:0">✅ أكّدوا/حدّثوا بياناتهم برابط التحديث (${numAr((J.confirmed || []).length)})</h3>
-    ${(J.confirmed || []).length ? `<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>أكّد في</th><th>الرابط</th></tr></thead><tbody>
-      ${J.confirmed.map(p => `<tr><td><a href="#/person/${p.id}">${esc(p.full_name)}</a></td><td dir="ltr">${esc(p.job_id)}</td><td>${dt(String(p.at).slice(0, 10))}</td><td><small class="muted">${esc(p.link || '')}</small></td></tr>`).join('')}</tbody></table></div>`
-      : '<div class="muted">لم يؤكّد أحد بعد.</div>'}</div>`;
+  <div class="card"><h3 style="margin-top:0">🆕 مسجّلون بالرابط — للمراجعة <span class="pill">${numAr(J.pending.length)}</span></h3>
+    ${J.pending.length ? `<div class="ja-grid">${J.pending.map(p => jaPerson(p, true)).join('')}</div>` : '<div class="muted">لا يوجد مسجّلون بانتظار المراجعة.</div>'}</div>
+  <div class="card"><h3 style="margin-top:0">✅ أكّدوا/حدّثوا بياناتهم <span class="pill">${numAr((J.confirmed || []).length)}</span></h3>
+    ${(J.confirmed || []).length ? `<div class="ja-grid">${J.confirmed.map(p => jaPerson(p, false)).join('')}</div>` : '<div class="muted">لم يؤكّد أحد بعد.</div>'}</div>`;
+}
+function jaPerson(p, pending) {
+  const n = nameParts(p.full_name), ago = String(pending ? p.self_reg_at : p.at).slice(0, 10);
+  return `<div class="ja-p ${pending ? 'new' : 'ok'}">
+    <div class="ja-p-hd"><span class="ja-av">${esc((n.first || '؟').charAt(0))}</span>
+      <div style="min-width:0"><a href="#/person/${p.id}" class="ja-nm" title="${esc(p.full_name)}">${esc(n.first)}${n.rest ? ` <small>${esc(n.rest)}</small>` : ''}</a>
+        <span class="ja-id">رقم وظيفي <b dir="ltr">${esc(p.job_id || '—')}</b></span></div></div>
+    ${pending ? `<div class="ja-p-meta">${p.job_title ? `<span>💼 ${esc(p.job_title)}</span>` : ''}${p.grade ? `<span>🎖️ ${esc(p.grade)}</span>` : ''}
+      ${p.workplace ? `<span>🏢 ${esc(p.workplace)}</span>` : ''}${p.hire_date ? `<span>📅 تعيين ${dt(p.hire_date)}</span>` : ''}</div>` : ''}
+    <div class="ja-p-ft"><small class="muted">${pending ? 'سُجّل' : 'أكّد'} ${dt(ago)}${p.link ? ` · 🔗 ${esc(p.link)}` : ''}</small>
+      <span class="ja-p-act"><a class="btn sm sec" href="#/person/${p.id}">فتح الملف</a>${pending ? `<button class="btn sm" data-act="jaOk" data-id="${p.id}">✓ تمت المراجعة</button>` : ''}</span></div></div>`;
 }
 function bindJoinAdmin() {
   const app = $('#app'), f = $('#jaF'); if (!f) return;
