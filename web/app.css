@@ -1733,13 +1733,14 @@ td.nm{min-width:max-content}
   .mlist-wrap .gt tbody tr:nth-child(even){background:#faf8fe}
   .mlist-wrap .gt tbody tr:hover{background:#f1ebfc}
   .mlist-wrap .gt th:nth-child(1),.mlist-wrap .gt td:nth-child(1){width:4%;text-align:center}
-  .mlist-wrap .gt th:nth-child(2),.mlist-wrap .gt td:nth-child(2){width:8.5%;text-align:center}
-  .mlist-wrap .gt th:nth-child(3),.mlist-wrap .gt td:nth-child(3){width:26%;min-width:0!important}
-  .mlist-wrap .gt th:nth-child(4),.mlist-wrap .gt td:nth-child(4){width:12%;text-align:center}
-  .mlist-wrap .gt th:nth-child(5),.mlist-wrap .gt td:nth-child(5){width:14%}
-  .mlist-wrap .gt th:nth-child(6),.mlist-wrap .gt td:nth-child(6){width:17.5%}
-  .mlist-wrap .gt th:nth-child(7),.mlist-wrap .gt td:nth-child(7){width:10%;text-align:center}
-  .mlist-wrap .gt th:nth-child(8),.mlist-wrap .gt td:nth-child(8){width:8%;text-align:center}
+  .mlist-wrap .gt th:nth-child(2),.mlist-wrap .gt td:nth-child(2){width:8%;text-align:center}
+  .mlist-wrap .gt th:nth-child(3),.mlist-wrap .gt td:nth-child(3){width:22%;min-width:0!important}
+  .mlist-wrap .gt th:nth-child(4),.mlist-wrap .gt td:nth-child(4){width:11%;text-align:center}
+  .mlist-wrap .gt th:nth-child(5),.mlist-wrap .gt td:nth-child(5){width:12%}
+  .mlist-wrap .gt th:nth-child(6),.mlist-wrap .gt td:nth-child(6){width:16%}
+  .mlist-wrap .gt th:nth-child(7),.mlist-wrap .gt td:nth-child(7){width:9%;text-align:center}
+  .mlist-wrap .gt th:nth-child(8),.mlist-wrap .gt td:nth-child(8){width:9.5%;text-align:center}
+  .mlist-wrap .gt th:nth-child(9),.mlist-wrap .gt td:nth-child(9){width:8.5%;text-align:center}
 }
 @media(max-width:759px){
   .mlist-wrap .gtw{border:0;box-shadow:none;background:transparent;overflow:visible}
@@ -2161,3 +2162,4 @@ body.is-offline .btn:not(.ghost):not(.linkbtn){opacity:.75}
 .ja-link{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.ja-link.off{opacity:.55}
 .jn-fam{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
 .jn-fam-hd{display:flex;justify-content:space-between;align-items:center}.jn-fam-hd b{color:var(--brand)}.jn-fam [hidden]{display:none!important}
+.ml-ret{display:flex;flex-direction:column;align-items:center;gap:2px}.ml-soon{font-size:10.5px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:999px;padding:0 7px}
