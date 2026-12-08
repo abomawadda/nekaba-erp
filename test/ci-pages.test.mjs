@@ -1,0 +1,28 @@
+// فحص دخان آلي في CI (بلا حساب ولا كلمة مرور): يفتح الشاشات العامة ويتأكد من غياب أخطاء JavaScript.
+// التشغيل: cd web && python3 -m http.server 8787 &  ثم  node test/ci-pages.test.mjs
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+const b = await chromium.launch(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } } : {});
+const errs = [];
+const page = async (vp) => { const p = await b.newPage({ viewport: vp, locale: 'ar-EG' }); p.on('pageerror', e => errs.push(`${p.url().split('#')[1] || '/'} [${vp.width}]: ${e.message}`)); return p; };
+const ok = (name, cond) => { console.log(cond ? '✓' : '✗', name); if (!cond) errs.push('فشل: ' + name); };
+
+for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
+  const p = await page(vp);
+  await p.goto(BASE); await p.waitForSelector('.lg-cta', { timeout: 20000 });
+  ok(`شاشة الدخول [${vp.width}]`, await p.isVisible('.lg-cta'));
+  for (const k of ['emp', 'retiree', 'outsource', 'guest', 'adm']) {
+    await p.click(`[data-lg=${k}]`); await p.waitForSelector('#lf, #rf', { timeout: 5000 });
+    ok(`فئة ${k} [${vp.width}]`, await p.isVisible('#lfId, [name=name]'));
+    if (k === 'adm') { const w = await p.$eval('#lfSec', e => e.getBoundingClientRect().width); const W = await p.$eval('#lfId', e => e.getBoundingClientRect().width); ok(`حقل كلمة المرور بعرض كامل [${vp.width}]`, w >= W - 2); }
+    await p.click('[data-lg=pick]'); await p.waitForSelector('.lg-cta');
+  }
+  // رابط تسجيل/تحديث برمز غير صالح ⇒ رسالة واضحة بلا انهيار
+  await p.goto(BASE + '#/join/zz-invalid-token'); await p.waitForTimeout(4000);
+  ok(`رابط غير صالح [${vp.width}]`, (await p.textContent('#app')).trim().length > 0);
+  await p.close();
+}
+await b.close();
+console.log(errs.length ? `\n✗ ${errs.length} خطأ:\n` + errs.join('\n') : '\n✓ لا أخطاء');
+process.exit(errs.length ? 1 : 0);

@@ -1,0 +1,65 @@
+name: نسخة احتياطية ليلية
+# نسخة مشفّرة من schemas المنظومة كل ليلة + تجربة استرجاعها فعلياً في قاعدة مؤقتة ومقارنة عدد الصفوف.
+# يحتاج سرّين في Settings → Secrets and variables → Actions:
+#   SUPABASE_DB_URL     = رابط «Session pooler» من Supabase (Connect → Session pooler)، مثل:
+#                         postgresql://postgres.<ref>:<كلمة المرور>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres
+#   BACKUP_PASSPHRASE   = عبارة سر طويلة للتشفير (احفظها خارج GitHub — بدونها لا يمكن فك النسخة)
+# الاسترجاع: docs/BACKUP.md
+on:
+  schedule:
+    - cron: '17 23 * * *'   # 01:17 بتوقيت القاهرة
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      pg:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore
+        ports: ['5433:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+      SCHEMAS: activities api audit benefits core finance governance grants hr legacy medical social treasury
+    steps:
+      - name: التحقق من الأسرار
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then echo "::error::أضف SUPABASE_DB_URL و BACKUP_PASSPHRASE في أسرار المستودع"; exit 1; fi
+      - name: عدّ الصفوف في المصدر (قبل النسخ)
+        run: |
+          q="select n.nspname||'.'||c.relname||'='||(xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
+             from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname = any(string_to_array('$SCHEMAS',' ')) order by 1"
+          docker run --rm --network host postgres:17 psql "$DB_URL" -Atc "$q" > src_counts.txt
+          wc -l src_counts.txt
+      - name: أخذ النسخة (pg_dump 17)
+        run: |
+          set -o pipefail
+          args=""; for s in $SCHEMAS; do args="$args --schema=$s"; done
+          docker run --rm --network host postgres:17 pg_dump "$DB_URL" $args -Fc --no-owner --no-acl > erp.dump
+          ls -lh erp.dump
+          test -s erp.dump
+      - name: تجربة الاسترجاع في قاعدة مؤقتة
+        run: |
+          R=postgresql://postgres:restore@127.0.0.1:5433/postgres
+          docker run --rm --network host postgres:17 psql "$R" -qc "create schema if not exists extensions; create extension if not exists pgcrypto schema extensions; create extension if not exists \"uuid-ossp\" schema extensions; do \$\$ begin create role anon; create role authenticated; create role service_role; exception when others then null; end \$\$;"
+          docker run --rm --network host -v "$PWD:/w" postgres:17 pg_restore -d "$R" --no-owner --no-acl /w/erp.dump 2> restore_err.txt || true
+          echo "تحذيرات الاسترجاع: $(grep -c 'error' restore_err.txt || true)"; head -20 restore_err.txt
+          q="select n.nspname||'.'||c.relname||'='||(xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
+             from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname = any(string_to_array('$SCHEMAS',' ')) order by 1"
+          docker run --rm --network host postgres:17 psql "$R" -Atc "$q" > dst_counts.txt
+          # العدّ أُخذ قبل النسخ؛ كل جدول مسترجع يجب ألا يقل عن عدده في المصدر (قد يزيد بما أُضيف أثناء النسخ)
+          awk -F= 'NR==FNR{src[$1]=$2;next}{dst[$1]=$2}END{bad=0;for(t in src){if(!(t in dst)||dst[t]+0<src[t]+0){print "ناقص: " t " مصدر=" src[t] " مسترجع=" dst[t];bad++}}n=length(src);if(bad){exit 1}print "✓ الاسترجاع سليم: " n " جدولاً"}' src_counts.txt dst_counts.txt
+      - name: التشفير
+        run: |
+          gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$PASS" -o "erp-$(date -u +%F).dump.gpg" erp.dump
+          rm -f erp.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erp-backup-${{ github.run_number }}
+          path: erp-*.dump.gpg
+          retention-days: 30

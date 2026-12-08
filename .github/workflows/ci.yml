@@ -16,3 +16,17 @@ jobs:
           for f in web/js/*.js test/*.mjs; do node --check "$f" || exit 1; done
       - name: البيانات الشخصية وقواعد migrations
         run: python3 tools/ci_check.py
+      - name: دوال غير معرّفة في الواجهة
+        run: ./tools/lint_undef.sh
+      - name: فحص دخان للشاشات العامة
+        run: |
+          npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null
+          (cd web && python3 -m http.server 8787 >/dev/null 2>&1 &) ; sleep 1
+          node test/ci-pages.test.mjs
+      - name: كل أوامر الواجهة لها معالج على الخادم
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "::notice::تخطّي: أضف السر SUPABASE_DB_URL لتفعيل هذا الفحص"; exit 0; fi
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          ./tools/action_coverage.sh
