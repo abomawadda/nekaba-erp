@@ -10,8 +10,8 @@ function joinView(info, done) {
   if (!info) return shellJ('<div class="spin"></div>');
   if (!info.success) return shellJ(`<div class="alert bad" style="text-align:center">✗ ${esc(info.message || 'الرابط غير صالح')}</div><a class="btn sec" style="width:100%;margin-top:10px" href="#/login">شاشة الدخول</a>`);
   if (done) return shellJ(`<div class="jn-ok"><div class="jn-ok-ic">🎉</div><h2>أهلاً بك يا ${esc(nameParts(done.name).first)}</h2>
-      <p>تم تسجيلك عضواً بالنقابة برقم وظيفي <b dir="ltr">${esc(done.jobId)}</b>، وملفك ظاهر الآن في المنظومة.</p>
-      <div class="alert ok" style="text-align:start"><b>الخطوة التالية: أكمل ملفك وأضف أسرتك</b><br>ادخل بالرقم الوظيفي + آخر 4 أرقام من الرقم القومي + رقم الموبايل الذي سجّلته، ثم افتح «ملفي وأسرتي».</div>
+      <p>تم تسجيلك عضواً بالنقابة${done.fam ? ` مع ${numAr(done.fam)} من أفراد أسرتك` : ''} برقم وظيفي <b dir="ltr">${esc(done.jobId)}</b>، وملفك ظاهر الآن في المنظومة.</p>
+      <div class="alert ok" style="text-align:start"><b>الخطوة التالية: ادخل وراجع ملفك</b><br>ادخل بالرقم الوظيفي + آخر 4 أرقام من الرقم القومي + رقم الموبايل الذي سجّلته، ثم افتح «ملفي وأسرتي» لإكمال أي بيانات ناقصة.</div>
       <a class="btn" style="width:100%" href="#/login" data-act="joinLogin" data-job="${esc(done.jobId)}">الدخول الآن ←</a></div>`);
   const L = info.lists || {};
   const dl = (id, arr) => `<datalist id="${id}">${(arr || []).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
@@ -45,11 +45,23 @@ function joinView(info, done) {
       <div class="grid2"><label>اسم شخص للطوارئ<input data-em="name"></label>
         <label>صلته بك<select data-em="relation">${jOpts(L.emergency_relation)}</select></label></div>
       <label>موبايل الطوارئ<input data-em="phone" inputmode="tel" maxlength="11" dir="ltr"></label>`)}
+    ${jSec('👨‍👩‍👧', 'الأسرة (اختياري)', `<p class="muted" style="margin:0">أضف الزوج/الزوجة والأبناء ومن تعولهم — يستفيدون من مزايا النقابة (منح، مصايف، رعاية). الرقم القومي يملأ الميلاد والنوع تلقائياً.</p>
+      <div id="jnFam"></div><button type="button" class="btn sec" data-act="jnFamAdd">➕ إضافة فرد</button>`)}
     <label class="row jn-ack"><input type="checkbox" required> أقرّ بصحة البيانات، وأوافق على استخدامها في خدمات النقابة.</label>
     <button class="btn jn-go" type="submit">تسجيل وإنشاء ملفي ✓</button>
   </form>`);
 }
 
+const JN_KIDS = ['ابن', 'ابنة', 'حفيد', 'حفيدة'];
+function jnFamRow(L) {
+  return `<div class="jn-fam"><div class="jn-fam-hd"><b>فرد</b><button type="button" class="linkbtn" data-fdel aria-label="حذف">✕ حذف</button></div>
+    <div class="grid2"><label>الاسم<input data-f="full_name" required></label>
+      <label>صلة القرابة<select data-f="relation" required>${jOpts(L.relation)}</select></label></div>
+    <div class="grid2"><label>الرقم القومي (إن وُجد)<input data-f="national_id" inputmode="numeric" maxlength="14" dir="ltr"></label>
+      <label class="jn-bd">تاريخ الميلاد<input data-f="birth_date" type="date"></label></div>
+    <div class="grid2 jn-kid" hidden><label>المرحلة الدراسية<select data-f="edu_stage">${jOpts(L.edu_stage, '', 'غير ملتحق / لا ينطبق')}</select></label>
+      <label class="row jn-ack" style="align-self:end"><input type="checkbox" data-f="special_needs"> من ذوي الهمم</label></div></div>`;
+}
 function bindJoin(token, info) {
   const app = $('#app'), f = $('#jnF');
   app.querySelectorAll('[data-act=joinLogin]').forEach(a => a.onclick = () => { S.lgTab = 'emp'; S.lgPrefill = a.dataset.job; });
@@ -58,6 +70,18 @@ function bindJoin(token, info) {
   g.onchange = () => { const arr = dists.filter(x => x.p === g.value).map(x => x.v); d.innerHTML = `<option value="">${arr.length ? '— اختر —' : '—'}</option>` + arr.map(v => `<option>${esc(v)}</option>`).join(''); };
   const digits = s => s.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
   f.querySelectorAll('[inputmode=numeric],[inputmode=tel]').forEach(i => i.addEventListener('input', () => { const v = digits(i.value); if (v !== i.value) i.value = v; }));
+  const fam = $('#jnFam'), L = info.lists || {};
+  const famSync = row => { const rel = row.querySelector('[data-f=relation]').value, n = row.querySelector('[data-f=national_id]').value;
+    row.querySelector('.jn-kid').hidden = !JN_KIDS.includes(rel); row.querySelector('.jn-bd').hidden = n.length === 14;
+    row.querySelector('.jn-fam-hd b').textContent = rel || 'فرد'; };
+  app.querySelector('[data-act=jnFamAdd]').onclick = () => {
+    if (fam.children.length >= 15) return toast('أقصى عدد 15 فرداً', true);
+    fam.insertAdjacentHTML('beforeend', jnFamRow(L)); const row = fam.lastElementChild;
+    row.querySelector('[data-fdel]').onclick = () => row.remove();
+    row.querySelectorAll('select,input').forEach(i => i.addEventListener(i.tagName === 'SELECT' ? 'change' : 'input', () => {
+      if (i.inputMode === 'numeric') { const v = digits(i.value); if (v !== i.value) i.value = v; } famSync(row); }));
+    row.querySelector('[data-f=full_name]').focus();
+  };
   const nid = f.querySelector('[name=national_id]');
   nid.addEventListener('input', () => {   // مراجعة فورية: تاريخ الميلاد والنوع من القومي
     const v = nid.value, o = $('#jnNid');
@@ -70,13 +94,17 @@ function bindJoin(token, info) {
     const fields = formData(f); delete fields[''];
     const em = {}; f.querySelectorAll('[data-em]').forEach(i => { if (i.value.trim()) em[i.dataset.em] = i.value.trim(); });
     if (em.name || em.phone) fields.emergency = em;
+    const family = [...fam.children].map(row => { const o = {}; row.querySelectorAll('[data-f]').forEach(i => {
+      const v = i.type === 'checkbox' ? i.checked : i.value.trim(); if (v !== '' && v !== false && !i.closest('[hidden]')) o[i.dataset.f] = v; }); return o; });
+    const bad = family.findIndex(m => !m.full_name || !m.relation || (m.national_id && !/^[23]\d{13}$/.test(m.national_id)));
+    if (bad >= 0) return toast(`أكمل بيانات الفرد رقم ${bad + 1} (الاسم وصلة القرابة، والقومي 14 رقماً إن كُتب)`, true);
     Object.keys(fields).forEach(k => { if (fields[k] === '' || typeof fields[k] === 'boolean') delete fields[k]; });
     if (!/^01\d{9}$/.test(fields.phone || '')) return toast('رقم الموبايل 11 رقماً يبدأ بـ 01', true);
     if (!/^[23]\d{13}$/.test(fields.national_id || '')) return toast('الرقم القومي 14 رقماً', true);
     if (!(info.lists.job_title || []).includes(fields.job_title)) return toast('اختر الوظيفة من القائمة المقترحة', true);
-    const r = await busy(f.querySelector('.jn-go'), () => call('JOIN_SUBMIT', { token, fields }));
+    const r = await busy(f.querySelector('.jn-go'), () => call('JOIN_SUBMIT', { token, fields, family }));
     if (!r.success) return toast(r.message, true);
-    app.innerHTML = joinView(info, r); bindJoin(token, info); scrollTo(0, 0);
+    r.fam = family.length; app.innerHTML = joinView(info, r); bindJoin(token, info); scrollTo(0, 0);
   };
 }
 
