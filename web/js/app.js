@@ -9913,7 +9913,7 @@ function bindPage(gridOnly) {
             if (pv && cid) pv.onclick = async () => {
               const cr = await busy(pv, () => call('FIN_CHEQUE', { id: cid }));
               if (!cr.success || !cr.cheque) return toast(cr.message || 'تعذر تحميل الشيك', true);
-              printDoc(chequeVoucherHTML(cr.cheque));
+              printDoc(voucherHTML(cr.cheque));
             };
             const oc = sm.querySelector('#sgOpenChq');
             if (oc) oc.onclick = () => closeModal();
