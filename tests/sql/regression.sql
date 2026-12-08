@@ -211,6 +211,11 @@ begin
   r := api.handle_system('SYS_REVIEW_DONE', '{"note":"اختبار"}', (sa->>'uid')::uuid);
   if (api.handle_system('SYS_USERS', '{}', (sa->>'uid')::uuid))->'lastReview' is null then fails := fails || '10.11 المراجعة الدورية لم تُسجَّل'; end if;
 
+  n := n + 1;
+  r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_tmp","roles":["TREASURER"],"active":true}', (sa->>'uid')::uuid);
+  if (select expires_at from core.user_roles where role = 'TREASURER' and user_id = (select id from core.users where username = 'zz_tmp')) is not null then
+    fails := fails || '10.12 إسناد دور دائم بقي مؤقتاً'; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
