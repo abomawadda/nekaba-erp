@@ -75,47 +75,61 @@ function myTripsView() {
 }
 function actAdminView() {
   const a = S.trip, s = S.actSum || {}, items = S.actBk || [], invs = a?.invitees || []; if (!a) return '';
-  const next = { 'مسودة': ['الحجز مفتوح'], 'الحجز مفتوح': ['الحجز مقفول'], 'الحجز مقفول': ['الحجز مفتوح'] }[a.status] || [];
+  const closed = a.status === 'مغلق', isSys = can('users.manage'), lock = closed && !(isSys && S.actUnlock === a.id);
+  const next = { 'مسودة': ['الحجز مفتوح'], 'الحجز مفتوح': ['الحجز مقفول'], 'الحجز مقفول': ['الحجز مفتوح'], 'انتهى': ['مغلق'] }[a.status] || [];
+  const stLbl = { 'الحجز مفتوح': 'فتح الحجز', 'الحجز مقفول': 'قفل الحجز', 'مغلق': '🔒 إغلاق النشاط نهائياً' };
   const hasDir = +(s.direct_collected || 0) > 0, hasCol = +(s.collected || 0) > 0;
-  const colVal = hasCol ? money(s.collected) : hasDir ? money(s.direct_collected) : money(0);
-  const colLbl = hasCol && hasDir ? `محصّل صندوق (+ ${money(s.direct_collected)} خارج الصندوق)` : hasDir ? 'محصّل من الأعضاء (خارج الصندوق)' : 'محصّل';
-  const paxLine = (b, p) => {
-    const extra = [p.relation && p.relation !== 'العضو' ? p.relation : '', p.seat_no ? 'كرسي ' + p.seat_no : '', p.national_id ? 'قومي: ' + p.national_id : '', p.phone ? '📱 ' + p.phone : ''].filter(Boolean).join(' · ');
-    const delBtn = p.relation !== 'العضو' && b.status !== 'ملغى' ? ` <button class="btn sm sec" style="padding:1px 6px;font-size:11px;margin-inline-start:3px" type="button" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف المرافق">×</button>` : '';
-    return `<span style="display:inline-flex;align-items:center;margin-inline-end:8px">${esc(p.full_name)}${extra ? ` <small class="muted">(${esc(extra)})</small>` : ''}${delBtn}</span>`;
-  };
+  const paidSum = items.filter(b => b.status !== 'ملغى').reduce((t, b) => t + (+b.paid || 0), 0);
+  const colVal = hasCol ? s.collected : hasDir ? s.direct_collected : closed ? paidSum : 0;
+  const colLbl = hasCol ? 'محصّل بالصندوق' : hasDir ? 'محصّل خارج الصندوق' : closed ? 'مدفوع (مسجّل بالحجوزات)' : 'محصّل';
+  const sumBy = (b, f) => (b.people || []).filter(f).length;
+  const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
+  const kpi = (v, l, tone = '') => `<div class="act-kpi ${tone}"><b>${v}</b><small>${l}</small></div>`;
+  const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}">${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
+  const tot = items.reduce((t, b) => (t.n += (b.people || []).length, t.req += +b.total || 0, t.paid += +b.paid || 0, t.sub += +b.subsidy || 0, t), { n: 0, req: 0, paid: 0, sub: 0 });
+  const rows = items.map((b, i) => `<tr class="act-row" data-act="bkToggle" data-id="${b.id}">
+      <td class="c">${i + 1}</td><td><b>${esc(b.person.full_name)}</b><div class="muted" style="font-size:11.5px">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</div></td>
+      <td class="c">${sumBy(b, isMem)}</td><td class="c">${sumBy(b, p => !isMem(p) && !isComp(p))}</td><td class="c">${sumBy(b, isComp)}</td>
+      <td class="n">${money(b.total)}</td><td class="n">${money(b.paid)}</td><td class="n">${+b.subsidy ? money(b.subsidy) : '—'}</td>
+      <td class="c">${bkPill(b.status)}${b.eligible ? '' : ' <span class="pill warn">سعر كامل</span>'}</td><td class="c act-caret">▾</td></tr>
+    <tr class="act-det" id="bkd-${b.id}" hidden><td colspan="10"><div class="act-paxs">${(b.people || []).map(p => pax(b, p)).join('')}</div>
+      ${+b.direct_paid > 0 || +b.refunded ? `<div class="muted" style="margin-top:6px">${+b.direct_paid > 0 ? 'محصّل خارج الصندوق ' + money(b.direct_paid) : ''}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}</div>` : ''}
+      ${lock ? '' : `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${b.status !== 'ملغى' ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button><button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
+        ${!isArchiveAct(a) && ['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
+        ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء الحجز</button>` : ''}</div>`}</td></tr>`).join('');
   return `<a href="#/trip/${a.id}" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ صفحة النشاط</a>
-  <div class="card"><h2>⚙️ ${esc(a.title)} <small class="muted">${esc(a.code)}</small><span class="sp"></span>${a.no_fund ? '<span class="pill warn" style="margin-inline-end:6px">🏷️ بدون دعم من الصندوق</span>' : ''}<span class="pill">${esc(a.status)}</span></h2>
-    <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
-      <div class="tile"><b>${s.used || 0}/${s.seats || a.capacity}</b><small>مقاعد${invs.length ? ` (منها ${invs.length} مدعو)` : ''}</small></div><div class="tile"><b>${s.confirmed || 0}</b><small>مؤكد</small></div>
-      <div class="tile"><b>${s.pending || 0}+${s.waitlist || 0}</b><small>سداد/انتظار</small></div>
-      <div class="tile"><b>${colVal}</b><small>${colLbl}</small></div><div class="tile"><b>${money(s.subsidy)}</b><small>دعم</small></div>
-      <div class="tile"><b>${money(s.expenses)}</b><small>مصروفات</small></div></div>
-    ${isArchiveAct(a) ? '<div class="alert ok" style="margin-top:8px">📁 <b>نشاط أرشيفي / مرجعي فقط:</b> تم إغلاق التحصيل المالي بالخزينة تلقائياً لمنع أي أثر على الحسابات — يمكنك إضافة الأعضاء والمرافقين وتوثيق «التحصيل خارج الصندوق» بحرية.</div>' : ''}
-    <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px">${next.map(x => `<button class="btn sm" data-act="actStatus" data-s="${x}">${x === 'الحجز مفتوح' ? 'فتح الحجز' : 'قفل الحجز'}</button>`).join('')}
-      <button class="btn sm sec" data-act="actEdit">✏️ تعديل</button>
-      <button class="btn sm gold" data-act="actBulkBen">📋 تسجيل كشف الأعضاء ومزاياهم</button>
-      <button class="btn sm sec" data-act="actSeats">توزيع الكراسي</button>
+  <div class="card act-head">
+    <div class="act-title"><div><h2 style="margin:0">${esc(a.title)}</h2><div class="muted act-meta"><span>${esc(a.code)}</span><span>${esc(a.kind || '')}</span><span>📅 ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' — ' + dt(a.end_date) : ''}</span>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}</div></div>
+      <span class="pill ${closed ? 'bad' : a.status === 'انتهى' ? '' : 'ok'} act-st">${closed ? '🔒 ' : ''}${esc(a.status)}</span></div>
+    ${closed ? `<div class="alert ${lock ? '' : 'warn'} act-lock">${lock ? '🔒 <b>النشاط مغلق:</b> اكتمل التنفيذ وأُغلق الحجز، وكل أدوات التعديل معطلة. الكشوف متاحة للطباعة.' : '🔓 <b>وضع تعديل مدير المنظومة:</b> الأدوات مفعّلة مؤقتاً لتحسين البيانات — أعد القفل بعد الانتهاء.'}
+      ${isSys ? `<button class="btn sm ${lock ? 'sec' : 'gold'}" type="button" data-act="actUnlock">${lock ? '🔓 تفعيل أدوات التعديل' : '🔒 إعادة القفل'}</button>` : ''}</div>` : ''}
+    ${a.no_fund && !closed ? '<div class="alert warn" style="margin-top:8px">🏷️ بدون دعم من الصندوق</div>' : ''}
+    ${isArchiveAct(a) ? '<div class="alert ok" style="margin-top:8px">📁 <b>نشاط أرشيفي / مرجعي فقط:</b> التحصيل المالي بالخزينة مقفل لمنع أي أثر على الحسابات.</div>' : ''}
+    <div class="act-kpis">
+      ${kpi(`${s.used || 0}<small>/${s.seats || a.capacity}</small>`, 'المقاعد' + (invs.length ? ` (${invs.length} مدعو)` : ''))}
+      ${kpi(items.filter(b => b.status !== 'ملغى').length, 'الحجوزات')}
+      ${closed || a.status === 'انتهى' ? kpi(money(tot.req), 'إجمالي المطلوب') : kpi(`${s.pending || 0} + ${s.waitlist || 0}`, 'سداد / انتظار', 'warn')}
+      ${kpi(money(colVal), colLbl, 'ok')}${kpi(money(s.subsidy), 'دعم النقابة', 'brand')}${kpi(money(s.expenses), 'مصروفات')}</div>
+    ${lock ? '' : `<div class="act-tools">${next.map(x => `<button class="btn sm ${x === 'مغلق' ? 'gold' : ''}" data-act="actStatus" data-s="${x}">${stLbl[x]}</button>`).join('')}
+      <button class="btn sm sec" data-act="actEdit">✏️ تعديل البيانات</button>
       <button class="btn sm sec" data-act="actSup">🧑‍✈️ الإشراف</button>
-      <button class="btn sm sec" data-act="actInvAdd">🎖️ + مدعو للحفل</button>
+      <button class="btn sm sec" data-act="actSeats">💺 توزيع الكراسي</button>
+      <button class="btn sm sec" data-act="actInvAdd">🎖️ مدعو للحفل</button>
+      <button class="btn sm sec" data-act="actBulkBen">📋 كشف الأعضاء ومزاياهم</button>
       ${['الحجز مفتوح', 'الحجز مقفول'].includes(a.status) ? '<button class="btn sm gold" data-act="actClose">إقفال بعد الرحلة</button>' : ''}
       ${!['انتهى', 'مغلق', 'ملغى'].includes(a.status) ? '<button class="btn sm sec" data-act="actCancelAll">إلغاء النشاط</button>' : ''}
-      <button class="btn sm bad" data-act="actDelete">🗑️ حذف النشاط</button></div>
-    <div class="row" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)">
-      <span class="muted" style="font-size:12.5px">🖨️ الكشوف الرسمية للرحلة:</span>
-      <button class="btn sm gold" type="button" data-act="actRepFull">🎫 كشف الحجز والمشتركين والدفع</button>
-      <button class="btn sm sec" type="button" data-act="actRepBus">🚌 كشف المقاعد وتفقد المشرف</button>
-      <button class="btn sm sec" type="button" data-act="actRepUnpaid">⚠️ كشف متابعة المتأخرات</button>
-    </div></div>
-  ${(a.supervisors || []).length ? `<div class="card"><h2>🧑‍✈️ المشرفون (${a.supervisors.length})<span class="sp"></span><button class="btn sm sec" type="button" data-act="actSup">تعديل الإشراف</button></h2>${a.supervisors.map(x => kvh(esc(x.full_name) + ' <small class="muted">' + esc(x.task) + '</small>', `إعفاء ${x.self_exempt_pct}% <button class="btn sm sec" style="padding:1px 7px;margin-inline-start:6px" type="button" data-act="actSupDel" data-pid="${x.person_id}" title="إزالة المشرف">×</button>`)).join('')}</div>` : ''}
-  ${invs.length ? `<div class="card"><h2>🎖️ المدعوون للحفل (${invs.length}) <small class="muted">بدون تحمل أو ميزة</small><span class="sp"></span><button class="btn sm sec" type="button" data-act="actInvAdd">+ مدعو</button></h2>${invs.map(iv => `<div class="kv" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>${esc(iv.full_name)}</b> <span class="pill" style="margin-inline-start:4px">${esc(iv.job_title)}</span>${iv.organization ? ` <small class="muted">· ${esc(iv.organization)}</small>` : ''}${iv.phone ? ` <small class="muted" dir="ltr">· ${esc(iv.phone)}</small>` : ''}${iv.notes ? `<div class="muted" style="font-size:12px">${esc(iv.notes)}</div>` : ''}</div><span class="pill ok">بدون تحمل أو ميزة</span><button class="btn sm bad" style="padding:2px 8px" type="button" data-act="actInvDel" data-id="${iv.id}" title="حذف المدعو">×</button></div>`).join('')}</div>` : ''}
-  <div class="card"><h2>🎫 الحجوزات والمشاركون (${items.length})</h2>${items.map(b => `<div class="kv" style="display:block">
-      <div class="row"><b style="flex:1">${esc(b.person.full_name)} <small class="muted">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</small></b>${bkPill(b.status)}</div>
-      <div class="muted" style="margin:3px 0;line-height:1.7">${(b.people || []).map(p => paxLine(b, p)).join('')}</div>
-      <div class="row" style="margin-top:4px;flex-wrap:wrap;gap:6px"><span>المطلوب ${money(b.total)} · مدفوع ${money(b.paid)}${+b.direct_paid > 0 ? ` · <span class="pill ok">محصّل خارج الصندوق: ${money(b.direct_paid)} ج</span>` : ''}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}${b.eligible ? '' : ' · <span class="pill warn">سعر كامل</span>'}</span><span class="sp" style="flex:1"></span>
-        ${b.status !== 'ملغى' ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button><button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
-        ${!isArchiveAct(a) && ['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
-        ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء</button>` : ''}</div></div>`).join('') || '<div class="empty">لا حجوزات بعد — يمكنك تسجيل كشف الأعضاء ومزاياهم من الزر بالأعلى</div>'}</div>`;
+      <span class="sp" style="flex:1"></span><button class="btn sm bad" data-act="actDelete">🗑️ حذف</button></div>`}
+    <div class="act-reps"><span class="muted">🖨️ الكشوف:</span>
+      <button class="btn sm sec" type="button" data-act="actRepFull">🎫 الحجز والمشتركين والدفع</button>
+      <button class="btn sm sec" type="button" data-act="actRepBus">🚌 المقاعد وتفقد المشرف</button>
+      ${closed ? '' : '<button class="btn sm sec" type="button" data-act="actRepUnpaid">⚠️ متابعة المتأخرات</button>'}</div></div>
+  ${(a.supervisors || []).length ? `<div class="card"><h2>🧑‍✈️ المشرفون (${a.supervisors.length})<span class="sp"></span>${lock ? '' : '<button class="btn sm sec" type="button" data-act="actSup">تعديل</button>'}</h2>
+    <div class="act-sups">${a.supervisors.map(x => `<div class="act-sup"><b>${esc(x.full_name)}</b><small>${esc(x.task)} · إعفاء ${x.self_exempt_pct}%${x.decision_ref ? ' · ' + esc(x.decision_ref) : ''}</small>${lock ? '' : `<button class="act-x" type="button" data-act="actSupDel" data-pid="${x.person_id}" title="إزالة">×</button>`}</div>`).join('')}</div></div>` : ''}
+  ${invs.length ? `<div class="card"><h2>🎖️ المدعوون (${invs.length}) <small class="muted">بدون تحمل أو ميزة</small><span class="sp"></span>${lock ? '' : '<button class="btn sm sec" type="button" data-act="actInvAdd">+ مدعو</button>'}</h2>${invs.map(iv => `<div class="kv" style="display:flex;align-items:center;gap:8px"><div style="flex:1"><b>${esc(iv.full_name)}</b> <span class="pill">${esc(iv.job_title)}</span>${iv.organization ? ` <small class="muted">· ${esc(iv.organization)}</small>` : ''}</div>${lock ? '' : `<button class="btn sm bad" style="padding:2px 8px" type="button" data-act="actInvDel" data-id="${iv.id}">×</button>`}</div>`).join('')}</div>` : ''}
+  <div class="card"><h2>🎫 الحجوزات والمشاركون <small class="muted">(${items.length} حجز · ${tot.n} فرد)</small></h2>
+    ${items.length ? `<div class="tbl-wrap"><table class="ed-tbl act-tbl"><thead><tr><th class="c">#</th><th>العضو / الحجز</th><th class="c">عضو</th><th class="c">أسرة</th><th class="c">مرافق</th><th class="n">المطلوب</th><th class="n">المدفوع</th><th class="n">الدعم</th><th class="c">الحالة</th><th></th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><th colspan="2">الإجمالي</th><th class="c" colspan="3">${tot.n} فرد</th><th class="n">${money(tot.req)}</th><th class="n">${money(tot.paid)}</th><th class="n">${money(tot.sub)}</th><th colspan="2"></th></tr></tfoot></table></div>
+      <div class="muted" style="font-size:12px;margin-top:4px">اضغط على أي حجز لعرض أفراده${lock ? '' : ' وأدواته'}.</div>` : '<div class="empty">لا حجوزات بعد</div>'}</div>`;
 }
 const isArchiveAct = a => !!(a && String(a.description || '').includes('[أرشيفي]'));
 const stripArchTag = s => String(s || '').replace(/\s*\[أرشيفي\]\s*/g, '').trim();

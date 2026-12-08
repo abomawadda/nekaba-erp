@@ -740,6 +740,16 @@
 :where(:root[data-theme=dark]) .ud-mod{border-bottom:1px dashed #3e2e52}
 :where(:root[data-theme=dark]) .hq-it{border:1px solid #3e2e52;background:#19152a}
 :where(:root[data-theme=dark]) .hq-it.miss{border-color:#604c36;background:#2c2417}
+:where(:root[data-theme=dark]) .act-kpi{background:#19152a}
+:where(:root[data-theme=dark]) .act-kpi b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .act-kpi.brand{background:#2f2818}
+:where(:root[data-theme=dark]) .act-sup{background:#19152a}
+:where(:root[data-theme=dark]) .act-tbl .act-row:hover td{background:#231a32}
+:where(:root[data-theme=dark]) .act-tbl .act-det td{background:#19152a!important}
+:where(:root[data-theme=dark]) .act-pax{background:#1d1526}
+:where(:root[data-theme=dark]) .act-pax.m{background:#241931}
+:where(:root[data-theme=dark]) .act-pax.f{border-color:#376249;background:#193021}
+:where(:root[data-theme=dark]) .act-pax.c{border-color:#68593a;background:#2f2818}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
