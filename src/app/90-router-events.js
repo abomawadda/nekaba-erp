@@ -419,7 +419,8 @@ function bindPage(gridOnly) {
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   on('promoCardSave', () => promoCardPNG());
-  if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; bindUpdBanner(); }
+  if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; }
+  bindUpdBanner();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
