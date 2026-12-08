@@ -877,10 +877,40 @@ function usersView() {
       { t: 'الحالة', v: u => u.active ? '<span class="pill ok">نشط</span>' : '<span class="pill bad">موقوف</span>', raw: u => u.active ? 'نشط' : 'موقوف' },
       { t: 'آخر دخول', v: u => u.last_login ? dt(String(u.last_login).slice(0, 16).replace('T', ' ')) : '<span class="muted">لم يدخل</span>', raw: u => u.last_login || '' },
     ], users, { title: '🔐 المستخدمون', file: 'users', attr: u => `data-user="${esc(u.username)}"`, empty: 'لا مستخدمين' })}
-    <div class="card"><h2>🧩 مصفوفة الصلاحيات</h2>
-      <div class="gtw"><table class="pm"><thead><tr><th>الصلاحية</th>${roles.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>
+    <div class="card"><div class="rl-hd"><h2>🎭 الأدوار والمهام <span class="pill">${numAr(roles.length)}</span></h2><button class="btn sm" data-act="roleNew">+ دور جديد</button></div>
+      <div class="muted" style="font-size:13px">كل مستخدم عضو موظف يدخل باسم مستخدم وكلمة سر، وتُضاف له مهام الدور فوق صلاحياته كعضو. 🔐 = يتطلب تحققاً بخطوتين.</div>
+      <div class="rl-grid">${roles.map(r => `<div class="rl ${r.kind === 'admin' ? 'adm' : ''}"><div class="rl-t"><b>${esc(r.name)}</b>${r.mfa ? '<span class="pill warn" title="يتطلب تحققاً بخطوتين">🔐</span>' : ''}${r.custom ? '<span class="pill">مخصّص</span>' : ''}</div>
+        <small class="muted">${esc(r.description || (r.kind === 'admin' ? 'كل الصلاحيات في المنظومة' : ''))}</small>
+        <div class="rl-m"><span>👥 ${numAr(r.users || 0)} مستخدم</span><span>🧩 ${r.kind === 'admin' ? 'الكل' : numAr((r.perms || []).length) + ' صلاحية'}</span></div>
+        ${r.kind === 'admin' ? '' : `<div class="rl-a"><button class="btn sm sec" data-role="${esc(r.code)}">✏️ تعديل</button>${r.custom && !+r.users ? `<button class="btn sm bad" data-roledel="${esc(r.code)}">🗑️</button>` : ''}</div>`}</div>`).join('')}</div></div>
+    <details class="card"><summary><b>🧩 مصفوفة الصلاحيات الكاملة</b></summary>
+      <div class="gtw" style="margin-top:10px"><table class="pm"><thead><tr><th>الصلاحية</th>${roles.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>
       ${perms.map(pm => `<tr><td><span class="muted">${esc(pm.module)}</span> ${esc(pm.name)}</td>${roles.map(r => { const x = r.kind === 'admin' ? { max: null } : (r.perms || []).find(y => y.code === pm.code);
-        return `<td class="c">${x ? (x.max != null ? `<span class="pill warn">${numAr(x.max)}</span>` : '<b class="dot">⬤</b>') : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+        return `<td class="c">${x ? (x.max != null ? `<span class="pill warn">${numAr(x.max)}</span>` : '<b class="dot">⬤</b>') : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+}
+const MOD_LBL = { core: '👤 الأعضاء والنظام', audit: '🕵️ التدقيق', governance: '🏛️ المجلس والقرارات', finance: '💰 الحسابات', treasury: '🏦 الخزينة والبنك', benefits: '🎁 المزايا', activities: '🎉 الأنشطة والأجهزة', grants: '🤝 المنح', reports: '📊 التقارير', medical: '🩺 الرعاية الطبية', hr: '🧑‍💼 الموارد البشرية والأجور', social: '💐 المناسبات' };
+const ADMIN_ONLY = ['users.manage', 'settings.manage'];
+function roleForm(r) {
+  const perms = ((S.sys || {}).perms || []).filter(p => !ADMIN_ONLY.includes(p.code)), isNew = !r; r = r || { perms: [] };
+  const mods = [...new Set(perms.map(p => p.module))];
+  const has = c => (r.perms || []).find(x => x.code === c);
+  return `<h3>${isNew ? '➕ دور جديد' : '✏️ تعديل دور: ' + esc(r.name)}</h3><form id="rlf">
+    <div class="ja-form"><label class="f"><span>اسم الدور</span><input class="input" name="name" required minlength="3" value="${esc(r.name || '')}" placeholder="مثال: مسئول الرحلات"></label>
+    <label class="f"><span>الرمز (إنجليزي)</span><input class="input" name="code" required dir="ltr" pattern="[A-Za-z][A-Za-z0-9_]{2,29}" value="${esc(r.code || '')}" ${isNew ? '' : 'readonly'} placeholder="TRIPS_HEAD"></label>
+    <label class="f ja-wide"><span>المهام (وصف مختصر)</span><input class="input" name="description" value="${esc(r.description || '')}"></label></div>
+    <label class="rl-mfa"><input type="checkbox" name="mfa" ${r.mfa ? 'checked' : ''}> 🔐 يتطلب تحققاً بخطوتين (للأدوار المالية والإدارية)</label>
+    <div class="rl-perms">${mods.map(m => `<fieldset><legend>${MOD_LBL[m] || esc(m)}</legend>${perms.filter(p => p.module === m).map(p => { const x = has(p.code), money = /approve|payment|cheque/.test(p.code);
+      return `<label class="rl-p"><input type="checkbox" name="perm" value="${esc(p.code)}" ${x ? 'checked' : ''}><span>${esc(p.name)}</span>${money ? `<input class="input rl-max" name="max_${esc(p.code)}" type="number" min="0" inputmode="numeric" placeholder="حد مالي" value="${x && x.max != null ? +x.max : ''}">` : ''}</label>`; }).join('')}</fieldset>`).join('')}</div>
+    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ الدور</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bindRoleForm() {
+  $('#modal [data-close]').onclick = closeModal;
+  $('#rlf').onsubmit = async e => { e.preventDefault(); const f = e.target;
+    const d = { code: f.code.value.trim().toUpperCase(), name: f.name.value.trim(), description: f.description.value.trim(), mfa: f.mfa.checked,
+      perms: [...f.querySelectorAll('[name=perm]:checked')].map(i => { const m = f.querySelector(`[name="max_${i.value}"]`); return { code: i.value, max: m && m.value !== '' ? m.value : null }; }) };
+    const r = await busy(f.querySelector('[type=submit]'), () => call('SYS_ROLE_SAVE', d));
+    if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    closeModal(); toast('اتحفظ الدور ✓'); render(); };
 }
 function userForm(u) {
   const roles = (S.sys || {}).roles || [], isNew = !u;
@@ -890,7 +920,7 @@ function userForm(u) {
     <label class="f"><span>${isNew ? 'كلمة مرور مؤقتة (8+ أحرف) — يُلزم بتغييرها' : 'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)'}</span><input class="input" name="password" type="text" ${isNew ? 'required' : ''} minlength="8" dir="ltr" autocomplete="off"></label>
     <label class="f"><span>ربط بعضو (اختياري) — ابحث بالاسم أو الرقم الوظيفي</span><div class="row"><input class="input" id="upq" style="flex:1" placeholder="${esc(u.person || 'بحث…')}"><button class="btn sm sec" type="button" id="ups">بحث</button></div>
       <select class="input" name="personId" id="upsel" style="margin-top:6px"><option value="${esc(u.person_id || '')}">${esc(u.person || '— بدون ربط —')}</option>${u.person_id ? '<option value="">— إلغاء الربط —</option>' : ''}</select></label>
-    <div class="f"><span class="muted" style="font-size:13px">الأدوار</span><div class="rolebox">${roles.map(r => `<label><input type="checkbox" name="role" value="${esc(r.code)}" ${(u.roles || []).includes(r.code) ? 'checked' : ''}> ${esc(r.name)} <small class="muted">(${(r.kind === 'admin' ? 'كل الصلاحيات' : numAr((r.perms || []).length) + ' صلاحية')})</small></label>`).join('')}</div></div>
+    <div class="f"><span class="muted" style="font-size:13px">الأدوار</span><div class="rolebox">${roles.map(r => `<label><input type="checkbox" name="role" value="${esc(r.code)}" ${(u.roles || []).includes(r.code) ? 'checked' : ''}><span><b>${esc(r.name)}</b>${r.mfa ? ' 🔐' : ''}<small class="muted" style="display:block">${esc(r.description || (r.kind === 'admin' ? 'كل الصلاحيات' : numAr((r.perms || []).length) + ' صلاحية'))}</small></span></label>`).join('')}</div></div>
     <label class="f"><input type="checkbox" name="active" ${u.active ? 'checked' : ''}> الحساب نشط</label>
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
@@ -8527,6 +8557,10 @@ function bindPage(gridOnly) {
   const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; paintLdg(); };
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));
+  app.querySelectorAll('[data-act=roleNew]').forEach(b => b.onclick = () => openModal(roleForm(null), bindRoleForm));
+  app.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { const r = S.sys.roles.find(x => x.code === b.dataset.role); openModal(roleForm(r), bindRoleForm); });
+  app.querySelectorAll('[data-roledel]').forEach(b => b.onclick = async () => { if (!confirm('حذف هذا الدور المخصّص؟')) return;
+    const r = await call('SYS_ROLE_DELETE', { code: b.dataset.roledel }); if (!r.success) return toast(r.message, true); toast('حُذف ✓'); render(); });
   app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openModal(userForm(u), () => bindUserForm(u)); });
   const auf = $('#auf'); if (auf) auf.onsubmit = e => { e.preventDefault(); S.audF = Object.fromEntries(Object.entries(formData(auf)).filter(([, v]) => v)); render(); };
   app.querySelectorAll('[data-aud]').forEach(tr => tr.onclick = async () => { const r = await call('SYS_AUDIT_GET', { id: +tr.dataset.aud });
