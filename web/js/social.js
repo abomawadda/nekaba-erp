@@ -71,7 +71,7 @@
     const mates = H.mates || [], feed = H.feed || [];
     if (!mates.length && !feed.length) return '';
     return `<section class="oc-home"><div class="oc-home-hd"><h3>🎈 المناسبات والتهاني</h3><a href="#/occasions">عرض الكل ‹</a></div>
-      ${mates.length ? `<div class="oc-sub">مناسبات الزملاء اليوم <span>${num(mates.length)}</span></div><div class="oc-mates">${mates.slice(0, 20).map(mateCard).join('')}</div>` : ''}
+      ${mates.length ? `<div class="oc-sub">مناسبات الزملاء اليوم <span>${num(mates.length)}</span></div><div class="oc-mates wrap oc-home-list">${mates.slice(0, 6).map(mateCard).join('')}</div>${mates.length > 6 ? `<a class="oc-more" href="#/occasions">و${num(mates.length - 6)} زملاء آخرون — عرض الكل ‹</a>` : ''}` : ''}
       ${feed.length ? `${mates.length ? '<div class="oc-sub">آخر المناسبات</div>' : ''}${feed.slice(0, 2).map(e => feedItem(e)).join('')}` : ''}</section>`;
   }
 

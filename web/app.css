@@ -2144,3 +2144,8 @@ body.is-offline .btn:not(.ghost):not(.linkbtn){opacity:.75}
 .mp-adm-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .mp-adm-acts:empty{display:none}
 .mp-adm .mp-grid+.card{margin-top:12px}
+
+/* المناسبات أسفل الرئيسية: قائمة بلا تمرير أفقي */
+.oc-home-list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important;gap:8px}
+.oc-home-list .oc-mate small{min-height:0}
+.oc-more{display:block;text-align:center;margin-top:8px;font-weight:700;font-size:13px;color:var(--brand)}

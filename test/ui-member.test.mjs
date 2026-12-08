@@ -7,7 +7,7 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const browser = await chromium.launch({ proxy });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('✓', m); } else { fail++; console.log('✗', m); } };
 const errors = [];
-const BAD = /undefined|NaN|\[object Object\]/;
+const BAD = /undefined|NaN|ليس رقم|\[object Object\]/;
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar-EG' });
 const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
 const shot = n => p.screenshot({ path: `${OUT}/member-${n}.png`, fullPage: true });
@@ -38,7 +38,7 @@ const nav = await p.$$eval('.mnav a', a => a.map(x => x.textContent.trim()));
 ok(nav.length === 5 && !nav.some(x => x.includes('الشكاوى')), `bottom nav: 5 items without complaints (${nav.join('، ')})`);
 ok(!BAD.test(t), 'home: no undefined/NaN'); await shot('home');
 
-for (const [h, n, re] of [['#/services', 'services', /المنح والمناسبات/], ['#/medical', 'medical', /تغطية الأسرة/], ['#/more', 'more', /الشكاوى والمقترحات/],
+for (const [h, n, re] of [['#/services', 'services', /الرعاية الاجتماعية/], ['#/medical', 'medical', /تغطية الأسرة/], ['#/more', 'more', /الشكاوى والمقترحات/],
   ['#/myrequests', 'myrequests', /طلباتي/], ['#/grants', 'grants', /تقديم طلب منحة/], ['#/card', 'card', /بطاقة/]]) {
   await p.goto(BASE + h); await p.waitForTimeout(2500); t = await p.textContent('.wrap');
   ok(re.test(t) && !BAD.test(t), `${n}: renders`); await shot(n);
