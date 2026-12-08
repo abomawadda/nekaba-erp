@@ -2271,3 +2271,12 @@ body.upd-mode .main{margin-inline-start:0!important}
 .jc-when{white-space:nowrap}
 @media (max-width:1000px){.ja-top{grid-template-columns:1fr}}
 @media (max-width:640px){.ja-stats{grid-template-columns:1fr 1fr}.ja-form,.ja-kind{grid-template-columns:1fr}.ja-lk-act .btn{flex:1}}
+
+/* شاشة البداية كطبقة فوق التطبيق (تظهر عند الفتح والتحديث والعودة) */
+.splash.sp-ov{position:fixed;inset:0;z-index:9999;transition:opacity .4s ease}
+.splash.sp-ov.out{opacity:0;pointer-events:none}
+.splash.sp-ov.again>*{animation-duration:.45s!important;animation-delay:0s!important}
+.splash.sp-ov[hidden]{display:none}
+.nk-draft{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff7e0;border:1px solid #f3d27a;color:#7a5200;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;transition:opacity .6s}
+.nk-draft button{border:0;background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:#7a5200}
+.nk-draft.fade{opacity:.75}
