@@ -80,7 +80,7 @@ const run = (action: string, payload: unknown, session: unknown) =>
   sql.begin(async (tx: any) => (await tx`select api.handle(${action}, ${tx.json(payload ?? {})}, ${session ? tx.json(session) : null}) as r`)[0].r);
 
 async function handle(action: string, payload: any, token: string, ip: string, ua: string) {
-  if (action === 'LOGIN_MEMBER' || action === 'LOGIN_ADMIN' || action === 'LOGIN_GUEST') {
+  if (action === 'LOGIN_MEMBER' || action === 'LOGIN_ADMIN' || action === 'LOGIN_GUEST' || action === 'LOGIN_LINK') {
     const k = action === 'LOGIN_ADMIN' ? 'ADM:' + String(payload?.username || '').toLowerCase().trim()
             : action === 'LOGIN_GUEST' ? 'GST:' + String(payload?.memberNo || '').toUpperCase().trim()
                                        : 'MEM:' + String(payload?.jobId || '').trim();

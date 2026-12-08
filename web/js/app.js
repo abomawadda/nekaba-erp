@@ -84,14 +84,14 @@ function logout(expired) {
   location.hash = '#/login'; render();
 }
 
-// ── خروج تلقائي لحسابات الإدارة بعد 30 دقيقة بلا نشاط (مشترك بين التبويبات عبر localStorage) ──
-const IDLE_MS = 30 * 60 * 1000;
+// ── خروج تلقائي لحسابات الإدارة بعد ساعة بلا نشاط (مشترك بين التبويبات عبر localStorage) ──
+const IDLE_MS = 60 * 60 * 1000;
 const touchActivity = () => { try { localStorage.setItem('erp_last_act', String(Date.now())); } catch (_) {} };
 const lastActivity = () => { try { return +localStorage.getItem('erp_last_act') || Date.now(); } catch (_) { return Date.now(); } };
 let _actT = 0;
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; touchActivity(); } }, { passive: true }));
 if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} }
-setInterval(() => { if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط 30 دقيقة.', true); } }, 60000);
+setInterval(() => { if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط ساعة.', true); } }, 60000);
 
 // ── تحويل الأرقام العربية (٠-٩) والفارسية (۰-۹) إلى إنجليزية فور الكتابة في الحقول الرقمية ──
 const toEnDigits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -2888,10 +2888,52 @@ function bindJoin(token, info) {
   };
 }
 
+// ── رابط تحديث البيانات (migration 122): العضو المسجّل يتحقق برقمه الوظيفي + قومي كامل فيدخل ملفه ويراجعه ──
+function updView(info) {
+  return `<div class="login jn"><div class="box jn-box"><div class="hd"><img src="img/logo-union.png" alt=""><h1>تحديث بيانات العضوية</h1><div class="muted">${esc(C.ORG_NAME)}</div></div>
+    <div class="alert" style="margin-bottom:12px">📝 ${esc(info.label)} — راجع ملفك كاملاً (البيانات الشخصية والوظيفية والأسرة): حدّث ما تغيّر، أضف الجديد، أو أكّد أنها صحيحة.</div>
+    <form id="upF" class="jn-form" autocomplete="off">
+      <label>الرقم الوظيفي <b class="req">*</b><input name="jobId" required inputmode="numeric" dir="ltr"></label>
+      <label>الرقم القومي كاملاً <b class="req">*</b><input name="nationalId" required inputmode="numeric" maxlength="14" dir="ltr" placeholder="14 رقماً"></label>
+      <button class="btn jn-go" type="submit">دخول ومراجعة ملفي ←</button>
+    </form>
+    <button class="btn sec" style="width:100%;margin-top:10px" data-act="updNew">🆕 لست مسجّلاً؟ سجّل كعضو جديد</button></div></div>`;
+}
+function bindUpd(token, info) {
+  const app = $('#app'), f = $('#upF');
+  const asNew = () => { app.innerHTML = joinView(info); bindJoin(token, info); scrollTo(0, 0); };
+  app.querySelector('[data-act=updNew]').onclick = asNew;
+  const digits = s => s.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+  f.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { const v = digits(i.value); if (v !== i.value) i.value = v; }));
+  f.onsubmit = async e => {
+    e.preventDefault(); const d = formData(f);
+    if (!/^[23]\d{13}$/.test(d.nationalId || '')) return toast('الرقم القومي 14 رقماً', true);
+    const r = await busy(f.querySelector('.jn-go'), () => call('LOGIN_LINK', { token, jobId: d.jobId, nationalId: d.nationalId }));
+    if (!r.success) { if (r.notFound && confirm(r.message + '\n\nفتح نموذج التسجيل الآن؟')) return asNew(); return toast(r.message, true); }
+    saveSession(r.token, 'member'); try { sessionStorage.setItem('erp_upd', '1'); } catch (_) {}
+    location.hash = '#/profile'; boot();
+  };
+}
+const updActive = () => { try { return sessionStorage.getItem('erp_upd') === '1'; } catch (_) { return false; } };
+function updBanner(where) {
+  if (!updActive()) return '';
+  return `<div class="card upd-bn"><b>📝 مراجعة بياناتك</b>
+    <ol><li ${where === 'p' ? 'class="cur"' : ''}>راجع كل أقسام <a href="#/profile">ملفك</a> وعدّل ما تغيّر (البيانات الوظيفية تُرسل كطلب تعديل للمراجعة).</li>
+      <li ${where === 'f' ? 'class="cur"' : ''}>راجع <a href="#/family">أسرتك</a>: أضف من لم يُسجَّل وصحّح البيانات.</li>
+      <li>ثم اضغط التأكيد بالأسفل.</li></ol>
+    <button class="btn" data-act="updOk">✅ بياناتي صحيحة ومحدّثة</button></div>`;
+}
+function bindUpdBanner() {
+  const b = document.querySelector('[data-act=updOk]'); if (!b) return;
+  b.onclick = async () => { const r = await busy(b, () => call('PROFILE_CONFIRM')); if (!r.success) return toast(r.message, true);
+    try { sessionStorage.removeItem('erp_upd'); } catch (_) {} toast('شكراً لك — تم تأكيد بياناتك ✓'); render(); };
+}
+
 async function renderJoin(token) {
   const app = $('#app'); document.title = 'تسجيل عضو جديد';
   app.innerHTML = joinView(null);
   const info = await call('JOIN_INFO', { token });
+  if (info.success && info.kind === 'update') { document.title = 'تحديث بيانات العضوية'; app.innerHTML = updView(info); return bindUpd(token, info); }
   app.innerHTML = joinView(info); if (info.success) bindJoin(token, info);
 }
 
@@ -2901,21 +2943,25 @@ function joinAdminView() {
   const wps = (S.lists && S.lists.workplace) || [];
   return `<div class="card"><h3 style="margin-top:0">➕ رابط تسجيل جديد</h3>
     <p class="muted" style="margin-top:0">أرسل الرابط للمعيّنين الجدد (واتساب مثلاً)؛ كل من يملؤه يظهر ملفه فوراً في سجل الأعضاء ويُدرج هنا للمراجعة.</p>
-    <form id="jaF" class="grid2"><label>اسم الرابط<input name="label" required placeholder="مثال: دفعة تعيين ديسمبر 2026"></label>
+    <form id="jaF" class="grid2"><label style="grid-column:1/-1">نوع الرابط<select name="kind"><option value="join">🆕 تسجيل أعضاء جدد</option><option value="update">📝 تحديث بيانات الأعضاء (للمسجّلين، ويسمح بتسجيل الجديد أيضاً)</option></select></label><label>اسم الرابط<input name="label" required placeholder="مثال: دفعة تعيين ديسمبر 2026"></label>
       <label>جهة العمل المقترحة (اختياري)<select name="workplace">${jOpts(wps.map(x => x.value), '', 'بدون')}</select></label>
       <label>صالح لمدة (يوم)<input name="days" type="number" min="1" max="90" value="14"></label>
       <label>أقصى عدد تسجيلات<input name="maxUses" type="number" min="1" max="1000" value="50"></label>
       <button class="btn" type="submit" style="grid-column:1/-1">إنشاء الرابط</button></form></div>
   <div class="card"><h3 style="margin-top:0">🔗 الروابط</h3>${J.links.length ? J.links.map(l => `<div class="ja-link ${l.active ? '' : 'off'}">
-      <div style="flex:1;min-width:0"><b>${esc(l.label)}</b>${l.workplace ? ` <span class="pill">${esc(l.workplace)}</span>` : ''}
-        <small class="muted" style="display:block">${l.active ? 'سارٍ حتى' : 'منتهٍ/موقوف —'} ${dt(String(l.expires_at).slice(0, 10))} · سُجّل ${numAr(l.uses)} من ${numAr(l.max_uses)}</small></div>
-      ${l.active ? `<button class="btn sm" data-act="jaCopy" data-t="${l.token}">نسخ</button><button class="btn sm sec" data-act="jaWa" data-t="${l.token}" data-l="${esc(l.label)}">واتساب</button><button class="btn sm bad" data-act="jaStop" data-t="${l.token}">إيقاف</button>` : ''}</div>`).join('') : '<div class="muted">لا توجد روابط بعد.</div>'}</div>
+      <div style="flex:1;min-width:0"><b>${esc(l.label)}</b> <span class="pill">${l.kind === 'update' ? '📝 تحديث' : '🆕 تسجيل'}</span>${l.workplace ? ` <span class="pill">${esc(l.workplace)}</span>` : ''}
+        <small class="muted" style="display:block">${l.active ? 'سارٍ حتى' : 'منتهٍ/موقوف —'} ${dt(String(l.expires_at).slice(0, 10))} · ${l.kind === 'update' ? 'دخل' : 'سُجّل'} ${numAr(l.uses)} من ${numAr(l.max_uses)}${l.kind === 'update' ? ` · أكّد ${numAr(l.confirmed || 0)}` : ''}</small></div>
+      ${l.active ? `<button class="btn sm" data-act="jaCopy" data-t="${l.token}">نسخ</button><button class="btn sm sec" data-act="jaWa" data-t="${l.token}" data-l="${esc(l.label)}" data-k="${l.kind || 'join'}">واتساب</button><button class="btn sm bad" data-act="jaStop" data-t="${l.token}">إيقاف</button>` : ''}</div>`).join('') : '<div class="muted">لا توجد روابط بعد.</div>'}</div>
   <div class="card"><h3 style="margin-top:0">🆕 مسجّلون بالرابط — للمراجعة (${numAr(J.pending.length)})</h3>
     ${J.pending.length ? `<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>الوظيفة / الدرجة</th><th>جهة العمل</th><th>التعيين</th><th>سُجّل</th><th></th></tr></thead><tbody>
       ${J.pending.map(p => `<tr><td><a href="#/person/${p.id}">${esc(p.full_name)}</a></td><td dir="ltr">${esc(p.job_id)}</td><td>${esc(p.job_title || '')}<br><small class="muted">${esc(p.grade || '')}</small></td>
         <td>${esc(p.workplace || '')}</td><td>${dt(p.hire_date)}</td><td>${dt(String(p.self_reg_at).slice(0, 10))}<br><small class="muted">${esc(p.link || '')}</small></td>
         <td><button class="btn sm" data-act="jaOk" data-id="${p.id}">✓ تمت المراجعة</button></td></tr>`).join('')}</tbody></table></div>`
-      : '<div class="muted">لا يوجد مسجّلون بانتظار المراجعة.</div>'}</div>`;
+      : '<div class="muted">لا يوجد مسجّلون بانتظار المراجعة.</div>'}</div>
+  <div class="card"><h3 style="margin-top:0">✅ أكّدوا/حدّثوا بياناتهم برابط التحديث (${numAr((J.confirmed || []).length)})</h3>
+    ${(J.confirmed || []).length ? `<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>أكّد في</th><th>الرابط</th></tr></thead><tbody>
+      ${J.confirmed.map(p => `<tr><td><a href="#/person/${p.id}">${esc(p.full_name)}</a></td><td dir="ltr">${esc(p.job_id)}</td><td>${dt(String(p.at).slice(0, 10))}</td><td><small class="muted">${esc(p.link || '')}</small></td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="muted">لم يؤكّد أحد بعد.</div>'}</div>`;
 }
 function bindJoinAdmin() {
   const app = $('#app'), f = $('#jaF'); if (!f) return;
@@ -2926,7 +2972,7 @@ function bindJoinAdmin() {
     reload(); };
   const on = (a, fn) => app.querySelectorAll(`[data-act=${a}]`).forEach(b => b.onclick = () => fn(b));
   on('jaCopy', async b => { try { await navigator.clipboard.writeText(joinUrl(b.dataset.t)); toast('نُسخ الرابط ✓'); } catch (_) { prompt('انسخ الرابط:', joinUrl(b.dataset.t)); } });
-  on('jaWa', b => window.open('https://wa.me/?text=' + encodeURIComponent(`${C.ORG_NAME}\nأهلاً بك زميلنا الجديد 🌹\nسجّل بياناتك لإنشاء ملفك بالنقابة (${b.dataset.l}):\n${joinUrl(b.dataset.t)}`), '_blank'));
+  on('jaWa', b => window.open('https://wa.me/?text=' + encodeURIComponent(b.dataset.k === 'update' ? `${C.ORG_NAME}\nزميلنا العزيز 🌹\nبرجاء مراجعة وتحديث بياناتك وبيانات أسرتك بالنقابة (${b.dataset.l}):\n${joinUrl(b.dataset.t)}\nالدخول بالرقم الوظيفي + الرقم القومي.` : `${C.ORG_NAME}\nأهلاً بك زميلنا الجديد 🌹\nسجّل بياناتك لإنشاء ملفك بالنقابة (${b.dataset.l}):\n${joinUrl(b.dataset.t)}`), '_blank'));
   on('jaStop', async b => { if (!confirm('إيقاف الرابط؟ لن يقبل تسجيلات جديدة.')) return; const r = await call('JOINADM_STOP', { token: b.dataset.t }); if (!r.success) return toast(r.message, true); reload(); });
   on('jaOk', async b => { const r = await call('JOINADM_REVIEW', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); reload(); });
 }
@@ -8008,8 +8054,8 @@ async function render() {
     const r = await call('NEWS_LIST', { all: true, limit: 50 }); S.news = r.success ? r.items : []; S.newsManage = r.canManage; body = newsView();
   }
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
-  else if (h.startsWith('#/profile')) { title = 'ملفي'; body = S.me.profile ? myProfileView(S.me.profile) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
-  else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
+  else if (h.startsWith('#/profile')) { title = 'ملفي'; body = S.me.profile ? updBanner('p') + myProfileView(S.me.profile) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
+  else if (h.startsWith('#/family')) { title = 'أسرتي'; body = updBanner('f') + familyView(S.me.profile, false); }
   else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
     if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
@@ -8246,7 +8292,7 @@ function bindPage(gridOnly) {
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   on('promoCardSave', () => promoCardPNG());
-  if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; }
+  if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; bindUpdBanner(); }
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
