@@ -1,0 +1,124 @@
+// ───────── تسجيل الأعضاء الجدد برابط (migration 120) ─────────
+// #/join/<token>: صفحة عامة بلا دخول يملأ منها المعيَّن الجديد بياناته فيُنشأ ملفه فوراً.
+// #/joinlinks: الإدارة تُنشئ الروابط وتشاركها وتراجع المسجّلين.
+const joinUrl = t => location.origin + location.pathname + '#/join/' + t;
+const jOpts = (arr, sel, ph) => `<option value="">${ph || '— اختر —'}</option>` + (arr || []).map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+const jSec = (ic, t, inner) => `<fieldset class="jn-sec"><legend>${ic} ${t}</legend>${inner}</fieldset>`;
+
+function joinView(info, done) {
+  const shellJ = inner => `<div class="login jn"><div class="box jn-box"><div class="hd"><img src="img/logo-union.png" alt=""><h1>تسجيل عضو جديد</h1><div class="muted">${esc(C.ORG_NAME)}</div></div>${inner}</div></div>`;
+  if (!info) return shellJ('<div class="spin"></div>');
+  if (!info.success) return shellJ(`<div class="alert bad" style="text-align:center">✗ ${esc(info.message || 'الرابط غير صالح')}</div><a class="btn sec" style="width:100%;margin-top:10px" href="#/login">شاشة الدخول</a>`);
+  if (done) return shellJ(`<div class="jn-ok"><div class="jn-ok-ic">🎉</div><h2>أهلاً بك يا ${esc(nameParts(done.name).first)}</h2>
+      <p>تم تسجيلك عضواً بالنقابة برقم وظيفي <b dir="ltr">${esc(done.jobId)}</b>، وملفك ظاهر الآن في المنظومة.</p>
+      <div class="alert ok" style="text-align:start"><b>الخطوة التالية: أكمل ملفك وأضف أسرتك</b><br>ادخل بالرقم الوظيفي + آخر 4 أرقام من الرقم القومي + رقم الموبايل الذي سجّلته، ثم افتح «ملفي وأسرتي».</div>
+      <a class="btn" style="width:100%" href="#/login" data-act="joinLogin" data-job="${esc(done.jobId)}">الدخول الآن ←</a></div>`);
+  const L = info.lists || {};
+  const dl = (id, arr) => `<datalist id="${id}">${(arr || []).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
+  return shellJ(`<div class="alert" style="margin-bottom:12px">📝 ${esc(info.label)} — املأ بياناتك كما في بطاقة الرقم القومي. الحقول المعلَّمة بـ <b class="req">*</b> مطلوبة.</div>
+  <form id="jnF" class="jn-form" autocomplete="off">
+    ${jSec('🪪', 'البيانات الشخصية', `
+      <label>الاسم رباعياً <b class="req">*</b><input name="full_name" required minlength="8" placeholder="كما في البطاقة"></label>
+      <div class="grid2"><label>الرقم القومي <b class="req">*</b><input name="national_id" required inputmode="numeric" maxlength="14" dir="ltr" placeholder="14 رقماً"></label>
+        <label>الحالة الاجتماعية<select name="marital_status">${jOpts(L.marital_status)}</select></label></div>
+      <small class="muted" id="jnNid"></small>`)}
+    ${jSec('💼', 'البيانات الوظيفية', `
+      <div class="grid2"><label>الرقم الوظيفي <b class="req">*</b><input name="job_id" required inputmode="numeric" dir="ltr"></label>
+        <label>تاريخ التعيين <b class="req">*</b><input name="hire_date" type="date" required></label></div>
+      <label>الوظيفة <b class="req">*</b><input name="job_title" required list="jnJT" placeholder="اكتب جزءاً من المسمى واختر"></label>${dl('jnJT', L.job_title)}
+      <div class="grid2"><label>الدرجة <b class="req">*</b><select name="grade" required>${jOpts(L.grade)}</select></label>
+        <label>جهة العمل <b class="req">*</b><select name="workplace" required>${jOpts(L.workplace, info.workplace)}</select></label></div>`)}
+    ${jSec('📞', 'التواصل والعنوان', `
+      <div class="grid2"><label>الموبايل <b class="req">*</b><input name="phone" required inputmode="tel" maxlength="11" dir="ltr" placeholder="01xxxxxxxxx"></label>
+        <label>واتساب<input name="whatsapp" inputmode="tel" maxlength="11" dir="ltr" placeholder="إن كان مختلفاً"></label></div>
+      <label>البريد الإلكتروني<input name="email" type="email" dir="ltr"></label>
+      <div class="grid2"><label>محافظة السكن<select name="gov" id="jnGov">${jOpts(L.governorate)}</select></label>
+        <label>المركز / الحي<select name="district" id="jnDist"><option value="">—</option></select></label></div>
+      <label>العنوان بالتفصيل<input name="address"></label>`)}
+    ${jSec('🎓', 'المؤهل', `
+      <div class="grid2"><label>المؤهل<select name="qualification">${jOpts(L.qualification)}</select></label>
+        <label>سنة التخرج<input name="grad_year" inputmode="numeric" maxlength="4" dir="ltr"></label></div>
+      <label>الجامعة / المعهد<input name="university" list="jnUni"></label>${dl('jnUni', L.university)}
+      <label>التخصص<input name="specialization"></label>`)}
+    ${jSec('🩸', 'الصحة والطوارئ', `
+      <label>فصيلة الدم<select name="blood_type">${jOpts(L.blood_type)}</select></label>
+      <div class="grid2"><label>اسم شخص للطوارئ<input data-em="name"></label>
+        <label>صلته بك<select data-em="relation">${jOpts(L.emergency_relation)}</select></label></div>
+      <label>موبايل الطوارئ<input data-em="phone" inputmode="tel" maxlength="11" dir="ltr"></label>`)}
+    <label class="row jn-ack"><input type="checkbox" required> أقرّ بصحة البيانات، وأوافق على استخدامها في خدمات النقابة.</label>
+    <button class="btn jn-go" type="submit">تسجيل وإنشاء ملفي ✓</button>
+  </form>`);
+}
+
+function bindJoin(token, info) {
+  const app = $('#app'), f = $('#jnF');
+  app.querySelectorAll('[data-act=joinLogin]').forEach(a => a.onclick = () => { S.lgTab = 'emp'; S.lgPrefill = a.dataset.job; });
+  if (!f) return;
+  const dists = (info.lists || {}).district || [], g = $('#jnGov'), d = $('#jnDist');
+  g.onchange = () => { const arr = dists.filter(x => x.p === g.value).map(x => x.v); d.innerHTML = `<option value="">${arr.length ? '— اختر —' : '—'}</option>` + arr.map(v => `<option>${esc(v)}</option>`).join(''); };
+  const digits = s => s.replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+  f.querySelectorAll('[inputmode=numeric],[inputmode=tel]').forEach(i => i.addEventListener('input', () => { const v = digits(i.value); if (v !== i.value) i.value = v; }));
+  const nid = f.querySelector('[name=national_id]');
+  nid.addEventListener('input', () => {   // مراجعة فورية: تاريخ الميلاد والنوع من القومي
+    const v = nid.value, o = $('#jnNid');
+    if (v.length < 14) { o.textContent = ''; return; }
+    const y = (v[0] === '2' ? 1900 : 2000) + +v.slice(1, 3), m = v.slice(3, 5), dd = v.slice(5, 7);
+    o.textContent = /^[23]\d{13}$/.test(v) ? `✓ تاريخ الميلاد ${dd}/${m}/${y} · ${+v[12] % 2 ? 'ذكر' : 'أنثى'}` : '✗ الرقم القومي يبدأ بـ 2 أو 3';
+  });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const fields = formData(f); delete fields[''];
+    const em = {}; f.querySelectorAll('[data-em]').forEach(i => { if (i.value.trim()) em[i.dataset.em] = i.value.trim(); });
+    if (em.name || em.phone) fields.emergency = em;
+    Object.keys(fields).forEach(k => { if (fields[k] === '' || typeof fields[k] === 'boolean') delete fields[k]; });
+    if (!/^01\d{9}$/.test(fields.phone || '')) return toast('رقم الموبايل 11 رقماً يبدأ بـ 01', true);
+    if (!/^[23]\d{13}$/.test(fields.national_id || '')) return toast('الرقم القومي 14 رقماً', true);
+    if (!(info.lists.job_title || []).includes(fields.job_title)) return toast('اختر الوظيفة من القائمة المقترحة', true);
+    const r = await busy(f.querySelector('.jn-go'), () => call('JOIN_SUBMIT', { token, fields }));
+    if (!r.success) return toast(r.message, true);
+    app.innerHTML = joinView(info, r); bindJoin(token, info); scrollTo(0, 0);
+  };
+}
+
+async function renderJoin(token) {
+  const app = $('#app'); document.title = 'تسجيل عضو جديد';
+  app.innerHTML = joinView(null);
+  const info = await call('JOIN_INFO', { token });
+  app.innerHTML = joinView(info); if (info.success) bindJoin(token, info);
+}
+
+// ── الإدارة ──
+function joinAdminView() {
+  const J = S.joinAdm || { links: [], pending: [] };
+  const wps = (S.lists && S.lists.workplace) || [];
+  return `<div class="card"><h3 style="margin-top:0">➕ رابط تسجيل جديد</h3>
+    <p class="muted" style="margin-top:0">أرسل الرابط للمعيّنين الجدد (واتساب مثلاً)؛ كل من يملؤه يظهر ملفه فوراً في سجل الأعضاء ويُدرج هنا للمراجعة.</p>
+    <form id="jaF" class="grid2"><label>اسم الرابط<input name="label" required placeholder="مثال: دفعة تعيين ديسمبر 2026"></label>
+      <label>جهة العمل المقترحة (اختياري)<select name="workplace">${jOpts(wps.map(x => x.value), '', 'بدون')}</select></label>
+      <label>صالح لمدة (يوم)<input name="days" type="number" min="1" max="90" value="14"></label>
+      <label>أقصى عدد تسجيلات<input name="maxUses" type="number" min="1" max="1000" value="50"></label>
+      <button class="btn" type="submit" style="grid-column:1/-1">إنشاء الرابط</button></form></div>
+  <div class="card"><h3 style="margin-top:0">🔗 الروابط</h3>${J.links.length ? J.links.map(l => `<div class="ja-link ${l.active ? '' : 'off'}">
+      <div style="flex:1;min-width:0"><b>${esc(l.label)}</b>${l.workplace ? ` <span class="pill">${esc(l.workplace)}</span>` : ''}
+        <small class="muted" style="display:block">${l.active ? 'سارٍ حتى' : 'منتهٍ/موقوف —'} ${dt(String(l.expires_at).slice(0, 10))} · سُجّل ${numAr(l.uses)} من ${numAr(l.max_uses)}</small></div>
+      ${l.active ? `<button class="btn sm" data-act="jaCopy" data-t="${l.token}">نسخ</button><button class="btn sm sec" data-act="jaWa" data-t="${l.token}" data-l="${esc(l.label)}">واتساب</button><button class="btn sm bad" data-act="jaStop" data-t="${l.token}">إيقاف</button>` : ''}</div>`).join('') : '<div class="muted">لا توجد روابط بعد.</div>'}</div>
+  <div class="card"><h3 style="margin-top:0">🆕 مسجّلون بالرابط — للمراجعة (${numAr(J.pending.length)})</h3>
+    ${J.pending.length ? `<div class="tbl-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>الوظيفة / الدرجة</th><th>جهة العمل</th><th>التعيين</th><th>سُجّل</th><th></th></tr></thead><tbody>
+      ${J.pending.map(p => `<tr><td><a href="#/person/${p.id}">${esc(p.full_name)}</a></td><td dir="ltr">${esc(p.job_id)}</td><td>${esc(p.job_title || '')}<br><small class="muted">${esc(p.grade || '')}</small></td>
+        <td>${esc(p.workplace || '')}</td><td>${dt(p.hire_date)}</td><td>${dt(String(p.self_reg_at).slice(0, 10))}<br><small class="muted">${esc(p.link || '')}</small></td>
+        <td><button class="btn sm" data-act="jaOk" data-id="${p.id}">✓ تمت المراجعة</button></td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="muted">لا يوجد مسجّلون بانتظار المراجعة.</div>'}</div>`;
+}
+function bindJoinAdmin() {
+  const app = $('#app'), f = $('#jaF'); if (!f) return;
+  const reload = async () => { const r = await call('JOINADM_LIST'); if (r.success) { S.joinAdm = r; render(); } };
+  f.onsubmit = async e => { e.preventDefault(); const r = await busy(f.querySelector('button'), () => call('JOINADM_CREATE', formData(f)));
+    if (!r.success) return toast(r.message, true);
+    try { await navigator.clipboard.writeText(joinUrl(r.token)); toast('أُنشئ الرابط ونُسخ ✓'); } catch (_) { toast('أُنشئ الرابط ✓'); }
+    reload(); };
+  const on = (a, fn) => app.querySelectorAll(`[data-act=${a}]`).forEach(b => b.onclick = () => fn(b));
+  on('jaCopy', async b => { try { await navigator.clipboard.writeText(joinUrl(b.dataset.t)); toast('نُسخ الرابط ✓'); } catch (_) { prompt('انسخ الرابط:', joinUrl(b.dataset.t)); } });
+  on('jaWa', b => window.open('https://wa.me/?text=' + encodeURIComponent(`${C.ORG_NAME}\nأهلاً بك زميلنا الجديد 🌹\nسجّل بياناتك لإنشاء ملفك بالنقابة (${b.dataset.l}):\n${joinUrl(b.dataset.t)}`), '_blank'));
+  on('jaStop', async b => { if (!confirm('إيقاف الرابط؟ لن يقبل تسجيلات جديدة.')) return; const r = await call('JOINADM_STOP', { token: b.dataset.t }); if (!r.success) return toast(r.message, true); reload(); });
+  on('jaOk', async b => { const r = await call('JOINADM_REVIEW', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); reload(); });
+}

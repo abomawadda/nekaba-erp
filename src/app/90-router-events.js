@@ -60,7 +60,7 @@ function notificationsView() {
 }
 
 async function boot() {
-  if (location.hash.startsWith('#/verify/')) return render();
+  if (location.hash.startsWith('#/verify/') || location.hash.startsWith('#/join/')) return render();
   if (!S.token) { location.hash = '#/login'; return render(); }
   const r = await call('GET_ME');
   if (!r.success) return;
@@ -77,6 +77,7 @@ function memGridReset() { if (S.grid && S.grid.mem) S.grid.mem.q = ''; }
 async function render() {
   const app = $('#app'), h = location.hash || '#/login';
   if (h.startsWith('#/verify/')) { app.innerHTML = verifyView(null); const r = await call('VERIFY_CARD', { token: h.split('/')[2] }); app.innerHTML = verifyView(r); return; }
+  if (h.startsWith('#/join/')) return renderJoin(h.split('/')[2]);
   if (!S.token || !S.me || h === '#/login') { app.innerHTML = loginView(); return bindLogin(); }
   if (S.kind === 'guest') { document.title = APP_NAME; return renderGuest(); }
   let title = APP_NAME, body = '';
@@ -137,6 +138,11 @@ async function render() {
   else if (h.startsWith('#/tickets')) {
     title = isStaff() ? 'شكاوى ومقترحات الأعضاء' : 'الشكاوى والمقترحات'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('TKT_LIST', { mine: !isStaff() }); if (!r.success) return toast(r.message, true); S.tickets = r; body = ticketsView();
+  }
+  else if (h.startsWith('#/joinlinks')) {
+    title = 'تسجيل الأعضاء الجدد'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    if (!S.joinAdm) { const r = await call('JOINADM_LIST'); if (!r.success) return toast(r.message, true); S.joinAdm = r; }
+    body = joinAdminView();
   }
   else if (h.startsWith('#/activations')) {
     title = 'طلبات تفعيل الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
@@ -410,6 +416,7 @@ function bindPage(gridOnly) {
   const app = $('#app');
   const on = (act, fn) => app.querySelectorAll(`[data-act=${act}]`).forEach(b => b.onclick = () => fn(b));
   on('promoCardSave', () => promoCardPNG());
+  if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; }
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {

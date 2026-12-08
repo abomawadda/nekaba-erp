@@ -2149,3 +2149,13 @@ body.is-offline .btn:not(.ghost):not(.linkbtn){opacity:.75}
 .oc-home-list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important;gap:8px}
 .oc-home-list .oc-mate small{min-height:0}
 .oc-more{display:block;text-align:center;margin-top:8px;font-weight:700;font-size:13px;color:var(--brand)}
+
+/* تسجيل الأعضاء الجدد برابط */
+.login.jn{align-items:start}.jn-box{max-width:620px!important}
+.jn-form{display:flex;flex-direction:column;gap:10px}.jn-form label{display:block;font-weight:600;font-size:13px}.jn-form label>input:not([type=checkbox]),.jn-form label>select{display:block;width:100%;margin-top:4px;min-height:40px}
+.jn-sec{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:8px}
+.jn-sec legend{font-weight:800;color:var(--brand);padding:0 6px}
+.jn-form .req{color:#c0392b}.jn-ack{display:flex!important;align-items:flex-start;gap:8px;font-weight:500!important}
+.jn-go{width:100%;padding:12px;font-size:16px}
+.jn-ok{text-align:center}.jn-ok-ic{font-size:54px}.jn-ok h2{color:var(--brand);margin:6px 0}
+.ja-link{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.ja-link.off{opacity:.55}
