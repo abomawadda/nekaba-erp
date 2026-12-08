@@ -169,6 +169,7 @@ function joinAdminView() {
   const act = J.links.filter(l => l.active), conf = J.confirmed || [], ed = conf.filter(p => (p.changes || []).length).length;
   const stat = (ic, n, t, c = '') => `<div class="ja-st ${c}"><i>${ic}</i><b>${numAr(n)}</b><small>${t}</small></div>`;
   return `<div class="ja-stats">${stat('🔗', act.length, 'رابط سارٍ')}${stat('🆕', J.pending.length, 'بانتظار المراجعة', J.pending.length ? 'warn' : '')}${stat('✅', conf.length, 'أكّدوا بياناتهم', 'ok')}${stat('✏️', ed, 'عدّلوا بيانات')}</div>
+  ${jaCampaign(J)}
   <div class="ja-top">
   <details class="card ja-new" ${J.links.length ? '' : 'open'}><summary><span>➕ إنشاء رابط جديد</span><small>تسجيل أعضاء جدد أو تحديث بيانات</small></summary>
     <form id="jaF" class="ja-form">
@@ -194,6 +195,21 @@ const jaWhen = v => { if (!v) return ''; const d = new Date(v); if (isNaN(d)) re
   const lbl = day === todayEg() ? 'اليوم' : day === new Intl.DateTimeFormat('en-CA', o).format(new Date(Date.now() - 864e5)) ? 'أمس' : d.toLocaleDateString('ar-EG', { ...o, day: 'numeric', month: 'short', year: 'numeric' });
   return `<span class="jc-when">${lbl} ${t}</span>`; };
 const jaKey = c => c.field === 'family' ? 'f' + JSON.stringify(c.new) : c.field;
+function jaCampaign(J) {
+  const cv = J.coverage || []; if (!cv.length) return '';
+  const T = cv.reduce((a, r) => ({ n: a.n + r.n, c: a.c + r.c, e: a.e + r.e }), { n: 0, c: 0, e: 0 });
+  const pc = (a, b) => b ? Math.round(100 * a / b) : 0, P = pc(T.c, T.n);
+  const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); const r = (J.daily || []).find(x => x.d === d); days.push({ d, n: r ? +r.n : 0 }); }
+  const mx = Math.max(1, ...days.map(x => x.n));
+  const row = r => { const p = pc(r.c, r.n); return `<div class="cp-r"><span class="cp-w">${esc(r.w)}</span><span class="cp-b"><i class="c" style="width:${p}%"></i><i class="e" style="width:${pc(r.e, r.n)}%"></i></span><span class="cp-v"><b>${numAr(p)}٪</b> <small>${numAr(r.c)}/${numAr(r.n)}</small></span></div>`; };
+  const srt = [...cv].sort((a, b) => b.n - a.n);
+  return `<div class="card cp"><div class="cp-hd"><div class="cp-ring" style="--p:${P}"><b>${numAr(P)}٪</b><small>أكّدوا</small></div>
+    <div class="cp-sum"><h3>📊 متابعة حملة التحديث</h3><div>✅ أكّد <b>${numAr(T.c)}</b> من <b>${numAr(T.n)}</b> عضو</div><div>✏️ منهم عدّل <b>${numAr(T.e)}</b> · ⏳ متبقٍ <b>${numAr(T.n - T.c)}</b></div></div>
+    <div class="cp-spark" title="التأكيدات آخر ١٤ يوماً">${days.map(x => `<i style="height:${Math.max(4, 100 * x.n / mx)}%" title="${x.d}: ${x.n}"></i>`).join('')}<small>آخر ١٤ يوماً · اليوم ${numAr(days[13].n)}</small></div></div>
+    <div class="cp-lg"><span><i class="c"></i> أكّد</span><span><i class="e"></i> عدّل</span></div>
+    <div class="cp-list">${srt.slice(0, 8).map(row).join('')}</div>
+    ${srt.length > 8 ? `<details class="cp-more"><summary>عرض كل الجهات (${numAr(srt.length)})</summary><div class="cp-list">${srt.slice(8).map(row).join('')}</div></details>` : ''}</div>`;
+}
 function jaConfirmed(list) {
   const nCh = p => new Set((p.changes || []).map(jaKey)).size, nFam = p => new Set((p.changes || []).filter(c => c.field === 'family').map(jaKey)).size;
   const edited = list.filter(p => nCh(p)).length;

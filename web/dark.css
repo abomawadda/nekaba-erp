@@ -722,6 +722,10 @@
 :where(:root[data-theme=dark]) .ja-lk-meta{color:var(--mute,#b5b2c1)}
 :where(:root[data-theme=dark]) .nk-draft{background:#38311d;border:1px solid #746641;color:#eddbb7}
 :where(:root[data-theme=dark]) .nk-draft button{background:#1d1526;color:#eddbb7}
+:where(:root[data-theme=dark]) .cp-ring{background:radial-gradient(closest-side,var(--card,#1d1526) 78%,transparent 80%),conic-gradient(#1f9d6b calc(var(--p)*1%),#2a1e3a 0)}
+:where(:root[data-theme=dark]) .cp-ring b{color:#afebd4}
+:where(:root[data-theme=dark]) .cp-b{background:#281d38}
+:where(:root[data-theme=dark]) .cp-more summary{color:#c0a3e2}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

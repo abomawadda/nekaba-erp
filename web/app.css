@@ -2283,3 +2283,22 @@ body.upd-mode .main{margin-inline-start:0!important}
 .nk-draft{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff7e0;border:1px solid #f3d27a;color:#7a5200;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;transition:opacity .6s}
 .nk-draft button{border:0;background:#fff;border-radius:8px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;color:#7a5200}
 .nk-draft.fade{opacity:.75}
+
+/* لوحة حملة التحديث */
+.cp-hd{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.cp-ring{--p:0;width:92px;height:92px;border-radius:50%;flex:none;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--card,#fff) 78%,transparent 80%),conic-gradient(#1f9d6b calc(var(--p)*1%),#ece4f7 0)}
+.cp-ring b{font-size:20px;color:#167a54;line-height:1}.cp-ring small{font-size:11px;opacity:.7}
+.cp-sum{flex:1;min-width:180px;font-size:14px;line-height:1.9}.cp-sum h3{margin:0 0 2px}
+.cp-spark{display:flex;align-items:flex-end;gap:3px;height:56px;width:180px;position:relative;padding-bottom:16px}
+.cp-spark i{flex:1;background:linear-gradient(#7c4dbd,#5b2d91);border-radius:3px 3px 0 0;min-height:3px}
+.cp-spark small{position:absolute;bottom:0;inset-inline:0;font-size:10.5px;opacity:.7;text-align:center}
+.cp-lg{display:flex;gap:12px;font-size:12px;margin:12px 0 4px;opacity:.8}.cp-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}
+.cp-lg .c,.cp-b .c{background:#2fbf86}.cp-lg .e,.cp-b .e{background:#e6a817}
+.cp-list{display:flex;flex-direction:column;gap:7px}
+.cp-r{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.cp-w{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-b{position:relative;height:10px;background:#efeaf6;border-radius:99px;overflow:hidden}
+.cp-b i{position:absolute;inset-block:0;inset-inline-start:0;border-radius:99px}.cp-b .e{height:4px;top:3px;opacity:.95}
+.cp-v{white-space:nowrap;text-align:end;min-width:78px}.cp-v small{opacity:.6}
+.cp-more{margin-top:8px}.cp-more summary{cursor:pointer;color:#5b2d91;font-weight:700;font-size:13px;margin-bottom:8px}
+@media (max-width:560px){.cp-spark{width:100%}.cp-r{grid-template-columns:96px 1fr auto}}
