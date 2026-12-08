@@ -194,6 +194,14 @@ begin
   create or replace function core.mfa_deadline() returns timestamptz language sql immutable as $f$ select timestamptz '2020-01-01' $f$;
   if core.can((select id from core.users where username = 'zz_sess'), 'treasury.receipt') then fails := fails || '10.6 صلاحية دور 🔐 بقيت بعد المهلة دون تحقق بخطوتين'; end if;
 
+  n := n + 1;
+  r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_tmp","password":"12345678","roles":[],"active":true}', (sa->>'uid')::uuid);
+  r := api.handle_system('SYS_ROLE_TEMP', jsonb_build_object('username','zz_tmp','role','MEDICAL_OFFICER','until',(current_date + 3)::text), (sa->>'uid')::uuid);
+  r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_tmp","roles":[],"active":true}', (sa->>'uid')::uuid);
+  if not core.can((select id from core.users where username = 'zz_tmp'), 'medical.manage') then fails := fails || '10.7 حفظ المستخدم أسقط الدور المؤقت'; end if;
+  update core.user_roles set expires_at = now() - interval '1 minute' where user_id = (select id from core.users where username = 'zz_tmp');
+  if core.can((select id from core.users where username = 'zz_tmp'), 'medical.manage') then fails := fails || '10.8 دور مؤقت منتهٍ ما زال يمنح صلاحية'; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
