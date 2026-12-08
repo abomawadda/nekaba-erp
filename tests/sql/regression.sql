@@ -202,6 +202,15 @@ begin
   update core.user_roles set expires_at = now() - interval '1 minute' where user_id = (select id from core.users where username = 'zz_tmp');
   if core.can((select id from core.users where username = 'zz_tmp'), 'medical.manage') then fails := fails || '10.8 دور مؤقت منتهٍ ما زال يمنح صلاحية'; end if;
 
+  n := n + 1;
+  v := (select count(*) from core.security_alerts);
+  r := api.handle_system('SYS_ROLE_TEMP', jsonb_build_object('username','zz_tmp','role','TREASURER','until',(current_date + 3)::text), (sa->>'uid')::uuid);
+  if (select count(*) from core.security_alerts) <> v + 1 then fails := fails || '10.9 إسناد دور 🔐 لم يُنشئ تنبيه أمان'; end if;
+  r := api.handle_system('SYS_USER_DETAIL', '{"username":"zz_tmp"}', (sa->>'uid')::uuid);
+  if not coalesce((r->>'success')::boolean, true) or jsonb_typeof(r->'grants') <> 'array' or r->'effective' is null then fails := fails || '10.10 ملف المستخدم SYS_USER_DETAIL'; end if;
+  r := api.handle_system('SYS_REVIEW_DONE', '{"note":"اختبار"}', (sa->>'uid')::uuid);
+  if (api.handle_system('SYS_USERS', '{}', (sa->>'uid')::uuid))->'lastReview' is null then fails := fails || '10.11 المراجعة الدورية لم تُسجَّل'; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace

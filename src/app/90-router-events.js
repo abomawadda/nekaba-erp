@@ -571,7 +571,10 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { const r = S.sys.roles.find(x => x.code === b.dataset.role); openModal(roleForm(r), bindRoleForm); });
   app.querySelectorAll('[data-roledel]').forEach(b => b.onclick = async () => { if (!confirm('حذف هذا الدور المخصّص؟')) return;
     const r = await call('SYS_ROLE_DELETE', { code: b.dataset.roledel }); if (!r.success) return toast(r.message, true); toast('حُذف ✓'); render(); });
-  app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openModal(userForm(u), () => bindUserForm(u)); });
+  app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openUserDetail(u); });
+  app.querySelectorAll('[data-act=reviewDone]').forEach(b => b.onclick = async () => { const note = prompt('ملاحظة المراجعة (اختياري):', '') ; if (note === null) return;
+    const r = await call('SYS_REVIEW_DONE', { note }); if (!r.success) return toast(r.message, true); toast('سُجّلت المراجعة ✓'); render(); });
+  app.querySelectorAll('[data-act=alertsSeen]').forEach(b => b.onclick = async () => { const r = await call('SYS_ALERTS_SEEN'); if (!r.success) return toast(r.message, true); render(); });
   const auf = $('#auf'); if (auf) auf.onsubmit = e => { e.preventDefault(); S.audF = Object.fromEntries(Object.entries(formData(auf)).filter(([, v]) => v)); render(); };
   app.querySelectorAll('[data-aud]').forEach(tr => tr.onclick = async () => { const r = await call('SYS_AUDIT_GET', { id: +tr.dataset.aud });
     if (!r.success || !r.item) return toast(r.message || 'غير موجود', true); openModal(auditModal(r.item), m => m.querySelector('[data-close]').onclick = closeModal); });
