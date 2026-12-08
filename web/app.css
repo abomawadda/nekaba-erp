@@ -2159,3 +2159,5 @@ body.is-offline .btn:not(.ghost):not(.linkbtn){opacity:.75}
 .jn-go{width:100%;padding:12px;font-size:16px}
 .jn-ok{text-align:center}.jn-ok-ic{font-size:54px}.jn-ok h2{color:var(--brand);margin:6px 0}
 .ja-link{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.ja-link.off{opacity:.55}
+.jn-fam{border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.jn-fam-hd{display:flex;justify-content:space-between;align-items:center}.jn-fam-hd b{color:var(--brand)}.jn-fam [hidden]{display:none!important}
