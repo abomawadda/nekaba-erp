@@ -2403,3 +2403,16 @@ body.upd-mode .main{margin-inline-start:0!important}
 .act-card.past{opacity:.92;border-inline-start:3px solid #cbd5e1}
 .dt-none{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 16px}
 .dt-none i{font-style:normal;font-size:34px}.dt-none b{font-size:16px;color:var(--brand)}.dt-none small{color:var(--mute);line-height:1.7}
+/* طبيعة الميزة */
+.ben-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.ben-sum-box{border:1px solid #e5e0f0;border-radius:14px;padding:12px;background:#faf8ff;display:flex;flex-direction:column;gap:4px}
+.ben-sum-box>span{font-size:13px;color:#64748b;font-weight:700}
+.ben-sum-box>b{font-size:24px;color:var(--brand)}
+.ben-sum-box>b small{font-size:13px}
+.ben-sum-box.sv{background:#fffbeb;border-color:#fde68a}
+.ben-sum-box.sv>b{color:#b45309}
+.ben-sum-sub{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#475569}
+.pill.ben-nat{font-size:11px;padding:2px 8px}
+.pill.ben-nat.ok{background:#dcfce7;color:#166534}
+.pill.ben-nat.info{background:#e0f2fe;color:#075985}
+.pill.ben-nat.warn{background:#fef3c7;color:#92400e}

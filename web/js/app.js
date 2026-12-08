@@ -4937,15 +4937,23 @@ function memBenText(x) {
   const parts = cleanDesc([x.basis, x.notes].filter(Boolean).join(' — '), x.category).split(' — ').map(t => t.trim()).filter(t => t && !BEN_FIN_RE.test(t));
   return parts.join(' — ');
 }
+// طبيعة الميزة: نقدي (صُرف من الصندوق) · عيني (دفعت النقابة ثمنه) · خدمي (توفير بلا صرف)
+const BEN_NAT = { 'نقدي': { ic: '💵', t: 'دعم نقدي', c: 'ok' }, 'عيني': { ic: '📦', t: 'دعم عيني', c: 'info' }, 'خدمي': { ic: '🛠️', t: 'خدمة وتوفير', c: 'warn' } };
+const benNat = x => x.nature || 'نقدي';
 function benefitsBody(b, title, admin) {
   if (!b) return '<div class="spin"></div>';
   S._benItems = sortBenefits(b.items, 'desc');
   const canEdit = !!(admin && can('benefits.manage'));
   const mem = !isStaff() || location.hash.startsWith('#/mybenefits');   // عرض العضو: بلا أرقام شيكات أو مصادر أو ارتباطات مالية
-  const kinds = Object.entries(b.byKind || {});
+  const nat = {}; (b.items || []).forEach(x => { const n = benNat(x); nat[n] = (nat[n] || 0) + +x.amount; });
+  const got = (nat['نقدي'] || 0) + (nat['عيني'] || 0), saved = nat['خدمي'] || 0;
   return `<div class="card"><h2>${title}</h2>${admin ? '<button class="btn sm" style="float:left" data-act="benAdd">+ ميزة مباشرة</button>' : ''}
-      <div style="font-size:28px;font-weight:800;color:var(--brand)">${money(b.total)} <small style="font-size:14px">ج</small></div>
-      <div class="chips" style="margin-top:8px">${kinds.map(([k, v]) => `<span class="pill">${KIND_ICON[k] || '•'} ${esc(k)}: ${money(v)}</span>`).join('')}</div>
+      <div class="ben-sum">
+        <div class="ben-sum-box"><span>🎁 ما حصلت عليه</span><b>${money(got)} <small>ج</small></b>
+          <div class="ben-sum-sub">${['نقدي', 'عيني'].filter(n => nat[n]).map(n => `<span>${BEN_NAT[n].ic} ${BEN_NAT[n].t}: ${money(nat[n])}</span>`).join('')}</div></div>
+        ${saved ? `<div class="ben-sum-box sv"><span>🛠️ ما وفّرته لك النقابة</span><b>${money(saved)} <small>ج</small></b>
+          <div class="ben-sum-sub"><span>خدمات مجمّعة دون صرف نقدي</span></div></div>` : ''}
+      </div>
       ${(b.byYear || []).length > 1 ? `<div style="margin-top:10px">${b.byYear.map(y => kvh('سنة ' + y.year, money(y.total))).join('')}</div>` : ''}</div>
     <div class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:4px">
@@ -4957,6 +4965,7 @@ function benefitsBody(b, title, admin) {
           <div class="ben-info">
             <div class="ben-title">
               <b>${esc(x.category)}</b>
+              <span class="pill ben-nat ${BEN_NAT[benNat(x)].c}">${BEN_NAT[benNat(x)].ic} ${BEN_NAT[benNat(x)].t}</span>
               ${mem ? '' : `<span class="pill">${esc(x.kind)}</span>
               <span class="pill" style="background:#f1f5f9;color:#475569">${esc(x.source === 'MyNekaba' ? 'سجل سابق' : x.source)}</span>`}
             </div>
