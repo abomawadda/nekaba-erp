@@ -203,8 +203,8 @@ function jaConfirmed(list) {
   <div class="jc-list">${list.map(p => { const n = nameParts(p.full_name), c = nCh(p), f = nFam(p);
     return `<details class="jc" data-k="${c ? 'ed' : 'ok'}" data-s="${esc((p.full_name || '') + ' ' + (p.job_id || ''))}"><summary>
       <span class="ja-av">${esc((n.first || '؟').charAt(0))}</span>
-      <span class="jc-nm"><b>${esc(n.first)}</b>${n.rest ? ` <small>${esc(n.rest)}</small>` : ''}<small class="jc-sub">🪪 <span dir="ltr">${esc(p.job_id || '—')}</span> · 🕒 ${jaWhen(p.at)}</small></span>
-      <span class="jc-tags">${c ? `<span class="jc-t ed">✏️ ${numAr(c - f)} بند</span>${f ? `<span class="jc-t fam">👪 ${numAr(f)} أسرة</span>` : ''}` : '<span class="jc-t ok">✔️ بلا تعديل</span>'}</span>
+      <span class="jc-nm"><b class="jc-full">${esc(p.full_name || '—')}</b><span class="jc-row"><small class="jc-sub">🪪 <span dir="ltr">${esc(p.job_id || '—')}</span> · 🕒 ${jaWhen(p.at)}</small>
+      <span class="jc-tags">${c ? `${c - f ? `<span class="jc-t ed">✏️ ${numAr(c - f)} بند</span>` : ''}${f ? `<span class="jc-t fam">👪 ${numAr(f)} أسرة</span>` : ''}` : '<span class="jc-t ok">✔️ بلا تعديل</span>'}</span></span></span>
       <span class="jc-go">${c ? 'التفاصيل' : ''}</span></summary>
       <div class="jc-body">${c ? updChangesList(p.changes) : '<div class="muted">أكّد صحة بياناته دون أي تعديل.</div>'}
         <div class="jc-ft"><small class="muted">${p.link ? `🔗 ${esc(p.link)}` : ''}</small><a class="btn sm sec" href="#/person/${p.id}">فتح الملف ←</a></div></div></details>`; }).join('')}</div>
