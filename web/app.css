@@ -975,8 +975,8 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
 .bm-pt th,.bm-pt td{text-align:center;vertical-align:middle;white-space:nowrap;padding:3px 2px;overflow:hidden}
 .bm-pt td.bm-pn{text-align:right;padding-inline:5px;text-overflow:ellipsis}
 .bm-pt thead th{font-size:8.5px;white-space:normal;line-height:1.2;overflow:visible;word-break:break-word}
-.ed-gtbl{table-layout:auto;width:100%}.ed-gtbl td,.ed-gtbl th{overflow-wrap:break-word}.ed-gtbl .dt,.ed-gtbl .dtd{white-space:nowrap}.ed-gtbl td.n,.ed-gtbl th.n{white-space:nowrap}
-.ed-gtbl.ed-wide{font-size:10.5px}.ed-gtbl.ed-wide td,.ed-gtbl.ed-wide th{padding:4px 5px}
+.ed-gtbl{table-layout:auto;width:100%;font-size:10.5px}.ed-gtbl td,.ed-gtbl th{white-space:nowrap;padding:4px 6px}.ed-gtbl td.nm{font-size:11px}.ed-gtbl .dt,.ed-gtbl .dtd{white-space:nowrap}.ed-gtbl td.n,.ed-gtbl th.n{white-space:nowrap}
+.ed-gtbl.ed-wide{font-size:9.5px}.ed-gtbl.ed-wide td,.ed-gtbl.ed-wide th{padding:4px 5px}
 
 /* كشف الحساب: عمود الاسم بعرض يقرأ الاسم في سطر أو سطرين بدل تكسيره كلمة كلمة، والاسم ثابت عند التمرير الأفقي */
 .bnk-stmt-tbl{min-width:940px}
@@ -1741,6 +1741,12 @@ td.nm{min-width:max-content}
   .mlist-wrap .gt th:nth-child(7),.mlist-wrap .gt td:nth-child(7){width:9%;text-align:center}
   .mlist-wrap .gt th:nth-child(8),.mlist-wrap .gt td:nth-child(8){width:9.5%;text-align:center}
   .mlist-wrap .gt th:nth-child(9),.mlist-wrap .gt td:nth-child(9){width:8.5%;text-align:center}
+}
+@media(max-width:767px){
+  .gtw,.gt,.gt tbody,.gt tfoot{display:block;width:100%;max-width:100%;min-width:0}
+  .gt td{min-width:0;text-align:end;overflow-wrap:anywhere}
+  .gt td>*{min-width:0;max-width:100%}
+  .gt td::before{flex:none;text-align:start}
 }
 @media(max-width:759px){
   .mlist-wrap .gtw{border:0;box-shadow:none;background:transparent;overflow:visible}
