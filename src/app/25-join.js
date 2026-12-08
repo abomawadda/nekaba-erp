@@ -135,18 +135,20 @@ function bindUpd(token, info) {
   };
 }
 const updActive = () => { try { return sessionStorage.getItem('erp_upd') === '1'; } catch (_) { return false; } };
-function updBanner(where) {
+function updBanner() {
   if (!updActive()) return '';
-  return `<div class="card upd-bn"><b>📝 مراجعة بياناتك</b>
-    <ol><li ${where === 'p' ? 'class="cur"' : ''}>راجع كل أقسام <a href="#/profile">ملفك</a> وعدّل ما تغيّر (البيانات الوظيفية تُرسل كطلب تعديل للمراجعة).</li>
-      <li ${where === 'f' ? 'class="cur"' : ''}>راجع <a href="#/family">أسرتك</a>: أضف من لم يُسجَّل وصحّح البيانات.</li>
-      <li>ثم اضغط التأكيد بالأسفل.</li></ol>
-    <button class="btn" data-act="updOk">✅ بياناتي صحيحة ومحدّثة</button></div>`;
+  return `<div class="card upd-bn"><b>📝 تحديث بياناتك</b>
+    <ol><li>راجع كل قسم واضغط «تعديل» لتصحيح ما تغيّر أو إضافة الناقص — أو اتركه كما هو.</li>
+      <li>راجع «أسرتي» بالأسفل: أضف من لم يُسجَّل وصحّح البيانات.</li>
+      <li>اضغط زر التأكيد في آخر الصفحة.</li></ol></div>`;
 }
 function bindUpdBanner() {
   const b = document.querySelector('[data-act=updOk]'); if (!b) return;
   b.onclick = async () => { const r = await busy(b, () => call('PROFILE_CONFIRM')); if (!r.success) return toast(r.message, true);
-    try { sessionStorage.removeItem('erp_upd'); } catch (_) {} toast('شكراً لك — تم تأكيد بياناتك ✓'); render(); };
+    try { sessionStorage.removeItem('erp_upd'); } catch (_) {} document.body.classList.remove('upd-mode');
+    S.token = null; S.me = null; try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); } catch (_) {}
+    $('#app').innerHTML = `<div class="login jn"><div class="box jn-box" style="text-align:center"><div class="hd"><img src="img/logo-union.png" alt=""><h1>شكراً لك 🌹</h1></div>
+      <p>تم حفظ بياناتك وتأكيدها لدى النقابة.</p><p class="muted">يمكنك إغلاق هذه الصفحة.</p></div></div>`; };
 }
 
 async function renderJoin(token) {

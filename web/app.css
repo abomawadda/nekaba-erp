@@ -2165,3 +2165,6 @@ body.is-offline .btn:not(.ghost):not(.linkbtn){opacity:.75}
 .ml-ret{display:flex;flex-direction:column;align-items:center;gap:2px}.ml-soon{font-size:10.5px;font-weight:700;color:#b45309;background:#fef3c7;border-radius:999px;padding:0 7px}
 .upd-bn{border:2px solid var(--brand,#0b6e4f);background:color-mix(in srgb,var(--brand,#0b6e4f) 6%,transparent)}
 .upd-bn ol{margin:6px 0 10px;padding-inline-start:20px}.upd-bn li.cur{font-weight:700}
+body.upd-mode .side,body.upd-mode .side-backdrop,body.upd-mode .nav,body.upd-mode .menu-btn,body.upd-mode .rail-btn,body.upd-mode .bell,body.upd-mode .view-sw,body.upd-mode .crumb,body.upd-mode .mp-hero .mp-av .mp-cam{display:none!important}
+body.upd-mode .main{margin-inline-start:0!important}
+.upd-end{text-align:center}

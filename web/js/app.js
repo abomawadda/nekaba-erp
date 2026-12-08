@@ -2284,9 +2284,9 @@ function myProfileView(pr) {
   </div>
   <div class="mp-note muted">🔒 بياناتك الصحية لا يراها إلا المسؤول المختص. الاسم والرقم القومي وتاريخ الميلاد تُستنتج من الرقم القومي ولا تُعدَّل إلا بطلب.</div>
   ${familyView(pr, false, true)}
-  ${profileBody(pr, false, 'board')}${profileBody(pr, false, 'career')}
+  ${updActive() ? `<div class="card upd-bn upd-end"><b>هل راجعت كل بياناتك وبيانات أسرتك؟</b><p class="muted" style="margin:6px 0 10px">كل تعديل تحفظه يُسجَّل فوراً. اضغط للتأكيد وإنهاء التحديث.</p><button class="btn" data-act="updOk">✅ بياناتي صحيحة ومحدّثة</button></div>` : `${profileBody(pr, false, 'board')}${profileBody(pr, false, 'career')}
   <a class="card mp-hist-link" href="#/history"><span>🕓</span><div><b>سجلي مع النقابة</b><small>كل ما قدمته لك النقابة ومعاملاتك معها على خط زمني واحد</small></div><i>‹</i></a>
-  ${docsBox('person', p.id, '📎 مستنداتي <small class="muted" style="font-weight:400">(صورة البطاقة، المؤهل، شهادات الميلاد، القرارات…)</small>')}
+  ${docsBox('person', p.id, '📎 مستنداتي <small class="muted" style="font-weight:400">(صورة البطاقة، المؤهل، شهادات الميلاد، القرارات…)</small>')}`}
   </div>`;
 }
 const yearOpts = () => { const y = new Date().getFullYear(), a = []; for (let i = y; i >= 1960; i--) a.push(String(i)); return a; };
@@ -2915,18 +2915,20 @@ function bindUpd(token, info) {
   };
 }
 const updActive = () => { try { return sessionStorage.getItem('erp_upd') === '1'; } catch (_) { return false; } };
-function updBanner(where) {
+function updBanner() {
   if (!updActive()) return '';
-  return `<div class="card upd-bn"><b>📝 مراجعة بياناتك</b>
-    <ol><li ${where === 'p' ? 'class="cur"' : ''}>راجع كل أقسام <a href="#/profile">ملفك</a> وعدّل ما تغيّر (البيانات الوظيفية تُرسل كطلب تعديل للمراجعة).</li>
-      <li ${where === 'f' ? 'class="cur"' : ''}>راجع <a href="#/family">أسرتك</a>: أضف من لم يُسجَّل وصحّح البيانات.</li>
-      <li>ثم اضغط التأكيد بالأسفل.</li></ol>
-    <button class="btn" data-act="updOk">✅ بياناتي صحيحة ومحدّثة</button></div>`;
+  return `<div class="card upd-bn"><b>📝 تحديث بياناتك</b>
+    <ol><li>راجع كل قسم واضغط «تعديل» لتصحيح ما تغيّر أو إضافة الناقص — أو اتركه كما هو.</li>
+      <li>راجع «أسرتي» بالأسفل: أضف من لم يُسجَّل وصحّح البيانات.</li>
+      <li>اضغط زر التأكيد في آخر الصفحة.</li></ol></div>`;
 }
 function bindUpdBanner() {
   const b = document.querySelector('[data-act=updOk]'); if (!b) return;
   b.onclick = async () => { const r = await busy(b, () => call('PROFILE_CONFIRM')); if (!r.success) return toast(r.message, true);
-    try { sessionStorage.removeItem('erp_upd'); } catch (_) {} toast('شكراً لك — تم تأكيد بياناتك ✓'); render(); };
+    try { sessionStorage.removeItem('erp_upd'); } catch (_) {} document.body.classList.remove('upd-mode');
+    S.token = null; S.me = null; try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); } catch (_) {}
+    $('#app').innerHTML = `<div class="login jn"><div class="box jn-box" style="text-align:center"><div class="hd"><img src="img/logo-union.png" alt=""><h1>شكراً لك 🌹</h1></div>
+      <p>تم حفظ بياناتك وتأكيدها لدى النقابة.</p><p class="muted">يمكنك إغلاق هذه الصفحة.</p></div></div>`; };
 }
 
 async function renderJoin(token) {
@@ -7956,6 +7958,9 @@ async function render() {
   if (h.startsWith('#/join/')) return renderJoin(h.split('/')[2]);
   if (!S.token || !S.me || h === '#/login') { app.innerHTML = loginView(); return bindLogin(); }
   if (S.kind === 'guest') { document.title = APP_NAME; return renderGuest(); }
+  // وضع «تحديث البيانات» من الرابط: صفحة الملف والأسرة فقط، بلا قوائم ولا سجلات ولا مستندات
+  document.body.classList.toggle('upd-mode', S.kind === 'member' && updActive());
+  if (S.kind === 'member' && updActive() && !h.startsWith('#/profile')) { location.hash = '#/profile'; return; }
   let title = APP_NAME, body = '';
   if (!h.startsWith('#/person/')) S.personHash = null;
   document.body.classList.toggle('member-app', !isStaff());
@@ -8054,8 +8059,8 @@ async function render() {
     const r = await call('NEWS_LIST', { all: true, limit: 50 }); S.news = r.success ? r.items : []; S.newsManage = r.canManage; body = newsView();
   }
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
-  else if (h.startsWith('#/profile')) { title = 'ملفي'; body = S.me.profile ? updBanner('p') + myProfileView(S.me.profile) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
-  else if (h.startsWith('#/family')) { title = 'أسرتي'; body = updBanner('f') + familyView(S.me.profile, false); }
+  else if (h.startsWith('#/profile')) { title = 'ملفي'; body = S.me.profile ? updBanner() + myProfileView(S.me.profile) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
+  else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
   else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
     if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
