@@ -738,6 +738,8 @@
 :where(:root[data-theme=dark]) .rv-al li{background:#21182e}
 :where(:root[data-theme=dark]) .rv-al li.new{background:#312619;border:1px solid #604c36}
 :where(:root[data-theme=dark]) .ud-mod{border-bottom:1px dashed #3e2e52}
+:where(:root[data-theme=dark]) .hq-it{border:1px solid #3e2e52;background:#19152a}
+:where(:root[data-theme=dark]) .hq-it.miss{border-color:#604c36;background:#2c2417}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
