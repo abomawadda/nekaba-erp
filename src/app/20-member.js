@@ -729,7 +729,7 @@ function sortBenefits(items, dir) {
   const chq = x => String(x.basis || '').replace(/[^0-9]/g, '');
   const txt = x => [x.category, x.description, x.notes].filter(Boolean).join(' ');
   return [...(items || [])].sort((a, b) =>
-    k * (d(a).localeCompare(d(b)) || _natColl.compare(chq(a), chq(b)) || _natColl.compare(txt(a), txt(b))));
+    k * (d(a).localeCompare(d(b)) || _natColl.compare(chq(a), chq(b))) || _natColl.compare(txt(a), txt(b)));   // داخل نفس التاريخ: ترتيب أبجدي ثابت (جلسات ثم ضيافة)
 }
 
 function memberBenefitsPrintHTML(pr, ben) {
