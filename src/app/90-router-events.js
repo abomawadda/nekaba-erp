@@ -198,7 +198,7 @@ async function render() {
       app.innerHTML = shell(title, '<div class="spin"></div>');
       const r = await call('GET_PERSON', { id }); if (!r.success) return toast(r.message, true);
       const keepTab = S.person && S.person.person.id === id ? S.ptab : 'data';
-      S.person = r.profile; S.personBen = null; S.ptab = keepTab || 'data';
+      S.person = r.profile; S.personUpd = r.updates || []; S.personBen = null; S.ptab = keepTab || 'data';
       if (can('benefits.view')) { const b = await call('BEN_PERSON', { personId: id }); S.personBen = b.success ? b.benefits : null; }
     }
     body = personView();

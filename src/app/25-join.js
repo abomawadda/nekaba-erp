@@ -187,6 +187,7 @@ function jaPerson(p, pending) {
         <span class="ja-id">رقم وظيفي <b dir="ltr">${esc(p.job_id || '—')}</b></span></div></div>
     ${pending ? `<div class="ja-p-meta">${p.job_title ? `<span>💼 ${esc(p.job_title)}</span>` : ''}${p.grade ? `<span>🎖️ ${esc(p.grade)}</span>` : ''}
       ${p.workplace ? `<span>🏢 ${esc(p.workplace)}</span>` : ''}${p.hire_date ? `<span>📅 تعيين ${dt(p.hire_date)}</span>` : ''}</div>` : ''}
+    ${!pending ? ((p.changes || []).length ? `<details class="ja-ch" open><summary>✏️ عدّل ${numAr(new Set(p.changes.map(c => c.field === 'family' ? 'f' + JSON.stringify(c.new) : c.field)).size)} بند</summary>${updChangesList(p.changes)}</details>` : '<div class="muted" style="font-size:12px">✔️ أكّد دون تعديل</div>') : ''}
     <div class="ja-p-ft"><small class="muted">${pending ? 'سُجّل' : 'أكّد'} ${dt(ago)}${p.link ? ` · 🔗 ${esc(p.link)}` : ''}</small>
       <span class="ja-p-act"><a class="btn sm sec" href="#/person/${p.id}">فتح الملف</a>${pending ? `<button class="btn sm" data-act="jaOk" data-id="${p.id}">✓ تمت المراجعة</button>` : ''}</span></div></div>`;
 }

@@ -2181,3 +2181,9 @@ body.upd-mode .main{margin-inline-start:0!important}
 .ja-p-meta span{font-size:12px;background:rgba(124,77,189,.08);border-radius:999px;padding:3px 9px}
 .ja-p-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line,#e5e2ee);padding-top:8px}
 .ja-p-act{display:flex;gap:6px}
+.upc{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.upc li{font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,193,7,.12);border-inline-start:3px solid #f0a500}
+.upc li.upc-add{background:rgba(31,157,107,.1);border-color:#1f9d6b}.upc li.upc-remove{background:rgba(220,53,69,.08);border-color:#dc3545}
+.upc-old{text-decoration:line-through;opacity:.65}.upc-new{font-weight:700;color:#0b6e4f}
+.upc-card{border:2px solid #f0a500}
+.ja-ch summary{cursor:pointer;font-size:13px;font-weight:700}

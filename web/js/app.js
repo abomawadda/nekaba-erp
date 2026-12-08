@@ -994,9 +994,9 @@ function memberListsView() {
       { t: 'جهة العمل', v: x => `<span class="ml-wp" title="${esc(x.workplace || '')}">${esc(x.workplace || '—')}</span>`, raw: x => x.workplace || '' },
       { t: 'الوظيفة / الدرجة', v: x => { const j = (x.job_title || '').trim(), g = (x.grade || '').trim(); const showG = g && g !== j; return `<div class="ml-job" title="${esc(j + (showG ? ' — ' + g : ''))}"><b>${esc(j || '—')}</b>${showG ? `<small>${esc(g)}</small>` : ''}</div>`; }, raw: x => x.job_title || '' },
       { t: 'التعيين', v: x => x.hire_date ? dt(x.hire_date) : '<span class="muted">—</span>', raw: x => x.hire_date || '' },
-      { t: 'المعاش', v: x => { if (!x.retirement_date) return '<span class="muted">—</span>';
-          const d = (new Date(x.retirement_date) - Date.now()) / 864e5;
-          return `<div class="ml-ret">${dt(x.retirement_date)}${d >= 0 && d <= 365 ? '<small class="ml-soon">خلال سنة</small>' : ''}</div>`; }, raw: x => x.retirement_date || '' },
+      { t: 'المعاش', v: x => { const rd = legalRetireDate(x); if (!rd) return '<span class="muted">—</span>';
+          const d = (new Date(rd) - Date.now()) / 864e5;
+          return `<div class="ml-ret">${dt(rd)}${d >= 0 && d <= 365 ? '<small class="ml-soon">خلال سنة</small>' : ''}</div>`; }, raw: x => legalRetireDate(x) || '' },
       { t: 'الحالة', v: x => { const st = x.member_state || '—'; const nonGen = x.union_org && x.union_org !== 'النقابة العامة'; return `<div class="ml-st"><span class="pill ${st === 'نشط' ? 'ok' : ''}">${esc(st)}</span>${nonGen ? `<small class="ml-org">${esc(x.union_org)}</small>` : ''}</div>`; }, raw: x => `${x.member_state || ''} ${x.union_org || ''}` },
     ], sortMembers(r.items), { title: '📋 كشف الأعضاء (مرتب بالرقم الوظيفي تصاعدياً)', file: 'members-list', attr: x => `data-person="${x.id}"`, empty: 'لا أعضاء مطابقين' })}</div>
     <div class="card"><h2>🏢 التوزيع حسب جهة العمل</h2>${bars(r.byWorkplace)}</div>`;
@@ -2967,6 +2967,7 @@ function jaPerson(p, pending) {
         <span class="ja-id">رقم وظيفي <b dir="ltr">${esc(p.job_id || '—')}</b></span></div></div>
     ${pending ? `<div class="ja-p-meta">${p.job_title ? `<span>💼 ${esc(p.job_title)}</span>` : ''}${p.grade ? `<span>🎖️ ${esc(p.grade)}</span>` : ''}
       ${p.workplace ? `<span>🏢 ${esc(p.workplace)}</span>` : ''}${p.hire_date ? `<span>📅 تعيين ${dt(p.hire_date)}</span>` : ''}</div>` : ''}
+    ${!pending ? ((p.changes || []).length ? `<details class="ja-ch" open><summary>✏️ عدّل ${numAr(new Set(p.changes.map(c => c.field === 'family' ? 'f' + JSON.stringify(c.new) : c.field)).size)} بند</summary>${updChangesList(p.changes)}</details>` : '<div class="muted" style="font-size:12px">✔️ أكّد دون تعديل</div>') : ''}
     <div class="ja-p-ft"><small class="muted">${pending ? 'سُجّل' : 'أكّد'} ${dt(ago)}${p.link ? ` · 🔗 ${esc(p.link)}` : ''}</small>
       <span class="ja-p-act"><a class="btn sm sec" href="#/person/${p.id}">فتح الملف</a>${pending ? `<button class="btn sm" data-act="jaOk" data-id="${p.id}">✓ تمت المراجعة</button>` : ''}</span></div></div>`;
 }
@@ -3125,6 +3126,31 @@ function adminView() {
       { t: 'الحالة', v: x => stPill(x), raw: x => x.member_state || '' },
     ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
 }
+// ── ما عدّله العضو بنفسه (رابط التحديث أو تطبيقه) — مميَّز للإدارة عند المراجعة ──
+const UPD_LBL = { phone: 'الموبايل', phone2: 'موبايل آخر', whatsapp: 'واتساب', email: 'البريد', gov: 'المحافظة', district: 'المركز / المدينة',
+  address: 'العنوان', qualification: 'المؤهل', specialization: 'التخصص', university: 'الجامعة', faculty: 'الكلية', school_type: 'نوع المدرسة',
+  grad_year: 'سنة التخرج', marital_status: 'الحالة الاجتماعية', blood_type: 'فصيلة الدم', special_needs: 'ذوو الهمم', chronic: 'الأمراض المزمنة',
+  emergency: 'جهة الطوارئ', languages: 'اللغات', courses: 'الدورات', family: 'الأسرة' };
+const updVal = v => { if (v == null || v === '') return '<span class="muted">فارغ</span>';
+  if (Array.isArray(v)) return v.length ? esc(v.map(x => typeof x === 'object' ? (x.lang || x.name || '') + (x.level ? ' (' + x.level + ')' : '') : x).join('، ')) : '<span class="muted">فارغ</span>';
+  if (typeof v === 'object') return v.name ? esc([v.name, v.relation, v.phone].filter(Boolean).join(' · ')) : '<span class="muted">فارغ</span>';
+  return esc(v); };
+function updChangeRow(c) {
+  if (c.field === 'family') { const n = c.new || {}, op = { add: ['➕', 'أُضيف'], edit: ['✏️', 'عُدّل'], remove: ['➖', 'حُذف'] }[n.op] || ['✏️', 'عُدّل'];
+    return `<li class="upc-${n.op || 'edit'}"><b>${op[0]} الأسرة</b> ${op[1]}: ${esc(n.name || '')}${n.relation ? ` <small class="muted">(${esc(n.relation)})</small>` : ''}</li>`; }
+  return `<li><b>${esc(UPD_LBL[c.field] || c.field)}</b> <span class="upc-old">${updVal(c.old)}</span> ← <span class="upc-new">${updVal(c.new)}</span></li>`;
+}
+function updChangesList(list) {
+  const L = list || [], seen = new Set(), last = [];
+  L.forEach(c => { const k = c.field === 'family' ? 'f' + JSON.stringify(c.new) : c.field; if (!seen.has(k)) { seen.add(k); last.push(c); } });   // الأحدث لكل حقل
+  return `<ul class="upc">${last.map(updChangeRow).join('')}</ul>`;
+}
+function updChangesCard(list, confirmedAt) {
+  if (!(list && list.length) && !confirmedAt) return '';
+  return `<div class="card upc-card"><h3 style="margin:0 0 6px">🆕 تحديثات العضو لبياناته <small class="muted" style="font-weight:400">(آخر 90 يوماً)</small></h3>
+    ${confirmedAt ? `<div class="pill ok" style="margin-bottom:6px">✅ أكّد صحة بياناته ${dt(String(confirmedAt).slice(0, 10))}</div>` : ''}
+    ${list && list.length ? updChangesList(list) + `<small class="muted">آخر تعديل: ${dt(String(list[0].at).slice(0, 10))}</small>` : '<div class="muted">أكّد البيانات دون تعديل.</div>'}</div>`;
+}
 function personView() {
   const pr = S.person; if (!pr) return '<div class="empty">...</div>';
   const p = pr.person, c = pr.completeness, b = S.personBen, fam = pr.family || [], board = (pr.board || []).find(x => !x.to_date);
@@ -3141,6 +3167,7 @@ function personView() {
         ${mpCard('health', p, null, ed)}
       </div>${profileBody(pr, true, 'personal')}</div>`; })();
   return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
+    ${updChangesCard(S.personUpd, p.profile_confirmed_at)}
     <div class="mp mp-adm"><div class="mp-hero mp2">
       <div class="mp2-top">
         <span class="mp-av">${mpAvatar(p)}</span>
@@ -8081,7 +8108,7 @@ async function render() {
       app.innerHTML = shell(title, '<div class="spin"></div>');
       const r = await call('GET_PERSON', { id }); if (!r.success) return toast(r.message, true);
       const keepTab = S.person && S.person.person.id === id ? S.ptab : 'data';
-      S.person = r.profile; S.personBen = null; S.ptab = keepTab || 'data';
+      S.person = r.profile; S.personUpd = r.updates || []; S.personBen = null; S.ptab = keepTab || 'data';
       if (can('benefits.view')) { const b = await call('BEN_PERSON', { personId: id }); S.personBen = b.success ? b.benefits : null; }
     }
     body = personView();
