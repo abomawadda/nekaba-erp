@@ -216,6 +216,16 @@ begin
   if (select expires_at from core.user_roles where role = 'TREASURER' and user_id = (select id from core.users where username = 'zz_tmp')) is not null then
     fails := fails || '10.12 إسناد دور دائم بقي مؤقتاً'; end if;
 
+  -- ═════ 11) المؤهلات الأعلى (migration 135) ═════
+  n := n + 1; r := api.handle_core('HQ_SAVE', '{"degree":"ماجستير","university":"جامعة المنصورة"}', sm);
+  if (r->>'success')::boolean then fails := fails || '11.1 ماجستير بلا (أكاديمي/مهني) قُبل'; end if;
+  n := n + 1; r := api.handle_core('HQ_SAVE', '{"degree":"دبلوم دراسات عليا","university":"جامعة المنصورة","faculty":"كلية التجارة"}', sm);
+  if not coalesce((r->>'success')::boolean, false) or jsonb_array_length(r->'profile'->'person'->'higher_quals') < 1 then fails := fails || '11.2 إضافة دبلوم دراسات عليا فشلت: ' || coalesce(r->>'message',''); end if;
+  n := n + 1; r := api.handle_core('HQ_SAVE', jsonb_build_object('personId', (select id from core.persons where id <> pid limit 1), 'degree', 'دكتوراه', 'track', 'مهني', 'university', 'x'), sm);
+  if (r->>'success')::boolean then fails := fails || '11.3 عضو أضاف مؤهلاً لغيره'; end if;
+  n := n + 1;
+  if exists (select 1 from core.persons where qualification in ('دبلوم دراسات عليا','ماجستير','دكتوراه')) then fails := fails || '11.4 درجة عليا ما زالت في المؤهل الأساسي'; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace

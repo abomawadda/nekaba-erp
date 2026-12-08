@@ -890,6 +890,11 @@ function bindPage(gridOnly) {
   const pid = admin ? S.person.person.id : null;
 
   on('editSelf', () => openModal(selfForm(pr.person), () => bindSelfForm(pid)));
+  on('hqAdd', () => openModal(hqForm(null), () => bindHqForm(null, pid)));
+  app.querySelectorAll('[data-hq]').forEach(b => b.onclick = () => { const h = (pr.person.higher_quals || []).find(x => x.id === b.dataset.hq); openModal(hqForm(h), () => bindHqForm(h, pid)); });
+  app.querySelectorAll('[data-hqdel]').forEach(b => b.onclick = async () => { if (!confirm('حذف هذا المؤهل؟')) return;
+    const r = await call('HQ_DELETE', { id: b.dataset.hqdel, personId: pid || undefined }); if (!r.success) return toast(r.message, true);
+    if (pid) S.person = r.profile; else S.me.profile = r.profile; render(); });
   on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person, pid)); });
   on('addFam', b => { const m0 = b.dataset.rel ? { relation: b.dataset.rel } : {}; openModal(famForm(m0), () => bindFamForm({}, pid)); });
   on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid, !pid), () => bindFamForm(m, pid)); });

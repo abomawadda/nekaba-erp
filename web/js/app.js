@@ -2376,6 +2376,45 @@ function mpCard(key, p, rows, editable = true) {
     ${editable && fs.length ? `<button class="btn sm sec" data-act="mpEdit" data-sec="${key}">✏️ تعديل</button>` : ''}</div>
     ${pfTiles(rows || fs.map(([k, l]) => [l, mpVal(p, k), 0, /phone|whatsapp|email/.test(k)]))}</section>`;
 }
+// ── المؤهلات الأعلى (دبلوم دراسات عليا / ماجستير / دكتوراه) — منفصلة عن المؤهل الأساسي ──
+const HQ_DEG = ['دبلوم دراسات عليا', 'ماجستير', 'دكتوراه'], HQ_GRADES = ['امتياز', 'امتياز مع مرتبة الشرف', 'جيد جداً', 'جيد', 'مقبول', 'مرتبة الشرف الأولى', 'مرتبة الشرف الثانية'];
+const HQ_IC = { 'دكتوراه': '🎓', 'ماجستير': '📜', 'دبلوم دراسات عليا': '📘' };
+function hqCard(p, editable = true) {
+  const L = p.higher_quals || [];
+  return `<section class="card mp-sec hq" id="mp-hq"><div class="mp-sh"><span class="mp-ic">🏅</span><h2>المؤهلات الأعلى</h2><span class="sp"></span>
+    ${editable ? '<button class="btn sm" data-act="hqAdd">➕ إضافة مؤهلات أعلى</button>' : ''}</div>
+    ${L.length ? `<div class="hq-list">${L.map(h => { const miss = !h.university;
+      return `<div class="hq-it${miss ? ' miss' : ''}"><div class="hq-t"><b>${HQ_IC[h.degree] || ''} ${esc(h.degree)}${h.track ? ` <span class="pill">${esc(h.track)}</span>` : ''}</b>
+        ${editable ? `<span class="sp"></span><button class="btn sm sec" data-hq="${h.id}">✏️</button><button class="btn sm sec" data-hqdel="${h.id}">🗑️</button>` : ''}</div>
+        ${miss ? '<div class="alert warn" style="margin:6px 0 0">⚠️ نُقل من «المؤهل الأساسي» — أكمل الجامعة والتفاصيل.</div>' : ''}
+        <div class="hq-d">${[h.university, h.faculty, h.specialization].filter(Boolean).map(esc).join(' · ')}</div>
+        ${h.thesis ? `<div class="hq-d">📖 الرسالة: <b>${esc(h.thesis)}</b></div>` : ''}
+        ${h.awarded_on || h.grade ? `<div class="hq-d muted">${h.awarded_on ? '📅 ' + dt(h.awarded_on) : ''}${h.awarded_on && h.grade ? ' · ' : ''}${h.grade ? 'التقدير: ' + esc(h.grade) : ''}</div>` : ''}</div>`; }).join('')}</div>`
+      : `<div class="muted" style="font-size:13px">لا توجد مؤهلات أعلى. حاصل على دبلوم دراسات عليا أو ماجستير أو دكتوراه؟ أضفه هنا ولا تغيّر «المؤهل الأساسي».</div>`}</section>`;
+}
+function hqForm(h) {
+  h = h || {}; const deg = h.degree || '';
+  return `<h3>🏅 ${h.id ? 'تعديل مؤهل أعلى' : 'إضافة مؤهل أعلى'}</h3><form id="hqf">
+    <label class="f"><span>الدرجة</span><select class="input" name="degree" required><option value="">— اختر —</option>${HQ_DEG.map(x => `<option${x === deg ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+    <div class="f" data-hq="pg"><span>النوع</span><div class="row" style="gap:14px">${['أكاديمي', 'مهني'].map(x => `<label class="row" style="gap:4px"><input type="radio" name="track" value="${x}"${h.track === x ? ' checked' : ''}> ${x}</label>`).join('')}</div></div>
+    <label class="f"><span>الجامعة</span>${uniSelect(h.university || '')}</label>
+    <label class="f"><span>الكلية</span><span id="hqFac">${facSelect(h.university || '', h.faculty || '')}</span></label>
+    <label class="f"><span>التخصص</span><input class="input" name="specialization" value="${esc(h.specialization || '')}" maxlength="150"></label>
+    <label class="f" data-hq="pg"><span>عنوان الرسالة</span><textarea class="input" name="thesis" rows="2" maxlength="500">${esc(h.thesis || '')}</textarea></label>
+    <div class="grid2"><label class="f"><span>تاريخ الحصول عليه</span><input class="input" type="date" name="awarded_on" value="${esc(h.awarded_on || '')}" max="${new Date().toISOString().slice(0, 10)}"></label>
+      <label class="f"><span>التقدير</span><select class="input" name="grade"><option value="">—</option>${[...new Set([h.grade, ...HQ_GRADES].filter(Boolean))].map(x => `<option${x === h.grade ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label></div>
+    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bindHqForm(h, personId) {
+  const f = $('#hqf'), deg = f.querySelector('[name=degree]'), uni = f.querySelector('[name=university]');
+  const sync = () => f.querySelectorAll('[data-hq=pg]').forEach(x => { x.hidden = !deg.value || deg.value === 'دبلوم دراسات عليا'; });
+  deg.onchange = sync; sync();
+  uni.onchange = () => { $('#hqFac').innerHTML = facSelect(uni.value, ''); };
+  f.onsubmit = async e => { e.preventDefault(); const d = formData(f);
+    const r = await call('HQ_SAVE', { ...d, id: h && h.id, personId: personId || undefined });
+    if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+    closeModal(); if (personId) S.person = r.profile; else S.me.profile = r.profile; toast('حُفظ المؤهل ✓'); render(); };
+}
 // ── بيانات الهوية الوظيفية الموحّدة (الرئيسية والملف): الوظيفة · الدرجة · جهة العمل بنفس الترتيب والأيقونات ──
 const memberMeta = p => [['💼', 'الوظيفة', p.job_title, ' wide'], ['🎖️', 'الدرجة', p.grade, ''], ['🏢', 'جهة العمل', p.workplace, '']].filter(x => x[2])
   .map(([i, l, v, w]) => `<span class="mm-chip${w}" title="${l}: ${esc(v)}"><i>${i}</i><span><small>${l}</small><b>${esc(v)}</b></span></span>`).join('');
@@ -2411,6 +2450,7 @@ function myProfileView(pr) {
   ${mpCard('contact', p)}
   ${profileBody(pr, false, 'job').replace('<div class="card pf-inst">', '<div class="card pf-inst mp-sec" id="mp-job">')}
   ${mpCard('edu', p)}
+  ${hqCard(p)}
   ${mpCard('health', p)}
   </div>
   <div class="mp-note muted">🔒 بياناتك الصحية لا يراها إلا المسؤول المختص. الاسم والرقم القومي وتاريخ الميلاد تُستنتج من الرقم القومي ولا تُعدَّل إلا بطلب.</div>
@@ -2423,6 +2463,7 @@ function myProfileView(pr) {
 const yearOpts = () => { const y = new Date().getFullYear(), a = []; for (let i = y; i >= 1960; i--) a.push(String(i)); return a; };
 function mpField([k, l, t, list], p) {
   const v = p[k], sel = (opts, val, name = k) => `<select class="input" name="${name}"><option value="">— اختر —</option>${opts.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  if (k === 'qualification') return `<label class="f"><span>${l} (الأساسي)</span>${sel(listOpts(list).filter(o => !HQ_DEG.includes(o)), v || '')}<small class="muted">حاصل على دبلوم دراسات عليا أو ماجستير أو دكتوراه؟ اترك المؤهل الأساسي كما هو وأضفه من «➕ إضافة مؤهلات أعلى».</small></label>`;
   if (t === 'sel') return `<label class="f"><span>${l}</span>${sel(listOpts(list), v || '')}</label>`;
   if (t === 'year') return `<label class="f"><span>${l}</span>${sel(yearOpts(), v ? String(v) : '')}</label>`;
   if (t === 'stype') { const o = listOpts('school_type'); if (v && !o.includes(v)) o.push(v); return `<label class="f" data-q="school"><span>${l}</span>${sel(o, v || '')}</label>`; }
@@ -3356,6 +3397,7 @@ function personView() {
         ${mpCard('contact', p, null, ed)}
         ${profileBody(pr, true, 'job')}
         ${mpCard('edu', p, null, ed)}
+        ${hqCard(p, ed)}
         ${mpCard('health', p, null, ed)}
       </div>${profileBody(pr, true, 'personal')}</div>`; })();
   return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
@@ -8991,6 +9033,11 @@ function bindPage(gridOnly) {
   const pid = admin ? S.person.person.id : null;
 
   on('editSelf', () => openModal(selfForm(pr.person), () => bindSelfForm(pid)));
+  on('hqAdd', () => openModal(hqForm(null), () => bindHqForm(null, pid)));
+  app.querySelectorAll('[data-hq]').forEach(b => b.onclick = () => { const h = (pr.person.higher_quals || []).find(x => x.id === b.dataset.hq); openModal(hqForm(h), () => bindHqForm(h, pid)); });
+  app.querySelectorAll('[data-hqdel]').forEach(b => b.onclick = async () => { if (!confirm('حذف هذا المؤهل؟')) return;
+    const r = await call('HQ_DELETE', { id: b.dataset.hqdel, personId: pid || undefined }); if (!r.success) return toast(r.message, true);
+    if (pid) S.person = r.profile; else S.me.profile = r.profile; render(); });
   on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person, pid)); });
   on('addFam', b => { const m0 = b.dataset.rel ? { relation: b.dataset.rel } : {}; openModal(famForm(m0), () => bindFamForm({}, pid)); });
   on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid, !pid), () => bindFamForm(m, pid)); });

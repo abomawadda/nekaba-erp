@@ -2343,3 +2343,6 @@ body.upd-mode .main{margin-inline-start:0!important}
 .rv-al{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}.rv-al li{padding:8px 10px;border-radius:10px;background:#f8f6fb;font-size:13px}.rv-al li.new{background:#fff7ed;border:1px solid #fed7aa}
 .ud-mod{padding:8px 0;border-bottom:1px dashed #e6dfef}.ud-mod>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .pm tr.old td{opacity:.55}
+/* المؤهلات الأعلى */
+.hq-list{display:grid;gap:8px}.hq-it{border:1px solid #e6dfef;border-radius:12px;padding:10px 12px;background:#fbfaff}.hq-it.miss{border-color:#fed7aa;background:#fffbf5}
+.hq-t{display:flex;align-items:center;gap:6px}.hq-t .sp{flex:1}.hq-d{font-size:13px;margin-top:4px}

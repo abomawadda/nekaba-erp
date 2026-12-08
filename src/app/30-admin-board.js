@@ -172,6 +172,7 @@ function personView() {
         ${mpCard('contact', p, null, ed)}
         ${profileBody(pr, true, 'job')}
         ${mpCard('edu', p, null, ed)}
+        ${hqCard(p, ed)}
         ${mpCard('health', p, null, ed)}
       </div>${profileBody(pr, true, 'personal')}</div>`; })();
   return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
