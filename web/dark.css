@@ -699,6 +699,8 @@
 :where(:root[data-theme=dark]) .jn-ok h2{color:#cbb4e5}
 :where(:root[data-theme=dark]) .jn-fam-hd b{color:#cbb4e5}
 :where(:root[data-theme=dark]) .ml-soon{color:#e7be9e;background:#474024}
+:where(:root[data-theme=dark]) .ja-p{border:1px solid var(--line,#372f50);background:var(--card,#1d1526)}
+:where(:root[data-theme=dark]) .ja-p-ft{border-top:1px dashed var(--line,#372f50)}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
