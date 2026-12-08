@@ -2948,33 +2948,44 @@ async function renderJoin(token) {
 function joinAdminView() {
   const J = S.joinAdm || { links: [], pending: [] };
   const wps = (S.lists && S.lists.workplace) || [];
-  return `<div class="card"><h3 style="margin-top:0">➕ رابط تسجيل جديد</h3>
-    <p class="muted" style="margin-top:0">أرسل الرابط للمعيّنين الجدد (واتساب مثلاً)؛ كل من يملؤه يظهر ملفه فوراً في سجل الأعضاء ويُدرج هنا للمراجعة.</p>
-    <form id="jaF" class="grid2"><label style="grid-column:1/-1">نوع الرابط<select name="kind"><option value="join">🆕 تسجيل أعضاء جدد</option><option value="update">📝 تحديث بيانات الأعضاء (للمسجّلين، ويسمح بتسجيل الجديد أيضاً)</option></select></label><label>اسم الرابط<input name="label" required placeholder="مثال: دفعة تعيين ديسمبر 2026"></label>
-      <label>جهة العمل المقترحة (اختياري)<select name="workplace">${jOpts(wps.map(x => x.value), '', 'بدون')}</select></label>
-      <label>صالح لمدة (يوم)<input name="days" type="number" min="1" max="90" value="14"></label>
-      <label>أقصى عدد تسجيلات<input name="maxUses" type="number" min="1" max="1000" value="50"></label>
-      <button class="btn" type="submit" style="grid-column:1/-1">إنشاء الرابط</button></form></div>
-  <div class="card"><h3 style="margin-top:0">🔗 الروابط</h3>${J.links.length ? J.links.map(l => `<div class="ja-link ${l.active ? '' : 'off'}">
-      <div style="flex:1;min-width:0"><b>${esc(l.label)}</b> <span class="pill">${l.kind === 'update' ? '📝 تحديث' : '🆕 تسجيل'}</span>${l.workplace ? ` <span class="pill">${esc(l.workplace)}</span>` : ''}
-        <small class="muted" style="display:block">${l.active ? 'سارٍ حتى' : 'منتهٍ/موقوف —'} ${dt(String(l.expires_at).slice(0, 10))} · ${l.kind === 'update' ? 'دخل' : 'سُجّل'} ${numAr(l.uses)} من ${numAr(l.max_uses)}${l.kind === 'update' ? ` · أكّد ${numAr(l.confirmed || 0)}` : ''}</small></div>
-      ${l.active ? `<button class="btn sm" data-act="jaCopy" data-t="${l.token}">نسخ</button><button class="btn sm sec" data-act="jaWa" data-t="${l.token}" data-l="${esc(l.label)}" data-k="${l.kind || 'join'}">واتساب</button><button class="btn sm bad" data-act="jaStop" data-t="${l.token}">إيقاف</button>` : ''}</div>`).join('') : '<div class="muted">لا توجد روابط بعد.</div>'}</div>
+  const act = J.links.filter(l => l.active), conf = J.confirmed || [], ed = conf.filter(p => (p.changes || []).length).length;
+  const stat = (ic, n, t, c = '') => `<div class="ja-st ${c}"><i>${ic}</i><b>${numAr(n)}</b><small>${t}</small></div>`;
+  return `<div class="ja-stats">${stat('🔗', act.length, 'رابط سارٍ')}${stat('🆕', J.pending.length, 'بانتظار المراجعة', J.pending.length ? 'warn' : '')}${stat('✅', conf.length, 'أكّدوا بياناتهم', 'ok')}${stat('✏️', ed, 'عدّلوا بيانات')}</div>
+  <div class="ja-top">
+  <details class="card ja-new" ${J.links.length ? '' : 'open'}><summary><span>➕ إنشاء رابط جديد</span><small>تسجيل أعضاء جدد أو تحديث بيانات</small></summary>
+    <form id="jaF" class="ja-form">
+      <div class="ja-kind"><label><input type="radio" name="kind" value="join" checked><span><b>🆕 تسجيل أعضاء جدد</b><small>للمعيّنين الجدد غير المسجّلين</small></span></label>
+        <label><input type="radio" name="kind" value="update"><span><b>📝 تحديث البيانات</b><small>للمسجّلين، ويسمح بتسجيل الجديد</small></span></label></div>
+      <label class="f ja-wide"><span>اسم الرابط</span><input class="input" name="label" required placeholder="مثال: دفعة تعيين ديسمبر 2026"></label>
+      <label class="f ja-wide"><span>جهة العمل المقترحة <small class="muted">(اختياري)</small></span><select class="input" name="workplace">${jOpts(wps.map(x => x.value), '', 'بدون')}</select></label>
+      <label class="f"><span>صالح لمدة (يوم)</span><input class="input" name="days" type="number" min="1" max="90" value="14" inputmode="numeric"></label>
+      <label class="f"><span>أقصى عدد</span><input class="input" name="maxUses" type="number" min="1" max="1000" value="50" inputmode="numeric"></label>
+      <button class="btn block ja-wide" type="submit">إنشاء الرابط</button></form></details>
+  <div class="card ja-links"><h3>🔗 الروابط <span class="pill">${numAr(J.links.length)}</span></h3>${J.links.length ? J.links.map(l => { const pct = Math.min(100, Math.round(100 * (+l.uses || 0) / (+l.max_uses || 1)));
+    return `<div class="ja-lk ${l.active ? '' : 'off'}"><div class="ja-lk-hd"><b>${esc(l.label)}</b><span class="pill">${l.kind === 'update' ? '📝 تحديث' : '🆕 تسجيل'}</span><span class="pill ${l.active ? 'ok' : 'bad'}">${l.active ? 'سارٍ' : 'منتهٍ'}</span></div>
+      <div class="ja-lk-meta"><span>📅 ${l.active ? 'حتى' : 'انتهى'} ${dt(String(l.expires_at).slice(0, 10))}</span>${l.workplace ? `<span>🏢 ${esc(l.workplace)}</span>` : ''}<span>👥 ${l.kind === 'update' ? 'دخل' : 'سُجّل'} ${numAr(l.uses)} / ${numAr(l.max_uses)}</span>${l.kind === 'update' ? `<span>✅ أكّد ${numAr(l.confirmed || 0)}</span>` : ''}</div>
+      <div class="ja-bar"><i style="width:${pct}%"></i></div>
+      ${l.active ? `<div class="ja-lk-act"><button class="btn sm" data-act="jaCopy" data-t="${l.token}">📋 نسخ</button><button class="btn sm sec" data-act="jaWa" data-t="${l.token}" data-l="${esc(l.label)}" data-k="${l.kind || 'join'}">💬 واتساب</button><button class="btn sm bad" data-act="jaStop" data-t="${l.token}">⏹ إيقاف</button></div>` : ''}</div>`; }).join('') : '<div class="muted">لا توجد روابط بعد.</div>'}</div></div>
   <div class="card"><h3 style="margin-top:0">🆕 مسجّلون بالرابط — للمراجعة <span class="pill">${numAr(J.pending.length)}</span></h3>
     ${J.pending.length ? `<div class="ja-grid">${J.pending.map(p => jaPerson(p, true)).join('')}</div>` : '<div class="muted">لا يوجد مسجّلون بانتظار المراجعة.</div>'}</div>
   <div class="card"><h3 style="margin-top:0">✅ أكّدوا/حدّثوا بياناتهم <span class="pill">${numAr((J.confirmed || []).length)}</span></h3>
     ${(J.confirmed || []).length ? jaConfirmed(J.confirmed) : '<div class="muted">لم يؤكّد أحد بعد.</div>'}</div>`;
 }
+const jaWhen = v => { if (!v) return ''; const d = new Date(v); if (isNaN(d)) return esc(v);
+  const o = { timeZone: 'Africa/Cairo' }, day = new Intl.DateTimeFormat('en-CA', o).format(d), t = d.toLocaleTimeString('ar-EG', { ...o, hour: 'numeric', minute: '2-digit' });
+  const lbl = day === todayEg() ? 'اليوم' : day === new Intl.DateTimeFormat('en-CA', o).format(new Date(Date.now() - 864e5)) ? 'أمس' : d.toLocaleDateString('ar-EG', { ...o, day: 'numeric', month: 'short', year: 'numeric' });
+  return `<span class="jc-when">${lbl} ${t}</span>`; };
 const jaKey = c => c.field === 'family' ? 'f' + JSON.stringify(c.new) : c.field;
 function jaConfirmed(list) {
   const nCh = p => new Set((p.changes || []).map(jaKey)).size, nFam = p => new Set((p.changes || []).filter(c => c.field === 'family').map(jaKey)).size;
   const edited = list.filter(p => nCh(p)).length;
-  return `<div class="jc-bar"><input type="search" id="jcQ" placeholder="🔎 بحث بالاسم أو الرقم الوظيفي">
+  return `<div class="jc-bar"><input class="input" type="search" id="jcQ" placeholder="🔎 بحث بالاسم أو الرقم الوظيفي">
     <div class="jc-seg" id="jcF"><button class="on" data-f="all">الكل <b>${numAr(list.length)}</b></button><button data-f="ed">عدّلوا <b>${numAr(edited)}</b></button><button data-f="ok">أكّدوا فقط <b>${numAr(list.length - edited)}</b></button></div>
     <button class="btn sm sec" data-act="jcAll">⇕ فتح/طي الكل</button></div>
   <div class="jc-list">${list.map(p => { const n = nameParts(p.full_name), c = nCh(p), f = nFam(p);
     return `<details class="jc" data-k="${c ? 'ed' : 'ok'}" data-s="${esc((p.full_name || '') + ' ' + (p.job_id || ''))}"><summary>
       <span class="ja-av">${esc((n.first || '؟').charAt(0))}</span>
-      <span class="jc-nm"><b>${esc(n.first)}</b>${n.rest ? ` <small>${esc(n.rest)}</small>` : ''}<small class="jc-sub">🪪 <span dir="ltr">${esc(p.job_id || '—')}</span> · ${dt(String(p.at).slice(0, 10))}</small></span>
+      <span class="jc-nm"><b>${esc(n.first)}</b>${n.rest ? ` <small>${esc(n.rest)}</small>` : ''}<small class="jc-sub">🪪 <span dir="ltr">${esc(p.job_id || '—')}</span> · 🕒 ${jaWhen(p.at)}</small></span>
       <span class="jc-tags">${c ? `<span class="jc-t ed">✏️ ${numAr(c - f)} بند</span>${f ? `<span class="jc-t fam">👪 ${numAr(f)} أسرة</span>` : ''}` : '<span class="jc-t ok">✔️ بلا تعديل</span>'}</span>
       <span class="jc-go">${c ? 'التفاصيل' : ''}</span></summary>
       <div class="jc-body">${c ? updChangesList(p.changes) : '<div class="muted">أكّد صحة بياناته دون أي تعديل.</div>'}
@@ -3007,7 +3018,7 @@ function jaPerson(p, pending) {
 function bindJoinAdmin() {
   const app = $('#app'), f = $('#jaF'); if (!f) return; bindJc();
   const reload = async () => { const r = await call('JOINADM_LIST'); if (r.success) { S.joinAdm = r; render(); } };
-  f.onsubmit = async e => { e.preventDefault(); const r = await busy(f.querySelector('button'), () => call('JOINADM_CREATE', formData(f)));
+  f.onsubmit = async e => { e.preventDefault(); const r = await busy(f.querySelector('button'), () => call('JOINADM_CREATE', { ...formData(f), kind: f.querySelector('[name=kind]:checked').value }));
     if (!r.success) return toast(r.message, true);
     try { await navigator.clipboard.writeText(joinUrl(r.token)); toast('أُنشئ الرابط ونُسخ ✓'); } catch (_) { toast('أُنشئ الرابط ✓'); }
     reload(); };
