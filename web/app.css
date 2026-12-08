@@ -2361,9 +2361,9 @@ body.upd-mode .main{margin-inline-start:0!important}
 .act-sups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .act-sup{position:relative;border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;background:#fbfaff}
 .act-sup small{color:var(--mute);font-size:11.5px}
-.act-tbl .act-row{cursor:pointer}.act-tbl .act-row:hover td{background:#f3eefb}
-.act-tbl .act-caret{color:var(--mute);width:24px;transition:.15s}.act-tbl .act-row.open .act-caret{transform:rotate(180deg)}
-.act-tbl .act-det td{background:#fbfaff!important;padding:10px 12px}
+.actbk-tbl .act-row{cursor:pointer}.actbk-tbl .act-row:hover td{background:#f3eefb}
+.actbk-tbl .act-caret{color:var(--mute);width:24px;transition:.15s}.actbk-tbl .act-row.open .act-caret{transform:rotate(180deg)}
+.actbk-tbl .act-det td{background:#fbfaff!important;padding:10px 12px}
 .act-paxs{display:flex;flex-wrap:wrap;gap:6px}
 .act-pax{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:#fff;font-size:12.5px}
 .act-pax small{color:var(--mute);font-size:11px}
@@ -2398,3 +2398,8 @@ body.upd-mode .main{margin-inline-start:0!important}
 .dt-sum .g{background:#fffaf0;border-color:#f3d79e}.dt-sum .g b{color:#b07a0c}.dt-sum .ok b{color:var(--ok)}.dt-sum .bad b{color:var(--bad)}
 .dt-sups{display:flex;flex-wrap:wrap;gap:6px}.dt-sup{background:#f5f0fb;border:1px solid #e4dded;border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:600}
 .dt-dec small{color:var(--mute);font-size:12px}.dt-dec div{margin-top:4px;font-weight:600;line-height:1.7}
+.act-sec{margin-bottom:16px}.act-sec>h3{margin:4px 2px 10px;font-size:16px;color:var(--brand);display:flex;align-items:center;gap:8px}
+.act-sec>h3 small{background:#f1eaf9;color:var(--brand);border-radius:99px;padding:1px 9px;font-size:12px}
+.act-card.past{opacity:.92;border-inline-start:3px solid #cbd5e1}
+.dt-none{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 16px}
+.dt-none i{font-style:normal;font-size:34px}.dt-none b{font-size:16px;color:var(--brand)}.dt-none small{color:var(--mute);line-height:1.7}

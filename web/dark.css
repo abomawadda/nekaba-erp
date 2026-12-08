@@ -744,8 +744,8 @@
 :where(:root[data-theme=dark]) .act-kpi b{color:#cbb4e5}
 :where(:root[data-theme=dark]) .act-kpi.brand{background:#2f2818}
 :where(:root[data-theme=dark]) .act-sup{background:#19152a}
-:where(:root[data-theme=dark]) .act-tbl .act-row:hover td{background:#231a32}
-:where(:root[data-theme=dark]) .act-tbl .act-det td{background:#19152a!important}
+:where(:root[data-theme=dark]) .actbk-tbl .act-row:hover td{background:#231a32}
+:where(:root[data-theme=dark]) .actbk-tbl .act-det td{background:#19152a!important}
 :where(:root[data-theme=dark]) .act-pax{background:#1d1526}
 :where(:root[data-theme=dark]) .act-pax.m{background:#241931}
 :where(:root[data-theme=dark]) .act-pax.f{border-color:#376249;background:#193021}
@@ -762,6 +762,10 @@
 :where(:root[data-theme=dark]) .dt-sum .g{background:#2f2818;border-color:#68593a}
 :where(:root[data-theme=dark]) .dt-sum .g b{color:#e7cf9f}
 :where(:root[data-theme=dark]) .dt-sup{background:#241931;border:1px solid #3f2f54}
+:where(:root[data-theme=dark]) .act-sec>h3{color:#cbb4e5}
+:where(:root[data-theme=dark]) .act-sec>h3 small{background:#281c36;color:#cbb4e5}
+:where(:root[data-theme=dark]) .act-card.past{border-inline-start:3px solid #36485d}
+:where(:root[data-theme=dark]) .dt-none b{color:#cbb4e5}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
