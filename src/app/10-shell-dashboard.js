@@ -214,10 +214,27 @@ function usersView() {
 function reviewCard(d) {
   const al = d.alerts || [], unseen = al.filter(a => !a.seen), lr = d.lastReview, age = lr ? Math.floor((Date.now() - new Date(lr.at)) / 864e5) : null, due = age == null || age > 90;
   return `<div class="card rv ${due ? 'due' : ''}"><div class="rl-hd"><h2>🛡️ مراجعة الصلاحيات${unseen.length ? ` <span class="pill bad">${numAr(unseen.length)} تنبيه جديد</span>` : ''}</h2>
-      <button class="btn sm ${due ? '' : 'sec'}" data-act="reviewDone">✔️ تمت المراجعة</button></div>
+      <div class="row" style="gap:6px"><button class="btn sm sec" data-act="reviewPrint">🖨️ تقرير</button><button class="btn sm ${due ? '' : 'sec'}" data-act="reviewDone">✔️ تمت المراجعة</button></div></div>
     <div class="muted" style="font-size:13px">${lr ? `آخر مراجعة ${dt(String(lr.at).slice(0, 10))} بواسطة <b>${esc(lr.by || '')}</b> (منذ ${numAr(age)} يوم).` : 'لم تُسجَّل أي مراجعة بعد.'} ${due ? '<b class="bad-t">المراجعة مستحقة</b> — راجع أدوار كل مستخدم والتكليفات المؤقتة ثم سجّل المراجعة (كل ٣ أشهر).' : 'المراجعة القادمة بعد ' + numAr(90 - age) + ' يوم.'}</div>
     ${al.length ? `<details ${unseen.length ? 'open' : ''}><summary>🔔 تنبيهات الأمان (${numAr(al.length)})</summary><ul class="rv-al">${al.map(a => `<li class="${a.seen ? '' : 'new'}"><b>${esc(a.title)}</b> <small class="muted">${dt(String(a.at).slice(0, 16).replace('T', ' '))}</small><div>${esc(a.body || '')}</div></li>`).join('')}</ul>
       ${unseen.length ? '<button class="btn sm sec" data-act="alertsSeen">تمييز الكل كمقروء</button>' : ''}</details>` : ''}</div>`;
+}
+function accessReportHTML() {
+  const d = S.sys || {}, us = (d.users || []).filter(u => u.active), lr = d.lastReview, al = d.alerts || [];
+  const temps = us.flatMap(u => (u.temp || []).map(t => ({ ...t, user: u.username })));
+  return erpDoc({
+    kind: 'تقرير مراجعة الصلاحيات', code: 'ACCESS-REV', refLbl: 'المستخدمون النشطون', refNo: numAr(us.length), date: todayEg(),
+    ctrl: [['آخر مراجعة', lr ? String(lr.at).slice(0, 10) + ' — ' + (lr.by || '') : 'لا توجد']],
+    title: 'تقرير مراجعة المستخدمين والصلاحيات', sub: 'يُراجَع كل ٣ أشهر: هل ما زال كل مستخدم يحتاج أدواره؟',
+    status: `${numAr(us.filter(u => u.mfa_needed && !u.totp).length)} بلا تحقق بخطوتين`, statusCls: us.some(u => u.mfa_needed && !u.totp) ? 'warn' : 'ok',
+    body: `<div class="ed-sec">المستخدمون النشطون وأدوارهم</div>
+      <table class="ed-tbl ed-gtbl"><thead><tr><th class="c">م</th><th>المستخدم</th><th>العضو</th><th>الأدوار</th><th class="c">خطوتين</th><th class="c">آخر دخول</th><th class="c">يستمر؟</th></tr></thead><tbody>
+      ${us.map((u, i) => `<tr><td class="c">${numAr(i + 1)}</td><td dir="ltr">${esc(u.username)}</td><td>${esc(u.person || '—')}</td><td>${(u.roles || []).map(roleName).map(esc).join('، ') || '—'}</td>
+        <td class="c">${u.totp ? '✔' : u.mfa_needed ? '✘ مطلوب' : '—'}</td><td class="c">${u.last_login ? String(u.last_login).slice(0, 10) : 'لم يدخل'}</td><td class="c">☐ نعم ☐ لا</td></tr>`).join('')}</tbody></table>
+      ${temps.length ? `<div class="ed-sec">التكليفات المؤقتة</div><table class="ed-tbl"><thead><tr><th>المستخدم</th><th>الدور</th><th>حتى</th><th>ملاحظة</th></tr></thead><tbody>
+        ${temps.map(t => `<tr><td dir="ltr">${esc(t.user)}</td><td>${esc(roleName(t.role))}</td><td>${esc(String(t.until || '').slice(0, 10))}</td><td>${esc(t.note || '')}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${al.length ? `<div class="ed-sec">آخر تنبيهات الأمان</div><table class="ed-tbl"><tbody>${al.map(a => `<tr><td>${esc(String(a.at).slice(0, 16).replace('T', ' '))}</td><td><b>${esc(a.title)}</b> — ${esc(a.body || '')}</td></tr>`).join('')}</tbody></table>` : ''}`,
+  });
 }
 const LOGIN_FMT = x => `<tr><td>${dt(String(x.at).slice(0, 16).replace('T', ' '))}</td><td>${x.ok ? '<span class="pill ok">نجح</span>' : '<span class="pill bad">فشل</span>'}${x.new_device ? ' <span class="pill warn">جهاز جديد</span>' : ''}</td><td><small>${esc(x.note || '')}</small></td><td><small class="muted" dir="ltr">${esc((x.device || '').replace(/^Mozilla\/5\.0 /, ''))}</small></td></tr>`;
 function userDetailHTML(u, x) {
