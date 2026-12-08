@@ -168,6 +168,32 @@ begin
      or (select school_type is null and faculty = 'كلية الطب' from core.family_members where id = (r->>'id')::uuid) is not true then
     fails := fails || '9.4 فرد جامعي: الحفظ أو مسح نوع المدرسة فشل: ' || coalesce(r->>'message',''); end if;
 
+  -- ═════ 10) المستخدمون والصلاحيات (migrations 129–130) ═════
+  n := n + 1; r := api.handle_system('SYS_ROLE_SAVE', '{"code":"ZZ_ROLE","name":"دور اختبار","perms":[{"code":"users.manage"}]}', (sa->>'uid')::uuid);
+  if (r->>'success')::boolean then fails := fails || '10.1 دور مخصّص مُنح إدارة المستخدمين'; end if;
+
+  n := n + 1; r := api.handle_system('SYS_ROLE_SAVE', '{"code":"SYS_ADMIN","name":"تعديل"}', (sa->>'uid')::uuid);
+  if (r->>'success')::boolean then fails := fails || '10.2 دور مدير المنظومة عُدّل'; end if;
+
+  n := n + 1; r := api.handle_system('SYS_ROLE_DELETE', '{"code":"BOARD"}', (sa->>'uid')::uuid);
+  if (r->>'success')::boolean then fails := fails || '10.3 دور أساسي حُذف'; end if;
+
+  n := n + 1;
+  for i in 1..5 loop insert into core.login_log(account, kind, ok, note) values ('zz_lock', 'staff', false, 'اختبار'); end loop;
+  r := api.login_admin('{"username":"zz_lock","password":"x"}');
+  if r->>'message' not like 'تم إيقاف الدخول مؤقتاً%' then fails := fails || '10.4 لم يُقفل الدخول بعد 5 محاولات خاطئة'; end if;
+
+  n := n + 1; r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_sess","password":"12345678","roles":["MEDICAL_OFFICER"],"active":true}', (sa->>'uid')::uuid);
+  v := (select session_ver from core.users where username = 'zz_sess');
+  r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_sess","roles":[],"active":true}', (sa->>'uid')::uuid);
+  if (select session_ver from core.users where username = 'zz_sess') <= v then fails := fails || '10.5 سحب دور لم يُنهِ جلسات المستخدم'; end if;
+
+  n := n + 1;
+  update core.users set totp_enabled = false where username = 'zz_sess';
+  insert into core.user_roles(user_id, role) select id, 'TREASURER' from core.users where username = 'zz_sess';
+  create or replace function core.mfa_deadline() returns timestamptz language sql immutable as $f$ select timestamptz '2020-01-01' $f$;
+  if core.can((select id from core.users where username = 'zz_sess'), 'treasury.receipt') then fails := fails || '10.6 صلاحية دور 🔐 بقيت بعد المهلة دون تحقق بخطوتين'; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
