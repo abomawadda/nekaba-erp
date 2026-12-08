@@ -226,6 +226,17 @@ begin
   n := n + 1;
   if exists (select 1 from core.persons where qualification in ('دبلوم دراسات عليا','ماجستير','دكتوراه')) then fails := fails || '11.4 درجة عليا ما زالت في المؤهل الأساسي'; end if;
 
+  -- ═════ 12) توزيع مزايا الأنشطة السابقة (migration 136) ═════
+  n := n + 1; r := api.ben_dist('BEN_DIST_LIST', '{}', (sm->>'uid')::uuid);
+  if (r->>'success')::boolean then fails := fails || '12.1 عضو عادي فتح توزيع المزايا'; end if;
+  n := n + 1; r := api.ben_dist('BEN_DIST_PREVIEW', jsonb_build_object('amount', '100', 'text', (select job_id from core.persons where id = pid) || E'\n' || (select job_id from core.persons where id = pid) || E'\n000000000'), (sa->>'uid')::uuid);
+  if (select count(*) from jsonb_array_elements(r->'rows') x where x->>'error' is not null) <> 3 then fails := fails || '12.2 المعاينة لم تكشف المكرر/غير الموجود'; end if;
+  n := n + 1; r := api.ben_dist('BEN_DIST_POST', jsonb_build_object('event', jsonb_build_object('title', 'اختبار', 'kind', 'دعم', 'category', 'دعم رحلة', 'date', '2024-01-01'),
+    'rows', jsonb_build_array(jsonb_build_object('personId', pid, 'amount', 100), jsonb_build_object('personId', pid, 'amount', 100))), (sa->>'uid')::uuid);
+  if (r->>'inserted')::int <> 1 or (r->>'skipped')::int <> 1 then fails := fails || '12.3 التوزيع سجّل العضو مرتين'; end if;
+  n := n + 1; r := api.ben_dist('BEN_DIST_CANCEL', jsonb_build_object('id', r->>'id', 'reason', 'اختبار الإلغاء'), (sa->>'uid')::uuid);
+  if exists (select 1 from benefits.ledger where source_module = 'الأنشطة' and source_ref like 'EV:%' and person_id = pid and benefit_date = '2024-01-01' and status = 'فعّالة' and category = 'دعم رحلة' and basis = 'اختبار') then fails := fails || '12.4 إلغاء التوزيع لم يُلغِ القيود'; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace

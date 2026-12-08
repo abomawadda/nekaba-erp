@@ -305,6 +305,11 @@ async function render() {
     const r = await call('BEN_MATRIX', {}); if (!r.success) return toast(r.message, true);
     S.bmData = r.rows; body = benMatrixView();
   }
+  else if (h.startsWith('#/bendist')) {
+    title = 'توزيع مزايا الأنشطة السابقة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const r = await call('BEN_DIST_LIST', {}); if (!r.success) return toast(r.message, true);
+    S.bd = r; body = benDistView();
+  }
   else if (h.startsWith('#/benefits')) {
     title = 'سجل المزايا'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const r = await call('BEN_REPORT', { year: S.benYear || '' }); if (!r.success) return toast(r.message, true);
@@ -574,6 +579,8 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openUserDetail(u); });
   app.querySelectorAll('[data-act=reviewDone]').forEach(b => b.onclick = async () => { const note = prompt('ملاحظة المراجعة (اختياري):', '') ; if (note === null) return;
     const r = await call('SYS_REVIEW_DONE', { note }); if (!r.success) return toast(r.message, true); toast('سُجّلت المراجعة ✓'); render(); });
+  app.querySelectorAll('[data-act=bdNew]').forEach(b => b.onclick = () => openModal(bdForm(null), () => bindBdForm(null)));
+  app.querySelectorAll('[data-bd]').forEach(tr => tr.onclick = () => openBdEvent(S.bd.events.find(e => String(e.id) === tr.dataset.bd)));
   app.querySelectorAll('[data-act=reviewPrint]').forEach(b => b.onclick = () => printDoc(accessReportHTML(), { landscape: true }));
   app.querySelectorAll('[data-act=alertsSeen]').forEach(b => b.onclick = async () => { const r = await call('SYS_ALERTS_SEEN'); if (!r.success) return toast(r.message, true); render(); });
   const auf = $('#auf'); if (auf) auf.onsubmit = e => { e.preventDefault(); S.audF = Object.fromEntries(Object.entries(formData(auf)).filter(([, v]) => v)); render(); };
