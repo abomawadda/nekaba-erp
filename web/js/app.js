@@ -2969,11 +2969,10 @@ const jSec = (ic, t, inner) => `<fieldset class="jn-sec"><legend>${ic} ${t}</leg
 function joinView(info, done) {
   const shellJ = inner => `<div class="login jn"><div class="box jn-box"><div class="hd"><img src="img/logo-union.png" alt=""><h1>تسجيل عضو جديد</h1><div class="muted">${esc(C.ORG_NAME)}</div></div>${inner}</div></div>`;
   if (!info) return shellJ('<div class="spin"></div>');
-  if (!info.success) return shellJ(`<div class="alert bad" style="text-align:center">✗ ${esc(info.message || 'الرابط غير صالح')}</div><a class="btn sec" style="width:100%;margin-top:10px" href="#/login">شاشة الدخول</a>`);
+  if (!info.success) return shellJ(`<div class="alert bad" style="text-align:center">✗ ${esc(info.message || 'الرابط غير صالح')}</div>`);
   if (done) return shellJ(`<div class="jn-ok"><div class="jn-ok-ic">🎉</div><h2>أهلاً بك يا ${esc(nameParts(done.name).first)}</h2>
-      <p>تم تسجيلك عضواً بالنقابة${done.fam ? ` مع ${numAr(done.fam)} من أفراد أسرتك` : ''} برقم وظيفي <b dir="ltr">${esc(done.jobId)}</b>، وملفك ظاهر الآن في المنظومة.</p>
-      <div class="alert ok" style="text-align:start"><b>الخطوة التالية: ادخل وراجع ملفك</b><br>ادخل بالرقم الوظيفي + آخر 4 أرقام من الرقم القومي + رقم الموبايل الذي سجّلته، ثم افتح «ملفي وأسرتي» لإكمال أي بيانات ناقصة.</div>
-      <a class="btn" style="width:100%" href="#/login" data-act="joinLogin" data-job="${esc(done.jobId)}">الدخول الآن ←</a></div>`);
+      <p>تم تسجيلك عضواً بالنقابة${done.fam ? ` مع ${numAr(done.fam)} من أفراد أسرتك` : ''} برقم وظيفي <b dir="ltr">${esc(done.jobId)}</b>، وتم حفظ بياناتك لدى النقابة.</p>
+      <p class="muted">يمكنك إغلاق هذه الصفحة.</p></div>`);
   const L = info.lists || {};
   const dl = (id, arr) => `<datalist id="${id}">${(arr || []).map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
   return shellJ(`<div class="alert" style="margin-bottom:12px">📝 ${esc(info.label)} — املأ بياناتك كما في بطاقة الرقم القومي. الحقول المعلَّمة بـ <b class="req">*</b> مطلوبة.</div>
@@ -3094,7 +3093,7 @@ function bindUpd(token, info) {
     if (!/^[23]\d{13}$/.test(d.nationalId || '')) return toast('الرقم القومي 14 رقماً', true);
     const r = await busy(f.querySelector('.jn-go'), () => call('LOGIN_LINK', { token, jobId: d.jobId, nationalId: d.nationalId }));
     if (!r.success) { if (r.notFound && confirm(r.message + '\n\nفتح نموذج التسجيل الآن؟')) return asNew(); return toast(r.message, true); }
-    saveSession(r.token, 'member'); try { sessionStorage.setItem('erp_upd', '1'); } catch (_) {}
+    saveSession(r.token, 'member', false); try { sessionStorage.setItem('erp_upd', '1'); } catch (_) {}
     location.hash = '#/profile'; boot();
   };
 }
