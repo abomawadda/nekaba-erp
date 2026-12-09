@@ -663,8 +663,8 @@ function grantRequestHTML(g) {
 }
 
 function bookingHTML(b, a, p) {
-  const rest = Math.max(0, +b.total - +b.paid);
-  const pRows = (b.people || []).map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(x.full_name)}</b></td><td class="c">${esc(x.relation || '—')}</td><td class="c">${esc(x.seat_no || '—')}</td><td class="n">${money(x.price)}</td></tr>`).join('');
+  const paidAll = (+b.paid || 0) + (+b.direct_paid || 0), rest = Math.max(0, +b.total - paidAll);
+  const pRows = (b.people || []).map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${/^(فرد أسرة|مرافق) \d+$/.test(x.full_name || '') ? esc(x.full_name.replace(/ \d+$/, '')) + ' (غير مسجّل الاسم)' : esc(x.full_name)}</b></td><td class="c">${esc(x.relation || '—')}</td><td class="c">${esc(x.seat_no || '—')}</td><td class="n">${money(x.price)}</td></tr>`).join('');
   return erpDoc({
     kind: 'إيصال حجز نشاط', code: 'BKG',
     refLbl: 'رقم الحجز', refNo: b.booking_no, date: String(b.created_at || '').slice(0, 10) || a.start_date,
@@ -672,7 +672,7 @@ function bookingHTML(b, a, p) {
     title: `إيصال حجز واشتراك نشاط — ${esc(a.title)}`, sub: `${esc(a.location || 'رحلة / فعالية نقابية')} · تاريخ التنفيذ: ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''}`,
     status: b.status, statusCls: b.status === 'مؤكد' ? 'ok' : b.status === 'ملغى' ? 'bad' : 'warn',
     sigCols: s => [['العضو الحاجز', p.full_name || ''], ['أمين الصندوق', s.treasurer], ['رئيس اللجنة النقابية', s.chair]],
-    body: edMoney(+b.paid || +b.total, +b.paid ? 'المبلغ المسدّد من الاشتراك' : 'إجمالي قيمة الحجز المطلوب') + edGrid([
+    body: edMoney(paidAll || +b.total, paidAll ? 'المبلغ المسدّد من الاشتراك' : 'إجمالي قيمة الحجز المطلوب') + edGrid([
       [5, 'اسم العضو الحاجز', `<b>${esc(p.full_name || '')}</b>`],
       [3, 'الرقم الوظيفي', `<span class="dt">${esc(p.job_id || '—')}</span>`],
       [4, 'وجهة / مقر النشاط', esc(a.location || '—')],
@@ -682,7 +682,7 @@ function bookingHTML(b, a, p) {
       <tfoot>
         <tr><th colspan="4">إجمالي قيمة الاشتراك بعد الدعم</th><th class="n">${money(b.total)}</th></tr>
         ${+b.subsidy ? `<tr><th colspan="4">دعم اللجنة النقابية الممنوح للعضو وأسرته</th><th class="n">${money(b.subsidy)}</th></tr>` : ''}
-        <tr><th colspan="4">المسدّد الفعلي · المتبقي للسداد: ${money(rest)} ج.م</th><th class="n">${money(b.paid)}</th></tr>
+        <tr><th colspan="4">المسدّد الفعلي${+b.direct_paid > 0 ? ' (منه ' + money(b.direct_paid) + ' مباشرة خارج صندوق النقابة)' : ''} · المتبقي للسداد: ${money(rest)} ج.م</th><th class="n">${money(paidAll)}</th></tr>
       </tfoot></table>`
   });
 }
