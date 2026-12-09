@@ -2550,3 +2550,6 @@ body.upd-mode .main{margin-inline-start:0!important}
 .dvr-k{min-width:38px;text-align:center;font-weight:800;font-size:17px;color:#5b2d8e}.dvr-b{flex:1;min-width:0}
 .dvr-h{display:flex;align-items:center;gap:6px}.dvr-l{font-size:12.5px;margin-top:3px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .dvr-f{display:flex;align-items:center;gap:4px;margin-top:6px;flex-wrap:wrap}.dvr.dvx{opacity:.55}.dvk.sm b{font-size:15px}.dvk.sm{margin-top:6px}
+.dvpc{background:#fff7e6;border:1.5px solid #f0b429;border-radius:14px;padding:9px 11px;margin:8px 0}.dvpc .row{gap:6px;margin-top:6px}
+.dvpc-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.dvpc-r{background:#fff;border-radius:10px;padding:6px;text-align:center}.dvpc-r small{display:block;color:#7a7090;font-size:11px}.dvpc-r b{display:block;font-size:16px;color:#2d1846}.dvpc-r span{font-size:11px;color:#5b4a75}
+.dvpc-r:first-child b{text-decoration:line-through;color:#9a90ac}

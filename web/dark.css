@@ -870,6 +870,11 @@
 :where(:root[data-theme=dark]) .dvr{border-bottom:1px solid #3a2a4b}
 :where(:root[data-theme=dark]) .dvr.pri{background:linear-gradient(90deg,transparent,#2f2818)}
 :where(:root[data-theme=dark]) .dvr-k{color:#c1a4e2}
+:where(:root[data-theme=dark]) .dvpc{background:#352d1b}
+:where(:root[data-theme=dark]) .dvpc-r{background:#1d1526}
+:where(:root[data-theme=dark]) .dvpc-r small{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvpc-r b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvpc-r span{color:#bfb4d0}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

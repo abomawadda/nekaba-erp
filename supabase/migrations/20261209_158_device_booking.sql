@@ -211,7 +211,7 @@ begin
         capacity = api.t(r,'capacity'), specs = coalesce(r->'specs', specs), image_url = api.t(r,'image_url'), total_price = (r->>'total_price')::numeric,
         plans = r->'plans', quantity = coalesce(nullif(r->>'quantity','')::int, quantity), notes = api.t(r,'notes'),
         active = coalesce((r->>'active')::boolean, active) where id = v_id;
-      perform activities.dvb_escalate(v_id);  -- زيادة الكمية ⇒ تصعيد المنتظرين
+      perform activities.dvb_escalate(v_id);
     end if;
     return api.ok(jsonb_build_object('id', v_id));
 

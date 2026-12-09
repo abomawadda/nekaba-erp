@@ -13,23 +13,34 @@ const dvbPill = (s, w) => `<span class="dvp ${DVB_PILL[s] || ''}">${s === 'ان�
 const dvbName = i => [i.brand, i.product, i.model].filter(Boolean).map(esc).join(' ');
 const dvbPlanTxt = p => p ? `${p.months} شهر · مقدم ${dvbN(p.down)} + ${p.months - 1} × ${dvbN(p.inst)}` : '';
 
+function dvbPriceBox(m) {
+  const pv = m.price_prev; if (!pv || ['ملغى', 'مستلم'].includes(m.status)) return '';
+  const pl = m.item.plan, row = (t, x) => `<div class="dvpc-r"><small>${t}</small><b>${dvbN(x.total)}</b><span>${x.months} شهر · مقدم ${dvbN(x.down)} + ${x.months - 1} × ${dvbN(x.inst)}</span></div>`;
+  const now = { total: m.item.total_price, months: pl.months, down: pl.down, inst: pl.inst };
+  if (m.price_ack === 'pending') return `<div class="dvpc"><b>⚠️ تحديث في سعر الجهاز من الشركة</b><div class="dvpc-g">${row('السعر السابق', pv)}${row('السعر الجديد', now)}</div>
+    <div class="mut">لن يُستكمل التأكيد أو التسليم قبل موافقتك. إن لم يناسبك السعر يمكنك الاعتذار دون أي التزام.</div>
+    <div class="row"><button class="btn sm" data-act="dvbAck" data-ok="1" data-id="${m.id}">موافق على السعر الجديد</button><button class="btn sm sec" data-act="dvbAck" data-ok="0" data-id="${m.id}">أعتذر عن الطلب</button></div></div>`;
+  if (Number(now.total) < Number(pv.total)) return `<div class="dvm-note">🎉 انخفض سعر جهازك من ${dvbN(pv.total)} إلى ${dvbN(now.total)}</div>`;
+  return '';
+}
 function dvbMineCard(m) {
   const k = DVB_STEPS.indexOf(m.status);
   if (m.status === 'ملغى') return `<div class="dvm off"><b>${dvbName(m.item)}</b> ${dvbPill('ملغى')}<div class="mut">${esc(m.cancel_reason || '')}</div></div>`;
   if (m.status === 'انتظار') return `<div class="dvm wt"><div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
-      <div style="flex:1"><b>أنت على قائمة الانتظار</b><div class="mut">${dvbTs(m.requested_at)}</div></div></div>
+      <div style="flex:1"><b>أنت على قائمة الانتظار</b><div class="mut">${dvbTs(m.requested_at)}</div></div></div>${dvbPriceBox(m)}
       <div class="dvm-note">سنبلغك فوراً إذا أصبح جهاز متاحاً لك حسب ترتيبك.</div>
       <button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">انسحاب من القائمة</button></div>`;
   return `<div class="dvm"><div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
       <div style="flex:1"><b>${m.status === 'طلب' ? 'طلبك مسجّل' : m.status === 'مؤكد' ? 'تم تأكيد حجزك ✅' : m.status === 'جاهز للاستلام' ? 'جاهز للاستلام 📦' : 'تم الاستلام 🎉'}</b>
       <div class="mut">${dvbTs(m.requested_at)}</div><div class="mut">${dvbPlanTxt(m.item.plan)}</div></div></div>
+    ${dvbPriceBox(m)}
     <div class="dvm-st">${DVB_STEPS.map((s, i) => `<span class="${i <= k ? 'on' : ''}"></span>`).join('')}</div>
     <div class="dvm-lb"><span>تم الطلب</span><span>تم التأكيد</span><span>جاهز للاستلام</span><span>استُلم</span></div>
     ${m.status === 'طلب' ? '<div class="dvm-note">⏳ بعد غلق الحجز يُسجَّل طلبك على نظام الشركة ويصلك إشعار التأكيد.</div>' : ''}
     ${['طلب', 'مؤكد'].includes(m.status) ? `<button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">إلغاء الطلب</button>` : ''}</div>`;
 }
 function dvbItemCard(f, i) {
-  const open = f.status === 'مفتوح للحجز', mine = f.mine.filter(m => m.item_id === i.id && m.status !== 'ملغى'), full = f.myCount >= S.dvbLimit;
+  const open = f.status === 'مفتوح للحجز', mine = f.mine.filter(m => m.item_id === i.id && m.status !== 'ملغى');
   const specs = Object.entries(i.specs || {}).filter(([, v]) => v);
   const p0 = (i.plans || [])[(i.plans || []).length - 1];
   return `<div class="dvi"><div class="dvi-im">${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : dvbIcon(i.type_code)}</div>
@@ -39,8 +50,7 @@ function dvbItemCard(f, i) {
       ${i.notes ? `<div class="mut">${esc(i.notes)}</div>` : ''}
       ${open ? `<span class="dva ${i.available ? 'ok' : 'wt'}">${i.available ? '● متاح للحجز' : '⏳ اكتمل العدد المتاح — يمكنك التسجيل في قائمة الانتظار'}</span>` : ''}
       ${mine.length ? mine.map(dvbMineCard).join('')
-        : open ? (full ? `<div class="dvm-note">وصلت للحد الأقصى المسموح (${S.dvbLimit} جهاز) في هذا العرض.</div>`
-          : `<form class="dvi-f" data-dvbreq="${i.id}"><select class="input" name="months">${(i.plans || []).map(p => `<option value="${p.months}">${dvbPlanTxt(p)}</option>`).join('')}</select>
+        : open ? (`<form class="dvi-f" data-dvbreq="${i.id}"><select class="input" name="months">${(i.plans || []).map(p => `<option value="${p.months}">${dvbPlanTxt(p)}</option>`).join('')}</select>
             <button class="btn ${i.available ? '' : 'gold'}">${i.available ? 'احجز الآن' : 'انضم لقائمة الانتظار'}</button></form>`) : ''}
     </div></div>`;
 }
@@ -48,7 +58,7 @@ function dvbMemberView() {
   const offers = S.dvbOffers || [];
   return `<div class="dvh"><h2>📱 حجز الأجهزة بالتقسيط</h2><small>موبايلات · لابتوب · إكسسوارات — احجز من مكانك، ومسئولو الحجز يسجّلون جهازك على نظام الشركة</small></div>
   ${offers.map(f => `<div class="dvo"><div class="dvo-h"><b>${esc(f.title)}</b><span class="dvs ${f.status === 'مفتوح للحجز' ? 'ok' : ''}">${f.status === 'مفتوح للحجز' ? 'الحجز مفتوح' : f.status === 'مرحلة التأكيد' ? 'انتهى الحجز — جارٍ التأكيد' : esc(f.status)}</span></div>
-      <div class="mut">${f.close_at && f.status === 'مفتوح للحجز' ? 'الحجز حتى ' + dvbTs(f.close_at) + ' · ' : ''}الحد الأقصى ${S.dvbLimit} جهاز للعضو${f.myCount ? ' (طلبت ' + f.myCount + ')' : ''} · الأولوية حسب وقت الطلب بالثانية</div>
+      <div class="mut">${f.close_at && f.status === 'مفتوح للحجز' ? 'الحجز حتى ' + dvbTs(f.close_at) + ' · ' : ''}الترتيب حسب وقت الطلب</div>
       ${f.notes ? `<div class="dvo-n">${esc(f.notes)}</div>` : ''}
       ${f.items.map(i => dvbItemCard(f, i)).join('')}</div>`).join('') || '<div class="card empty">لا توجد عروض أجهزة حالياً — سنبلغك عند فتح الحجز</div>'}`;
 }
@@ -63,12 +73,15 @@ function dvbKpis(items) {
 function dvbReqRow(r) {
   const p = r.person, ph = p.whatsapp || p.phone, act = (to, t, c = '') => `<button class="btn sm ${c}" data-act="dvbAct" data-to="${to}" data-id="${r.id}">${t}</button>`;
   const acts = (S.dvbOffer.status === 'مرحلة التأكيد' ? (r.status === 'طلب' ? act('مؤكد', '✔ تأكيد') : r.status === 'مؤكد' ? act('جاهز للاستلام', 'جاهز') + act('مستلم', 'استلم', 'gold') : r.status === 'جاهز للاستلام' ? act('مستلم', 'استلم', 'gold') : '') : '')
-    + (!['ملغى', 'مستلم'].includes(r.status) ? act('ملغى', 'إلغاء', 'sec') : '');
+    + (!['ملغى', 'مستلم'].includes(r.status) ? `<button class="btn sm sec" data-act="dvbReprice" data-id="${r.id}">💲 السعر</button>` + act('ملغى', 'إلغاء', 'sec') : '');
+  const pa = r.price_ack === 'pending' ? `<div class="dvp py" style="display:inline-block;margin-top:3px">⏳ بانتظار موافقة العضو على السعر: ${dvbN(r.price_prev.total)} ← ${dvbN(r.item.total_price)}</div>`
+    : r.item.current_price != null && Number(r.item.current_price) !== Number(r.item.total_price) && !['ملغى', 'مستلم'].includes(r.status) ? `<div class="mut">سعر الطلب ${dvbN(r.item.total_price)} — السعر الحالي للجهاز ${dvbN(r.item.current_price)}</div>` : '';
   return `<div class="dvr ${r.status === 'ملغى' ? 'dvx' : ''} ${r.priority ? 'pri' : ''}"><div class="dvr-k">${r.status === 'ملغى' ? '—' : '#' + r.rank}</div>
     <div class="dvr-b"><div class="dvr-h">${r.priority ? '<span class="dvpr" title="لم يستفد سابقاً">⭐</span>' : ''}<b>${esc(p.full_name)}</b><span class="sp"></span>${dvbPill(r.status, r.wait_pos)}</div>
       <div class="dvr-l"><span class="mono">${esc(p.job_id || '')}</span><button class="cp" data-act="dvbCopy" data-t="${esc(p.job_id || '')}" title="نسخ">📋</button>
         <span class="mut">${esc(p.workplace || '')}${p.job_title ? ' · ' + esc(p.job_title) : ''}</span></div>
       <div class="dvr-l">🕒 ${dvbTs(r.requested_at)} · ${esc(r.item.product)} · <span class="mut">${dvbPlanTxt(r.item.plan)}</span></div>
+      <div class="dvr-l">💰 <b>${dvbN(r.item.total_price)}</b></div>${pa}
       ${r.by_officer ? '<div class="mut">سجّله المسئول</div>' : ''}${r.cancel_reason ? `<div class="mut">سبب الإلغاء: ${esc(r.cancel_reason)}</div>` : ''}
       <div class="dvr-f"><div class="dvc">${p.phone ? `<a href="tel:${esc(p.phone)}">📞 <span dir="ltr">${esc(p.phone)}</span></a>` : ''}${ph ? `<a href="https://wa.me/2${esc(String(ph).replace(/\D/g, ''))}" target="_blank" rel="noopener">💬 واتساب</a>` : ''}</div><span class="sp"></span>${acts}</div></div></div>`;
 }
@@ -102,6 +115,7 @@ function dvbAdminView() {
       ${dvbKpis(o.items)}
       <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="dvbOpen" data-id="${o.id}">الطلبات والأجهزة</button>
         <button class="btn sm sec" data-act="dvbOffer" data-id="${o.id}">تعديل</button>
+        <button class="btn sm sec" data-act="dvbPriceLog" data-id="${o.id}">سجل الأسعار</button>
         ${o.status === 'مسودة' ? `<button class="btn sm gold" data-act="dvbStatus" data-s="مفتوح للحجز" data-id="${o.id}">نشر وفتح الحجز</button>` : ''}
         ${o.status === 'مفتوح للحجز' ? `<button class="btn sm gold" data-act="dvbStatus" data-s="مرحلة التأكيد" data-id="${o.id}">غلق الحجز وبدء التأكيد</button>` : ''}
         ${o.status === 'مرحلة التأكيد' ? `<button class="btn sm sec" data-act="dvbStatus" data-s="منتهٍ" data-id="${o.id}">إنهاء العرض</button>` : ''}</div></div>`).join('')}
@@ -152,6 +166,10 @@ function dvbItemForm(i, offerId) {
     <div id="dvbCalc" class="dvcalc"></div>
     <label class="f"><span>رابط صورة (اختياري)</span><input class="input" name="image_url" value="${esc(i.image_url || '')}" dir="ltr"></label>
     <label class="f"><span>ملاحظات (تظهر للعضو)</span><input class="input" name="notes" value="${esc(i.notes || '')}"></label>
+    ${i.id ? `<fieldset class="dvsp" id="dvbApply" hidden><legend>💲 تغيّر السعر — طبّق السعر الجديد على:</legend>
+      <label class="chk"><input type="radio" name="applyTo" value="new" checked> الطلبات الجديدة فقط (الطلبات القائمة تحتفظ بسعرها)</label>
+      <label class="chk"><input type="radio" name="applyTo" value="open"> كل الطلبات غير المستلمة — الزيادة تحتاج موافقة كل عضو، والتخفيض يُطبَّق تلقائياً</label>
+      <input class="input" name="priceNote" placeholder="سبب التغيير (يصل للأعضاء) مثل: تحديث أسعار الشركة"></fieldset>` : ''}
     ${i.id ? `<label class="chk"><input type="checkbox" name="active" ${i.active !== false ? 'checked' : ''}> ظاهر للأعضاء</label>` : ''}
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
@@ -178,9 +196,35 @@ function bindDvb(app, on) {
   on('dvbStatus', async b => {
     const s = b.dataset.s, msg = s === 'مفتوح للحجز' ? 'سيظهر العرض للأعضاء ويبدأ الحجز. هل تواصلت مع أعضاء الأولوية؟' : s === 'مرحلة التأكيد' ? 'سيُغلق الحجز أمام الأعضاء وتبدأ مرحلة التأكيد.' : 'إنهاء العرض نهائياً؟ المنتظرون سيُدرجون في قائمة الأولوية للعرض التالي.';
     if (await uiConfirm({ title: s, msg, okText: 'تأكيد' })) run(b, 'DVB_SET_STATUS', { offerId: b.dataset.id, status: s }, 'تم ✓'); });
-  on('dvbAct', async b => { let reason = '';
-    if (b.dataset.to === 'ملغى') { reason = await uiPrompt({ title: 'إلغاء الطلب', msg: 'سبب الإلغاء (يصل للعضو). سيُصعَّد أول المنتظرين تلقائياً.', label: 'السبب', tone: 'bad', okText: 'إلغاء الطلب' }); if (!reason) return; }
-    run(b, 'DVB_ACT', { id: b.dataset.id, to: b.dataset.to, reason }, 'تم ✓ — أُرسل إشعار للعضو'); });
+  on('dvbAct', b => { if (b.dataset.to !== 'ملغى') return run(b, 'DVB_ACT', { id: b.dataset.id, to: b.dataset.to }, 'تم ✓ — أُرسل إشعار للعضو');
+    openModal(`<h3>إلغاء الطلب</h3><form><label class="f"><span>نوع الإلغاء</span><select class="input" name="kind">
+        <option value="member">اعتذار العضو / عدم الرد</option><option value="supply">نفاد أو سحب الجهاز من الشركة (يحتفظ العضو بالأولوية)</option>
+        <option value="price">تغيّر السعر ولم يناسب العضو (يحتفظ بالأولوية)</option><option value="other">سبب آخر</option></select></label>
+      <label class="f"><span>السبب (يصل للعضو)</span><input class="input" name="reason" required></label>
+      <div class="mut">سيُصعَّد أول المنتظرين تلقائياً.</div><div class="acts"><button class="btn bad" type="submit">إلغاء الطلب</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
+      m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_ACT', { id: b.dataset.id, to: 'ملغى', ...formData(e.target) });
+        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الإلغاء ✓'); render(); }; }); });
+  on('dvbAck', async b => { const ok = b.dataset.ok === '1';
+    if (!ok && !await uiConfirm({ title: 'الاعتذار عن الطلب', msg: 'سيُلغى طلبك، وتحتفظ بأولويتك في العرض القادم.', tone: 'bad', okText: 'تأكيد الاعتذار' })) return;
+    run(b, 'DVB_PRICE_ACK', { id: b.dataset.id, accept: ok }, ok ? 'تم تسجيل موافقتك ✓' : 'تم إلغاء الطلب'); });
+  on('dvbReprice', b => { const r = (S.dvbReqs || []).find(x => x.id === b.dataset.id); if (!r) return; const pl = r.item.plan;
+    openModal(`<h3>تعديل سعر طلب: ${esc(r.person.full_name)}</h3><form><div class="mut">الحالي: ${dvbN(r.item.total_price)} · ${dvbPlanTxt(pl)}${r.item.current_price != null ? ' — سعر الجهاز الآن ' + dvbN(r.item.current_price) : ''}</div>
+      <div class="grid2"><label class="f"><span>قيمة الجهاز</span><input class="input" name="total" inputmode="decimal" value="${r.item.current_price ?? r.item.total_price}" required></label>
+        <label class="f"><span>عدد الشهور</span><input class="input" name="months" inputmode="numeric" value="${pl.months}" required></label></div>
+      <label class="f"><span>المقدم (فارغ = قسط متساوٍ)</span><input class="input" name="down" inputmode="decimal" value="${pl.down ?? ''}"></label>
+      <div id="dvbCalc" class="dvcalc"></div>
+      <label class="f"><span>السبب (يصل للعضو)</span><input class="input" name="note" placeholder="تحديث سعر الشركة قبل الاستلام"></label>
+      <div class="mut">الزيادة أو تغيير الخطة يحتاج موافقة العضو قبل التسليم، والتخفيض يُطبَّق تلقائياً.</div>
+      <div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      const fm = m.querySelector('form'), upd = () => { const t = +fm.total.value || 0, mo = +fm.months.value || 0; m.querySelector('#dvbCalc').innerHTML = t && mo ? dvbCalc(t, [{ months: mo, down: fm.down.value === '' ? '' : +fm.down.value }]) : ''; };
+      fm.oninput = upd; upd();
+      fm.onsubmit = async e => { e.preventDefault(); const r2 = await call('DVB_REPRICE', { id: r.id, ...formData(fm) });
+        if (!r2.success) return toast(r2.message, true); closeModal(); toast('تم ✓ — أُبلغ العضو'); render(); }; }); });
+  on('dvbPriceLog', async b => { const r = await call('DVB_PRICE_LOG', { offerId: b.dataset.id }); if (!r.success) return toast(r.message, true);
+    const f = x => x ? (x.total != null ? dvbN(x.total) : '') + (x.months ? ` · ${x.months} شهر` : '') : '';
+    openModal(`<h3>سجل الأسعار</h3>${r.items.map(l => `<div class="kv" style="display:block"><b>${esc(l.kind)}</b> — ${esc(l.product)}${l.person ? ' · ' + esc(l.person) : ''}
+      <div class="mut">${dvbTs(l.at)}${l.old ? ' · ' + f(l.old) + ' ← ' + f(l.new) : ''}${l.note ? ' · ' + esc(l.note) : ''}</div></div>`).join('') || '<div class="empty">لا تغييرات</div>'}
+      <div class="acts"><button class="btn sec" type="button" data-close>إغلاق</button></div>`); });
   on('dvbProxy', async b => {
     const f = S.dvbOffer && (S.dvbAdm || []).find(o => o.id === S.dvbOffer.id);
     const offers = (S.dvbAdm || []).filter(o => ['مسودة', 'مفتوح للحجز'].includes(o.status));
@@ -210,7 +254,9 @@ function bindDvb(app, on) {
       S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
   on('dvbItem', b => { const f = (S.dvbAdm || []).find(o => o.id === b.dataset.offer), i = f && f.items.find(x => x.id === b.dataset.id);
     openModal(dvbItemForm(i, b.dataset.offer), m => { const fm = m.querySelector('form');
-      const upd = () => { const t = +fm.total_price.value || 0, pl = dvbParsePlans(fm.plans.value); m.querySelector('#dvbCalc').innerHTML = t && pl.length ? dvbCalc(t, pl) : ''; };
+      const p0 = fm.total_price.value + '|' + fm.plans.value;
+      const upd = () => { const t = +fm.total_price.value || 0, pl = dvbParsePlans(fm.plans.value); m.querySelector('#dvbCalc').innerHTML = t && pl.length ? dvbCalc(t, pl) : '';
+        const ap = m.querySelector('#dvbApply'); if (ap) ap.hidden = (fm.total_price.value + '|' + fm.plans.value) === p0; };
       fm.total_price.oninput = fm.plans.oninput = upd; upd();
       fm.type_code.onchange = () => { const t = (S.dvbTypes || []).find(x => x.code === fm.type_code.value); m.querySelector('#dvbSpecs').innerHTML = dvbSpecInputs(t || {}, {}); };
       fm.onsubmit = async e => { e.preventDefault();
@@ -218,7 +264,9 @@ function bindDvb(app, on) {
         d.specs = Object.fromEntries([...fm.querySelectorAll('[data-spec]')].map(x => [x.dataset.spec, x.value.trim()]).filter(x => x[1]));
         d.plans = dvbParsePlans(fm.plans.value); d.offer_id = fm.dataset.offer; d.id = fm.dataset.id || null;
         if (fm.active) d.active = fm.active.checked;
-        const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_SAVE_ITEM', { item: d }));
+        const ap = m.querySelector('#dvbApply'), applyTo = ap && !ap.hidden ? fm.querySelector('[name=applyTo]:checked').value : 'new';
+        if (applyTo === 'open' && !await uiConfirm({ title: 'تطبيق السعر على الطلبات القائمة', msg: 'سيُعاد تسعير كل الطلبات غير المستلمة ويُبلَّغ أصحابها؛ من زاد سعره لن يُسلَّم قبل موافقته.', okText: 'تطبيق' })) return;
+        const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_SAVE_ITEM', { item: d, applyTo, priceNote: ap ? fm.priceNote.value.trim() : '' }));
         if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
         closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
   on('dvbType', b => { const t = (S.dvbTypes || []).find(x => x.code === b.dataset.code) || {};
