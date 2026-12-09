@@ -272,7 +272,7 @@ async function render() {
   else if (h.startsWith('#/devices')) {
     title = 'حجز الأجهزة'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const [o, t] = await Promise.all([call('DVB_OFFERS'), call('DVB_TYPES')]);
-    S.dvbOffers = o.success ? o.items : []; S.dvbLimit = o.success ? o.limit : 2; S.dvbTypes = t.success ? t.items : []; body = dvbMemberView();
+    S.dvbOffers = o.success ? o.items : []; S.dvbTypes = t.success ? t.items : []; body = dvbMemberView();
   }
   else if (h.startsWith('#/umrah')) {
     S.devPage = h.startsWith('#/umrah') ? 'umrah' : 'devices';
