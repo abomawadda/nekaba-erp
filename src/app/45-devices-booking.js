@@ -204,6 +204,8 @@ function dvbKpis(items) {
 function dvbReqRow(r) {
   const p = r.person, ph = p.whatsapp || p.phone, act = (to, t, c = '') => `<button class="btn sm ${c}" data-act="dvbAct" data-to="${to}" data-id="${r.id}">${t}</button>`;
   const acts = (S.dvbOffer.status === 'مرحلة التأكيد' ? (r.status === 'طلب' ? act('مؤكد', '✔ تأكيد') : r.status === 'مؤكد' ? act('جاهز للاستلام', 'جاهز') + act('مستلم', 'استلم', 'gold') : r.status === 'جاهز للاستلام' ? act('مستلم', 'استلم', 'gold') : '') : '')
+    + (r.status === 'انتظار' ? `<button class="btn sm" data-act="dvbPromote" data-id="${r.id}">⬆ ترحيل</button>` : '')
+    + (r.status === 'مستلم' && S.dvbIsAdmin ? act('ملغى', 'إلغاء / إرجاع', 'sec') : '')
     + (!['ملغى', 'مستلم'].includes(r.status) ? `<button class="btn sm sec" data-act="dvbReprice" data-id="${r.id}">💲 السعر</button>` + act('ملغى', 'إلغاء', 'sec') : '');
   const pa = r.price_ack === 'pending' ? `<div class="dvp py" style="display:inline-block;margin-top:3px">⏳ بانتظار موافقة العضو على السعر: ${dvbN(r.price_prev.total)} ← ${dvbN(r.item.total_price)}</div>`
     : r.item.current_price != null && Number(r.item.current_price) !== Number(r.item.total_price) && !['ملغى', 'مستلم'].includes(r.status) ? `<div class="mut">سعر الطلب ${dvbN(r.item.total_price)} — السعر الحالي للجهاز ${dvbN(r.item.current_price)}</div>` : '';
@@ -308,6 +310,7 @@ function dvbOfferDetail(f) {
   const it = S.dvbItem, reqs = (S.dvbReqs || []).filter(r => !it || r.item_id === it);
   const prioNotBooked = (S.dvbPrio || []).filter(x => !x.booked).length;
   return `<div class="card"><h2>📦 أجهزة العرض: ${esc(f.title)}<span class="sp"></span><button class="btn sm" data-act="dvbItem" data-offer="${f.id}">+ جهاز</button></h2>
+    <div class="mut" style="margin:-4px 0 8px">الترحيل من الانتظار: <b>${f.auto_escalate === false ? '✋ يدوي بيد المسئول' : '⚡ تلقائي'}</b> — يُغيَّر من «تعديل العرض».</div>
     ${f.status === 'مسودة' && prioNotBooked ? `<div class="alert warn">⭐ يوجد ${prioNotBooked} عضو لم يستفد سابقاً ويحق له الأولوية — تواصل معهم قبل النشر <button class="btn sm" data-act="dvbTab" data-t="prio">عرض القائمة</button></div>` : ''}
     ${f.items.map(i => `<div class="dvr ${i.active ? '' : 'dvx'}"><div class="dvr-k">${dvbIcon(i.type_code)}</div><div class="dvr-b">
       <div class="dvr-h"><b>${esc([i.brand, i.product, i.model].filter(Boolean).join(' '))}</b><span class="sp"></span><b>${dvbN(i.total_price)}</b></div>
@@ -319,7 +322,7 @@ function dvbOfferDetail(f) {
     <div class="dvt sm"><button class="${!it ? 'on' : ''}" data-act="dvbItemF" data-id="">الكل</button>${f.items.map(i => `<button class="${it === i.id ? 'on' : ''}" data-act="dvbItemF" data-id="${i.id}">${dvbIcon(i.type_code)} ${esc(i.product)}</button>`).join('')}</div>
     ${f.status === 'مفتوح للحجز' ? '<div class="alert">الحجز مفتوح — التأكيد والاستلام يبدأ بعد «غلق الحجز وبدء التأكيد».</div>' : ''}
     ${reqs.map(dvbReqRow).join('') || '<div class="empty">لا طلبات بعد</div>'}
-    <div class="mut" style="margin-top:6px">⭐ = لم يستفد في عرض سابق (يظهر لكم فقط) · 📋 نسخ الرقم الوظيفي لإدخاله على نظام الشركة · الإلغاء يصعّد أول المنتظرين تلقائياً ويُبلغه</div></div>`;
+    <div class="mut" style="margin-top:6px">⭐ = لم يستفد في عرض سابق (يظهر لكم فقط) · 📋 نسخ الرقم الوظيفي لإدخاله على نظام الشركة · ${f.auto_escalate === false ? 'الترحيل من الانتظار يدوي بزر «⬆ ترحيل»' : 'الإلغاء يرحّل أول المنتظرين تلقائياً ويُبلغه'}</div></div>`;
 }
 function dvbOfferForm(o) {
   o = o || {}; const lv = v => v ? new Date(new Date(v).getTime() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '';
@@ -327,6 +330,7 @@ function dvbOfferForm(o) {
     <label class="f"><span>عنوان العرض</span><input class="input" name="title" value="${esc(o.title || '')}" required placeholder="مثال: عرض موبايلات ديسمبر 2026"></label>
     <div class="grid2"><label class="f"><span>بداية الحجز</span><input class="input" type="datetime-local" name="open_at" value="${lv(o.open_at)}"></label>
       <label class="f"><span>نهاية الحجز</span><input class="input" type="datetime-local" name="close_at" value="${lv(o.close_at)}"></label></div>
+    <label class="dvchk"><input type="checkbox" name="auto_escalate" ${o.auto_escalate === false ? '' : 'checked'}> <span><b>ترحيل تلقائي من قائمة الانتظار</b><br><small class="mut">عند إلغاء طلب يُرحَّل أول المنتظرين فوراً. ألغِ التحديد ليكون الترحيل يدوياً بيد المسئول.</small></span></label>
     <label class="f"><span>تفاصيل وشروط العرض (تظهر للأعضاء)</span><textarea class="input" name="notes" rows="3">${esc(o.notes || '')}</textarea></label>
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
@@ -419,9 +423,16 @@ function bindDvb(app, on) {
         <option value="member">اعتذار العضو / عدم الرد</option><option value="supply">نفاد أو سحب الجهاز من الشركة (يحتفظ العضو بالأولوية)</option>
         <option value="price">تغيّر السعر ولم يناسب العضو (يحتفظ بالأولوية)</option><option value="other">سبب آخر</option></select></label>
       <label class="f"><span>السبب (يصل للعضو)</span><input class="input" name="reason" required></label>
-      <div class="mut">سيُصعَّد أول المنتظرين تلقائياً.</div><div class="acts"><button class="btn bad" type="submit">إلغاء الطلب</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
+      <div class="mut">${S.dvbOffer && S.dvbOffer.auto_escalate === false ? 'الترحيل في هذا العرض يدوي: رحّل من قائمة الانتظار بزر «⬆ ترحيل».' : 'سيُرحَّل أول المنتظرين تلقائياً.'}</div><div class="acts"><button class="btn bad" type="submit">إلغاء الطلب</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_ACT', { id: b.dataset.id, to: 'ملغى', ...formData(e.target) });
         if (!r.success) return toast(r.message, true); closeModal(); toast('تم الإلغاء ✓'); render(); }; }); });
+  on('dvbPromote', b => openModal(`<h3>⬆ ترحيل من قائمة الانتظار</h3><form><div class="mut">ينتقل الطلب إلى «طلب» ويصل إشعار للعضو. يلزم وجود كمية متاحة.</div>
+      <label class="f"><span>ملاحظة (اختياري)</span><input class="input" name="note" placeholder="مثال: تم التواصل وأكد رغبته"></label>
+      ${S.dvbIsAdmin ? '<label class="dvchk"><input type="checkbox" name="force"> <span>ترحيل حتى لو تجاوز الكمية (للإدارة)</span></label>' : ''}
+      <div id="ferr"></div><div class="acts"><button class="btn" type="submit">ترحيل</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
+    m.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target;
+      const r = await busy(f.querySelector('[type=submit]'), () => call('DVB_PROMOTE', { id: b.dataset.id, note: f.note.value.trim(), force: !!(f.force && f.force.checked) }));
+      if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; closeModal(); toast('تم الترحيل ✓ — أُرسل إشعار للعضو'); render(); }; }));
   on('dvbAck', async b => { const ok = b.dataset.ok === '1';
     if (!ok && !await uiConfirm({ title: 'الاعتذار عن الطلب', msg: 'سيُلغى طلبك، وتحتفظ بأولويتك في العرض القادم.', tone: 'bad', okText: 'تأكيد الاعتذار' })) return;
     run(b, 'DVB_PRICE_ACK', { id: b.dataset.id, accept: ok }, ok ? 'تم تسجيل موافقتك ✓' : 'تم إلغاء الطلب'); });
@@ -466,7 +477,7 @@ function bindDvb(app, on) {
         if (!r.success) return toast(r.message, true); closeModal(); toast('تم الحفظ ✓'); render(); }; }));
   on('dvbOffer', b => { const o = (S.dvbAdm || []).find(x => x.id === b.dataset.id);
     openModal(dvbOfferForm(o), m => { m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
-      ['open_at', 'close_at'].forEach(k => d[k] = d[k] ? new Date(d[k]).toISOString() : '');
+      ['open_at', 'close_at'].forEach(k => d[k] = d[k] ? new Date(d[k]).toISOString() : ''); d.auto_escalate = e.target.auto_escalate.checked;
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_SAVE_OFFER', { offer: { ...d, id: o && o.id } }));
       if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
       S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
