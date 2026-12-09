@@ -2618,3 +2618,4 @@ body.upd-mode .main{margin-inline-start:0!important}
 
 .dvcb{display:grid;gap:4px}.dvcb-n{border-color:#8c5ac8!important;background:#faf7ff}
 .dvc2-im{height:150px;padding-top:26px;box-sizing:border-box}.dvc2-im .dvart svg{width:86%;max-height:86%}
+.dvfb:not([hidden]){display:contents}
