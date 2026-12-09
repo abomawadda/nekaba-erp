@@ -796,6 +796,21 @@
 :where(:root[data-theme=dark]) .pm-role.adm{border-color:#5a3232;background:#2b1616}
 :where(:root[data-theme=dark]) .pm-mt{color:#cbb4e5;border-bottom:2px solid #3a2b4c}
 :where(:root[data-theme=dark]) .pm-chip{background:#231a32;color:#cbb4e5}
+:where(:root[data-theme=dark]) .mb-tk{background:#1d1526;border:1px solid #3e2e51}
+:where(:root[data-theme=dark]) .mb-date{background:#231a32;border-left:2px dashed #44345c;color:#cbb4e5}
+:where(:root[data-theme=dark]) .mb-tk.past .mb-date{background:#22222a;color:#b6b1c2}
+:where(:root[data-theme=dark]) .mb-top h3{color:#d6c5eb}
+:where(:root[data-theme=dark]) .mb-meta{color:#b0aabd}
+:where(:root[data-theme=dark]) .mb-ppl span{background:#231a32;color:#cbb4e5}
+:where(:root[data-theme=dark]) .mb-ppl .f{background:#1d3828;color:#aceac7}
+:where(:root[data-theme=dark]) .mb-ppl .c{background:#352c1b;color:#e9d2a7}
+:where(:root[data-theme=dark]) .mb-ppl .g{background:#433b22;color:#ebdab1}
+:where(:root[data-theme=dark]) .mb-bar{background:#2a1d39}
+:where(:root[data-theme=dark]) .mb-nums{color:#b6b1c2}
+:where(:root[data-theme=dark]) .mb-nums b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .mb-nums .ok b,:where(:root[data-theme=dark]) .mb-nums span.ok{color:#aceac7}
+:where(:root[data-theme=dark]) .mb-nums .bad b{color:#e3968e}
+:where(:root[data-theme=dark]) .mb-empty{color:#b0aabd}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
