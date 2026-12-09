@@ -5251,6 +5251,7 @@ function gaRosterView() {
     <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
       <h2 style="margin:0;flex:1;min-width:220px">🏛️ كشف أعضاء الجمعية العمومية</h2>
       <span class="pill ok">نقابة عامة · نشط فقط (بدون المعاش والاستقالة)</span>
+      <span class="pill">🗓️ آخر تحديث: <b>${S.gaUpd ? dt(S.gaUpd) : '—'}</b>${can('profile.edit') ? ' <button class="btn sm sec" data-act="gaUpdEdit" title="تعديل" style="padding:0 6px">✏️</button>' : ''}</span>
       <button class="btn sm sec" data-act="gaXls">⬇️ Excel</button><button class="btn sm gold" data-act="gaPrint">🖨️ طباعة A4</button>
     </div>
     <div class="ga-filters">
@@ -5282,7 +5283,7 @@ function gaPrintHTML() {
   return erpDoc({
     kind: 'كشف رسمي معتمد', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: today,
     ctrl: [['التنظيم', 'النقابة العامة'], ['الحالة', 'نشط']],
-    title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون حتى ${dt(today)}${flt ? ' — ' + esc(flt) : ''} · مرتب بالرقم الوظيفي`,
+    title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون حتى ${dt(today)}${S.gaUpd ? ' · آخر تحديث للكشف ' + dt(S.gaUpd) : ''}${flt ? ' — ' + esc(flt) : ''} · مرتب بالرقم الوظيفي`,
     status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
     sigCols: govMinutesSigs,
     body: `<div class="ed-kpi4">
@@ -8566,7 +8567,8 @@ async function render() {
   }
   else if (h.startsWith('#/garoster')) {
     title = 'كشف الجمعية العمومية'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const r = await call('REP_MEMBERS', { union_org: 'النقابة العامة', member_state: 'نشط' }); if (!r.success) return toast(r.message, true);
+    const [r, lu] = await Promise.all([call('REP_MEMBERS', { union_org: 'النقابة العامة', member_state: 'نشط' }), call('GA_LASTUPD_GET')]); if (!r.success) return toast(r.message, true);
+    S.gaUpd = lu.success ? lu.date : null;
     S.gaData = (r.report && r.report.items) || []; body = gaRosterView();
   }
   else if (h.startsWith('#/benmatrix')) {
@@ -10419,8 +10421,16 @@ function bindPage(gridOnly) {
     });
   });
 
+  on('gaUpdEdit', () => openModal(`<h3>🗓️ آخر تحديث لكشف الجمعية العمومية</h3><form id="gauf"><label class="f"><span>التاريخ</span><input class="input" type="date" name="date" value="${esc(S.gaUpd || todayEg())}" required></label><div id="ferr"></div>
+    <div class="acts"><button class="btn gold" type="submit">💾 حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
+    $('#gauf').onsubmit = async e => { e.preventDefault();
+      const r = await busy(e.target.querySelector('[type=submit]'), () => call('GA_LASTUPD_SET', { date: e.target.date.value }));
+      if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+      S.gaUpd = r.date; closeModal(); toast('اتحفظ ✓'); render(); };
+  }));
   on('gaRepPrint', async b => {
     const r = await busy(b, () => call('REP_MEMBERS', { union_org: 'النقابة العامة', member_state: 'نشط' })); if (!r.success) return toast(r.message, true);
+    const lu = await call('GA_LASTUPD_GET'); S.gaUpd = lu.success ? lu.date : null;
     S.gaData = (r.report && r.report.items) || []; printDoc(gaPrintHTML(), { landscape: false });
   });
 
