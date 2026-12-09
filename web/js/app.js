@@ -3422,6 +3422,7 @@ function personView() {
 // نوع الحركة ⇒ البُعد والقيمة (مطابق لـ core.movement_target على الخادم) + أسباب خاصة بكل نوع
 const MV_MAP = {
   'نقل جهة عمل': ['workplace', null, ['بناءً على طلبه', 'لصالح العمل', 'إعادة توزيع/هيكلة', 'ظروف صحية', 'لمّ شمل أسرة']],
+  'نقل خارج الدقهلية': ['workplace', 'خارج الدقهلية', ['بناءً على طلبه', 'لصالح العمل', 'إعادة توزيع/هيكلة', 'ظروف صحية', 'لمّ شمل أسرة']],
   'انتداب/إعارة': ['workplace', null, ['انتداب داخلي', 'إعارة لجهة أخرى', 'ندب مؤقت لسد عجز']],
   'ترقية': ['grade', null, ['بالأقدمية', 'بالاختيار', 'حصول على مؤهل أعلى', 'تسوية حالة']],
   'تغيير وظيفة/مسمى': ['job_title', null, ['إعادة تسكين', 'تغيير مسار وظيفي', 'تسوية مؤهل', 'قرار إداري']],
@@ -3461,7 +3462,7 @@ function bindMovementForm(pr, pid) {
   $('#modal [data-close]').onclick = closeModal;
   const sync = () => {
     const k = $('#mfKind').value, m = MV_MAP[k];
-    if (m && m[1]) $('#mfDim').innerHTML = `<div class="alert" style="margin:4px 0">تغيير <b>${FIELD_LBL[m[0]]}</b>: ${esc(p[m[0]] || '—')} ← <b>${esc(m[1])}</b></div><input type="hidden" name="field" value="${m[0]}"><input type="hidden" name="toValue" value="${esc(m[1])}">`;
+    if (m && m[1]) $('#mfDim').innerHTML = `<div class="alert" style="margin:4px 0">تغيير <b>${FIELD_LBL[m[0]]}</b>: ${esc(p[m[0]] || '—')} ← <b>${esc(m[1])}</b>${k === 'نقل خارج الدقهلية' ? `<br>و<b>الحالة</b>: ${esc(p.member_state || '—')} ← <b>موقوف</b> تلقائياً` : ''}</div><input type="hidden" name="field" value="${m[0]}"><input type="hidden" name="toValue" value="${esc(m[1])}">`;
     else if (m) $('#mfDim').innerHTML = `<input type="hidden" name="field" value="${m[0]}"><label class="f"><span>${FIELD_LBL[m[0]]} الجديدة (حالياً: ${esc(p[m[0]] || '—')})</span>${toValueInput(m[0])}</label>`;
     else { $('#mfDim').innerHTML = `<label class="f"><span>البُعد اللي بيتغير</span><select class="input" name="field" id="mfField" required>
       ${['workplace', 'job_title', 'grade', 'union_org', 'member_state'].map(f => `<option value="${f}">${FIELD_LBL[f]} (حالياً: ${esc(p[f] || '—')})</option>`).join('')}</select></label><label class="f"><span>القيمة الجديدة</span><span id="mfTo"></span></label>`;
