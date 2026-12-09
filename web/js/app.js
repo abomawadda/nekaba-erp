@@ -3325,8 +3325,8 @@ function newPersonForm() {
     <div id="ferr"></div>
     <div class="acts"><button class="btn gold" type="submit">💾 إضافة العضو</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
-const MEM_SEGS = [['all', 'الكل', () => true], ['active', 'نشط', x => x.member_state === 'نشط'], ['general', 'النقابة العامة', x => x.union_org === 'النقابة العامة'],
-  ['indep', 'نقابة مستقلة', x => x.union_org === 'نقابة مستقلة'], ['other', 'حالات أخرى', x => x.member_state !== 'نشط']];
+const MEM_SEGS = [['all', 'الكل', () => true], ['active', 'نشط', x => x.member_state === 'نشط'], ['general', 'النقابة العامة', x => x.member_state === 'نشط' && x.union_org === 'النقابة العامة'],
+  ['indep', 'نقابة مستقلة', x => x.member_state === 'نشط' && x.union_org === 'نقابة مستقلة'], ['other', 'حالات أخرى', x => x.member_state !== 'نشط']];
 function adminView() {
   const f = memF(), searching = !!(S.q && S.results);
   const all = searching ? (S.results || []) : (S.memAll || []);
