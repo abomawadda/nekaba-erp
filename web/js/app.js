@@ -3347,7 +3347,8 @@ function adminView() {
   const wps = [...new Set(visAll.map(x => x.workplace).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
   const rows = searching ? all : visAll.filter(x => seg[2](x) && (!f.wp || x.workplace === f.wp));
   const stPill = x => `<span class="pill ${x.member_state === 'نشط' ? 'ok' : x.member_state === 'معاش' ? '' : 'warn'}">${esc(x.member_state || '—')}</span>${MEM_EXCL.has(x.member_state) && x.has_dues ? ' <span class="pill warn">متعلقات مالية</span>' : ''}`;
-  return `<div class="card mem-head">
+  const retDue = (S.retDue || []).filter(x => x.due && !x.hold_until).length;
+  return `${retDue && !searching ? `<div class="alert warn" style="margin-bottom:10px">👴 <b>${numAr(retDue)}</b> عضو بلغ سن المعاش ولم تُسجَّل إحالته — <a href="#/profadmin/retire">مراجعة المعاش ←</a></div>` : ''}<div class="card mem-head">
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;min-width:200px">👥 سجل الأعضاء</h2>
         ${can('profile.edit') ? '<button class="btn sm gold" type="button" data-act="personNew">+ إضافة عضو جديد</button>' : ''}
@@ -3490,7 +3491,7 @@ function bindMovementForm(pr, pid) {
     d.notes = [why && 'السبب: ' + why, d.notes].filter(Boolean).join(' — ');
     const r = await busy(e.target.querySelector('[type=submit]'), () => call('ADD_MOVEMENT', { personId: pid, ...d }));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-    closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; S.memAll = null; S.former = null; S.gaData = null; render(); };
+    closeModal(); toast('اتسجلت الحركة ✓'); S.person = r.profile; S.memAll = null; S.former = null; S.gaData = null; S.retDue = null; S.paCore = null; render(); };
 }
 function stateForm(pr) {
   const p = pr.person, opts = Object.entries(MV_MAP).filter(([, m]) => m[0] === 'member_state' && m[1] !== p.member_state);
@@ -3578,7 +3579,7 @@ function requestsView() {
 // ───────── جودة ملفات الأعضاء (المرحلة 5) ─────────
 function profAdminView() {
   const t = S.paTab || 'comp';
-  const tabs = `<div class="subtabs"><button data-patab="comp" class="${t === 'comp' ? 'on' : ''}">📈 اكتمال الملفات</button><button data-patab="nid" class="${t === 'nid' ? 'on' : ''}">🪪 فروق الرقم القومي${S.paNid ? ` (${numAr(S.paNid.length)})` : ''}</button>${can('profile.movement') ? `<button data-patab="retire" class="${t === 'retire' ? 'on' : ''}">👴 مراجعة المعاش${S.paRet ? ` (${numAr(S.paRet.length)})` : ''}</button>` : ''}</div>`;
+  const tabs = `<div class="subtabs"><button data-patab="comp" class="${t === 'comp' ? 'on' : ''}">📈 اكتمال الملفات</button>${can('profile.edit') ? `<button data-patab="core" class="${t === 'core' ? 'on' : ''}">🧾 بيانات أساسية ناقصة${S.paCore ? ` (${numAr(S.paCore.length)})` : ''}</button>` : ''}<button data-patab="nid" class="${t === 'nid' ? 'on' : ''}">🪪 فروق الرقم القومي${S.paNid ? ` (${numAr(S.paNid.length)})` : ''}</button>${can('profile.movement') ? `<button data-patab="retire" class="${t === 'retire' ? 'on' : ''}">👴 مراجعة المعاش${S.paRet ? ` (${numAr(S.paRet.length)})` : ''}</button>` : ''}</div>`;
   if (t === 'retire') {
     const it = S.paRet || [];
     return `<div class="card"><h2>👴 مراجعة الإحالة للمعاش</h2>${tabs}
@@ -3589,6 +3590,15 @@ function profAdminView() {
         <td class="row" style="gap:4px">${x.due ? `<button class="btn sm" data-act="retOne" data-id="${x.id}" data-nm="${esc(x.full_name)}">إحالة</button>` : ''}
           ${x.hold_until ? `<button class="btn sm sec" data-act="retUnhold" data-id="${x.id}">إلغاء التأجيل</button>` : `<button class="btn sm sec" data-act="retHold" data-id="${x.id}" data-nm="${esc(x.full_name)}">تأجيل</button>`}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="empty">لا أحد بلغ أو يقترب من سن المعاش 👌</div>'}</div>`;
+  }
+  if (t === 'core') {
+    const it = S.paCore || [], miss = x => [x.no_nid && 'الرقم القومي', x.no_phone && 'الموبايل', x.no_wp && 'جهة العمل'].filter(Boolean);
+    return `<div class="card"><h2>🧾 أعضاء نشطون بيانات أساسية ناقصة</h2>${tabs}
+      <div class="muted" style="margin:8px 0">بدون الرقم القومي لا يستطيع العضو الدخول ولا استخدام رابط التحديث؛ أكمله هنا. «إكمال» يحفظ ما تُدخله فقط.</div>
+      ${it.length ? `<div class="tbl-wrap"><table class="bt"><thead><tr><th>الرقم الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th>الناقص</th><th></th></tr></thead><tbody>
+      ${it.map(x => `<tr><td><a href="#/person/${x.id}">${esc(x.job_id || '—')}</a></td><td>${esc(x.full_name)}</td><td>${esc(x.workplace || '—')}</td>
+        <td>${miss(x).map(m => `<span class="pill bad">${m}</span>`).join(' ')}</td><td><button class="btn sm" data-act="coreFix" data-id="${x.id}">إكمال</button></td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">كل الأعضاء النشطين بياناتهم الأساسية مكتملة 👌</div>'}</div>`;
   }
   if (t === 'nid') {
     const it = S.paNid || [];
@@ -8467,6 +8477,7 @@ async function render() {
   else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
     if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
+    if (!S.retDue && can('profile.movement')) { const q = await call('PADM_RETIRE_QUEUE'); S.retDue = q.success ? q.items : []; }
     body = adminView(); }
   else if (h.startsWith('#/former')) { title = 'سجل غير العاملين';
     if (!S.former) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', { scope: 'former' }); if (!r.success) return toast(r.message, true); S.former = (r.report && r.report.items) || []; }
@@ -8498,6 +8509,7 @@ async function render() {
     if ((S.paTab || 'comp') === 'comp' && !S.paData) { const r = await call('PADM_COMPLETENESS', S.paWp ? { workplace: S.paWp } : {}); S.paData = r.success ? r : { total: 0, bands: {} }; }
     if (h === '#/profadmin/retire') S.paTab = 'retire';
     if (S.paTab === 'retire' && !S.paRet) { const r = await call('PADM_RETIRE_QUEUE'); S.paRet = r.success ? r.items : []; }
+    if (S.paTab === 'core' && !S.paCore) { const r = await call('PADM_MISSING_CORE'); S.paCore = r.success ? r.items : []; }
     if (S.paTab === 'nid' && !S.paNid) { const r = await call('PADM_NID_ISSUES'); S.paNid = r.success ? r.items : []; }
     body = profAdminView();
   }
@@ -9370,15 +9382,32 @@ function bindPage(gridOnly) {
   on('retOne', async b => {
     const ok = await uiConfirm({ title: 'إحالة للمعاش', msg: `تسجيل حركة «إحالة للمعاش» للعضو ${b.dataset.nm} بتاريخ المعاش القانوني؟`, tone: 'warn', okText: 'إحالة' });
     if (!ok) return; const r = await busy(b, () => call('PADM_RETIRE_ONE', { personId: b.dataset.id }));
-    toast(r.success ? 'اتسجلت الإحالة ✓' : r.message, !r.success); if (r.success) { S.paRet = null; S.memAll = null; render(); } });
+    toast(r.success ? 'اتسجلت الإحالة ✓' : r.message, !r.success); if (r.success) { S.paRet = null; S.retDue = null; S.memAll = null; render(); } });
   on('retHold', async b => {
     const until = await uiPrompt({ title: 'تأجيل الإحالة للمعاش', msg: `مد خدمة ${b.dataset.nm} حتى تاريخ (yyyy-mm-dd):`, label: 'حتى تاريخ', okText: 'التالي' });
     if (!until) return;
     const reason = await uiPrompt({ title: 'سبب التأجيل', msg: 'اكتب السبب ورقم القرار (يُسجَّل في التدقيق):', label: 'السبب', okText: 'تأجيل' });
     if (!reason) return; const r = await busy(b, () => call('PADM_RETIRE_HOLD', { personId: b.dataset.id, until: until.trim(), reason }));
-    toast(r.success ? 'اتأجل ✓' : r.message, !r.success); if (r.success) { S.paRet = null; render(); } });
+    toast(r.success ? 'اتأجل ✓' : r.message, !r.success); if (r.success) { S.paRet = null; S.retDue = null; render(); } });
+  on('coreFix', b => { const x = (S.paCore || []).find(y => y.id === b.dataset.id); if (!x) return;
+    openModal(`<h3>🧾 إكمال بيانات ${esc(x.full_name)}</h3><form id="cfF">
+      ${x.no_nid ? '<label class="f"><span>الرقم القومي</span><input class="input" name="national_id" inputmode="numeric" maxlength="14" dir="ltr"></label>' : ''}
+      ${x.no_phone ? '<label class="f"><span>الموبايل</span><input class="input" name="phone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx"></label>' : ''}
+      ${x.no_wp ? `<label class="f"><span>جهة العمل</span><select class="input" name="workplace">${options(listOpts('workplace'), '')}</select></label>` : ''}
+      <div id="ferr"></div><div class="acts"><button class="btn gold" type="submit">💾 حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
+      $('#cfF').onsubmit = async e => { e.preventDefault(); const d = formData(e.target), fields = {};
+        if (d.national_id) { fields.national_id = d.national_id.trim(); const rd = retireDateFromNid(fields.national_id); if (rd) fields.retirement_date = rd; }
+        if (d.phone) fields.phone = d.phone.trim();
+        const bad = m => { $('#ferr').innerHTML = `<div class="alert bad">${esc(m)}</div>`; };
+        const r = await busy(e.target.querySelector('[type=submit]'), async () => {
+          if (Object.keys(fields).length) { const a = await call('SAVE_PERSON', { id: x.id, fields }); if (!a.success) return a; }
+          if (d.workplace) return call('ADD_MOVEMENT', { personId: x.id, field: 'workplace', toValue: d.workplace, effectiveDate: todayEg(), kind: 'افتتاحي', notes: 'إكمال بيانات أساسية' });
+          return { success: true }; });
+        if (!r || !r.success) return bad((r && r.message) || 'تعذر الحفظ');
+        closeModal(); toast('اتحفظ ✓'); S.paCore = null; S.memAll = null; S.gaData = null; render(); };
+    }); });
   on('retUnhold', async b => { const r = await busy(b, () => call('PADM_RETIRE_HOLD', { personId: b.dataset.id }));
-    toast(r.success ? 'اتلغى التأجيل ✓' : r.message, !r.success); if (r.success) { S.paRet = null; render(); } });
+    toast(r.success ? 'اتلغى التأجيل ✓' : r.message, !r.success); if (r.success) { S.paRet = null; S.retDue = null; render(); } });
   on('nidFix', async b => {
     const reason = await uiPrompt({ title: 'تطبيق بيانات الرقم القومي', msg: 'هيتعدّل تاريخ الميلاد والنوع ليطابقوا الرقم القومي. اكتب السبب للتدقيق:', label: 'السبب', okText: 'تطبيق' });
     if (!reason) return; const r = await busy(b, () => call('PADM_NID_FIX', { kind: b.dataset.kind, id: b.dataset.id, reason }));
