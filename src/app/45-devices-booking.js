@@ -426,13 +426,21 @@ function bindDvb(app, on) {
       <div class="mut">${S.dvbOffer && S.dvbOffer.auto_escalate === false ? 'الترحيل في هذا العرض يدوي: رحّل من قائمة الانتظار بزر «⬆ ترحيل».' : 'سيُرحَّل أول المنتظرين تلقائياً.'}</div><div class="acts"><button class="btn bad" type="submit">إلغاء الطلب</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_ACT', { id: b.dataset.id, to: 'ملغى', ...formData(e.target) });
         if (!r.success) return toast(r.message, true); closeModal(); toast('تم الإلغاء ✓'); render(); }; }); });
-  on('dvbPromote', b => openModal(`<h3>⬆ ترحيل من قائمة الانتظار</h3><form><div class="mut">ينتقل الطلب إلى «طلب» ويصل إشعار للعضو. يلزم وجود كمية متاحة.</div>
-      <label class="f"><span>ملاحظة (اختياري)</span><input class="input" name="note" placeholder="مثال: تم التواصل وأكد رغبته"></label>
-      ${S.dvbIsAdmin ? '<label class="dvchk"><input type="checkbox" name="force"> <span>ترحيل حتى لو تجاوز الكمية (للإدارة)</span></label>' : ''}
+  on('dvbPromote', b => {
+    const rq = (S.dvbReqs || []).find(x => x.id === b.dataset.id) || {}, it = ((S.dvbOffer && S.dvbOffer.items) || []).find(x => x.id === rq.item_id) || {};
+    const free = Math.max(0, Number(it.quantity || 0) - Number(it.booked || 0));
+    const from = (S.dvbReqs || []).filter(x => x.item_id === rq.item_id && ['طلب', 'مؤكد', 'جاهز للاستلام'].includes(x.status));
+    openModal(`<h3>⬆ ترحيل من قائمة الانتظار</h3><form>
+      <div class="alert ${free ? 'ok' : 'warn'}">${free ? `يوجد <b>${free}</b> مكان شاغر — سيُرحَّل الطلب عليه.` : 'لا يوجد مكان شاغر: الترحيل ينقل المكان من حجز قائم — يُلغى الحجز السابق ويُرحَّل هذا الطلب، ويبقى العدد كما هو.'}</div>
+      ${free ? '' : `<label class="f"><span>الحجز الذي يُنقل منه المكان (سيُلغى)</span><select class="input" name="fromId" required><option value="">— اختر —</option>
+        ${from.map(x => `<option value="${x.id}">#${x.rank} ${esc(x.person.full_name)} — ${esc(x.status)}</option>`).join('')}</select></label>
+      <label class="f"><span>نوع الإلغاء</span><select class="input" name="kind"><option value="member">اعتذار العضو / عدم الرد</option><option value="other">سبب آخر</option></select></label>
+      <label class="f"><span>سبب إلغاء الحجز السابق (يصل لصاحبه)</span><input class="input" name="reason" required></label>`}
+      <label class="f"><span>ملاحظة الترحيل (اختياري)</span><input class="input" name="note" placeholder="مثال: تم التواصل وأكد رغبته"></label>
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">ترحيل</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
-    m.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target;
-      const r = await busy(f.querySelector('[type=submit]'), () => call('DVB_PROMOTE', { id: b.dataset.id, note: f.note.value.trim(), force: !!(f.force && f.force.checked) }));
-      if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; closeModal(); toast('تم الترحيل ✓ — أُرسل إشعار للعضو'); render(); }; }));
+      m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
+        const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_PROMOTE', { id: b.dataset.id, ...d }));
+        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; closeModal(); toast('تم الترحيل ✓ — أُرسل إشعار للعضو'); render(); }; }); });
   on('dvbAck', async b => { const ok = b.dataset.ok === '1';
     if (!ok && !await uiConfirm({ title: 'الاعتذار عن الطلب', msg: 'سيُلغى طلبك، وتحتفظ بأولويتك في العرض القادم.', tone: 'bad', okText: 'تأكيد الاعتذار' })) return;
     run(b, 'DVB_PRICE_ACK', { id: b.dataset.id, accept: ok }, ok ? 'تم تسجيل موافقتك ✓' : 'تم إلغاء الطلب'); });
