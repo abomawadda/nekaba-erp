@@ -7,15 +7,41 @@ const dvbIcon = (t, types) => ((types || S.dvbTypes || []).find(x => x.code === 
 const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 const dvbTs = v => { if (!v) return ''; const d = new Date(v), p = n => String(n).padStart(2, '0');
   return `<span class="dt" dir="ltr">${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}</span>`; };
+
+// صورة افتراضية حسب الماركة والنوع (رسم داخلي بألوان الماركة — بلا روابط خارجية ولا شعارات رسمية)
+const DVB_BRANDS = {
+  samsung: ['#1428A0', '#4b6cf7', 'SAMSUNG', '800;letter-spacing:2px'], apple: ['#1d1d1f', '#8e8e93', 'iPhone', '600;letter-spacing:.5px'],
+  xiaomi: ['#FF6900', '#ffa45c', 'Xiaomi', '700'], redmi: ['#E31B23', '#ff7a7f', 'Redmi', '800'], oppo: ['#1BA784', '#7ee2c4', 'oppo', '700;letter-spacing:2px'],
+  realme: ['#d9a900', '#FFC915', 'realme', '800'], vivo: ['#415FFF', '#93a6ff', 'vivo', '700;letter-spacing:1px'], honor: ['#0b1e3f', '#3d78d8', 'HONOR', '700;letter-spacing:3px'],
+  huawei: ['#CF0A2C', '#ff6b81', 'HUAWEI', '700;letter-spacing:2px'], infinix: ['#111', '#56d364', 'Infinix', '800'], tecno: ['#0055FF', '#7aa7ff', 'TECNO', '800;letter-spacing:2px'],
+  nokia: ['#124191', '#5d85d6', 'NOKIA', '800;letter-spacing:2px'], motorola: ['#001428', '#5C92FA', 'motorola', '600'], lenovo: ['#E2231A', '#ff8a85', 'Lenovo', '700'],
+  hp: ['#0096D6', '#7dd3fc', 'hp', '800;font-style:italic'], dell: ['#007DB8', '#6cc4f0', 'DELL', '800;letter-spacing:3px'], asus: ['#00539B', '#5aa0e6', 'ASUS', '800;letter-spacing:2px'],
+  acer: ['#4b8a00', '#83B81A', 'acer', '800'], msi: ['#c00', '#ff6b6b', 'MSI', '900'], anker: ['#00A7E1', '#7ddcff', 'ANKER', '800;letter-spacing:2px'],
+  jbl: ['#FF3300', '#ff8a66', 'JBL', '900'], sony: ['#111', '#888', 'SONY', '700;letter-spacing:3px'], baseus: ['#222', '#f0b429', 'Baseus', '700'], oraimo: ['#1a8f3c', '#7bd88f', 'oraimo', '800'],
+};
+function dvbArt(i, big) {
+  const k = String(i.brand || '').trim().toLowerCase().split(/\s+/)[0], b = DVB_BRANDS[k] || ['#4a1f80', '#9b5de5', i.brand || '', '700'];
+  const [c1, c2, name, fw] = b, t = i.type_code, id = 'g' + Math.random().toString(36).slice(2, 7);
+  const scr = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`;
+  const dev = t === 'laptop'
+    ? `<rect x="22" y="22" width="116" height="74" rx="6" fill="#2b2b2b"/><rect x="27" y="27" width="106" height="64" rx="3" fill="url(#${id})"/><path d="M10 100h140l-8 10H18z" fill="#c9c9cf"/><rect x="66" y="100" width="28" height="3" rx="1.5" fill="#9a9aa2"/>`
+    : t === 'acc'
+    ? `<path d="M40 82a40 40 0 0 1 80 0" fill="none" stroke="url(#${id})" stroke-width="9" stroke-linecap="round"/><rect x="28" y="74" width="22" height="34" rx="9" fill="url(#${id})"/><rect x="110" y="74" width="22" height="34" rx="9" fill="url(#${id})"/>`
+    : `<rect x="52" y="8" width="56" height="108" rx="12" fill="#1c1c1e"/><rect x="56" y="12" width="48" height="100" rx="9" fill="url(#${id})"/><rect x="72" y="15" width="16" height="4" rx="2" fill="#1c1c1e"/><circle cx="80" cy="64" r="13" fill="rgba(255,255,255,.18)"/>`;
+  return `<div class="dvart" style="--c1:${c1};--c2:${c2}"><svg viewBox="0 0 160 120" aria-hidden="true">${scr}${dev}</svg>${name ? `<b class="dvart-b" style="font-weight:${fw}">${esc(name)}</b>` : ''}</div>`;
+}
+const dvbImg = i => i.image_url ? `<img src="${esc(i.image_url)}" alt="" loading="lazy">` : dvbArt(i);
 const DVB_STEPS = ['طلب', 'مؤكد', 'جاهز للاستلام', 'مستلم'];
 const DVB_PILL = { 'طلب': 'pv', 'انتظار': 'py', 'مؤكد': 'pg', 'جاهز للاستلام': 'pb', 'مستلم': 'pg', 'ملغى': 'pr' };
 const dvbPill = (s, w) => `<span class="dvp ${DVB_PILL[s] || ''}">${s === 'انتظار' && w ? 'انتظار ' + w : esc(s)}</span>`;
 const dvbName = i => [i.brand, i.product, i.model].filter(Boolean).map(esc).join(' ');
-const dvbPlanTxt = p => p ? `${p.months} شهر · مقدم ${dvbN(p.down)} + ${p.months - 1} × ${dvbN(p.inst)}` : '';
+const dvbPlanTxt = p => !p ? '' : p.months <= 1 ? `نقداً — دفعة واحدة ${dvbN(p.down)}` : `${p.months} شهر · مقدم ${dvbN(p.down)} + ${p.months - 1} × ${dvbN(p.inst)}`;
+const dvbPlanShort = p => p.months <= 1 ? 'نقداً' : p.months + 'ش';
+const dvbHasInst = i => (i.plans || []).some(p => p.months > 1);
 
 function dvbPriceBox(m) {
   const pv = m.price_prev; if (!pv || ['ملغى', 'مستلم'].includes(m.status)) return '';
-  const pl = m.item.plan, row = (t, x) => `<div class="dvpc-r"><small>${t}</small><b>${dvbN(x.total)}</b><span>${x.months} شهر · مقدم ${dvbN(x.down)} + ${x.months - 1} × ${dvbN(x.inst)}</span></div>`;
+  const pl = m.item.plan, row = (t, x) => `<div class="dvpc-r"><small>${t}</small><b>${dvbN(x.total)}</b><span>${dvbPlanTxt(x)}</span></div>`;
   const now = { total: m.item.total_price, months: pl.months, down: pl.down, inst: pl.inst };
   if (m.price_ack === 'pending') return `<div class="dvpc"><b>⚠️ تحديث في سعر الجهاز من الشركة</b><div class="dvpc-g">${row('السعر السابق', pv)}${row('السعر الجديد', now)}</div>
     <div class="mut">لن يُستكمل التأكيد أو التسليم قبل موافقتك. إن لم يناسبك السعر يمكنك الاعتذار دون أي التزام.</div>
@@ -25,12 +51,13 @@ function dvbPriceBox(m) {
 }
 function dvbMineCard(m) {
   const k = DVB_STEPS.indexOf(m.status);
+  const head = `<div class="dvm-t">${dvbIcon(m.item.type_code)} <b>${dvbName(m.item)}</b>${m.ot ? ` <small class="mut">· ${esc(m.ot)}</small>` : ''}</div>`;
   if (m.status === 'ملغى') return `<div class="dvm off"><b>${dvbName(m.item)}</b> ${dvbPill('ملغى')}<div class="mut">${esc(m.cancel_reason || '')}</div></div>`;
-  if (m.status === 'انتظار') return `<div class="dvm wt"><div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
+  if (m.status === 'انتظار') return `<div class="dvm wt">${head}<div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
       <div style="flex:1"><b>أنت على قائمة الانتظار</b><div class="mut">${dvbTs(m.requested_at)}</div></div></div>${dvbPriceBox(m)}
       <div class="dvm-note">سنبلغك فوراً إذا أصبح جهاز متاحاً لك حسب ترتيبك.</div>
       <button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">انسحاب من القائمة</button></div>`;
-  return `<div class="dvm"><div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
+  return `<div class="dvm">${head}<div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
       <div style="flex:1"><b>${m.status === 'طلب' ? 'طلبك مسجّل' : m.status === 'مؤكد' ? 'تم تأكيد حجزك ✅' : m.status === 'جاهز للاستلام' ? 'جاهز للاستلام 📦' : 'تم الاستلام 🎉'}</b>
       <div class="mut">${dvbTs(m.requested_at)}</div><div class="mut">${dvbPlanTxt(m.item.plan)}</div></div></div>
     ${dvbPriceBox(m)}
@@ -39,28 +66,62 @@ function dvbMineCard(m) {
     ${m.status === 'طلب' ? '<div class="dvm-note">⏳ بعد غلق الحجز يُسجَّل طلبك على نظام الشركة ويصلك إشعار التأكيد.</div>' : ''}
     ${['طلب', 'مؤكد'].includes(m.status) ? `<button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">إلغاء الطلب</button>` : ''}</div>`;
 }
-function dvbItemCard(f, i) {
-  const open = f.status === 'مفتوح للحجز', mine = f.mine.filter(m => m.item_id === i.id && m.status !== 'ملغى');
-  const specs = Object.entries(i.specs || {}).filter(([, v]) => v);
-  const p0 = (i.plans || [])[(i.plans || []).length - 1];
-  return `<div class="dvi"><div class="dvi-im">${i.image_url ? `<img src="${esc(i.image_url)}" alt="">` : dvbIcon(i.type_code)}</div>
-    <div class="dvi-b"><div class="dvi-br">${esc(i.brand || '')}</div><h3>${esc(i.product)}${i.model ? ' <small>' + esc(i.model) + '</small>' : ''}</h3>
-      <div class="dvi-ch">${i.capacity ? `<span>${esc(i.capacity)}</span>` : ''}${specs.map(([k, v]) => `<span title="${esc(k)}">${esc(v)}</span>`).join('')}</div>
-      <div class="dvi-pr"><div><small>سعر الجهاز</small><b>${dvbN(i.total_price)}</b></div>${p0 ? `<div><small>القسط من</small><b>${dvbN(p0.inst)}</b></div><div><small>حتى</small><b>${p0.months} شهر</b></div>` : ''}</div>
-      ${i.notes ? `<div class="mut">${esc(i.notes)}</div>` : ''}
-      ${open ? `<span class="dva ${i.available ? 'ok' : 'wt'}">${i.available ? '● متاح للحجز' : '⏳ اكتمل العدد المتاح — يمكنك التسجيل في قائمة الانتظار'}</span>` : ''}
-      ${mine.length ? mine.map(dvbMineCard).join('')
-        : open ? (`<form class="dvi-f" data-dvbreq="${i.id}"><select class="input" name="months">${(i.plans || []).map(p => `<option value="${p.months}">${dvbPlanTxt(p)}</option>`).join('')}</select>
-            <button class="btn ${i.available ? '' : 'gold'}">${i.available ? 'احجز الآن' : 'انضم لقائمة الانتظار'}</button></form>`) : ''}
-    </div></div>`;
+const DVB_TERMS = [
+  'هذه الخدمة مقدَّمة من النقابة <b>للتنظيم والتيسير فقط</b>، لتسهيل حصول الأعضاء على الأجهزة بمرونة.',
+  'النقابة <b>ليست طرفاً</b> في البيع أو التسعير أو التسليم والتسلّم أو الضمان أو الصيانة.',
+  'كل ما يتعلق بالجهاز (السعر، الأقساط، الاستقطاع، الاستلام، الضمان، الاستبدال) يُرجع فيه إلى <b>الشركة</b> مباشرة.',
+  'الأسعار قابلة للتغيير من الشركة حتى الاستلام، وسيُطلب رأيك قبل أي زيادة.',
+];
+const dvbDisclaimer = () => `<div class="dvd"><div class="dvd-i">ℹ️</div><div><b>تنويه هام</b><div>خدمة حجز الأجهزة مقدَّمة من النقابة لتسهيل حصول الأعضاء على الأجهزة بكل مرونة فقط. النقابة لا علاقة لها بالتسليم والتسلّم أو التسعير أو الضمانات، وكل ما يتعلق بالجهاز يُرجع فيه إلى الشركة.</div></div></div>`;
+const dvbAllItems = () => (S.dvbOffers || []).filter(f => f.status === 'مفتوح للحجز').flatMap(f => f.items.map(i => ({ ...i, offer: f })));
+const dvbMinInst = i => Math.min(...(i.plans || []).filter(p => p.months > 1).map(p => p.inst));
+function dvbCard(i) {
+  const mine = i.offer.mine.find(m => m.item_id === i.id && m.status !== 'ملغى'), pl = i.plans || [], lp = pl[pl.length - 1];
+  return `<div class="dvc2" data-act="dvbView" data-id="${i.id}">
+    <div class="dvc2-im">${dvbImg(i)}
+      <em class="${mine ? 'mn' : i.available ? 'ok' : 'wt'}">${mine ? (mine.status === 'انتظار' ? '⏳ في الانتظار' : '✓ طلبك مسجّل') : i.available ? 'متاح للحجز' : 'قائمة انتظار'}</em></div>
+    <div class="dvc2-b"><small>${esc(i.brand || '')}</small><b>${esc(i.product)}</b>${i.capacity ? `<span class="dvc2-c">${esc(i.capacity)}</span>` : ''}
+      <div class="dvc2-p"><strong>${dvbN(i.total_price)}</strong> <i>ج</i></div>
+      ${dvbHasInst(i) ? `<div class="dvc2-q">أو <b>${dvbN(dvbMinInst(i))}</b> ج/شهر · حتى ${lp.months} شهر</div>` : '<div class="dvc2-q cash">💵 نقداً — بدون تقسيط</div>'}</div></div>`;
+}
+function dvbGridHTML() {
+  const F = S.dvbF || {}, q = (F.q || '').trim().toLowerCase();
+  let l = dvbAllItems().filter(i => (!F.type || i.type_code === F.type) && (!F.av || i.available)
+    && (!q || [i.brand, i.product, i.model, i.capacity, ...Object.values(i.specs || {})].join(' ').toLowerCase().includes(q)));
+  const so = F.sort || '';
+  if (so === 'lo') l.sort((a, b) => a.total_price - b.total_price); else if (so === 'hi') l.sort((a, b) => b.total_price - a.total_price);
+  else if (so === 'inst') l.sort((a, b) => (dvbHasInst(a) ? dvbMinInst(a) : a.total_price) - (dvbHasInst(b) ? dvbMinInst(b) : b.total_price));
+  return l.length ? l.map(dvbCard).join('') : '<div class="dvempty">🔍 لا توجد أجهزة مطابقة — جرّب تصفية أخرى</div>';
 }
 function dvbMemberView() {
-  const offers = S.dvbOffers || [];
-  return `<div class="dvh"><h2>📱 حجز الأجهزة بالتقسيط</h2><small>موبايلات · لابتوب · إكسسوارات — احجز من مكانك، ومسئولو الحجز يسجّلون جهازك على نظام الشركة</small></div>
-  ${offers.map(f => `<div class="dvo"><div class="dvo-h"><b>${esc(f.title)}</b><span class="dvs ${f.status === 'مفتوح للحجز' ? 'ok' : ''}">${f.status === 'مفتوح للحجز' ? 'الحجز مفتوح' : f.status === 'مرحلة التأكيد' ? 'انتهى الحجز — جارٍ التأكيد' : esc(f.status)}</span></div>
-      <div class="mut">${f.close_at && f.status === 'مفتوح للحجز' ? 'الحجز حتى ' + dvbTs(f.close_at) + ' · ' : ''}الترتيب حسب وقت الطلب</div>
-      ${f.notes ? `<div class="dvo-n">${esc(f.notes)}</div>` : ''}
-      ${f.items.map(i => dvbItemCard(f, i)).join('')}</div>`).join('') || '<div class="card empty">لا توجد عروض أجهزة حالياً — سنبلغك عند فتح الحجز</div>'}`;
+  const F = S.dvbF || {}, all = dvbAllItems(), open = (S.dvbOffers || []).filter(f => f.status === 'مفتوح للحجز');
+  const types = (S.dvbTypes || []).filter(t => all.some(i => i.type_code === t.code));
+  const mine = (S.dvbOffers || []).flatMap(f => f.mine.filter(m => m.status !== 'ملغى').map(m => ({ ...m, ot: f.title })));
+  return `<div class="dvhero"><div class="dvhero-t"><small>متجر الأعضاء</small><h2>حجز الأجهزة</h2>
+      <p>${open.length ? open.map(f => esc(f.title) + (f.close_at ? ` · الحجز حتى ${dvbTs(f.close_at)}` : '')).join('<br>') : 'لا يوجد عرض مفتوح حالياً'}</p></div><div class="dvhero-e">📱💻🎧</div></div>
+  ${dvbDisclaimer()}
+  ${mine.length ? `<div class="dvsec"><h3>🧾 طلباتي (${mine.length})</h3>${mine.map(dvbMineCard).join('')}</div>` : ''}
+  ${all.length ? `<div class="dvbar2"><input class="input" id="dvbQ" placeholder="🔍 ابحث: موبايل، سامسونج، 256GB…" value="${esc(F.q || '')}">
+    <div class="dvchips"><button class="${!F.type ? 'on' : ''}" data-dvf="type" data-v="">الكل <i>${all.length}</i></button>${types.map(t => `<button class="${F.type === t.code ? 'on' : ''}" data-dvf="type" data-v="${t.code}">${t.icon} ${esc(t.name.split(' ')[0])} <i>${all.filter(i => i.type_code === t.code).length}</i></button>`).join('')}</div>
+    <div class="row"><select class="input" id="dvbSort"><option value="">الترتيب: الافتراضي</option><option value="lo" ${F.sort === 'lo' ? 'selected' : ''}>السعر: الأقل أولاً</option><option value="hi" ${F.sort === 'hi' ? 'selected' : ''}>السعر: الأعلى أولاً</option><option value="inst" ${F.sort === 'inst' ? 'selected' : ''}>أقل قسط شهري</option></select>
+      <label class="chk" style="white-space:nowrap"><input type="checkbox" id="dvbAv" ${F.av ? 'checked' : ''}> المتاح فقط</label></div></div>
+    <div class="dvgrid" id="dvbGrid">${dvbGridHTML()}</div>` : `<div class="dvempty">📦 لا توجد عروض أجهزة مفتوحة الآن — سنبلغك فور فتح الحجز</div>`}`;
+}
+function dvbBookingHTML(i) {
+  const mine = i.offer.mine.find(m => m.item_id === i.id && m.status !== 'ملغى'), specs = Object.entries(i.specs || {}).filter(([, v]) => v);
+  return `<h3>${esc([i.brand, i.product].filter(Boolean).join(' '))}</h3><div class="dvbk">
+    <div class="dvbk-im">${dvbImg(i)}</div>
+    <div class="dvbk-h"><small>${esc(i.brand || '')}${i.model ? ' · ' + esc(i.model) : ''}</small><b>${esc(i.product)}</b>
+      <div class="dvbk-p">${dvbN(i.total_price)} <i>ج</i></div>
+      <span class="dva ${i.available ? 'ok' : 'wt'}">${i.available ? '● متاح للحجز' : '⏳ اكتمل العدد المتاح — سيُسجَّل طلبك في قائمة الانتظار بترتيبك'}</span></div>
+    <table class="dvspec">${i.capacity ? `<tr><th>السعة</th><td>${esc(i.capacity)}</td></tr>` : ''}${specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
+    ${i.notes ? `<div class="dvm-note">${esc(i.notes)}</div>` : ''}
+    ${mine ? dvbMineCard(mine) : `<form id="dvbBk"><div class="dvbk-t">${dvbHasInst(i) ? 'اختر طريقة السداد' : 'طريقة السداد'}</div>
+      <div class="dvplans">${(i.plans || []).map((p, k) => `<label class="dvpl2"><input type="radio" name="months" value="${p.months}" ${k === 0 ? 'checked' : ''}>
+        <div>${p.months > 1 ? `<b>${p.months} شهر</b><span>مقدم ${dvbN(p.down)} ج</span><span>+ ${p.months - 1} قسط × <b>${dvbN(p.inst)}</b> ج</span>` : `<b>💵 نقداً</b><span>دفعة واحدة <b>${dvbN(p.down)}</b> ج — بدون تقسيط</span>`}</div></label>`).join('')}</div>
+      <div class="dvterms"><b>📋 قبل تأكيد الحجز، أقرّ بما يلي:</b>${DVB_TERMS.map((t, k) => `<label class="chk"><input type="checkbox" data-term="${k}"> <span>${t}</span></label>`).join('')}</div>
+      <div id="ferr"></div><button class="btn dvbk-go" type="submit" disabled>${i.available ? 'تأكيد الحجز' : 'تأكيد التسجيل في قائمة الانتظار'}</button>
+      <div class="mut" style="text-align:center;margin-top:6px">الترتيب حسب وقت تأكيد الحجز بالثانية · يمكنك الإلغاء قبل الاستلام</div></form>`}</div>`;
 }
 
 // ─── لوحة المسئول والإدارة ───
@@ -100,9 +161,11 @@ function dvbAdminView() {
   const offers = S.dvbAdm || [], f = S.dvbOffer && offers.find(o => o.id === S.dvbOffer.id);
   if (f) S.dvbOffer = f;
   const tab = S.dvbTab || 'offers';
-  const tabs = `<div class="dvt">${[['offers', '🛒 العروض'], ['prio', '⭐ الأولوية (' + (S.dvbPrio || []).length + ')'], ['types', '🗂️ أنواع الأجهزة'], ...(S.dvbIsAdmin ? [['limits', '🔢 حدود الأعضاء']] : [])]
+  const tabs = `<div class="dvt">${[['offers', '🛒 العروض'], ['stock', '📦 المخزون'], ['reports', '📊 التقارير'], ['prio', '⭐ الأولوية (' + (S.dvbPrio || []).length + ')'], ['types', '🗂️ أنواع الأجهزة'], ...(S.dvbIsAdmin ? [['limits', '🔢 حدود الأعضاء']] : [])]
     .map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-act="dvbTab" data-t="${k}">${t}</button>`).join('')}</div>`;
   if (tab === 'prio') return tabs + dvbPriorityList();
+  if (tab === 'reports') return tabs + dvbReportsView();
+  if (tab === 'stock') return tabs + dvbStockView();
   if (tab === 'types') return tabs + `<div class="card"><h2>🗂️ أنواع الأجهزة<span class="sp"></span><button class="btn sm" data-act="dvbType">+ نوع جديد</button></h2>
       ${(S.dvbTypes || []).map(t => `<div class="kv"><span>${t.icon} <b>${esc(t.name)}</b><div class="mut">المواصفات: ${(t.spec_fields || []).map(esc).join('، ')}</div></span><button class="btn sm sec" data-act="dvbType" data-code="${t.code}">تعديل</button></div>`).join('')}</div>`;
   if (tab === 'limits') return tabs + `<div class="card"><h2>🔢 رفع الحد الأقصى لعضو (الإدارة فقط)</h2><div class="mut">الحد الافتراضي جهازان لكل عضو في العرض الواحد.</div>
@@ -120,6 +183,56 @@ function dvbAdminView() {
         ${o.status === 'مفتوح للحجز' ? `<button class="btn sm gold" data-act="dvbStatus" data-s="مرحلة التأكيد" data-id="${o.id}">غلق الحجز وبدء التأكيد</button>` : ''}
         ${o.status === 'مرحلة التأكيد' ? `<button class="btn sm sec" data-act="dvbStatus" data-s="منتهٍ" data-id="${o.id}">إنهاء العرض</button>` : ''}</div></div>`).join('')}
     ${f ? dvbOfferDetail(f) : ''}`;
+}
+function dvbRepRows() {
+  const F = S.dvbRF || {}, q = (F.q || '').trim();
+  return (S.dvbRep || []).filter(r => (!F.item || r.item.product === F.item) && (!F.st || r.status === F.st) && (!F.wp || r.person.workplace === F.wp)
+    && (!F.pri || r.priority) && (!F.pa || r.price_ack === 'pending') && (!q || (r.person.full_name + ' ' + r.person.job_id).includes(q)));
+}
+function dvbStockView() {
+  const F = S.dvbSF || {}, offers = (S.dvbAdm || []).filter(o => F.offer ? o.id === F.offer : o.status !== 'منتهٍ');
+  const rows = offers.flatMap(o => o.items.map(i => ({ ...i, o }))).filter(i => (!F.type || i.type_code === F.type) && (!F.q || [i.brand, i.product, i.model].join(' ').toLowerCase().includes(F.q.toLowerCase())));
+  const left = i => Math.max(0, i.quantity - i.booked), tot = k => rows.reduce((a, i) => a + Number(typeof k === 'function' ? k(i) : i[k] || 0), 0);
+  const low = rows.filter(i => i.active !== false && left(i) === 0);
+  return `<div class="card"><h2>📦 مخزون الأجهزة<span class="sp"></span>${offers.length === 1 || F.offer ? `<button class="btn sm" data-act="dvbItem" data-offer="${(offers[0] || {}).id || ''}">+ إدخال جهاز</button>` : ''}</h2>
+    <div class="mut">الكمية = ما حجزه المسئولون باسمهم على نظام الشركة. المتبقي = الكمية − المحجوز للأعضاء.</div>
+    <div class="dvrep-f" style="margin-top:8px"><select class="input" data-dvsf="offer"><option value="">العروض الجارية</option>${(S.dvbAdm || []).map(o => `<option value="${o.id}" ${F.offer === o.id ? 'selected' : ''}>${esc(o.title)} — ${esc(o.status)}</option>`).join('')}</select>
+      <select class="input" data-dvsf="type"><option value="">كل الأنواع</option>${(S.dvbTypes || []).map(t => `<option value="${t.code}" ${F.type === t.code ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('')}</select>
+      <input class="input" data-dvsf="q" placeholder="🔍 بحث" value="${esc(F.q || '')}"></div>
+    <div class="dvk" style="grid-template-columns:repeat(5,1fr)"><div><b>${rows.length}</b><small>صنف</small></div><div><b>${tot('quantity')}</b><small>الكمية</small></div><div class="g"><b>${tot('booked')}</b><small>محجوز</small></div><div class="y"><b>${tot('waiting')}</b><small>انتظار</small></div><div class="r"><b>${tot(left)}</b><small>متبقٍ</small></div></div>
+    ${low.length ? `<div class="alert warn" style="margin-top:8px">⚠️ نفدت كمية ${low.length} صنف: ${low.map(i => esc(i.product)).join('، ')} — زِد الكمية إن حجزت الشركة أجهزة إضافية (يُصعَّد المنتظرون تلقائياً)</div>` : ''}</div>
+  ${offers.length ? '' : '<div class="card empty">لا توجد عروض — أنشئ عرضاً من تبويب العروض</div>'}
+  ${offers.map(o => { const its = rows.filter(i => i.o.id === o.id); return `<div class="card"><h2>🛒 ${esc(o.title)}<span class="sp"></span><span class="dvs ${o.status === 'مفتوح للحجز' ? 'ok' : ''}">${esc(o.status)}</span> <button class="btn sm" data-act="dvbItem" data-offer="${o.id}">+ جهاز</button></h2>
+    ${its.map(i => { const l = left(i), pct = i.quantity ? Math.min(100, Math.round(i.booked * 100 / i.quantity)) : 0; return `<div class="dvst ${i.active === false ? 'dvx' : ''}">
+      <div class="dvst-im">${dvbImg(i)}</div>
+      <div class="dvst-b"><div class="dvr-h"><small class="mut">${esc(i.brand || '')}</small><span class="sp"></span>${i.active === false ? '<span class="dvp">مخفي</span>' : ''}<span class="dvp ${l ? 'pg' : 'pr'}">${l ? 'متبقٍ ' + l : 'نفد'}</span></div>
+        <b>${esc([i.product, i.model].filter(Boolean).join(' '))}</b> <small class="mut">${esc(i.capacity || '')}</small>
+        <div class="dvst-m"><b>${dvbN(i.total_price)}</b> ج · ${(i.plansCalc || []).map(dvbPlanShort).join(' / ')}</div>
+        <div class="dvbar"><i style="width:${pct}%;background:${pct >= 100 ? '#c0392b' : '#22a06b'}"></i></div>
+        <div class="dvst-n"><span>محجوز <b>${i.booked}</b></span><span>مؤكد <b>${i.confirmed}</b></span><span>مستلم <b>${i.delivered}</b></span><span>انتظار <b>${i.waiting}</b></span></div>
+        <div class="dvr-f"><div class="dvqty"><button data-act="dvbQty" data-id="${i.id}" data-d="-1" ${i.quantity <= i.booked ? 'disabled' : ''}>−</button><b>${i.quantity}</b><button data-act="dvbQty" data-id="${i.id}" data-d="1">+</button></div>
+          <button class="btn sm sec" data-act="dvbQtySet" data-id="${i.id}" data-q="${i.quantity}">تحديد</button><span class="sp"></span>
+          <button class="btn sm sec" data-act="dvbItem" data-offer="${o.id}" data-id="${i.id}" data-copy="1" title="نسخ كصنف جديد">⧉</button>
+          <button class="btn sm sec" data-act="dvbItem" data-offer="${o.id}" data-id="${i.id}">تعديل</button></div></div></div>`; }).join('') || '<div class="empty">لا أجهزة — اضغط «+ جهاز»</div>'}</div>`; }).join('')}`;
+}
+function dvbReportsView() {
+  const all = S.dvbRep || [], F = S.dvbRF || {}, rows = dvbRepRows(), uniq = a => [...new Set(a.filter(Boolean))].sort();
+  const cnt = st => rows.filter(r => r.status === st).length, sum = (a, f) => a.reduce((x, r) => x + Number(f(r) || 0), 0);
+  const live = rows.filter(r => r.status !== 'ملغى');
+  const grp = key => { const m = {}; live.forEach(r => { const k = key(r) || '—'; m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const bars = (t, g) => { const mx = Math.max(1, ...g.map(x => x[1])); return `<div class="card"><h2>${t}</h2>${g.slice(0, 12).map(([k, v]) => `<div class="dvhb"><span title="${esc(k)}">${esc(k)}</span><i style="width:${Math.max(4, v * 55 / mx)}%"></i><em>${v}</em></div>`).join('') || '<div class="empty">—</div>'}</div>`; };
+  const sel = (k, lbl, opts) => `<select class="input" data-dvrf="${k}"><option value="">${lbl}</option>${opts.map(o => `<option ${F[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  return `<div class="card"><h2>📊 تقارير حجز الأجهزة<span class="sp"></span><button class="btn sm sec" data-act="dvbCsv">⬇️ Excel</button> <button class="btn sm sec" data-act="dvbPrint">🖨️ طباعة</button></h2>
+    <div class="dvrep-f"><select class="input" id="dvbRO"><option value="">كل العروض</option>${(S.dvbAdm || []).map(o => `<option value="${o.id}" ${S.dvbRepOffer === o.id ? 'selected' : ''}>${esc(o.title)}</option>`).join('')}</select>
+      ${sel('item', 'كل الأجهزة', uniq(all.map(r => r.item.product)))}${sel('st', 'كل الحالات', ['طلب', 'انتظار', 'مؤكد', 'جاهز للاستلام', 'مستلم', 'ملغى'])}${sel('wp', 'كل أماكن العمل', uniq(all.map(r => r.person.workplace)))}
+      <input class="input" data-dvrf="q" placeholder="اسم أو رقم وظيفي" value="${esc(F.q || '')}"></div>
+    <div class="row" style="margin-top:6px;gap:12px"><label class="chk"><input type="checkbox" data-dvrf="pri" ${F.pri ? 'checked' : ''}> ⭐ أصحاب الأولوية</label><label class="chk"><input type="checkbox" data-dvrf="pa" ${F.pa ? 'checked' : ''}> بانتظار موافقة سعر</label></div>
+    <div class="dvrep-k">${[['', 'الإجمالي', rows.length], ...['طلب', 'انتظار', 'مؤكد', 'جاهز للاستلام', 'مستلم', 'ملغى'].map(s => [s, s, cnt(s)])].map(([k, t, v]) => `<div class="${(F.st || '') === k ? 'on' : ''}" data-dvst="${k}"><b>${v}</b><small>${t}</small></div>`).join('')}</div>
+    <div class="mut">قيمة الأجهزة المطلوبة (غير الملغاة): <b>${dvbN(sum(live, r => r.item.total_price))}</b> ج · المستلمة: <b>${dvbN(sum(rows.filter(r => r.status === 'مستلم'), r => r.item.total_price))}</b> ج — للمتابعة فقط، لا أثر مالي على النقابة</div></div>
+  ${bars('📦 حسب الجهاز', grp(r => r.item.product))}${bars('🏢 حسب مكان العمل', grp(r => r.person.workplace))}${bars('🗓️ حسب خطة التقسيط', grp(r => r.item.plan && r.item.plan.months ? (r.item.plan.months <= 1 ? 'نقداً' : r.item.plan.months + ' شهر') : ''))}
+  ${bars('❌ أسباب الإلغاء', (() => { const m = {}; rows.filter(r => r.status === 'ملغى').forEach(r => { const k = ({ member: 'اعتذار العضو', supply: 'نفاد/سحب الجهاز', price: 'تغيّر السعر', other: 'أخرى' })[r.cancel_kind] || 'أخرى'; m[k] = (m[k] || 0) + 1; }); return Object.entries(m); })())}
+  <div class="card"><h2>📋 النتائج (${rows.length})</h2><div class="dvwrap"><table class="dvtb"><tr><th>الرقم الوظيفي</th><th>الاسم</th><th>مكان العمل</th><th>الجهاز</th><th>الخطة</th><th>السعر</th><th>وقت الطلب</th><th>الحالة</th></tr>
+    ${rows.map(r => `<tr><td class="mono">${esc(r.person.job_id || '')}</td><td>${r.priority ? '⭐ ' : ''}${esc(r.person.full_name)}</td><td>${esc(r.person.workplace || '')}</td><td>${esc(r.item.product)}</td><td>${r.item.plan ? dvbPlanShort(r.item.plan) : ''}</td><td>${dvbN(r.item.total_price)}</td><td>${dvbTs(r.requested_at)}</td><td>${dvbPill(r.status, r.wait_pos)}</td></tr>`).join('')}</table></div></div>`;
 }
 function dvbOfferDetail(f) {
   const it = S.dvbItem, reqs = (S.dvbReqs || []).filter(r => !it || r.item_id === it);
@@ -151,38 +264,73 @@ function dvbItemForm(i, offerId) {
   i = i || { type_code: 'mobile', plans: [{ months: 12 }], specs: {} };
   const types = S.dvbTypes || [], t = types.find(x => x.code === i.type_code) || types[0] || { spec_fields: [] };
   const plans = (i.plans || []).map(p => `${p.months}${p.down ? ' | ' + p.down : ''}`).join('\n');
-  return `<h3>${i.id ? 'تعديل جهاز' : 'إضافة جهاز للعرض'}</h3><form id="dvbIf" data-offer="${offerId}" data-id="${i.id || ''}">
-    <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="type_code" data-dvbtype>${types.map(x => `<option value="${x.code}" ${x.code === i.type_code ? 'selected' : ''}>${x.icon} ${esc(x.name)}</option>`).join('')}</select></label>
-      <label class="f"><span>اسم المنتج</span><input class="input" name="product" value="${esc(i.product || '')}" required placeholder="Galaxy A55"></label></div>
-    <div class="grid2"><label class="f"><span>الشركة المصنعة</span><input class="input" name="brand" value="${esc(i.brand || '')}" placeholder="Samsung"></label>
-      <label class="f"><span>الطراز / الموديل</span><input class="input" name="model" value="${esc(i.model || '')}" placeholder="SM-A556"></label></div>
-    <label class="f"><span>السعة</span><input class="input" name="capacity" value="${esc(i.capacity || '')}" placeholder="256GB / 8GB RAM / 20000mAh"></label>
-    <fieldset class="dvsp"><legend>المواصفات (حسب النوع — اترك الفارغ)</legend><div class="grid2" id="dvbSpecs">${dvbSpecInputs(t, i.specs)}</div></fieldset>
-    <div class="grid2"><label class="f"><span>قيمة الجهاز كاملة</span><input class="input" name="total_price" inputmode="decimal" value="${esc(i.total_price ?? '')}" required></label>
-      <label class="f"><span>الكمية المحجوزة باسم المسئولين</span><input class="input" name="quantity" inputmode="numeric" value="${esc(i.quantity ?? '')}"></label></div>
-    <label class="f"><span>خطط التقسيط — سطر لكل خطة: عدد الشهور | قيمة المقدم (اختياري)</span>
-      <textarea class="input" name="plans" rows="3" placeholder="12 | 4000&#10;24">${esc(plans)}</textarea></label>
-    <div class="mut" style="margin:-4px 0 8px">المقدم يُحسب قسطاً من ضمن العدد: باقي الأقساط = (القيمة − المقدم) ÷ (الشهور − 1). بدون مقدم ⇒ أقساط متساوية.</div>
-    <div id="dvbCalc" class="dvcalc"></div>
-    <label class="f"><span>رابط صورة (اختياري)</span><input class="input" name="image_url" value="${esc(i.image_url || '')}" dir="ltr"></label>
-    <label class="f"><span>ملاحظات (تظهر للعضو)</span><input class="input" name="notes" value="${esc(i.notes || '')}"></label>
-    ${i.id ? `<fieldset class="dvsp" id="dvbApply" hidden><legend>💲 تغيّر السعر — طبّق السعر الجديد على:</legend>
-      <label class="chk"><input type="radio" name="applyTo" value="new" checked> الطلبات الجديدة فقط (الطلبات القائمة تحتفظ بسعرها)</label>
-      <label class="chk"><input type="radio" name="applyTo" value="open"> كل الطلبات غير المستلمة — الزيادة تحتاج موافقة كل عضو، والتخفيض يُطبَّق تلقائياً</label>
-      <input class="input" name="priceNote" placeholder="سبب التغيير (يصل للأعضاء) مثل: تحديث أسعار الشركة"></fieldset>` : ''}
-    ${i.id ? `<label class="chk"><input type="checkbox" name="active" ${i.active !== false ? 'checked' : ''}> ظاهر للأعضاء</label>` : ''}
-    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+  const off = (S.dvbAdm || []).find(o => o.id === offerId);
+  return `<h3>${i.id ? 'تعديل جهاز' : '➕ إدخال جهاز للمخزون'}</h3><form id="dvbIf" class="dvif" data-offer="${offerId}" data-id="${i.id || ''}">
+   <div class="dvif-main">
+    <div class="dvif-s"><div class="dvif-h"><span>1</span> بيانات الجهاز ${off ? `<small class="mut">· ${esc(off.title)}</small>` : ''}</div>
+      <div class="dvtypes">${types.map(x => `<label><input type="radio" name="type_code" value="${x.code}" ${x.code === i.type_code ? 'checked' : ''}><span>${x.icon}<small>${esc(x.name.split(' ')[0])}</small></span></label>`).join('')}</div>
+      <div class="grid2"><label class="f"><span>الشركة المصنعة</span>${dvbCombo('name="brand"', 'brand', i.type_code, i.brand)}</label>
+        <label class="f"><span>اسم المنتج *</span>${dvbCombo('name="product"', 'product', i.brand, i.product)}</label></div>
+      <div class="grid2"><label class="f"><span>الطراز / الموديل</span>${dvbCombo('name="model"', 'model', i.product, i.model)}</label>
+        <label class="f"><span>السعة</span>${dvbCombo('name="capacity"', 'capacity', i.type_code, i.capacity)}</label></div></div>
+    <div class="dvif-s"><div class="dvif-h"><span>2</span> المواصفات <small class="mut">(حسب النوع — اترك الفارغ)</small></div><div class="grid2" id="dvbSpecs">${dvbSpecInputs(t, i.specs)}</div></div>
+    <div class="dvif-s"><div class="dvif-h"><span>3</span> السعر وخطط التقسيط</div>
+      <div class="grid2"><label class="f"><span>قيمة الجهاز كاملة *</span><input class="input" name="total_price" inputmode="decimal" value="${esc(i.total_price ?? '')}" required></label>
+        <label class="f"><span>الكمية المحجوزة باسم المسئولين</span><input class="input" name="quantity" inputmode="numeric" value="${esc(i.quantity ?? '')}"></label></div>
+      <div class="dvpay"><label><input type="radio" name="paymode" value="inst" ${!i.id || (i.plans || []).some(p => p.months > 1) ? 'checked' : ''}><span>📆 بالتقسيط</span></label><label><input type="radio" name="paymode" value="cash" ${i.id && !(i.plans || []).some(p => p.months > 1) ? 'checked' : ''}><span>💵 نقداً فقط</span></label></div>
+      <div class="dvinst"><div class="dvplh"><span>مدة التقسيط</span><span>المقدم (ج)</span><span>القسط الشهري</span><span></span></div>
+        <div id="dvbPlans">${((i.plans || []).filter(p => p.months > 1).length ? i.plans.filter(p => p.months > 1) : [{ months: 12 }]).map(dvbPlanRow).join('')}</div>
+        <button type="button" class="btn sm sec" data-addplan>+ إضافة خطة</button>
+        <div class="mut" style="margin:6px 0">المقدم يُحتسب قسطاً من ضمن المدة: القسط = (القيمة − المقدم) ÷ (الشهور − 1). اترك المقدم فارغاً لأقساط متساوية.</div></div>
+      <div id="dvbCalc" class="dvcalc"></div>
+      ${i.id ? `<fieldset class="dvsp" id="dvbApply" hidden><legend>💲 تغيّر السعر — طبّق السعر الجديد على:</legend>
+        <label class="chk"><input type="radio" name="applyTo" value="new" checked> الطلبات الجديدة فقط (الطلبات القائمة تحتفظ بسعرها)</label>
+        <label class="chk"><input type="radio" name="applyTo" value="open"> كل الطلبات غير المستلمة — الزيادة تحتاج موافقة كل عضو، والتخفيض يُطبَّق تلقائياً</label>
+        <input class="input" name="priceNote" placeholder="سبب التغيير (يصل للأعضاء)"></fieldset>` : ''}</div>
+    <div class="dvif-s"><div class="dvif-h"><span>4</span> العرض للأعضاء</div>
+      <label class="f"><span>رابط صورة المنتج</span><input class="input" name="image_url" value="${esc(i.image_url || '')}" dir="ltr" placeholder="https://…"></label>
+      <label class="f"><span>ملاحظة تظهر للعضو</span><input class="input" name="notes" value="${esc(i.notes || '')}" placeholder="مثال: الضمان من الشركة لمدة عام"></label>
+      ${i.id ? `<label class="chk"><input type="checkbox" name="active" ${i.active !== false ? 'checked' : ''}> ظاهر للأعضاء</label>` : ''}</div>
+   </div>
+   <div class="dvif-pv"><div class="dvif-h">👁️ معاينة كما يراها العضو</div><div id="dvbPv"></div></div>
+   <div id="ferr"></div><div class="acts"><button class="btn" type="submit">💾 حفظ في المخزون</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
-const dvbSpecInputs = (t, sp) => (t.spec_fields || []).map(k => `<label class="f"><span>${esc(k)}</span><input class="input" data-spec="${esc(k)}" value="${esc((sp || {})[k] || '')}"></label>`).join('');
+const DVB_MONTHS = [3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30, 36, 48];
+const dvbPlanRow = p => `<div class="dvplr"><select class="input" data-pm>${DVB_MONTHS.map(m => `<option value="${m}" ${m === +p.months ? 'selected' : ''}>${m} شهر</option>`).join('')}</select>
+  <input class="input" data-pd inputmode="decimal" placeholder="بدون" value="${p.down ?? ''}"><b data-pi>—</b><button type="button" class="dvplx" data-rmplan title="حذف">✕</button></div>`;
+// قائمة منسدلة مرنة: اختيار من الكتالوج أو «➕ إضافة جديد» — القيمة الجديدة تُحفظ في الكتالوج عند حفظ الجهاز
+const dvbCbOpts = (kind, parent, val) => { const l = (S.dvbCat || []).filter(c => c.k === kind && c.p === (parent || '')).map(c => c.v);
+  if (val && !l.includes(val)) l.unshift(val);
+  return `<option value="">— اختر —</option>${l.map(v => `<option ${v === val ? 'selected' : ''}>${esc(v)}</option>`).join('')}<option value="__new">➕ إضافة جديد…</option>`; };
+const dvbCombo = (attr, kind, parent, val) => `<div class="dvcb" data-k="${esc(kind)}"><select class="input">${dvbCbOpts(kind, parent, val || '')}</select>
+  <input class="input dvcb-n" hidden placeholder="اكتب القيمة الجديدة"><input type="hidden" ${attr} value="${esc(val || '')}"></div>`;
+const dvbSpecInputs = (t, sp) => (t.spec_fields || []).map(k => `<label class="f"><span>${esc(k)}</span>${dvbCombo(`data-spec="${esc(k)}"`, 'spec:' + k, t.code, (sp || {})[k] || '')}</label>`).join('');
 const dvbParsePlans = s => String(s || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => +x[0] > 0).map(x => ({ months: +x[0], down: x[1] ? +x[1] : '' }));
 function dvbCalc(total, plans) {
   return plans.map(p => { const d = p.down === '' ? total / p.months : p.down, inst = p.months > 1 ? (total - d) / (p.months - 1) : 0;
-    return `<div>${p.months} شهر: مقدم <b>${dvbN(d)}</b> + ${p.months - 1} قسط × <b>${dvbN(inst)}</b></div>`; }).join('');
+    return p.months <= 1 ? `<div>💵 نقداً: دفعة واحدة <b>${dvbN(total)}</b></div>` : `<div>${p.months} شهر: مقدم <b>${dvbN(d)}</b> + ${p.months - 1} قسط × <b>${dvbN(inst)}</b></div>`; }).join('');
 }
 
 function bindDvb(app, on) {
   const reload = async () => { render(); };
   const run = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) { toast(r.message, true); return false; } toast(msg); render(); return true; };
+  const grid = () => { const g = $('#dvbGrid'); if (g) { g.innerHTML = dvbGridHTML(); cards(); } };
+  S.dvbF = S.dvbF || {};
+  const q = $('#dvbQ'); if (q) q.oninput = () => { S.dvbF.q = q.value; grid(); };
+  const so = $('#dvbSort'); if (so) so.onchange = () => { S.dvbF.sort = so.value; grid(); };
+  const av = $('#dvbAv'); if (av) av.onchange = () => { S.dvbF.av = av.checked; grid(); };
+  app.querySelectorAll('[data-dvf]').forEach(b => b.onclick = () => { S.dvbF[b.dataset.dvf] = b.dataset.v;
+    app.querySelectorAll('[data-dvf]').forEach(x => x.classList.toggle('on', x === b)); grid(); });
+  const view = c => {
+    const i = dvbAllItems().find(x => x.id === c.dataset.id); if (!i) return;
+    openModal(dvbBookingHTML(i), m => { const f = m.querySelector('#dvbBk'); if (!f) return;
+      const go = f.querySelector('.dvbk-go'), terms = [...f.querySelectorAll('[data-term]')];
+      terms.forEach(t => t.onchange = () => { go.disabled = !terms.every(x => x.checked); });
+      f.onsubmit = async ev => { ev.preventDefault(); if (!terms.every(x => x.checked)) return;
+        const r = await busy(go, () => call('DVB_REQUEST', { itemId: i.id, months: f.querySelector('[name=months]:checked').value, agree: true }));
+        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
+        closeModal(); toast(r.request.status === 'انتظار' ? `تم تسجيلك في قائمة الانتظار — ترتيبك #${r.request.rank}` : `تم تأكيد حجزك ✓ — ترتيبك #${r.request.rank}`); render(); }; }, 'dvbm');};
+  const cards = () => app.querySelectorAll('[data-act=dvbView]').forEach(c => c.onclick = () => view(c)); cards();
   app.querySelectorAll('form[data-dvbreq]').forEach(f => f.onsubmit = async e => { e.preventDefault();
     const b = f.querySelector('button'), r = await busy(b, () => call('DVB_REQUEST', { itemId: f.dataset.dvbreq, ...formData(f) }));
     if (!r.success) return toast(r.message, true);
@@ -252,17 +400,41 @@ function bindDvb(app, on) {
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_SAVE_OFFER', { offer: { ...d, id: o && o.id } }));
       if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
       S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
-  on('dvbItem', b => { const f = (S.dvbAdm || []).find(o => o.id === b.dataset.offer), i = f && f.items.find(x => x.id === b.dataset.id);
+  on('dvbItem', b => { const f = (S.dvbAdm || []).find(o => o.id === b.dataset.offer); let i = f && f.items.find(x => x.id === b.dataset.id);
+    if (!f) return toast('اختر العرض أولاً', true);
+    if (i && b.dataset.copy) i = { ...i, id: null, quantity: '', model: '', capacity: '' };
     openModal(dvbItemForm(i, b.dataset.offer), m => { const fm = m.querySelector('form');
-      const p0 = fm.total_price.value + '|' + fm.plans.value;
-      const upd = () => { const t = +fm.total_price.value || 0, pl = dvbParsePlans(fm.plans.value); m.querySelector('#dvbCalc').innerHTML = t && pl.length ? dvbCalc(t, pl) : '';
-        const ap = m.querySelector('#dvbApply'); if (ap) ap.hidden = (fm.total_price.value + '|' + fm.plans.value) === p0; };
-      fm.total_price.oninput = fm.plans.oninput = upd; upd();
-      fm.type_code.onchange = () => { const t = (S.dvbTypes || []).find(x => x.code === fm.type_code.value); m.querySelector('#dvbSpecs').innerHTML = dvbSpecInputs(t || {}, {}); };
+      const tval = () => (fm.querySelector('[name=type_code]:checked') || {}).value || 'mobile';
+      const cbWire = () => m.querySelectorAll('.dvcb').forEach(w => { if (w.dataset.w) return; w.dataset.w = 1;
+        const sel = w.querySelector('select'), nw = w.querySelector('.dvcb-n'), h = w.querySelector('[type=hidden]');
+        sel.onchange = () => { const isNew = sel.value === '__new'; nw.hidden = !isNew; h.value = isNew ? nw.value.trim() : sel.value; if (isNew) nw.focus(); cascade(h); fm.dispatchEvent(new Event('input')); };
+        nw.oninput = () => { h.value = nw.value.trim(); }; nw.onchange = () => cascade(h); });
+      const refill = (name, parent) => { const w = fm.querySelector(`[name=${name}]`).closest('.dvcb'), h = w.querySelector('[type=hidden]');
+        w.querySelector('select').innerHTML = dvbCbOpts(w.dataset.k, parent, ''); w.querySelector('.dvcb-n').hidden = true; h.value = ''; };
+      const cascade = h => { if (h.name === 'brand') { refill('product', h.value); refill('model', ''); } else if (h.name === 'product') refill('model', h.value); };
+      const pv = () => { const t = +fm.total_price.value || 0, pl = readPlans().map(p => { const d = p.down === '' ? t / p.months : p.down; return { months: p.months, down: d, inst: p.months > 1 ? (t - d) / (p.months - 1) : 0 }; });
+        m.querySelector('#dvbPv').innerHTML = dvbCard({ id: 'pv', type_code: tval(), brand: fm.brand.value, product: fm.product.value || 'اسم المنتج', capacity: fm.capacity.value, image_url: fm.image_url.value, total_price: t, plans: pl, available: true, offer: { mine: [] } }); };
+      fm.addEventListener('input', pv); fm.addEventListener('change', pv);
+      fm.querySelectorAll('[name=type_code]').forEach(x => x.onchange = () => { const t = (S.dvbTypes || []).find(y => y.code === tval()); m.querySelector('#dvbSpecs').innerHTML = dvbSpecInputs(t || {}, {}); refill('brand', tval()); refill('capacity', tval()); refill('product', ''); refill('model', ''); cbWire(); pv(); });
+      cbWire();
+      const readPlans = () => fm.querySelector('[name=paymode]:checked').value === 'cash' ? [{ months: 1, down: '' }]
+        : [...m.querySelectorAll('.dvplr')].map(r => ({ months: +r.querySelector('[data-pm]').value, down: r.querySelector('[data-pd]').value.trim() === '' ? '' : +r.querySelector('[data-pd]').value }));
+      const sig = () => fm.total_price.value + '|' + JSON.stringify(readPlans()); const p0 = sig();
+      const upd = () => { const t = +fm.total_price.value || 0, pl = readPlans(); m.querySelector('#dvbCalc').innerHTML = t && pl.length ? dvbCalc(t, pl) : '';
+        const ap = m.querySelector('#dvbApply'); if (ap) ap.hidden = sig() === p0;
+        const t2 = +fm.total_price.value || 0; m.querySelectorAll('.dvplr').forEach(r => { const mo = +r.querySelector('[data-pm]').value, dv = r.querySelector('[data-pd]').value.trim(), d = dv === '' ? t2 / mo : +dv;
+          r.querySelector('[data-pi]').textContent = t2 ? dvbN(Math.round((t2 - d) / (mo - 1) * 100) / 100) + ' ج' : '—'; r.querySelector('[data-pd]').classList.toggle('bad', d > t2); }); };
+      fm.addEventListener('input', () => upd()); fm.addEventListener('change', () => upd());
+      const pm = () => { m.querySelector('.dvinst').hidden = fm.querySelector('[name=paymode]:checked').value === 'cash'; upd(); pv(); };
+      fm.querySelectorAll('[name=paymode]').forEach(x => x.onchange = pm);
+      const wire = () => m.querySelectorAll('[data-rmplan]').forEach(x => x.onclick = () => { if (m.querySelectorAll('.dvplr').length > 1) x.parentNode.remove(); upd(); pv(); });
+      m.querySelector('[data-addplan]').onclick = () => { m.querySelector('#dvbPlans').insertAdjacentHTML('beforeend', dvbPlanRow({ months: 24 })); wire(); upd(); pv(); }; wire();
+      fm.total_price.oninput = upd; pm();
       fm.onsubmit = async e => { e.preventDefault();
-        const d = Object.fromEntries(['type_code', 'product', 'brand', 'model', 'capacity', 'total_price', 'quantity', 'image_url', 'notes'].map(k => [k, fm[k].value.trim()]));
+        const d = Object.fromEntries(['product', 'brand', 'model', 'capacity', 'total_price', 'quantity', 'image_url', 'notes'].map(k => [k, fm[k].value.trim()]));
+        d.type_code = tval();
         d.specs = Object.fromEntries([...fm.querySelectorAll('[data-spec]')].map(x => [x.dataset.spec, x.value.trim()]).filter(x => x[1]));
-        d.plans = dvbParsePlans(fm.plans.value); d.offer_id = fm.dataset.offer; d.id = fm.dataset.id || null;
+        d.plans = readPlans(); d.offer_id = fm.dataset.offer; d.id = fm.dataset.id || null;
         if (fm.active) d.active = fm.active.checked;
         const ap = m.querySelector('#dvbApply'), applyTo = ap && !ap.hidden ? fm.querySelector('[name=applyTo]:checked').value : 'new';
         if (applyTo === 'open' && !await uiConfirm({ title: 'تطبيق السعر على الطلبات القائمة', msg: 'سيُعاد تسعير كل الطلبات غير المستلمة ويُبلَّغ أصحابها؛ من زاد سعره لن يُسلَّم قبل موافقته.', okText: 'تطبيق' })) return;
@@ -277,6 +449,19 @@ function bindDvb(app, on) {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
         const r = await call('DVB_SAVE_TYPE', { code: t.code, name: d.name, icon: d.icon, spec_fields: d.spec.split(/[،,]/).map(x => x.trim()).filter(Boolean) });
         if (!r.success) return toast(r.message, true); closeModal(); toast('تم ✓'); render(); }; }); });
+  app.querySelectorAll('[data-dvrf]').forEach(el => { const k = el.dataset.dvrf, ev = el.tagName === 'INPUT' && el.type !== 'checkbox' ? 'onchange' : 'onchange';
+    el[ev] = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF[k] = el.type === 'checkbox' ? el.checked : el.value; S.dvbRepKeep = 1; render(); }; });
+  app.querySelectorAll('[data-dvst]').forEach(el => el.onclick = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF.st = el.dataset.dvst; S.dvbRepKeep = 1; render(); });
+  const ro = $('#dvbRO'); if (ro) ro.onchange = () => { S.dvbRepOffer = ro.value; S.dvbRF = {}; render(); };
+  on('dvbCsv', () => { const rows = dvbRepRows(), c = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = '﻿' + [['الرقم الوظيفي', 'الاسم', 'مكان العمل', 'الهاتف', 'العرض', 'الجهاز', 'الشهور', 'المقدم', 'القسط', 'السعر', 'وقت الطلب', 'الحالة', 'سبب الإلغاء'].map(c).join(',')]
+      .concat(rows.map(r => [r.person.job_id, r.person.full_name, r.person.workplace, r.person.phone, r.offer_title, r.item.product, r.item.plan && r.item.plan.months, r.item.plan && r.item.plan.down, r.item.plan && r.item.plan.inst, r.item.total_price, new Date(r.requested_at).toLocaleString('en-GB'), r.status, r.cancel_reason].map(c).join(','))).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'حجز-الأجهزة.csv'; a.click(); });
+  on('dvbPrint', () => printDoc(`<h2>تقرير حجز الأجهزة</h2>${$('.dvwrap').innerHTML}`));
+  app.querySelectorAll('[data-dvsf]').forEach(el => el.onchange = () => { S.dvbSF = S.dvbSF || {}; S.dvbSF[el.dataset.dvsf] = el.value; render(); });
+  const setQty = async (b, id, qty) => { const r = await busy(b, () => call('DVB_SET_QTY', { id, qty })); if (!r.success) return toast(r.message, true); toast('تم تحديث الكمية ✓'); render(); };
+  on('dvbQty', b => { const it = (S.dvbAdm || []).flatMap(o => o.items).find(x => x.id === b.dataset.id); if (it) setQty(b, it.id, it.quantity + Number(b.dataset.d)); });
+  on('dvbQtySet', async b => { const v = await uiPrompt({ title: 'تحديد الكمية', msg: 'الكمية المحجوزة باسم المسئولين على نظام الشركة:', label: 'الكمية', okText: 'حفظ' }); if (v != null && v !== '') setQty(b, b.dataset.id, parseInt(v, 10)); });
   const lim = $('#dvbLim'); if (lim) lim.onsubmit = async e => { e.preventDefault(); const r = await call('DVB_SET_LIMIT', formData(lim)); if (!r.success) return toast(r.message, true); toast('تم ✓'); render(); };
   void reload;
 }
