@@ -1155,8 +1155,8 @@ function bindBdForm(ev) {
     rows = r.rows; const ok = rows.filter(x => !x.error), bad = rows.length - ok.length, warn = ok.filter(x => x.warn).length;
     const tot = ok.reduce((a, x) => a + +x.amount, 0);
     $('#bdPrev').innerHTML = `<div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><span class="pill ok">${numAr(ok.length)} صالح</span>${bad ? `<span class="pill bad">${numAr(bad)} مرفوض</span>` : ''}${warn ? `<span class="pill warn">${numAr(warn)} للتأكد</span>` : ''}<span class="pill">الإجمالي ${money(tot)}</span></div>
-      <div class="gtw" style="max-height:300px;overflow:auto"><table class="pm"><thead><tr><th>#</th><th>الرقم</th><th>الاسم</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
-      ${rows.map(x => `<tr class="${x.error ? 'old' : ''}"><td>${numAr(x.n)}</td><td dir="ltr">${esc(x.job_id)}</td><td>${esc(x.name || '—')}${x.workplace ? `<br><small class="muted">${esc(x.workplace)}</small>` : ''}</td><td>${x.amount != null ? money(x.amount) : '—'}</td>
+      <div class="gtw" style="max-height:300px;overflow:auto"><table class="pm bd-tbl"><thead><tr><th class="num">#</th><th class="num">الرقم</th><th>الاسم</th><th class="num">المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
+      ${rows.map(x => `<tr class="${x.error ? 'old' : ''}"><td class="num">${numAr(x.n)}</td><td class="num">${esc(x.job_id)}</td><td>${esc(x.name || '—')}${x.workplace ? `<br><small class="muted">${esc(x.workplace)}</small>` : ''}</td><td class="num">${x.amount != null ? money(x.amount) : '—'}</td>
         <td>${x.error ? `<span class="pill bad">${esc(x.error)}</span>` : x.warn ? `<span class="pill warn">${esc(x.warn)}</span>` : ''} <small>${esc(x.note || '')}</small></td></tr>`).join('')}</tbody></table></div>
       ${bad ? '<div class="muted" style="font-size:12px">الأسطر المرفوضة لن تُسجّل؛ صحّحها في الكشف وأعد المعاينة إن أردت.</div>' : ''}`;
     sub.disabled = !ok.length;
@@ -1174,8 +1174,8 @@ async function openBdEvent(ev) {
   openModal(`<h3>🎁 ${esc(ev.title)}</h3><div class="muted">${dt(ev.date)} · ${esc(ev.kind)} — ${esc(ev.category)}${ev.decision ? ' · ' + esc(ev.decision) : ''} · بواسطة ${esc(ev.by || '')}</div>
     <div class="row" style="gap:6px;margin:8px 0"><span class="pill">${numAr(ev.n)} مستفيد</span><span class="pill">${money(ev.total)}</span><span style="flex:1"></span>
       ${ev.status === 'معتمد' ? '<button class="btn sm" data-act="bdMore">➕ إضافة مستفيدين</button><button class="btn sm bad" data-act="bdCancel">إلغاء التوزيع</button>' : '<span class="pill bad">ملغى</span>'}</div>
-    <div class="gtw" style="max-height:420px;overflow:auto"><table class="pm"><thead><tr><th>الرقم</th><th>الاسم</th><th>جهة العمل</th><th>المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
-    ${r.rows.map(x => `<tr class="${x.status === 'ملغاة' ? 'old' : ''}"><td dir="ltr">${esc(x.job_id || '')}</td><td>${esc(x.name)}</td><td><small>${esc(x.workplace || '')}</small></td><td>${money(x.amount)}</td><td><small>${esc(x.notes || '')}</small></td></tr>`).join('')}</tbody></table></div>`, m => {
+    <div class="gtw" style="max-height:420px;overflow:auto"><table class="pm bd-tbl"><thead><tr><th class="num">الرقم</th><th>الاسم</th><th>جهة العمل</th><th class="num">المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
+    ${r.rows.map(x => `<tr class="${x.status === 'ملغاة' ? 'old' : ''}"><td class="num">${esc(x.job_id || '')}</td><td>${esc(x.name)}</td><td>${esc(x.workplace || '')}</td><td class="num">${money(x.amount)}</td><td>${esc(x.notes || '')}</td></tr>`).join('')}</tbody></table></div>`, m => {
     const more = m.querySelector('[data-act=bdMore]'); if (more) more.onclick = () => openModal(bdForm(ev), () => bindBdForm(ev));
     const c = m.querySelector('[data-act=bdCancel]'); if (c) c.onclick = async () => { const reason = prompt('سبب إلغاء التوزيع كله (يُلغى من سجلات كل المستفيدين):'); if (!reason) return;
       const x = await call('BEN_DIST_CANCEL', { id: ev.id, reason }); if (!x.success) return toast(x.message, true); closeModal(); toast('أُلغي التوزيع'); render(); };
