@@ -264,6 +264,7 @@ async function render() {
     const [a, t, pr] = await Promise.all([call('DVB_ADMIN'), call('DVB_TYPES'), call('DVB_PRIORITY')]);
     S.dvbAdm = a.success ? a.items : []; S.dvbIsAdmin = a.success && a.isAdmin; S.dvbTypes = t.success ? t.items : []; S.dvbPrio = pr.success ? pr.items : [];
     if (S.dvbOffer) { const r = await call('DVB_REQUESTS', { offerId: S.dvbOffer.id }); S.dvbReqs = r.success ? r.items : []; }
+    if (S.dvbTab === 'reports') { const r = await call('DVB_REQUESTS', { offerId: S.dvbRepOffer || '' }); S.dvbRep = r.success ? r.items : []; }
     if (S.dvbTab === 'limits' && S.dvbIsAdmin) { const l = await call('DVB_LIMITS'); S.dvbLimits = l.success ? l.items : []; }
     body = dvbAdminView();
   }

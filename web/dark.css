@@ -875,6 +875,39 @@
 :where(:root[data-theme=dark]) .dvpc-r small{color:#b0aabd}
 :where(:root[data-theme=dark]) .dvpc-r b{color:#d6c5eb}
 :where(:root[data-theme=dark]) .dvpc-r span{color:#bfb4d0}
+:where(:root[data-theme=dark]) .dvd{background:#352e1b;border:1px solid #746641;color:#f0e4c2}
+:where(:root[data-theme=dark]) .dvd b{color:#eddeb7}
+:where(:root[data-theme=dark]) .dvsec h3{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvbar2{background:var(--bg,#211931)}
+:where(:root[data-theme=dark]) .dvchips button{border:1px solid #3e2f54;background:#1d1526;color:#c4b2df}
+:where(:root[data-theme=dark]) .dvchips button i{background:#261b35}
+:where(:root[data-theme=dark]) .dvc2{background:#1d1526;border:1px solid #3b2c4e}
+:where(:root[data-theme=dark]) .dvc2-im{background:linear-gradient(160deg,#231930,#1d1526)}
+:where(:root[data-theme=dark]) .dvc2-im em.ok{background:#1e3a2c;color:#aceac7}
+:where(:root[data-theme=dark]) .dvc2-im em.wt{background:#3e3520;color:#ebd7b1}
+:where(:root[data-theme=dark]) .dvc2-b>b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvc2-c{background:#231930;color:#bfb4d0}
+:where(:root[data-theme=dark]) .dvc2-p strong{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvc2-p i{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvc2-q{color:#aceac7}
+:where(:root[data-theme=dark]) .dvempty{color:#b0aabd;background:#1d1526}
+:where(:root[data-theme=dark]) .dvbk-im{background:linear-gradient(160deg,#231930,#1d1526)}
+:where(:root[data-theme=dark]) .dvbk-h b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvbk-p{color:#c6a9ea}
+:where(:root[data-theme=dark]) .dvbk-p i{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvspec th{color:#b0aabd;border-bottom:1px solid #3a2a4b}
+:where(:root[data-theme=dark]) .dvspec td{border-bottom:1px solid #3a2a4b;color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvbk-t{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvpl2{border:1.5px solid #3e2f54}
+:where(:root[data-theme=dark]) .dvpl2 div{color:#bfb4d0}
+:where(:root[data-theme=dark]) .dvpl2 div>b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvpl2:has(input:checked){background:#231930}
+:where(:root[data-theme=dark]) .dvterms{background:#352e1b;border:1px solid #746641}
+:where(:root[data-theme=dark]) .dvterms>b{color:#eddeb7}
+:where(:root[data-theme=dark]) .dvrep-k div{background:#231930}
+:where(:root[data-theme=dark]) .dvrep-k b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvrep-k small{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvhb em{color:#b0aabd}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
