@@ -796,6 +796,33 @@
 :where(:root[data-theme=dark]) .pm-role.adm{border-color:#5a3232;background:#2b1616}
 :where(:root[data-theme=dark]) .pm-mt{color:#cbb4e5;border-bottom:2px solid #3a2b4c}
 :where(:root[data-theme=dark]) .pm-chip{background:#231a32;color:#cbb4e5}
+:where(:root[data-theme=dark]) .tk{background:#1d1526;border:1px solid #3b2c4e}
+:where(:root[data-theme=dark]) .tk-hd{background:linear-gradient(120deg,#231930,#1d1526)}
+:where(:root[data-theme=dark]) .tk.past .tk-hd{background:linear-gradient(120deg,#21212c,#1d1526)}
+:where(:root[data-theme=dark]) .tk-ttl small{color:#aceac7}
+:where(:root[data-theme=dark]) .tk.past .tk-ttl small{color:#b0aabd}
+:where(:root[data-theme=dark]) .tk-ttl h3{color:#d6c5eb}
+:where(:root[data-theme=dark]) .tk-ttl span{color:#b0aabd}
+:where(:root[data-theme=dark]) .tk-cut i{background:var(--bg,#231a32);border:1px solid #3b2c4e}
+:where(:root[data-theme=dark]) .tk-cut span{border-top:2px dashed #403055}
+:where(:root[data-theme=dark]) .tk-g{background:#231a32;color:#cbb4e5}
+:where(:root[data-theme=dark]) .tk-g.f{background:#1c3729;color:#aceac7}
+:where(:root[data-theme=dark]) .tk-g.c{background:#372e1c;color:#ead4ab}
+:where(:root[data-theme=dark]) .tk-ring{background:conic-gradient(#22a06b calc(var(--p)*1%),#2a1d39 0)}
+:where(:root[data-theme=dark]) .tk-ring>div{background:#1d1526}
+:where(:root[data-theme=dark]) .tk-ring b{color:#aceac7}
+:where(:root[data-theme=dark]) .tk-ring small{color:#b0aabd}
+:where(:root[data-theme=dark]) .tk-mn>div{background:#1f172c}
+:where(:root[data-theme=dark]) .tk-mn small{color:#b0aabd}
+:where(:root[data-theme=dark]) .tk-mn b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .tk-mn .g{background:#3a331e}
+:where(:root[data-theme=dark]) .tk-mn .g b{color:#ead4ab}
+:where(:root[data-theme=dark]) .tk-mn .ok b{color:#aceac7}
+:where(:root[data-theme=dark]) .tk-mn .bad{background:#321a1a}
+:where(:root[data-theme=dark]) .tk-mn .bad b{color:#e3968e}
+:where(:root[data-theme=dark]) .tk-ft{border-top:1px solid #3a2a4b;color:#b0aabd}
+:where(:root[data-theme=dark]) .tk-go{color:#c1a4e2}
+:where(:root[data-theme=dark]) .tk-empty{background:#1d1526;border:1px dashed #43335a;color:#b0aabd}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

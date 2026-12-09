@@ -113,12 +113,34 @@ function myBookingCard(b, a) {
 function myTripsView() {
   const all = (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity);
   const past = all.filter(b => actIsPast(b.activity)), cur = all.filter(b => !past.includes(b));
-  const card = b => `<div class="card act-card${past.includes(b) ? ' past' : ''}" data-trip="${b.activity.id}" style="cursor:pointer"><div class="row" style="align-items:flex-start;gap:8px"><h3 style="margin:0;flex:1">🚌 ${esc(b.activity.title)}</h3>${bkPill(b.status)}</div>
-      <div class="muted" style="margin-top:4px">${dt(b.activity.start_date)} · ${esc(b.booking_no)}</div>
-      <div class="row" style="margin-top:8px;gap:6px"><span class="pill">👥 ${numAr(b.people.length)} فرد</span><span class="pill">${money(b.total)} ج</span>${+b.paid ? `<span class="pill ok">مدفوع ${money(b.paid)}</span>` : ''}${+b.total > +b.paid ? `<span class="pill bad">متبقٍ ${money(+b.total - +b.paid)}</span>` : ''}</div></div>`;
+  const sum = f => all.reduce((x, b) => x + f(b), 0), n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
+  const tot = { n: all.length, ppl: sum(b => (b.people || []).length), sub: sum(b => +b.subsidy || 0), paid: sum(bkPaidAll), rest: sum(bkRest) };
+  const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
+  const MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const card = b => {
+    const a = b.activity, d = String(a.start_date || ''), ppl = b.people || [], isPast = past.includes(b);
+    const need = +b.total || 0, pd = bkPaidAll(b), rest = bkRest(b), pct = need ? Math.min(100, Math.round(pd / need * 100)) : 100;
+    const sup = ppl.some(p => /مشرف/.test(p.relation || ''));
+    const grp = [['m', '👤', ppl.filter(isMem).length, 'عضو'], ['f', '👪', ppl.filter(p => !isMem(p) && !isComp(p)).length, 'أسرة'], ['c', '🧳', ppl.filter(isComp).length, 'مرافق']].filter(x => x[2]);
+    return `<div class="tk${isPast ? ' past' : ''}" data-trip="${a.id}">
+      <div class="tk-hd"><div class="tk-day"><b>${numAr(+d.slice(8, 10) || 0)}</b><span>${MON[(+d.slice(5, 7) || 1) - 1]}</span><span>${d.slice(0, 4).replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c])}</span></div>
+        <div class="tk-ttl"><small>${isPast ? '✓ نشاط منتهٍ' : '● حجز قادم'}${sup ? ' · 🧑‍✈️ مشرف الرحلة' : ''}</small><h3>${esc(a.title)}</h3>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}</div></div>
+      <div class="tk-cut"><i></i><span></span><i></i></div>
+      <div class="tk-bd">
+        <div class="tk-ppl">${grp.map(([c, i, n, l]) => `<div class="tk-g ${c}"><em>${i}</em><b>${numAr(n)}</b><small>${l}</small></div>`).join('')}</div>
+        <div class="tk-ring" style="--p:${pct}"><div><b>${numAr(pct)}٪</b><small>مسدّد</small></div></div>
+      </div>
+      <div class="tk-mn"><div><small>المطلوب</small><b>${n0(need)}</b></div>${+b.subsidy ? `<div class="g"><small>دعم النقابة</small><b>${n0(b.subsidy)}</b></div>` : ''}<div class="ok"><small>المدفوع</small><b>${n0(pd)}</b></div>${rest > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${n0(rest)}</b></div>` : ''}</div>
+      <div class="tk-ft"><span class="dt" dir="rtl" style="unicode-bidi:plaintext">${esc(b.booking_no)}</span>${bkPill(b.status)}<span class="tk-go">التفاصيل ‹</span></div></div>`;
+  };
   return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
-    <div class="act-sec"><h3>🎫 حجوزاتي الحالية <small>${numAr(cur.length)}</small></h3><div class="act-grid">${cur.map(card).join('') || '<div class="card empty">لا توجد حجوزات حالية</div>'}</div></div>
-    <div class="act-sec"><h3>✅ أنشطة شاركت فيها <small>${numAr(past.length)}</small></h3><div class="act-grid">${past.map(card).join('') || '<div class="card empty">لم تشارك في أنشطة سابقة بعد</div>'}</div></div>`;
+    <div class="tkh"><div class="tkh-bg"></div>
+      <div class="tkh-top"><span class="tkh-ic">🎫</span><div><h2>حجوزاتي</h2><small>رحلاتك وأنشطتك ومتابعة السداد</small></div></div>
+      <div class="tkh-big"><small>إجمالي ما قدّمته لك النقابة من دعم</small><b>${n0(tot.sub)} <i>ج.م</i></b></div>
+      <div class="tkh-ks"><div><b>${numAr(tot.n)}</b><small>حجز</small></div><div><b>${numAr(tot.ppl)}</b><small>فرد شارك</small></div>
+        <div class="${tot.rest > 0.01 ? 'bad' : 'ok'}"><b>${tot.rest > 0.01 ? n0(tot.rest) : '✓'}</b><small>${tot.rest > 0.01 ? 'متبقٍ عليك' : 'لا مستحقات عليك'}</small></div></div></div>
+    <div class="act-sec"><h3>🟢 حجوزات قادمة <small>${numAr(cur.length)}</small></h3>${cur.map(card).join('') || '<div class="tk-empty"><i>🧭</i><b>لا توجد حجوزات قادمة</b><a class="btn sm" href="#/trips">تصفّح الأنشطة المفتوحة</a></div>'}</div>
+    <div class="act-sec"><h3>✅ أنشطة شاركت فيها <small>${numAr(past.length)}</small></h3>${past.map(card).join('') || '<div class="tk-empty"><i>🌱</i><b>لم تشارك في أنشطة سابقة بعد</b></div>'}</div>`;
 }
 function actAdminView() {
   const a = S.trip, s = S.actSum || {}, items = S.actBk || [], invs = a?.invitees || []; if (!a) return '';
