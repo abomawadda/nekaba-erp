@@ -1474,6 +1474,14 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
   const totSub = confirmed.reduce((s, b) => s + (+b.subsidy || 0), 0);
   const totRest = Math.max(0, totReq - totPaid - totDirect);   // الدفع المباشر خارج الصندوق يُحسب سداداً
   const sups = (a.supervisors || []).map(s => `${esc(s.full_name)} (${esc(s.task || 'مشرف')})`).join(' · ') || 'لم يُحدد بعد';
+  // ضيوف من خارج النقابة (طلبات مؤكدة) — تصل للإدارة فقط
+  const gsts = a.guests || [], gstN = gsts.reduce((x, g) => x + 1 + (+g.companions || 0), 0);
+  const gstSec = (bus) => gsts.length ? `<div class="ed-sec">الضيوف من خارج النقابة العامة (${numAr(gsts.length)} طلب، ${numAr(gstN)} أفراد)</div>
+    <table class="ed-tbl tp-tbl"><thead><tr><th class="c" style="width:28px">م</th><th class="c" style="width:84px">رقم الطلب</th><th>اسم الضيف</th><th class="c" style="width:60px">الأفراد</th><th class="c" style="width:92px">الموبايل</th>${bus ? '<th class="c" style="width:74px">تفقد (ذهاب/عودة)</th>' : '<th class="n" style="width:70px">المبلغ</th><th class="n" style="width:70px">المسدّد</th>'}</tr></thead>
+    <tbody>${gsts.map((g, i) => `<tr class="tp-r tp-main"><td class="c">${numAr(i + 1)}</td><td class="c"><span class="dt">${esc(g.booking_no || g.member_no || '')}</span></td>
+      <td class="tp-nm"><b>${esc(g.full_name)}</b> <small class="muted">${esc(g.member_no || '')}${g.org ? ' — ' + esc(g.org) : ''}</small></td>
+      <td class="c">${numAr(1 + (+g.companions || 0))}</td><td class="c"><span class="dt">${esc(g.phone || '—')}</span></td>
+      ${bus ? '<td class="c tp-chk">☐ ذ &nbsp; ☐ ع</td>' : `<td class="n">${money(g.amount)}</td><td class="n">${money(g.paid)}</td>`}</tr>`).join('')}</tbody></table>` : '';
   const invSecHTML = invs.length ? `<div class="ed-sec">المدعوون للحفل بدون تحمل مالي أو ميزة (${numAr(invs.length)} مدعو)</div>
     <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>اسم المدعو</th><th>الصفة الوظيفية</th><th>الجهة</th><th class="c" style="width:95px">الموبايل</th><th>ملاحظات</th></tr></thead>
     <tbody>${invs.map((iv, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(iv.full_name)}</b></td><td>${esc(iv.job_title)}</td><td>${esc(iv.organization || '—')}</td><td class="c"><span class="dt">${esc(iv.phone || '—')}</span></td><td>${esc(iv.notes || 'بدون تحمل أو ميزة')}</td></tr>`).join('')}</tbody></table>` : '';
@@ -1502,19 +1510,19 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     return erpDoc({
       kind: 'كشف تسكين وتفقد الرحلة', code: 'TRIP-BUS',
       refLbl: 'تاريخ الرحلة', refNo: String(a.start_date || ''), date: a.start_date,
-      ctrl: [['الوجهة', a.location || '—'], ['إجمالي المشاركين', `${numAr(pax.length + invs.length)} فرد`]],
+      ctrl: [['الوجهة', a.location || '—'], ['إجمالي المشاركين', `${numAr(pax.length + invs.length + gstN)} فرد`]],
       title: `كشف تسكين المقاعد وتفقد المشرفين — ${esc(a.title)}`,
       sub: `الوجهة: ${esc(a.location || '—')} · من ${dt(a.start_date)} إلى ${dt(a.end_date || a.start_date)} · المشرفون: ${sups}`,
-      status: `${numAr(pax.length + invs.length)} مقعد / مشارك`, statusCls: 'ok',
+      status: `${numAr(pax.length + invs.length + gstN)} مقعد / مشارك`, statusCls: 'ok',
       body: edGrid([
-        [4, 'إجمالي السعة المقررة / المشغول', `${numAr(a.capacity)} / <b>${numAr(pax.length + invs.length)} مقعد</b>`],
+        [4, 'إجمالي السعة المقررة / المشغول', `${numAr(a.capacity)} / <b>${numAr(pax.length + invs.length + gstN)} مقعد</b>`],
         [4, 'نقطة وموعد التجمع والانطلاق', esc((a.program && a.program[0] && (a.program[0].time ? a.program[0].time + ' — ' + a.program[0].text : a.program[0].text)) || a.location || 'مقر اللجنة النقابية')],
         [4, 'مشرفو الفوج المعتمدون', sups],
       ]) + `<div class="ed-sec">قائمة تسكين المقاعد وتفقد الركاب (ذهاباً وعودةً)</div>
         <table class="ed-tbl tp-tbl">
           <thead><tr><th class="c" style="width:44px">المقعد</th><th class="c" style="width:28px">م</th><th>الراكب (العضو ثم أسرته ومرافقوه)</th><th class="c" style="width:74px">الصلة</th><th class="c" style="width:92px">موبايل التواصل</th><th class="c" style="width:78px">السداد</th><th class="c" style="width:74px">تفقد (ذهاب/عودة)</th></tr></thead>
           <tbody>${pRows}</tbody>
-        </table>` + invSecHTML
+        </table>` + gstSec(true) + invSecHTML
     });
   }
 
@@ -1561,7 +1569,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     status: totRest > 0.01 ? `متبقي للتحصيل ${money(totRest)} ج.م` : 'مكتمل التحصيل ✓',
     statusCls: totRest > 0.01 ? 'warn' : 'ok',
     body: edMoney(mode === 'unpaid' ? totRest : (totPaid > 0 ? totPaid : totDirect), mode === 'unpaid' ? 'إجمالي المبالغ المتبقية المطلوب تحصيلها قبل الرحلة' : (totPaid > 0 ? 'إجمالي الاشتراكات المحصّلة فعلياً بإيصالات رسمية' : 'إجمالي المبالغ المحصّلة من الأعضاء (خارج الصندوق — بدون ترحيل للخزينة)')) + edGrid([
-      [3, 'السعة / المقاعد المحجوزة', `${numAr(a.capacity)} / <b>${numAr(sum?.used ?? sum?.seats_used ?? confirmed.reduce((x, b) => x + (b.people || []).length, 0) + invs.length)} مقعد</b>`],
+      [3, 'السعة / المقاعد المحجوزة', `${numAr(a.capacity)} / <b>${numAr(sum?.used ?? sum?.seats_used ?? confirmed.reduce((x, b) => x + (b.people || []).length, 0) + invs.length + gstN)} مقعد</b>`],
       [3, 'إجمالي الاشتراكات المطلوبة', `<b>${money(totReq)} ج.م</b>`],
       [3, totDirect > 0 ? 'تحصيل مباشر (خارج الصندوق)' : 'المحصّل الفعلي / المتبقي', totDirect > 0 ? `<b style="color:#166534">${money(totDirect)} ج.م</b>` : `<b style="color:#166534">${money(totPaid)}</b> / <b style="color:#b91c1c">${money(totRest)}</b>`],
       [3, 'إجمالي دعم اللجنة النقابية', `<b>${money(totSub)} ج.م</b>`],
@@ -1590,7 +1598,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
             <th colspan="2"></th>
           </tr>
         </tfoot>
-      </table>` + (mode === 'full' ? invSecHTML : '') + waitRows
+      </table>` + (mode === 'full' ? gstSec(false) + invSecHTML : '') + waitRows
   });
 }
 
