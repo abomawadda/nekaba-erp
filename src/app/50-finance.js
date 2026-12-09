@@ -1481,7 +1481,8 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
   if (mode === 'bus') {
     // كل حجز مجموعة: العضو الأساسي ثم أسرته ومرافقوه متفرّعون منه؛ الموبايل والسداد مرة واحدة للمجموعة
     const grp = confirmed.map(b => {
-      const ppl = (b.people || []).slice().sort((x, y) => ((x.relation || 'عضو') === 'عضو' ? -1 : 0) - ((y.relation || 'عضو') === 'عضو' ? -1 : 0) || (+x.seat_no || 9999) - (+y.seat_no || 9999));
+      const mem = p => ['عضو', 'العضو'].includes(p.relation || 'عضو') ? -1 : 0;
+      const ppl = (b.people || []).slice().sort((x, y) => mem(x) - mem(y) || (+x.seat_no || 9999) - (+y.seat_no || 9999));
       return { b, ppl, first: Math.min(...ppl.map(p => +p.seat_no || 9999), 9999), ok: (+b.paid || 0) + (+b.direct_paid || 0) >= (+b.total || 0) - 0.01,
         rest: Math.max(0, (+b.total || 0) - (+b.paid || 0) - (+b.direct_paid || 0)) };
     }).filter(g => g.ppl.length).sort((x, y) => x.first - y.first);
@@ -1522,7 +1523,8 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     const rest = Math.max(0, (+b.total || 0) - (+b.paid || 0) - (+b.direct_paid || 0));
     const rcpts = (b.payments || []).filter(p => +p.amount > 0).map(p => p.receipt_no).filter(Boolean).join('، ') || (+b.direct_paid > 0 ? 'تحصيل مباشر' : '—');
     const seats = (b.people || []).map(p => p.seat_no).filter(Boolean).join('، ') || '—';
-    const others = (b.people || []).filter(p => (p.relation || 'عضو') !== 'عضو');
+    const isMem = p => ['عضو', 'العضو'].includes(p.relation || 'عضو');
+    const others = (b.people || []).filter(p => !isMem(p));
     const names = others.map(p => `<span class="tp-chip">${esc(p.full_name)} <i>${esc(p.relation || 'مرافق')}${p.seat_no ? ' · م' + numAr(p.seat_no) : ''}</i></span>`).join('');
     const paidCell = +b.direct_paid > 0 && +b.paid <= 0
       ? `<b>${money(b.direct_paid)}</b><div style="font-size:9.5px;color:#64748b">خارج الصندوق</div>`
