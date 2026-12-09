@@ -575,6 +575,8 @@ function bindPage(gridOnly) {
     if (!confirm('إنهاء هذا التكليف الآن؟')) return; const r = await call('SYS_ROLE_TEMP_END', { username, role }); if (!r.success) return toast(r.message, true); toast('انتهى التكليف ✓'); render(); });
   app.querySelectorAll('[data-act=roleNew]').forEach(b => b.onclick = () => openModal(roleForm(null), bindRoleForm));
   app.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { const r = S.sys.roles.find(x => x.code === b.dataset.role); openModal(roleForm(r), bindRoleForm); });
+  app.querySelectorAll('[data-pmv]').forEach(b => b.onclick = () => { S.pmView = b.dataset.pmv; S.pmOpen = true; render(); });
+  { const pb = app.querySelector('#pmBox'); if (pb) pb.ontoggle = () => { S.pmOpen = pb.open; }; }
   app.querySelectorAll('[data-roledel]').forEach(b => b.onclick = async () => { if (!confirm('حذف هذا الدور المخصّص؟')) return;
     const r = await call('SYS_ROLE_DELETE', { code: b.dataset.roledel }); if (!r.success) return toast(r.message, true); toast('حُذف ✓'); render(); });
   app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openUserDetail(u); });

@@ -874,6 +874,20 @@ function mfaNudge() {
   return `<a class="alert warn sec-nudge" href="#/account">🔐 دورك يتطلب <b>التحقق بخطوتين</b> — فعّله من «حسابي ← الأمان»${d ? `. متبقٍ <b>${numAr(d)} يوم</b> وبعدها تُوقف صلاحيات الدور حتى التفعيل` : ''}.</a>`;
 }
 const roleName = c => ((S.sys && S.sys.roles) || []).find(r => r.code === c)?.name || c;
+const PM_MOD = { core: '👥 الأعضاء والمنظومة', governance: '🏛️ المجلس والقرارات', finance: '📒 الماليات', treasury: '💰 الخزينة', benefits: '🎁 المزايا', activities: '🚌 الأنشطة والرحلات', grants: '🤝 المنح', hr: '🧑‍💼 شئون العاملين', medical: '🩺 الرعاية الطبية', social: '❤️ الخدمات الاجتماعية', reports: '📊 التقارير', audit: '🔎 المراجعة' };
+function permMatrixHTML(roles, perms) {
+  const v = S.pmView || 'role', rs = roles.filter(r => r.kind !== 'admin'), adm = roles.filter(r => r.kind === 'admin');
+  const mods = [...new Set(perms.map(p => p.module))], has = (r, c) => (r.perms || []).find(y => y.code === c);
+  const tag = x => x.max != null ? ` <span class="pill warn" title="حد أقصى">حد ${numAr(x.max)}</span>` : '';
+  const tabs = `<div class="seg pm-tabs"><button class="btn sm ${v === 'role' ? '' : 'sec'}" data-pmv="role">🎭 حسب الدور</button><button class="btn sm ${v === 'mod' ? '' : 'sec'}" data-pmv="mod">🧩 حسب الصلاحية</button></div>`;
+  const byRole = `<div class="pm-roles">${rs.map(r => { const own = mods.map(m => [m, perms.filter(p => p.module === m && has(r, p.code))]).filter(x => x[1].length);
+    return `<div class="pm-role"><div class="pm-rh"><b>${esc(r.name)}</b><span class="pill">${numAr(own.reduce((a, x) => a + x[1].length, 0))} صلاحية</span>${r.mfa ? ' 🔐' : ''}</div>
+      ${own.length ? own.map(([m, ps]) => `<div class="pm-mod"><small>${PM_MOD[m] || esc(m)}</small><div>${ps.map(p => `<span class="pm-chip">${esc(p.name)}${tag(has(r, p.code))}</span>`).join('')}</div></div>`).join('') : '<div class="muted">صلاحيات العضو فقط</div>'}</div>`; }).join('')}
+    ${adm.map(r => `<div class="pm-role adm"><div class="pm-rh"><b>${esc(r.name)}</b><span class="pill bad">كل الصلاحيات</span></div></div>`).join('')}</div>`;
+  const byMod = `<div class="pm-mods">${mods.map(m => `<div class="pm-mg"><div class="pm-mt">${PM_MOD[m] || esc(m)}</div>${perms.filter(p => p.module === m).map(p => { const who = rs.filter(r => has(r, p.code));
+    return `<div class="pm-pr"><span class="pm-pn">${esc(p.name)}</span><div>${who.map(r => `<span class="pm-chip">${esc(r.name)}${tag(has(r, p.code))}</span>`).join('') || '<span class="muted" style="font-size:12px">مدير النظام فقط</span>'}</div></div>`; }).join('')}</div>`).join('')}</div>`;
+  return `<details class="card" ${S.pmOpen ? 'open' : ''} id="pmBox"><summary><b>🧩 مصفوفة الصلاحيات الكاملة</b></summary><div style="margin-top:10px">${tabs}${v === 'role' ? byRole : byMod}</div></details>`;
+}
 function usersView() {
   const d = S.sys || {}, users = d.users || [], roles = d.roles || [], perms = d.perms || [];
   return `${reviewCard(d)}<div class="card row"><button class="btn" data-act="userNew">+ مستخدم جديد</button><span class="muted" style="flex:1">${numAr(users.filter(u => u.active).length)} مستخدم نشط من ${numAr(users.length)}</span></div>
@@ -892,10 +906,7 @@ function usersView() {
         <small class="muted">${esc(r.description || (r.kind === 'admin' ? 'كل الصلاحيات في المنظومة' : ''))}</small>
         <div class="rl-m"><span>👥 ${numAr(r.users || 0)} مستخدم</span><span>🧩 ${r.kind === 'admin' ? 'الكل' : numAr((r.perms || []).length) + ' صلاحية'}</span></div>
         ${r.kind === 'admin' ? '' : `<div class="rl-a"><button class="btn sm sec" data-role="${esc(r.code)}">✏️ تعديل</button>${r.custom && !+r.users ? `<button class="btn sm bad" data-roledel="${esc(r.code)}">🗑️</button>` : ''}</div>`}</div>`).join('')}</div></div>
-    <details class="card"><summary><b>🧩 مصفوفة الصلاحيات الكاملة</b></summary>
-      <div class="gtw" style="margin-top:10px"><table class="pm"><thead><tr><th>الصلاحية</th>${roles.map(r => `<th>${esc(r.name)}</th>`).join('')}</tr></thead><tbody>
-      ${perms.map(pm => `<tr><td><span class="muted">${esc(pm.module)}</span> ${esc(pm.name)}</td>${roles.map(r => { const x = r.kind === 'admin' ? { max: null } : (r.perms || []).find(y => y.code === pm.code);
-        return `<td class="c">${x ? (x.max != null ? `<span class="pill warn">${numAr(x.max)}</span>` : '<b class="dot">⬤</b>') : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+    ${permMatrixHTML(roles, perms)}`;
 }
 // ───────── المرحلة د: المراجعة الدورية + تنبيهات الأمان + ملف المستخدم ─────────
 function reviewCard(d) {
@@ -8845,6 +8856,8 @@ function bindPage(gridOnly) {
     if (!confirm('إنهاء هذا التكليف الآن؟')) return; const r = await call('SYS_ROLE_TEMP_END', { username, role }); if (!r.success) return toast(r.message, true); toast('انتهى التكليف ✓'); render(); });
   app.querySelectorAll('[data-act=roleNew]').forEach(b => b.onclick = () => openModal(roleForm(null), bindRoleForm));
   app.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { const r = S.sys.roles.find(x => x.code === b.dataset.role); openModal(roleForm(r), bindRoleForm); });
+  app.querySelectorAll('[data-pmv]').forEach(b => b.onclick = () => { S.pmView = b.dataset.pmv; S.pmOpen = true; render(); });
+  { const pb = app.querySelector('#pmBox'); if (pb) pb.ontoggle = () => { S.pmOpen = pb.open; }; }
   app.querySelectorAll('[data-roledel]').forEach(b => b.onclick = async () => { if (!confirm('حذف هذا الدور المخصّص؟')) return;
     const r = await call('SYS_ROLE_DELETE', { code: b.dataset.roledel }); if (!r.success) return toast(r.message, true); toast('حُذف ✓'); render(); });
   app.querySelectorAll('[data-user]').forEach(tr => tr.onclick = () => { const u = S.sys.users.find(x => x.username === tr.dataset.user); openUserDetail(u); });
