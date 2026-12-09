@@ -2416,3 +2416,8 @@ body.upd-mode .main{margin-inline-start:0!important}
 .pill.ben-nat.ok{background:#dcfce7;color:#166534}
 .pill.ben-nat.info{background:#e0f2fe;color:#075985}
 .pill.ben-nat.warn{background:#fef3c7;color:#92400e}
+/* جداول توزيع المزايا: محاذاة موحّدة للعناوين والبيانات */
+.pm.bd-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.pm.bd-tbl th,.pm.bd-tbl td{text-align:right;vertical-align:middle;padding:8px 10px}
+.pm.bd-tbl .num{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pm.bd-tbl td:last-child{color:var(--mute);font-size:12px}
