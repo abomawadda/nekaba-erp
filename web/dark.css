@@ -926,6 +926,10 @@
 :where(:root[data-theme=dark]) .dvc2-q.cash{color:#ebd7b1}
 :where(:root[data-theme=dark]) .dvpay span{border:1.5px solid #3e2f54}
 :where(:root[data-theme=dark]) .dvpay input:checked+span{background:#231930}
+:where(:root[data-theme=dark]) .dvart{background:radial-gradient(circle at 70% 25%,color-mix(in srgb,var(--c2) 30%,#1d1526),#1d1526 70%)}
+:where(:root[data-theme=dark]) .dvplh{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvplr b{color:#aceac7}
+:where(:root[data-theme=dark]) .dvplx{background:#351b1b;color:#e69e99}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
