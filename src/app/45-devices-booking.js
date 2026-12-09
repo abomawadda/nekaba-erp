@@ -2,7 +2,7 @@
 // ───────── حجز الأجهزة (تنظيم ودعم فقط — لا أثر مالي) ─────────
 // مرحلة الحجز (ترتيب بالثانية، الأعداد مخفية عن العضو) ثم مرحلة التأكيد المنفصلة (للمسئولين).
 // الأولوية لمن لم يستفد سابقاً: تظهر للمسئول والإدارة فقط.
-const DVB_ICON = { mobile: '📱', laptop: '💻', acc: '🎧' };
+const DVB_ICON = { mobile: '📱', laptop: '💻', acc: '🎧', gaming: '🎮', cordless: '☎️', router: '📶', mifi: '📡', repeater: '🔁', simrouter: '📲' };
 const dvbIcon = (t, types) => ((types || S.dvbTypes || []).find(x => x.code === t) || {}).icon || DVB_ICON[t] || '📦';
 const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 const dvbTs = v => { if (!v) return ''; const d = new Date(v), p = n => String(n).padStart(2, '0');
@@ -10,7 +10,11 @@ const dvbTs = v => { if (!v) return ''; const d = new Date(v), p = n => String(n
 
 // صورة افتراضية حسب الماركة والنوع (رسم داخلي بألوان الماركة — بلا روابط خارجية ولا شعارات رسمية)
 const DVB_BRANDS = {
-  samsung: ['#1428A0', '#4b6cf7', 'SAMSUNG', '800;letter-spacing:2px'], apple: ['#1d1d1f', '#8e8e93', 'iPhone', '600;letter-spacing:.5px'],
+  'tp-link': ['#0b8f86', '#4acbc0', 'tp-link', '700'], panasonic: ['#0041c0', '#5c8bf0', 'Panasonic', '700'], gigaset: ['#d1004d', '#ff5c91', 'gigaset', '700'],
+  alcatel: ['#3d4fe0', '#8e9bff', 'alcatel', '700'], zte: ['#0068b7', '#47a3eb', 'ZTE', '800;letter-spacing:2px'], tenda: ['#e8590c', '#ffa26b', 'Tenda', '700'],
+  mercusys: ['#5a2fd6', '#a48bff', 'MERCUSYS', '700;letter-spacing:1px'], 'd-link': ['#0d79b6', '#56b7ea', 'D-Link', '700'], philips: ['#0b5ed7', '#6ea8fe', 'PHILIPS', '700;letter-spacing:2px'],
+  microsoft: ['#107c10', '#5fd35f', 'Xbox', '700'], nintendo: ['#e60012', '#ff6b74', 'Nintendo', '700'],
+  samsung: ['#1428A0', '#4b6cf7', 'SAMSUNG', '800;letter-spacing:2px'], apple: ['#1d1d1f', '#8e8e93', 'Apple', '600;letter-spacing:.5px'],
   xiaomi: ['#FF6900', '#ffa45c', 'Xiaomi', '700'], redmi: ['#E31B23', '#ff7a7f', 'Redmi', '800'], oppo: ['#1BA784', '#7ee2c4', 'oppo', '700;letter-spacing:2px'],
   realme: ['#d9a900', '#FFC915', 'realme', '800'], vivo: ['#415FFF', '#93a6ff', 'vivo', '700;letter-spacing:1px'], honor: ['#0b1e3f', '#3d78d8', 'HONOR', '700;letter-spacing:3px'],
   huawei: ['#CF0A2C', '#ff6b81', 'HUAWEI', '700;letter-spacing:2px'], infinix: ['#111', '#56d364', 'Infinix', '800'], tecno: ['#0055FF', '#7aa7ff', 'TECNO', '800;letter-spacing:2px'],
@@ -19,16 +23,82 @@ const DVB_BRANDS = {
   acer: ['#4b8a00', '#83B81A', 'acer', '800'], msi: ['#c00', '#ff6b6b', 'MSI', '900'], anker: ['#00A7E1', '#7ddcff', 'ANKER', '800;letter-spacing:2px'],
   jbl: ['#FF3300', '#ff8a66', 'JBL', '900'], sony: ['#111', '#888', 'SONY', '700;letter-spacing:3px'], baseus: ['#222', '#f0b429', 'Baseus', '700'], oraimo: ['#1a8f3c', '#7bd88f', 'oraimo', '800'],
 };
-function dvbArt(i, big) {
+function dvbKind(i) {
+  const t = [i.product, i.model, (i.specs || {})['النوع'], i.capacity].join(' ').toLowerCase();
+  const has = (...w) => w.some(x => t.includes(x));
+  const tk = { gaming: 'console', cordless: 'cordless', router: 'router', mifi: 'mifi', repeater: 'repeater', simrouter: 'simrouter' }[i.type_code];
+  if (tk) return tk;
+  if (i.type_code === 'laptop' || has('laptop', 'لابتوب', 'macbook', 'notebook', 'vivobook', 'ideapad', 'thinkpad', 'aspire', 'inspiron')) return 'laptop';
+  if (has('tab', 'تابلت', 'ipad')) return 'tablet';
+  if (has('watch', 'ساعة')) return 'watch';
+  if (has('باور', 'power', 'mah')) return 'power';
+  if (has('كابل', 'cable', 'وصلة', 'وصله')) return 'cable';
+  if (has('buds', 'pods', 'ايربود', 'إيربود', 'earbud', 'tws')) return 'buds';
+  if (has('شاحن', 'charger', 'adapter', 'رأس')) return 'charger';
+  if (has('flip', 'speaker', 'سبيكر', 'مكبر', 'charge ', 'go ')) return 'speaker';
+  if (has('سماعة', 'headphone', 'tune', 'headset', 'wh-', 'هيدفون')) return 'head';
+  return i.type_code === 'acc' ? 'buds' : 'phone';
+}
+function dvbArt(i) {
   const k = String(i.brand || '').trim().toLowerCase().split(/\s+/)[0], b = DVB_BRANDS[k] || ['#4a1f80', '#9b5de5', i.brand || '', '700'];
-  const [c1, c2, name, fw] = b, t = i.type_code, id = 'g' + Math.random().toString(36).slice(2, 7);
-  const scr = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`;
-  const dev = t === 'laptop'
-    ? `<rect x="22" y="22" width="116" height="74" rx="6" fill="#2b2b2b"/><rect x="27" y="27" width="106" height="64" rx="3" fill="url(#${id})"/><path d="M10 100h140l-8 10H18z" fill="#c9c9cf"/><rect x="66" y="100" width="28" height="3" rx="1.5" fill="#9a9aa2"/>`
-    : t === 'acc'
-    ? `<path d="M40 82a40 40 0 0 1 80 0" fill="none" stroke="url(#${id})" stroke-width="9" stroke-linecap="round"/><rect x="28" y="74" width="22" height="34" rx="9" fill="url(#${id})"/><rect x="110" y="74" width="22" height="34" rx="9" fill="url(#${id})"/>`
-    : `<rect x="52" y="8" width="56" height="108" rx="12" fill="#1c1c1e"/><rect x="56" y="12" width="48" height="100" rx="9" fill="url(#${id})"/><rect x="72" y="15" width="16" height="4" rx="2" fill="#1c1c1e"/><circle cx="80" cy="64" r="13" fill="rgba(255,255,255,.18)"/>`;
-  return `<div class="dvart" style="--c1:${c1};--c2:${c2}"><svg viewBox="0 0 160 120" aria-hidden="true">${scr}${dev}</svg>${name ? `<b class="dvart-b" style="font-weight:${fw}">${esc(name)}</b>` : ''}</div>`;
+  const [c1, c2, name, fw] = b, kind = dvbKind(i), u = Math.random().toString(36).slice(2, 7), g = 'g' + u, m = 'm' + u, sh = 's' + u;
+  const defs = `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+    <linearGradient id="${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f6"/><stop offset="1" stop-color="#c9cad0"/></linearGradient>
+    <radialGradient id="${sh}"><stop offset="0" stop-color="rgba(0,0,0,.28)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/></radialGradient></defs>`;
+  const lens = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0d0d10" stroke="#3a3a40" stroke-width="1.2"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${r * .28}" fill="rgba(140,170,255,.55)"/>`;
+  const cam = k === 'apple' ? `<rect x="80" y="14" width="30" height="30" rx="8" fill="rgba(255,255,255,.22)"/>${lens(88, 22, 5.5)}${lens(88, 36, 5.5)}${lens(102, 29, 5.5)}`
+    : k === 'samsung' ? `${lens(86, 20, 5.5)}${lens(86, 33, 5.5)}${lens(86, 46, 5.5)}<circle cx="97" cy="20" r="1.8" fill="#fff8d0"/>`
+    : `<rect x="78" y="13" width="34" height="34" rx="17" fill="rgba(0,0,0,.25)"/>${lens(88, 24, 5)}${lens(102, 24, 5)}${lens(95, 37, 5)}`;
+  const art = {
+    phone: `<ellipse cx="80" cy="114" rx="52" ry="5" fill="url(#${sh})"/>
+      <g transform="rotate(-8 95 60)"><rect x="74" y="6" width="50" height="104" rx="11" fill="url(#${g})" stroke="rgba(0,0,0,.25)"/>${cam}</g>
+      <rect x="38" y="12" width="50" height="102" rx="11" fill="#111"/><rect x="40.5" y="14.5" width="45" height="97" rx="9" fill="url(#${g})" opacity=".92"/>
+      <path d="M40.5 60c18-10 30 8 45-4v46a9 9 0 0 1-9 9H49.5a9 9 0 0 1-9-9z" fill="rgba(255,255,255,.16)"/><circle cx="63" cy="20" r="2.4" fill="#000"/>
+      <text x="63" y="45" text-anchor="middle" font-size="11" font-weight="300" fill="#fff" font-family="system-ui">10:30</text>`,
+    tablet: `<ellipse cx="80" cy="112" rx="60" ry="5" fill="url(#${sh})"/><rect x="22" y="14" width="116" height="90" rx="9" fill="#151517"/><rect x="26" y="18" width="108" height="82" rx="5" fill="url(#${g})"/><path d="M26 70c30-18 60 12 108-8v30a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8z" fill="rgba(255,255,255,.15)"/>`,
+    laptop: `<ellipse cx="80" cy="112" rx="70" ry="5" fill="url(#${sh})"/><rect x="26" y="14" width="108" height="72" rx="6" fill="#1b1b1e"/><rect x="29.5" y="17.5" width="101" height="65" rx="3" fill="url(#${g})"/>
+      <path d="M29.5 60c30-16 60 10 101-6v25a3 3 0 0 1-3 3h-95a3 3 0 0 1-3-3z" fill="rgba(255,255,255,.15)"/><circle cx="80" cy="16" r="1" fill="#444"/>
+      <path d="M12 88h136l-6 9a6 6 0 0 1-5 3H23a6 6 0 0 1-5-3z" fill="url(#${m})"/><rect x="68" y="88" width="24" height="3" rx="1.5" fill="#a7a8ae"/>`,
+    buds: `<ellipse cx="80" cy="112" rx="46" ry="5" fill="url(#${sh})"/><rect x="44" y="52" width="72" height="56" rx="26" fill="url(#${m})" stroke="#b9bac0"/><path d="M44 74h72" stroke="#a9aab0" stroke-width="1.2"/>
+      <circle cx="80" cy="90" r="2" fill="${c1}"/>
+      <g><ellipse cx="58" cy="30" rx="13" ry="12" fill="#fafafa" stroke="#cfd0d5"/><rect x="52" y="34" width="9" height="26" rx="4.5" fill="#fafafa" stroke="#cfd0d5"/><ellipse cx="55" cy="28" rx="4" ry="3.5" fill="${c1}" opacity=".85"/></g>
+      <g><ellipse cx="102" cy="30" rx="13" ry="12" fill="#fafafa" stroke="#cfd0d5"/><rect x="99" y="34" width="9" height="26" rx="4.5" fill="#fafafa" stroke="#cfd0d5"/><ellipse cx="105" cy="28" rx="4" ry="3.5" fill="${c1}" opacity=".85"/></g>`,
+    console: `<ellipse cx="80" cy="114" rx="56" ry="5" fill="url(#${sh})"/><path d="M58 8q-14 0-14 14v80q0 8 8 8h18V8z" fill="#f4f4f6" stroke="#cfd0d6"/><path d="M102 8q14 0 14 14v80q0 8-8 8H90V8z" fill="#f4f4f6" stroke="#cfd0d6"/>
+      <rect x="70" y="8" width="20" height="102" rx="3" fill="#18181c"/><rect x="72" y="14" width="16" height="3" rx="1.5" fill="url(#${g})"/>
+      <g transform="translate(96 78)"><path d="M4 8q6-8 18-8h16q12 0 18 8l4 16q2 10-8 10q-6 0-10-8H18q-4 8-10 8q-10 0-8-10z" fill="#f4f4f6" stroke="#9a9aa2"/><path d="M22 6h16" stroke="url(#${g})" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="14" r="3" fill="#2a2a2e"/><circle cx="46" cy="14" r="3" fill="#2a2a2e"/></g>`,
+    cordless: `<ellipse cx="80" cy="114" rx="54" ry="5" fill="url(#${sh})"/><path d="M30 110l8-30h84l8 30z" fill="#2a2a2e"/><rect x="40" y="80" width="80" height="10" rx="4" fill="url(#${g})"/>
+      <g transform="rotate(-6 80 50)"><rect x="62" y="6" width="36" height="96" rx="12" fill="#25252a" stroke="#45454c"/><rect x="67" y="14" width="26" height="22" rx="3" fill="url(#${g})"/>
+      ${[0, 1, 2, 3].map(r => [0, 1, 2].map(c => `<circle cx="${71 + c * 9}" cy="${48 + r * 9}" r="3" fill="#c9cad0"/>`).join('')).join('')}</g>`,
+    router: `<ellipse cx="80" cy="114" rx="60" ry="5" fill="url(#${sh})"/>${[30, 58, 102, 130].map((x, n) => `<rect x="${x - 4}" y="${n % 3 ? 14 : 22}" width="8" height="${n % 3 ? 70 : 62}" rx="4" fill="#2a2a2e" transform="rotate(${(n - 1.5) * 6} ${x} 84)"/>`).join('')}
+      <path d="M18 84h124l-8 22H26z" fill="url(#${g})"/><path d="M18 84h124l-4 6H22z" fill="rgba(255,255,255,.25)"/>${[0, 1, 2, 3, 4].map(n => `<circle cx="${52 + n * 14}" cy="97" r="2.2" fill="#7CFFB2"/>`).join('')}`,
+    mifi: `<ellipse cx="80" cy="112" rx="46" ry="5" fill="url(#${sh})"/><g transform="rotate(-8 80 60)"><rect x="40" y="26" width="80" height="80" rx="18" fill="url(#${g})"/><rect x="54" y="40" width="52" height="30" rx="5" fill="#0d0d10"/>
+      <path d="M62 62v-4M68 62v-8M74 62v-12" stroke="#7CFFB2" stroke-width="3" stroke-linecap="round"/><text x="96" y="60" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">4G</text><circle cx="80" cy="88" r="6" fill="rgba(255,255,255,.35)"/></g>
+      <path d="M118 18a24 24 0 0 1 18 18M122 8a36 36 0 0 1 26 26" fill="none" stroke="url(#${g})" stroke-width="4" stroke-linecap="round"/>`,
+    repeater: `<ellipse cx="80" cy="114" rx="44" ry="5" fill="url(#${sh})"/><rect x="40" y="12" width="8" height="56" rx="4" fill="#2a2a2e" transform="rotate(-10 44 68)"/><rect x="112" y="12" width="8" height="56" rx="4" fill="#2a2a2e" transform="rotate(10 116 68)"/>
+      <rect x="44" y="44" width="72" height="66" rx="14" fill="#f4f4f6" stroke="#cfd0d6"/><rect x="52" y="52" width="56" height="50" rx="10" fill="url(#${g})"/><path d="M68 76a16 16 0 0 1 24 0M73 82a9 9 0 0 1 14 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="88" r="3" fill="#fff"/>`,
+    simrouter: `<ellipse cx="80" cy="114" rx="44" ry="5" fill="url(#${sh})"/><rect x="50" y="6" width="60" height="104" rx="14" fill="#f4f4f6" stroke="#cfd0d6"/><rect x="56" y="12" width="48" height="92" rx="10" fill="url(#${g})"/>
+      <path d="M68 50v-6M76 50v-12M84 50v-18M92 50v-24" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="80" y="76" fill="#fff" font-size="13" font-weight="700" font-family="sans-serif" text-anchor="middle">4G/5G</text>
+      <rect x="66" y="86" width="28" height="10" rx="2" fill="rgba(0,0,0,.3)"/><path d="M90 86l4 4v6" fill="#d8b04a"/>`,
+    head: `<ellipse cx="80" cy="114" rx="50" ry="5" fill="url(#${sh})"/><path d="M38 72V60a42 42 0 0 1 84 0v12" fill="none" stroke="#2a2a2e" stroke-width="8" stroke-linecap="round"/>
+      <path d="M38 64a42 40 0 0 1 84 0" fill="none" stroke="url(#${g})" stroke-width="3"/>
+      <rect x="22" y="64" width="30" height="44" rx="14" fill="url(#${g})"/><rect x="28" y="70" width="18" height="32" rx="9" fill="rgba(0,0,0,.25)"/>
+      <rect x="108" y="64" width="30" height="44" rx="14" fill="url(#${g})"/><rect x="114" y="70" width="18" height="32" rx="9" fill="rgba(0,0,0,.25)"/>`,
+    power: `<ellipse cx="80" cy="112" rx="50" ry="5" fill="url(#${sh})"/><g transform="rotate(-10 80 60)"><rect x="44" y="14" width="72" height="94" rx="12" fill="url(#${g})"/>
+      <rect x="44" y="14" width="72" height="94" rx="12" fill="url(#${m})" opacity=".18"/><rect x="70" y="10" width="20" height="6" rx="3" fill="#222"/><rect x="73" y="11.5" width="14" height="3" rx="1.5" fill="#666"/>
+      ${[0, 1, 2, 3].map(n => `<circle cx="${68 + n * 8}" cy="96" r="2.2" fill="${n < 3 ? '#7CFFB2' : 'rgba(255,255,255,.35)'}"/>`).join('')}
+      <text x="80" y="62" text-anchor="middle" font-size="13" font-weight="800" fill="rgba(255,255,255,.9)" font-family="system-ui">${esc(String(i.capacity || '').match(/\d+\s*mah/i) ? String(i.capacity).match(/\d+/)[0] : '⚡')}</text></g>`,
+    charger: `<ellipse cx="80" cy="112" rx="40" ry="5" fill="url(#${sh})"/><rect x="66" y="6" width="6" height="22" rx="3" fill="#b8b9c0"/><rect x="88" y="6" width="6" height="22" rx="3" fill="#b8b9c0"/>
+      <rect x="48" y="24" width="64" height="80" rx="14" fill="url(#${m})" stroke="#c4c5cb"/><rect x="50" y="26" width="60" height="10" rx="5" fill="rgba(255,255,255,.6)"/>
+      <rect x="70" y="86" width="20" height="7" rx="3.5" fill="#2b2b30"/><rect x="73" y="88.5" width="14" height="2" rx="1" fill="#777"/><text x="80" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="${c1}" font-family="system-ui">${esc((String(i.capacity || i.product || '').match(/\d+\s*w/i) || ['⚡'])[0].toUpperCase())}</text>`,
+    cable: `<ellipse cx="80" cy="112" rx="56" ry="5" fill="url(#${sh})"/><path d="M42 86c-24-6-24-46 4-52 30-6 58 6 70 22s-6 40-34 34-40-26-14-36 46 2 50 18" fill="none" stroke="url(#${g})" stroke-width="5.5" stroke-linecap="round"/>
+      <rect x="26" y="80" width="26" height="12" rx="5" fill="url(#${m})" stroke="#bbb" transform="rotate(20 39 86)"/><rect x="14" y="84" width="14" height="6" rx="3" fill="#9b9ca3" transform="rotate(20 39 86)"/>
+      <rect x="114" y="68" width="26" height="12" rx="5" fill="url(#${m})" stroke="#bbb" transform="rotate(-30 127 74)"/><rect x="138" y="71" width="12" height="6" rx="3" fill="#9b9ca3" transform="rotate(-30 127 74)"/>`,
+    speaker: `<ellipse cx="80" cy="112" rx="60" ry="5" fill="url(#${sh})"/><rect x="22" y="38" width="116" height="62" rx="31" fill="url(#${g})"/><rect x="34" y="44" width="92" height="50" rx="25" fill="rgba(0,0,0,.18)"/>
+      ${Array.from({ length: 30 }, (_, n) => `<circle cx="${44 + (n % 10) * 8}" cy="${58 + Math.floor(n / 10) * 10}" r="1.3" fill="rgba(255,255,255,.35)"/>`).join('')}<circle cx="28" cy="69" r="10" fill="rgba(0,0,0,.3)"/><circle cx="132" cy="69" r="10" fill="rgba(0,0,0,.3)"/>`,
+    watch: `<ellipse cx="80" cy="114" rx="34" ry="4" fill="url(#${sh})"/><rect x="62" y="4" width="36" height="112" rx="10" fill="url(#${g})"/><rect x="54" y="30" width="52" height="60" rx="14" fill="#141416" stroke="#555"/>
+      <rect x="58" y="34" width="44" height="52" rx="11" fill="#000"/><text x="80" y="66" text-anchor="middle" font-size="14" font-weight="300" fill="#fff" font-family="system-ui">10:30</text><rect x="106" y="48" width="4" height="12" rx="2" fill="#777"/>`,
+  }[kind];
+  return `<div class="dvart" style="--c1:${c1};--c2:${c2}"><svg viewBox="0 0 160 120" aria-hidden="true">${defs}${art}</svg>${name ? `<b class="dvart-b" style="font-weight:${fw}">${esc(name)}</b>` : ''}</div>`;
 }
 const dvbImg = i => i.image_url ? `<img src="${esc(i.image_url)}" alt="" loading="lazy">` : dvbArt(i);
 const DVB_STEPS = ['طلب', 'مؤكد', 'جاهز للاستلام', 'مستلم'];
