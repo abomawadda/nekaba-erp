@@ -775,6 +775,19 @@
 :where(:root[data-theme=dark]) .pill.ben-nat.ok{background:#1f3c29;color:#b6edcb}
 :where(:root[data-theme=dark]) .pill.ben-nat.info{background:#1d2e39;color:#b0d7eb}
 :where(:root[data-theme=dark]) .pill.ben-nat.warn{background:#474024;color:#e9c1a9}
+:where(:root[data-theme=dark]) .tp-tbl tr.tp-alt td{background:#1f172c}
+:where(:root[data-theme=dark]) .tp-tbl tr.tp-sub td{border-top:1px dashed #2d3d51}
+:where(:root[data-theme=dark]) .tp-tbl tr.tp-sub td.tp-nm{color:#c2ccdb}
+:where(:root[data-theme=dark]) .tp-tbl tr.tp-sub .tp-rel,:where(:root[data-theme=dark]) .tp-tbl tr.tp-sub .tp-seat{color:#acb5c3}
+:where(:root[data-theme=dark]) .tp-tbl .tp-cnt{background:#1f1b34;color:#b495e5}
+:where(:root[data-theme=dark]) .tp-tbl .tp-ok{color:#b6edcb}
+:where(:root[data-theme=dark]) .tp-tbl .tp-due{color:#e59696}
+:where(:root[data-theme=dark]) .tp-tbl .tp-chk{color:#bac4d1}
+:where(:root[data-theme=dark]) .tp-bk-hd .tp-ph{color:#acb5c3}
+:where(:root[data-theme=dark]) .tp-chips{border-inline-start:2px solid #332d50}
+:where(:root[data-theme=dark]) .tp-chip{background:#1b172d;border:1px solid #2f2949;color:#c2ccdb}
+:where(:root[data-theme=dark]) .tp-tbl small,:where(:root[data-theme=dark]) .tp-tbl small.muted{color:#acb5c3}
+:where(:root[data-theme=dark]) .tp-bk-hd .tp-ph.dt,:where(:root[data-theme=dark]) .tp-bk-hd .dt{color:#acb5c3}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
