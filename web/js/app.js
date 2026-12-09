@@ -5046,7 +5046,7 @@ function benefitsReportView() {
     <div class="card"><h2>🏛️ مزايا أعضاء مجلس الإدارة <small class="muted">(${numAr(brd.length)} عضو · بالترتيب المؤسسي)</small></h2>
       <div class="brd-ben-list">${brd.map(b => `<div class="brd-ben-card" data-person="${b.person_id}">
         <div class="brd-ben-hd">
-          <div><b>${esc(b.full_name)}</b><div class="muted" style="font-size:12px">${esc(b.role || 'غادر المجلس')}</div></div>
+          <div><b>${esc(b.full_name)}</b><div class="muted" style="font-size:12px">${esc(b.role || 'عضو مجلس إدارة سابق')}</div></div>
           <div class="top-ben-amt">${money(b.total)}<small>ج.م</small></div>
         </div>
         <div class="brd-ben-chips">${Object.entries(b.byKind || {}).map(([k, v]) => `<span>${KIND_ICON[k] || '•'} ${esc(k)}: <b>${Number(v).toLocaleString('ar-EG')}</b></span>`).join('')}</div>
@@ -7135,7 +7135,7 @@ function benefitsSummaryReportHTML(r = S.benRep) {
   if (!r) return '';
   const yrLbl = r.year ? `سنة ${r.year}` : 'شامل كافة السنوات';
   const catRows = (r.byCategory || []).map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(c.category)}</b></td><td class="c">${esc(c.kind || '—')}</td><td class="c">${numAr(c.people)}</td><td class="n"><b>${money(c.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة</td></tr>';
-  const brdRows = (r.board || []).map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(b.full_name)}</b></td><td>${esc(b.role || '—')}</td><td>${Object.entries(b.byKind || {}).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ')}</td><td class="n"><b>${money(b.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة لأعضاء المجلس</td></tr>';
+  const brdRows = (r.board || []).map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(b.full_name)}</b></td><td>${b.role ? esc(b.role) : '<span class="muted">عضو مجلس إدارة سابق</span>'}</td><td>${Object.entries(b.byKind || {}).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ')}</td><td class="n"><b>${money(b.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة لأعضاء المجلس</td></tr>';
   return erpDoc({
     kind: 'تقرير عدالة توزيع المزايا', code: 'BEN-REP',
     refLbl: 'النطاق الزمني', refNo: r.year || 'ALL',

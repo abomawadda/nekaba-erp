@@ -797,7 +797,7 @@ function benefitsReportView() {
     <div class="card"><h2>🏛️ مزايا أعضاء مجلس الإدارة <small class="muted">(${numAr(brd.length)} عضو · بالترتيب المؤسسي)</small></h2>
       <div class="brd-ben-list">${brd.map(b => `<div class="brd-ben-card" data-person="${b.person_id}">
         <div class="brd-ben-hd">
-          <div><b>${esc(b.full_name)}</b><div class="muted" style="font-size:12px">${esc(b.role || 'غادر المجلس')}</div></div>
+          <div><b>${esc(b.full_name)}</b><div class="muted" style="font-size:12px">${esc(b.role || 'عضو مجلس إدارة سابق')}</div></div>
           <div class="top-ben-amt">${money(b.total)}<small>ج.م</small></div>
         </div>
         <div class="brd-ben-chips">${Object.entries(b.byKind || {}).map(([k, v]) => `<span>${KIND_ICON[k] || '•'} ${esc(k)}: <b>${Number(v).toLocaleString('ar-EG')}</b></span>`).join('')}</div>
