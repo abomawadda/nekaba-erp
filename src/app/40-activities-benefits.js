@@ -1023,6 +1023,7 @@ function gaRosterView() {
     <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
       <h2 style="margin:0;flex:1;min-width:220px">🏛️ كشف أعضاء الجمعية العمومية</h2>
       <span class="pill ok">نقابة عامة · نشط فقط (بدون المعاش والاستقالة)</span>
+      <span class="pill">🗓️ آخر تحديث: <b>${S.gaUpd ? dt(S.gaUpd) : '—'}</b>${can('profile.edit') ? ' <button class="btn sm sec" data-act="gaUpdEdit" title="تعديل" style="padding:0 6px">✏️</button>' : ''}</span>
       <button class="btn sm sec" data-act="gaXls">⬇️ Excel</button><button class="btn sm gold" data-act="gaPrint">🖨️ طباعة A4</button>
     </div>
     <div class="ga-filters">
@@ -1054,7 +1055,7 @@ function gaPrintHTML() {
   return erpDoc({
     kind: 'كشف رسمي معتمد', code: 'GA-ROSTER', refLbl: 'عدد الأعضاء', refNo: numAr(rows.length), date: today,
     ctrl: [['التنظيم', 'النقابة العامة'], ['الحالة', 'نشط']],
-    title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون حتى ${dt(today)}${flt ? ' — ' + esc(flt) : ''} · مرتب بالرقم الوظيفي`,
+    title: 'كشف أعضاء الجمعية العمومية', sub: `أعضاء النقابة العامة النشطون حتى ${dt(today)}${S.gaUpd ? ' · آخر تحديث للكشف ' + dt(S.gaUpd) : ''}${flt ? ' — ' + esc(flt) : ''} · مرتب بالرقم الوظيفي`,
     status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
     sigCols: govMinutesSigs,
     body: `<div class="ed-kpi4">
