@@ -6890,35 +6890,24 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     <tbody>${invs.map((iv, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(iv.full_name)}</b></td><td>${esc(iv.job_title)}</td><td>${esc(iv.organization || '—')}</td><td class="c"><span class="dt">${esc(iv.phone || '—')}</span></td><td>${esc(iv.notes || 'بدون تحمل أو ميزة')}</td></tr>`).join('')}</tbody></table>` : '';
 
   if (mode === 'bus') {
-    const pax = [];
-    confirmed.forEach(b => {
-      (b.people || []).forEach(p => {
-        pax.push({
-          seat_no: p.seat_no,
-          pax_name: p.full_name,
-          relation: p.relation || 'عضو',
-          age: p.age,
-          national_id: p.national_id || '',
-          pax_phone: p.phone || '',
-          member_name: b.person?.full_name || '',
-          job_id: b.person?.job_id || '',
-          phone: p.phone || b.person?.phone || '',
-          paid_ok: (+b.paid || 0) >= (+b.total || 0) - 0.01,
-          rest: Math.max(0, (+b.total || 0) - (+b.paid || 0))
-        });
-      });
-    });
-    pax.sort((x, y) => (+x.seat_no || 9999) - (+y.seat_no || 9999));
-    const pRows = pax.map((p, i) => `<tr>
-      <td class="c"><b>${p.seat_no ? numAr(p.seat_no) : '—'}</b></td>
-      <td class="c">${numAr(i + 1)}</td>
-      <td><b>${esc(p.pax_name)}</b>${p.national_id ? `<div class="dt" style="font-size:10px;color:#64748b">قومي: ${esc(p.national_id)}</div>` : ''}</td>
-      <td class="c">${esc(p.relation)}${p.age ? ' (' + numAr(p.age) + ')' : ''}</td>
-      <td class="nm">${esc(p.member_name)} <small class="muted">(${esc(p.job_id)})</small></td>
-      <td class="c"><span class="dt">${esc(p.phone || '—')}</span></td>
-      <td class="c">${p.paid_ok ? '✓ خالص' : 'متبقي ' + money(p.rest)}</td>
-      <td class="c">☐ ذهاب &nbsp; ☐ عودة</td>
-    </tr>`).join('') || '<tr><td colspan="8" class="c">لا يوجد مشاركون مسجّلون بعد</td></tr>';
+    // كل حجز مجموعة: العضو الأساسي ثم أسرته ومرافقوه متفرّعون منه؛ الموبايل والسداد مرة واحدة للمجموعة
+    const grp = confirmed.map(b => {
+      const ppl = (b.people || []).slice().sort((x, y) => ((x.relation || 'عضو') === 'عضو' ? -1 : 0) - ((y.relation || 'عضو') === 'عضو' ? -1 : 0) || (+x.seat_no || 9999) - (+y.seat_no || 9999));
+      return { b, ppl, first: Math.min(...ppl.map(p => +p.seat_no || 9999), 9999), ok: (+b.paid || 0) + (+b.direct_paid || 0) >= (+b.total || 0) - 0.01,
+        rest: Math.max(0, (+b.total || 0) - (+b.paid || 0) - (+b.direct_paid || 0)) };
+    }).filter(g => g.ppl.length).sort((x, y) => x.first - y.first);
+    const pax = grp.flatMap(g => g.ppl);
+    let n = 0;
+    const pRows = grp.map((g, gi) => g.ppl.map((p, i) => { n++; const main = i === 0, last = i === g.ppl.length - 1, k = g.ppl.length;
+      return `<tr class="tp-r ${main ? 'tp-main' : 'tp-sub'} ${last ? 'tp-last' : ''} ${gi % 2 ? 'tp-alt' : ''}">
+      <td class="c tp-seat"><b>${p.seat_no ? numAr(p.seat_no) : '—'}</b></td>
+      <td class="c tp-n">${numAr(n)}</td>
+      <td class="tp-nm">${main ? '' : `<span class="tp-br">${last ? '└' : '├'}</span>`}<b>${esc(p.full_name)}</b>${main && g.b.person?.job_id ? ` <small class="muted">(${esc(g.b.person.job_id)})</small>` : ''}${main && k > 1 ? ` <span class="tp-cnt">+${numAr(k - 1)}</span>` : ''}</td>
+      <td class="c tp-rel">${esc(main ? 'العضو' : (p.relation || 'مرافق'))}${p.age ? ' · ' + numAr(p.age) : ''}</td>
+      ${main ? `<td class="c" rowspan="${k}"><span class="dt">${esc(p.phone || g.b.person?.phone || '—')}</span></td>
+      <td class="c" rowspan="${k}">${g.ok ? '<span class="tp-ok">✓ خالص</span>' : `<span class="tp-due">متبقي ${money(g.rest)}</span>`}</td>` : ''}
+      <td class="c tp-chk">☐ ذ &nbsp; ☐ ع</td>
+    </tr>`; }).join('')).join('') || '<tr><td colspan="7" class="c">لا يوجد مشاركون مسجّلون بعد</td></tr>';
 
     return erpDoc({
       kind: 'كشف تسكين وتفقد الرحلة', code: 'TRIP-BUS',
@@ -6932,8 +6921,8 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
         [4, 'نقطة وموعد التجمع والانطلاق', esc((a.program && a.program[0] && (a.program[0].time ? a.program[0].time + ' — ' + a.program[0].text : a.program[0].text)) || a.location || 'مقر اللجنة النقابية')],
         [4, 'مشرفو الفوج المعتمدون', sups],
       ]) + `<div class="ed-sec">قائمة تسكين المقاعد وتفقد الركاب (ذهاباً وعودةً)</div>
-        <table class="ed-tbl">
-          <thead><tr><th class="c" style="width:46px">المقعد</th><th class="c" style="width:32px">م</th><th>اسم الراكب / المشارك</th><th class="c" style="width:76px">الصلة</th><th>العضو المسئول</th><th class="c" style="width:90px">موبايل التواصل</th><th class="c" style="width:82px">موقف السداد</th><th class="c" style="width:110px">تفقد المشرف</th></tr></thead>
+        <table class="ed-tbl tp-tbl">
+          <thead><tr><th class="c" style="width:44px">المقعد</th><th class="c" style="width:28px">م</th><th>الراكب (العضو ثم أسرته ومرافقوه)</th><th class="c" style="width:74px">الصلة</th><th class="c" style="width:92px">موبايل التواصل</th><th class="c" style="width:78px">السداد</th><th class="c" style="width:74px">تفقد (ذهاب/عودة)</th></tr></thead>
           <tbody>${pRows}</tbody>
         </table>` + invSecHTML
     });
@@ -6944,10 +6933,8 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     const rest = Math.max(0, (+b.total || 0) - (+b.paid || 0));
     const rcpts = (b.payments || []).filter(p => +p.amount > 0).map(p => p.receipt_no).filter(Boolean).join('، ') || (+b.direct_paid > 0 ? 'تحصيل مباشر' : '—');
     const seats = (b.people || []).map(p => p.seat_no).filter(Boolean).join('، ') || '—';
-    const names = (b.people || []).map(p => {
-      const info = [p.relation || 'عضو', p.national_id ? 'قومي ' + p.national_id : '', p.phone ? '📱 ' + p.phone : ''].filter(Boolean).join(' · ');
-      return `${esc(p.full_name)} (${esc(info)})`;
-    }).join(' · ');
+    const others = (b.people || []).filter(p => (p.relation || 'عضو') !== 'عضو');
+    const names = others.map(p => `<span class="tp-chip">${esc(p.full_name)} <i>${esc(p.relation || 'مرافق')}${p.seat_no ? ' · م' + numAr(p.seat_no) : ''}</i></span>`).join('');
     const paidCell = +b.direct_paid > 0 && +b.paid <= 0
       ? `<b>${money(b.direct_paid)}</b><div style="font-size:9.5px;color:#64748b">خارج الصندوق</div>`
       : +b.direct_paid > 0
@@ -6956,9 +6943,8 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     return `<tr>
       <td class="c">${numAr(i + 1)}</td>
       <td class="c"><span class="dt">${esc(b.booking_no || '')}</span></td>
-      <td><b>${esc(b.person?.full_name || '')}</b> <small class="muted">(${esc(b.person?.job_id || '—')})</small>
-        <div style="font-size:10.5px;color:#475569;margin-top:2px">👥 (${numAr((b.people || []).length)}): ${names}</div>
-        ${b.person?.phone ? `<div class="dt" style="font-size:10.5px;color:#64748b">📱 ${esc(b.person.phone)}</div>` : ''}</td>
+      <td class="tp-bk"><div class="tp-bk-hd"><b>${esc(b.person?.full_name || '')}</b> <small class="muted">(${esc(b.person?.job_id || '—')})</small>${b.person?.phone ? ` <span class="dt tp-ph">${esc(b.person.phone)}</span>` : ''}<span class="tp-cnt">${numAr((b.people || []).length)} فرد</span></div>
+        ${others.length ? `<div class="tp-chips">${names}</div>` : ''}</td>
       <td class="c">${esc(seats)}</td>
       <td class="n">${money(b.total)}</td>
       <td class="n">${paidCell}</td>
@@ -6989,11 +6975,11 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
       [3, totDirect > 0 ? 'تحصيل مباشر (خارج الصندوق)' : 'المحصّل الفعلي / المتبقي', totDirect > 0 ? `<b style="color:#166534">${money(totDirect)} ج.م</b>` : `<b style="color:#166534">${money(totPaid)}</b> / <b style="color:#b91c1c">${money(totRest)}</b>`],
       [3, 'إجمالي دعم اللجنة النقابية', `<b>${money(totSub)} ج.م</b>`],
     ]) + `<div class="ed-sec">${mode === 'unpaid' ? 'بيان الحجوزات التي عليها مبالغ متبقية للسداد' : 'أولاً: كشف الحجوزات والمشتركين والموقف المالي وأرقام الإيصالات'} (${numAr(list.length)} حجز)</div>
-      <table class="ed-tbl">
+      <table class="ed-tbl tp-tbl">
         <thead>
           <tr>
-            <th class="c" style="width:30px">م</th>
-            <th class="c" style="width:86px">رقم الحجز</th>
+            <th class="c" style="width:26px">م</th>
+            <th class="c" style="width:84px">رقم الحجز</th>
             <th>العضو الحاجز والمرافقون</th>
             <th class="c" style="width:58px">المقاعد</th>
             <th class="n" style="width:78px">المطلوب</th>
