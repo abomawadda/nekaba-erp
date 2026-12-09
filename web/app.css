@@ -2458,3 +2458,12 @@ body.upd-mode .main{margin-inline-start:0!important}
 .tp-bk-hd .tp-ph.dt,.tp-bk-hd .dt{font-size:10.5px!important;color:#64748b}
 .tp-tbl td.c{font-size:11px}
 @media print{.tp-bk-hd .dt{font-size:8.5px!important}.tp-tbl td.c{font-size:9px}}
+/* كشف التسكين: تظليل صف العضو فقط، وارتفاع موحّد لكل الصفوف */
+.tp-tbl tr.tp-alt td{background:transparent}
+.tp-tbl tr.tp-main td:not([rowspan]){background:#f3effa!important}
+.tp-tbl tr.tp-main td.tp-nm,.tp-tbl tr.tp-main td.tp-seat{background:#ede7f8!important}
+.tp-tbl tr.tp-sub td{background:#fff!important}
+.tp-tbl td[rowspan]{background:#fff!important}
+.tp-tbl tr.tp-r td{height:26px;white-space:nowrap}
+.tp-tbl tr.tp-r td.tp-nm{white-space:normal}
+@media print{.tp-tbl tr.tp-r td{height:18px}}

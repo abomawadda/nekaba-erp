@@ -788,6 +788,10 @@
 :where(:root[data-theme=dark]) .tp-chip{background:#1b172d;border:1px solid #2f2949;color:#c2ccdb}
 :where(:root[data-theme=dark]) .tp-tbl small,:where(:root[data-theme=dark]) .tp-tbl small.muted{color:#acb5c3}
 :where(:root[data-theme=dark]) .tp-bk-hd .tp-ph.dt,:where(:root[data-theme=dark]) .tp-bk-hd .dt{color:#acb5c3}
+:where(:root[data-theme=dark]) .tp-tbl tr.tp-main td:not([rowspan]){background:#231a32!important}
+:where(:root[data-theme=dark]) .tp-tbl tr.tp-main td.tp-nm,:where(:root[data-theme=dark]) .tp-tbl tr.tp-main td.tp-seat{background:#271d38!important}
+:where(:root[data-theme=dark]) .tp-tbl tr.tp-sub td{background:#1d1526!important}
+:where(:root[data-theme=dark]) .tp-tbl td[rowspan]{background:#1d1526!important}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
