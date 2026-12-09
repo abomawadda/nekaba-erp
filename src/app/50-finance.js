@@ -1472,7 +1472,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
   const totPaid = confirmed.reduce((s, b) => s + (+b.paid || 0), 0);
   const totDirect = confirmed.reduce((s, b) => s + (+b.direct_paid || 0), 0);
   const totSub = confirmed.reduce((s, b) => s + (+b.subsidy || 0), 0);
-  const totRest = Math.max(0, totReq - totPaid);
+  const totRest = Math.max(0, totReq - totPaid - totDirect);   // الدفع المباشر خارج الصندوق يُحسب سداداً
   const sups = (a.supervisors || []).map(s => `${esc(s.full_name)} (${esc(s.task || 'مشرف')})`).join(' · ') || 'لم يُحدد بعد';
   const invSecHTML = invs.length ? `<div class="ed-sec">المدعوون للحفل بدون تحمل مالي أو ميزة (${numAr(invs.length)} مدعو)</div>
     <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>اسم المدعو</th><th>الصفة الوظيفية</th><th>الجهة</th><th class="c" style="width:95px">الموبايل</th><th>ملاحظات</th></tr></thead>
@@ -1517,9 +1517,9 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
     });
   }
 
-  const list = mode === 'unpaid' ? confirmed.filter(b => (+b.total - +b.paid) > 0.01) : confirmed;
+  const list = mode === 'unpaid' ? confirmed.filter(b => (+b.total - +b.paid - (+b.direct_paid || 0)) > 0.01) : confirmed;
   const rows = list.map((b, i) => {
-    const rest = Math.max(0, (+b.total || 0) - (+b.paid || 0));
+    const rest = Math.max(0, (+b.total || 0) - (+b.paid || 0) - (+b.direct_paid || 0));
     const rcpts = (b.payments || []).filter(p => +p.amount > 0).map(p => p.receipt_no).filter(Boolean).join('، ') || (+b.direct_paid > 0 ? 'تحصيل مباشر' : '—');
     const seats = (b.people || []).map(p => p.seat_no).filter(Boolean).join('، ') || '—';
     const others = (b.people || []).filter(p => (p.relation || 'عضو') !== 'عضو');
@@ -1538,7 +1538,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
       <td class="n">${money(b.total)}</td>
       <td class="n">${paidCell}</td>
       <td class="n" style="${rest > 0.01 ? 'color:#b91c1c;font-weight:800' : 'color:#166534'}">${rest > 0.01 ? money(rest) : 'خالص ✓'}</td>
-      <td class="c"><span class="dt">${esc(rcpts)}</span></td>
+      <td class="c">${/\d/.test(rcpts) ? `<span class="dt">${esc(rcpts)}</span>` : esc(rcpts)}</td>
       <td class="c">${esc(b.status)}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="9" class="c">${mode === 'unpaid' ? 'جميع الحجوزات مسدّدة بالكامل ولا توجد متأخرات 👌' : 'لا توجد حجوزات مسجّلة حتى الآن'}</td></tr>`;
@@ -1584,7 +1584,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
             <th colspan="4">الإجمالي المالي للكشف</th>
             <th class="n">${money(list.reduce((s, b) => s + +b.total, 0))}</th>
             <th class="n">${money(list.reduce((s, b) => s + (+b.paid || 0) + (+b.direct_paid || 0), 0))}</th>
-            <th class="n">${money(list.reduce((s, b) => s + Math.max(0, +b.total - +b.paid), 0))}</th>
+            <th class="n">${money(list.reduce((s, b) => s + Math.max(0, +b.total - +b.paid - (+b.direct_paid || 0)), 0))}</th>
             <th colspan="2"></th>
           </tr>
         </tfoot>
