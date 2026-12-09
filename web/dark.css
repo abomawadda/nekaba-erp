@@ -908,6 +908,21 @@
 :where(:root[data-theme=dark]) .dvrep-k b{color:#d6c5eb}
 :where(:root[data-theme=dark]) .dvrep-k small{color:#b0aabd}
 :where(:root[data-theme=dark]) .dvhb em{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvst{border-bottom:1px solid #3a2a4b}
+:where(:root[data-theme=dark]) .dvst-im{background:linear-gradient(160deg,#231930,#1d1526)}
+:where(:root[data-theme=dark]) .dvst-b>b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvst-m{color:#bfb4d0}
+:where(:root[data-theme=dark]) .dvst-n{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvst-n b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvqty{border:1.5px solid #43335a}
+:where(:root[data-theme=dark]) .dvqty button{background:#231930;color:#c6a9ea}
+:where(:root[data-theme=dark]) .dvif-s{border:1px solid #3b2c4e;background:#1d1526}
+:where(:root[data-theme=dark]) .dvif-h{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvtypes span{border:1.5px solid #3e2f54}
+:where(:root[data-theme=dark]) .dvtypes small{color:#bfb4d0}
+:where(:root[data-theme=dark]) .dvtypes input:checked+span{background:#231930}
+:where(:root[data-theme=dark]) .dvqp button{border:1px dashed #4a3964;background:#1d1526;color:#c6a9ea}
+:where(:root[data-theme=dark]) .dvif-pv{background:#231930}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
