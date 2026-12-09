@@ -259,7 +259,20 @@ async function render() {
     if (S.devOffer) { const r = await call('DEV_ORDERS', { offerId: S.devOffer.id }); S.devOrders = r.success ? r.items : []; }
     body = devAdminView();
   }
-  else if (h.startsWith('#/devices') || h.startsWith('#/umrah')) {
+  else if (h.startsWith('#/dvbadmin')) {
+    title = 'حجز الأجهزة — المسئولين'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const [a, t, pr] = await Promise.all([call('DVB_ADMIN'), call('DVB_TYPES'), call('DVB_PRIORITY')]);
+    S.dvbAdm = a.success ? a.items : []; S.dvbIsAdmin = a.success && a.isAdmin; S.dvbTypes = t.success ? t.items : []; S.dvbPrio = pr.success ? pr.items : [];
+    if (S.dvbOffer) { const r = await call('DVB_REQUESTS', { offerId: S.dvbOffer.id }); S.dvbReqs = r.success ? r.items : []; }
+    if (S.dvbTab === 'limits' && S.dvbIsAdmin) { const l = await call('DVB_LIMITS'); S.dvbLimits = l.success ? l.items : []; }
+    body = dvbAdminView();
+  }
+  else if (h.startsWith('#/devices')) {
+    title = 'حجز الأجهزة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    const [o, t] = await Promise.all([call('DVB_OFFERS'), call('DVB_TYPES')]);
+    S.dvbOffers = o.success ? o.items : []; S.dvbLimit = o.success ? o.limit : 2; S.dvbTypes = t.success ? t.items : []; body = dvbMemberView();
+  }
+  else if (h.startsWith('#/umrah')) {
     S.devPage = h.startsWith('#/umrah') ? 'umrah' : 'devices';
     title = S.devPage === 'umrah' ? 'العمرة والحج' : 'أجهزة بالتقسيط'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const o = await call('DEV_OFFERS');
@@ -2073,6 +2086,7 @@ function bindPage(gridOnly) {
     toast('تم حذف الفئة ✓'); render();
   });
 
+  bindDvb(app, on);
   // ── الأجهزة ──
   const devDo = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) return toast(r.message, true); toast(msg); render(); };
   app.querySelectorAll('form[data-devorder]').forEach(f => f.onsubmit = e => { e.preventDefault();
