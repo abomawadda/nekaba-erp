@@ -2,7 +2,7 @@
 // ───────── حجز الأجهزة (تنظيم ودعم فقط — لا أثر مالي) ─────────
 // مرحلة الحجز (ترتيب بالثانية، الأعداد مخفية عن العضو) ثم مرحلة التأكيد المنفصلة (للمسئولين).
 // الأولوية لمن لم يستفد سابقاً: تظهر للمسئول والإدارة فقط.
-const DVB_ICON = { mobile: '📱', laptop: '💻', acc: '🎧' };
+const DVB_ICON = { mobile: '📱', laptop: '💻', acc: '🎧', gaming: '🎮', cordless: '☎️', router: '📶', mifi: '📡', repeater: '🔁', simrouter: '📲' };
 const dvbIcon = (t, types) => ((types || S.dvbTypes || []).find(x => x.code === t) || {}).icon || DVB_ICON[t] || '📦';
 const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 const dvbTs = v => { if (!v) return ''; const d = new Date(v), p = n => String(n).padStart(2, '0');
@@ -10,6 +10,10 @@ const dvbTs = v => { if (!v) return ''; const d = new Date(v), p = n => String(n
 
 // صورة افتراضية حسب الماركة والنوع (رسم داخلي بألوان الماركة — بلا روابط خارجية ولا شعارات رسمية)
 const DVB_BRANDS = {
+  'tp-link': ['#0b8f86', '#4acbc0', 'tp-link', '700'], panasonic: ['#0041c0', '#5c8bf0', 'Panasonic', '700'], gigaset: ['#d1004d', '#ff5c91', 'gigaset', '700'],
+  alcatel: ['#3d4fe0', '#8e9bff', 'alcatel', '700'], zte: ['#0068b7', '#47a3eb', 'ZTE', '800;letter-spacing:2px'], tenda: ['#e8590c', '#ffa26b', 'Tenda', '700'],
+  mercusys: ['#5a2fd6', '#a48bff', 'MERCUSYS', '700;letter-spacing:1px'], 'd-link': ['#0d79b6', '#56b7ea', 'D-Link', '700'], philips: ['#0b5ed7', '#6ea8fe', 'PHILIPS', '700;letter-spacing:2px'],
+  microsoft: ['#107c10', '#5fd35f', 'Xbox', '700'], nintendo: ['#e60012', '#ff6b74', 'Nintendo', '700'],
   samsung: ['#1428A0', '#4b6cf7', 'SAMSUNG', '800;letter-spacing:2px'], apple: ['#1d1d1f', '#8e8e93', 'Apple', '600;letter-spacing:.5px'],
   xiaomi: ['#FF6900', '#ffa45c', 'Xiaomi', '700'], redmi: ['#E31B23', '#ff7a7f', 'Redmi', '800'], oppo: ['#1BA784', '#7ee2c4', 'oppo', '700;letter-spacing:2px'],
   realme: ['#d9a900', '#FFC915', 'realme', '800'], vivo: ['#415FFF', '#93a6ff', 'vivo', '700;letter-spacing:1px'], honor: ['#0b1e3f', '#3d78d8', 'HONOR', '700;letter-spacing:3px'],
@@ -22,6 +26,8 @@ const DVB_BRANDS = {
 function dvbKind(i) {
   const t = [i.product, i.model, (i.specs || {})['النوع'], i.capacity].join(' ').toLowerCase();
   const has = (...w) => w.some(x => t.includes(x));
+  const tk = { gaming: 'console', cordless: 'cordless', router: 'router', mifi: 'mifi', repeater: 'repeater', simrouter: 'simrouter' }[i.type_code];
+  if (tk) return tk;
   if (i.type_code === 'laptop' || has('laptop', 'لابتوب', 'macbook', 'notebook', 'vivobook', 'ideapad', 'thinkpad', 'aspire', 'inspiron')) return 'laptop';
   if (has('tab', 'تابلت', 'ipad')) return 'tablet';
   if (has('watch', 'ساعة')) return 'watch';
@@ -57,6 +63,22 @@ function dvbArt(i) {
       <circle cx="80" cy="90" r="2" fill="${c1}"/>
       <g><ellipse cx="58" cy="30" rx="13" ry="12" fill="#fafafa" stroke="#cfd0d5"/><rect x="52" y="34" width="9" height="26" rx="4.5" fill="#fafafa" stroke="#cfd0d5"/><ellipse cx="55" cy="28" rx="4" ry="3.5" fill="${c1}" opacity=".85"/></g>
       <g><ellipse cx="102" cy="30" rx="13" ry="12" fill="#fafafa" stroke="#cfd0d5"/><rect x="99" y="34" width="9" height="26" rx="4.5" fill="#fafafa" stroke="#cfd0d5"/><ellipse cx="105" cy="28" rx="4" ry="3.5" fill="${c1}" opacity=".85"/></g>`,
+    console: `<ellipse cx="80" cy="114" rx="56" ry="5" fill="url(#${sh})"/><path d="M58 8q-14 0-14 14v80q0 8 8 8h18V8z" fill="#f4f4f6" stroke="#cfd0d6"/><path d="M102 8q14 0 14 14v80q0 8-8 8H90V8z" fill="#f4f4f6" stroke="#cfd0d6"/>
+      <rect x="70" y="8" width="20" height="102" rx="3" fill="#18181c"/><rect x="72" y="14" width="16" height="3" rx="1.5" fill="url(#${g})"/>
+      <g transform="translate(96 78)"><path d="M4 8q6-8 18-8h16q12 0 18 8l4 16q2 10-8 10q-6 0-10-8H18q-4 8-10 8q-10 0-8-10z" fill="#f4f4f6" stroke="#9a9aa2"/><path d="M22 6h16" stroke="url(#${g})" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="14" r="3" fill="#2a2a2e"/><circle cx="46" cy="14" r="3" fill="#2a2a2e"/></g>`,
+    cordless: `<ellipse cx="80" cy="114" rx="54" ry="5" fill="url(#${sh})"/><path d="M30 110l8-30h84l8 30z" fill="#2a2a2e"/><rect x="40" y="80" width="80" height="10" rx="4" fill="url(#${g})"/>
+      <g transform="rotate(-6 80 50)"><rect x="62" y="6" width="36" height="96" rx="12" fill="#25252a" stroke="#45454c"/><rect x="67" y="14" width="26" height="22" rx="3" fill="url(#${g})"/>
+      ${[0, 1, 2, 3].map(r => [0, 1, 2].map(c => `<circle cx="${71 + c * 9}" cy="${48 + r * 9}" r="3" fill="#c9cad0"/>`).join('')).join('')}</g>`,
+    router: `<ellipse cx="80" cy="114" rx="60" ry="5" fill="url(#${sh})"/>${[30, 58, 102, 130].map((x, n) => `<rect x="${x - 4}" y="${n % 3 ? 14 : 22}" width="8" height="${n % 3 ? 70 : 62}" rx="4" fill="#2a2a2e" transform="rotate(${(n - 1.5) * 6} ${x} 84)"/>`).join('')}
+      <path d="M18 84h124l-8 22H26z" fill="url(#${g})"/><path d="M18 84h124l-4 6H22z" fill="rgba(255,255,255,.25)"/>${[0, 1, 2, 3, 4].map(n => `<circle cx="${52 + n * 14}" cy="97" r="2.2" fill="#7CFFB2"/>`).join('')}`,
+    mifi: `<ellipse cx="80" cy="112" rx="46" ry="5" fill="url(#${sh})"/><g transform="rotate(-8 80 60)"><rect x="40" y="26" width="80" height="80" rx="18" fill="url(#${g})"/><rect x="54" y="40" width="52" height="30" rx="5" fill="#0d0d10"/>
+      <path d="M62 62v-4M68 62v-8M74 62v-12" stroke="#7CFFB2" stroke-width="3" stroke-linecap="round"/><text x="96" y="60" fill="#fff" font-size="10" font-family="sans-serif" text-anchor="middle">4G</text><circle cx="80" cy="88" r="6" fill="rgba(255,255,255,.35)"/></g>
+      <path d="M118 18a24 24 0 0 1 18 18M122 8a36 36 0 0 1 26 26" fill="none" stroke="url(#${g})" stroke-width="4" stroke-linecap="round"/>`,
+    repeater: `<ellipse cx="80" cy="114" rx="44" ry="5" fill="url(#${sh})"/><rect x="40" y="12" width="8" height="56" rx="4" fill="#2a2a2e" transform="rotate(-10 44 68)"/><rect x="112" y="12" width="8" height="56" rx="4" fill="#2a2a2e" transform="rotate(10 116 68)"/>
+      <rect x="44" y="44" width="72" height="66" rx="14" fill="#f4f4f6" stroke="#cfd0d6"/><rect x="52" y="52" width="56" height="50" rx="10" fill="url(#${g})"/><path d="M68 76a16 16 0 0 1 24 0M73 82a9 9 0 0 1 14 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="88" r="3" fill="#fff"/>`,
+    simrouter: `<ellipse cx="80" cy="114" rx="44" ry="5" fill="url(#${sh})"/><rect x="50" y="6" width="60" height="104" rx="14" fill="#f4f4f6" stroke="#cfd0d6"/><rect x="56" y="12" width="48" height="92" rx="10" fill="url(#${g})"/>
+      <path d="M68 50v-6M76 50v-12M84 50v-18M92 50v-24" stroke="#fff" stroke-width="4" stroke-linecap="round"/><text x="80" y="76" fill="#fff" font-size="13" font-weight="700" font-family="sans-serif" text-anchor="middle">4G/5G</text>
+      <rect x="66" y="86" width="28" height="10" rx="2" fill="rgba(0,0,0,.3)"/><path d="M90 86l4 4v6" fill="#d8b04a"/>`,
     head: `<ellipse cx="80" cy="114" rx="50" ry="5" fill="url(#${sh})"/><path d="M38 72V60a42 42 0 0 1 84 0v12" fill="none" stroke="#2a2a2e" stroke-width="8" stroke-linecap="round"/>
       <path d="M38 64a42 40 0 0 1 84 0" fill="none" stroke="url(#${g})" stroke-width="3"/>
       <rect x="22" y="64" width="30" height="44" rx="14" fill="url(#${g})"/><rect x="28" y="70" width="18" height="32" rx="9" fill="rgba(0,0,0,.25)"/>
