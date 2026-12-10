@@ -599,7 +599,7 @@ function loginQuickView() {
   const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
   return `<div class="login lg2 lg-q"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
   <main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b></div>
-    <div class="box"><div class="lg-me"><div class="lg-av"><img src="${esc(String(v.av || 'img/av/man.webp').replace('oldwoman', 'woman').replace(/\.svg$/, '.webp'))}" alt=""></div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
+    <div class="box"><div class="lg-me"><div class="lg-av"><img src="${esc(String(v.av || 'img/av/man.webp').replace(/\.svg$/, '.webp'))}" alt=""></div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
       <p>الرقم الوظيفي <b dir="ltr">${esc(v.id)}</b> · الموبايل المنتهي بـ <b dir="ltr">${esc(String(v.mobile).slice(-3))}</b></p></div>
       <form id="lf" novalidate><input type="hidden" name="id" value="${esc(v.id)}"><input type="hidden" name="mobile" value="${esc(v.mobile)}">
         <label class="f lg-pin"><span>آخر 4 أرقام من رقمك القومي</span><input name="secret" id="lfSec" ${pinAttr()} maxlength="4" dir="ltr" autocomplete="current-password" placeholder="• • • •" enterkeyhint="go" required></label>

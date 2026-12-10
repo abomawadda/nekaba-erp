@@ -2848,3 +2848,10 @@ body.upd-mode .main{margin-inline-start:0!important}
 .lg-pi img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}
 .lg-pi:has(img){background:#fff!important;padding:0!important;overflow:hidden}
 .lg-cta i.lg-pi-cta:has(img){background:#fff!important}
+/* v2.10.13 إطارات الصور: دائرية ممتلئة بلا خلفية بيضاء (الافتراضية والمرفوعة) */
+.m-av.m-av-ph,.mav:has(img.ph),.fmc-av,.lg-av,.lg-pi:has(img),.mp-av{border-radius:50%!important;overflow:hidden;background:#d9cdea!important}
+.m-av.m-av-ph{border:2px solid var(--gold)}
+.mav img.ph,.m-av-ph img,.fmc-av img,.lg-av img,.lg-pi img,.mp-av img.ph{width:100%!important;height:100%!important;object-fit:cover;object-position:center 30%;border-radius:50%;display:block}
+.mp-av{overflow:visible}.mp-av img.ph{box-shadow:none}
+.ph-crop{border-radius:50%;box-shadow:0 0 0 3px var(--gold),0 8px 22px rgba(70,37,107,.2)}
+.ph-crop .ph-ring{display:none}

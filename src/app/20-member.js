@@ -906,7 +906,7 @@ const MP_SECS = {
 };
 // ── الصورة الشخصية: المعتمدة من الخادم (PHOTO_GET) وإلا صورة افتراضية حسب النوع والسن ──
 const avSrc = (gender, bd, rel) => { const a = exactAgeYears(bd), f = gender === 'أنثى' || ['ابنة', 'زوجة', 'أم', 'أخت', 'حفيدة'].includes(rel);
-  const kid = a != null ? a < 16 : ['ابن', 'ابنة', 'حفيد', 'حفيدة'].includes(rel); return 'img/av/' + (kid ? (f ? 'girl' : 'boy') : a != null && a >= 55 ? (f ? 'woman' : 'oldman') : (f ? 'woman' : 'man')) + '.webp'; };
+  const kid = a != null ? a < 16 : ['ابن', 'ابنة', 'حفيد', 'حفيدة'].includes(rel); return 'img/av/' + (kid ? (f ? 'girl' : 'boy') : a != null && a >= 55 ? (f ? 'oldwoman' : 'oldman') : (f ? 'woman' : 'man')) + '.webp'; };
 S.photos = S.photos || {};
 const photoImg = (p, cls = '') => { const bd = p.birth_date || birthFromNid(p.national_id), d = avSrc(p.gender, bd);
   return `<img class="ph ${cls}" alt="" src="${S.photos[p.id] || d}"${p.has_photo && !S.photos[p.id] ? ` data-photo="${p.id}"` : ''}>`; };
@@ -1280,7 +1280,7 @@ function photoModal(p) {
     ${st === 'مرفوضة' ? `<div class="alert bad">الصورة الأخيرة اترفضت${p.photo_note ? ': ' + esc(p.photo_note) : ''}. ارفع صورة تانية.</div>` : ''}
     <div class="ph-crop" id="phc"><div class="ph-hint">${photoImg(p)}</div></div>
     <div id="phz" hidden><label class="f"><span>تكبير</span><input type="range" id="phzr" min="1" max="3" step="0.01" value="1"></label>
-      <div class="muted" style="font-size:12px;margin-top:-6px">اسحب الصورة لضبط الوجه في المنتصف.</div></div>
+      <div class="muted" style="font-size:12px;margin-top:-6px">اسحب الصورة وكبّرها لحد ما الوجه والكتفين يملوا الدائرة.</div></div>
     <div class="muted" style="font-size:12.5px;margin:8px 0">صورة حديثة وواضحة للوجه، بخلفية فاتحة. هتظهر في ملفك وعلى بطاقة العضوية بعد اعتماد النقابة.</div>
     <input type="file" id="phf" accept="image/*" hidden>
     <div id="ferr"></div>
@@ -1298,7 +1298,7 @@ function bindPhotoModal(p) {
     const u = URL.createObjectURL(f); img = new Image(); img.onload = () => {
       if (img.width < 200 || img.height < 200) { $('#ferr').innerHTML = '<div class="alert bad">الصورة صغيرة جداً — اختار صورة أوضح.</div>'; return; }
       $('#ferr').innerHTML = ''; base = SZ / Math.min(img.width, img.height); z = 1; $('#phzr').value = 1;
-      x = (SZ - img.width * base) / 2; y = (SZ - img.height * base) / 2;
+      x = (SZ - img.width * base) / 2; y = (SZ - img.height * base) * (img.height > img.width ? 0.22 : 0.5);   // الصورة الطولية: الوجه عادةً في الثلث العلوي
       box.innerHTML = `<canvas width="${SZ}" height="${SZ}"></canvas><div class="ph-ring"></div>`; cv = box.querySelector('canvas'); draw();
       $('#phz').hidden = false; $('#phsave').hidden = false;
       let drag = null; cv.onpointerdown = e => { drag = [e.clientX - x, e.clientY - y]; cv.setPointerCapture(e.pointerId); };
