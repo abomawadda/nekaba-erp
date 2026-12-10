@@ -231,7 +231,9 @@ function dvbWaText(r) {
 const dvbWaPrio = x => `الأستاذ/ ${(x.person.full_name || '').split(' ')[0]}، السلام عليكم ورحمة الله.\nلديك أولوية في عرض الأجهزة القادم لأنك لم تحصل على جهاز في العروض السابقة. هل ترغب في حجز جهاز؟ أخبرنا بالنوع المطلوب لنسجله لك قبل فتح الحجز للجميع.\n\nمسئول حجز الأجهزة — ${ORG_COMMITTEE}`;
 function dvbReqRow(r) {
   const p = r.person, ph = p.whatsapp || p.phone, act = (to, t, c = '') => `<button class="btn sm ${c}" data-act="dvbAct" data-to="${to}" data-id="${r.id}">${t}</button>`;
-  const acts = (S.dvbOffer.status === 'مرحلة التأكيد' ? (r.status === 'طلب' ? act('مؤكد', '✔ تأكيد') : r.status === 'مؤكد' ? act('جاهز للاستلام', 'جاهز') + act('مستلم', 'استلم', 'gold') : r.status === 'جاهز للاستلام' ? act('مستلم', 'استلم', 'gold') : '') : '')
+  const dlv = `<button class="btn sm gold" data-act="dvbDeliver" data-id="${r.id}">استلم</button>`;
+  const acts = (S.dvbOffer.status === 'مرحلة التأكيد' ? (r.status === 'طلب' ? act('مؤكد', '✔ تأكيد') : r.status === 'مؤكد' ? act('جاهز للاستلام', 'جاهز') + dlv : r.status === 'جاهز للاستلام' ? dlv : '') : '')
+    + (r.status === 'مستلم' ? `<button class="btn sm sec" data-act="dvbReceipt" data-id="${r.id}">🧾 إيصال</button><button class="btn sm sec" data-act="dvbImei" data-id="${r.id}">${r.imei ? '✏️ IMEI' : '+ IMEI'}</button>` : '')
     + (r.status === 'انتظار' ? `<button class="btn sm" data-act="dvbPromote" data-id="${r.id}">⬆ ترحيل</button>` : '')
     + (r.status === 'مستلم' && S.dvbIsAdmin ? act('ملغى', 'إلغاء / إرجاع', 'sec') : '')
     + (!['ملغى', 'مستلم'].includes(r.status) ? `<button class="btn sm sec" data-act="dvbReprice" data-id="${r.id}">💲 السعر</button>` + act('ملغى', 'إلغاء', 'sec') : '');
@@ -243,6 +245,8 @@ function dvbReqRow(r) {
         <span class="mut">${esc(p.workplace || '')}${p.job_title ? ' · ' + esc(p.job_title) : ''}</span></div>
       <div class="dvr-l">🕒 ${dvbTs(r.requested_at)} · ${esc(r.item.product)} · <span class="mut">${dvbPlanTxt(r.item.plan)}</span></div>
       <div class="dvr-l">💰 <b>${dvbN(r.item.total_price)}</b></div>${pa}
+      ${r.status === 'مستلم' ? `<div class="dvr-l">📦 استلم ${dvbTs(r.delivered_at)}${r.imei ? ` · IMEI <b class="mono" dir="ltr">${esc(r.imei)}</b>` : ''}${r.delivered_by ? ` · سلّمه ${esc(r.delivered_by)}` : ''}</div>` : ''}
+      ${r.status === 'جاهز للاستلام' && r.ready_at ? `<div class="mut">جاهز منذ ${dvbTs(r.ready_at)}${r.reminded_at ? ' · أُرسل تذكير' : ''}</div>` : ''}
       ${r.by_officer ? '<div class="mut">سجّله المسئول</div>' : ''}${r.cancel_reason ? `<div class="mut">سبب الإلغاء: ${esc(r.cancel_reason)}</div>` : ''}
       <div class="dvr-f"><div class="dvc">${p.phone ? `<a href="tel:${esc(p.phone)}">📞 <span dir="ltr">${esc(p.phone)}</span></a>` : ''}${ph ? `<a href="${dvbWa(ph, dvbWaText(r))}" target="_blank" rel="noopener" title="رسالة جاهزة حسب حالة الطلب">💬 واتساب</a>` : ''}</div><span class="sp"></span>${acts}</div></div></div>`;
 }
@@ -468,6 +472,25 @@ function bindDvb(app, on) {
     run(b, 'DVB_CANCEL_MY', { id: b.dataset.id }, 'تم الإلغاء'); });
   on('dvbTab', b => { S.dvbTab = b.dataset.t; render(); });
   on('dvbOpen', b => { S.dvbOffer = { id: b.dataset.id }; S.dvbItem = null; S.dvbReqSt = ''; render(); });
+  const reqOf = id => (S.dvbReqs || []).find(x => x.id === id);
+  on('dvbDeliver', b => { const r = reqOf(b.dataset.id); if (!r) return;
+    openModal(`<h3>📦 تسليم الجهاز</h3><form><div class="dpx-sum"><b>${esc(r.person.full_name)}</b> <span class="mut">(${esc(r.person.job_id || '')})</span><div>📱 ${dvbName(r.item)} ${esc(r.item.capacity || '')}</div><div>💳 ${r.item.plan ? dvbPlanTxt(r.item.plan) : ''}</div></div>
+      <label class="f"><span>IMEI / الرقم التسلسلي <small class="mut">(اختياري)</small></span><input class="input mono" name="imei" dir="ltr" inputmode="text" maxlength="20" placeholder="مثال: 356789104512345" autocomplete="off"></label>
+      <label class="f"><span>ملاحظة الاستلام <small class="mut">(اختياري)</small></span><input class="input" name="note" placeholder="مثال: استلمه بنفسه ومعه البطاقة"></label>
+      <label class="chk"><input type="checkbox" name="print" checked> طباعة إيصال الاستلام بعد التسجيل</label>
+      <div id="ferr"></div><div class="acts"><button class="btn gold" type="submit">تأكيد التسليم</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
+      const fm = m.querySelector('form');
+      fm.onsubmit = async e => { e.preventDefault(); const imei = toEnDigits(fm.imei.value.trim()).replace(/\s+/g, '');
+        const x = await busy(fm.querySelector('[type=submit]'), () => call('DVB_ACT', { id: r.id, to: 'مستلم', imei, note: fm.note.value.trim() }));
+        if (!x.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`;
+        const pr = fm.print.checked; closeModal(); toast('تم التسليم ✓ — أُرسل إشعار للعضو');
+        if (pr && x.request) { const rr = { ...r, ...x.request, person: x.request.person || r.person }; printDoc(dvbReceiptHTML(rr), { landscape: false }); }
+        render(); }; }); });
+  on('dvbImei', async b => { const r = reqOf(b.dataset.id); if (!r) return;
+    const v = await uiPrompt({ title: 'IMEI / الرقم التسلسلي', msg: `${r.person.full_name} — ${r.item.product}. اتركه فارغاً لحذفه.`, label: 'IMEI', value: r.imei || '', okText: 'حفظ', required: false });
+    if (v == null) return; const x = await busy(b, () => call('DVB_SET_IMEI', { id: r.id, imei: toEnDigits(String(v).trim()).replace(/\s+/g, '') }));
+    if (!x.success) return toast(x.message, true); toast('تم الحفظ ✓'); render(); });
+  on('dvbReceipt', b => { const r = reqOf(b.dataset.id); if (r) printDoc(dvbReceiptHTML(r), { landscape: false }); });
   on('dvbReqSt', b => { S.dvbReqSt = b.dataset.s || ''; render(); });
   on('dvbItemF', b => { S.dvbItem = b.dataset.id || null; render(); });
   on('dvbCopy', async b => { try { await navigator.clipboard.writeText(b.dataset.t); toast('نُسخ ' + b.dataset.t); } catch (_) { prompt('الرقم الوظيفي:', b.dataset.t); } });

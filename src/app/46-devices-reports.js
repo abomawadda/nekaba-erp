@@ -118,7 +118,7 @@ function dvbDocHTML(kind) {
     const rs = sortRank(all.filter(r => ['مؤكد', 'جاهز للاستلام', 'مستلم'].includes(r.status)));
     body = `<div class="ed-box">أقر أنا الموقّع أدناه باستلام الجهاز المبيّن قرين اسمي بحالة جيدة ومطابقاً للمواصفات، وأن سداد قيمته يتم مع الشركة وفق الخطة المختارة دون أي التزام مالي على النقابة.</div>
       <table class="ed-tbl dvdoc-sign">${th([['م', '30px'], ['الوظيفي', '70px'], ['الاسم'], ['مكان العمل'], ['الجهاز'], ['الخطة', '62px'], ['الحالة', '70px'], ['الرقم التسلسلي IMEI', '120px'], ['تاريخ الاستلام', '80px'], ['التوقيع', '110px']])}
-        <tbody>${rs.map((r, i) => `<tr>${per(r, i)}<td>${esc(r.item.product)} ${esc(r.item.capacity || '')}</td><td class="c">${r.item.plan ? dvbPlanShort(r.item.plan) : ''}</td><td class="c">${r.status === 'مستلم' ? 'مستلم ✓' : esc(r.status === 'جاهز للاستلام' ? 'جاهز' : r.status)}</td><td></td><td class="c">${r.delivered_at ? dt(String(r.delivered_at).slice(0, 10)) : ''}</td><td></td></tr>`).join('')}</tbody></table>`;
+        <tbody>${rs.map((r, i) => `<tr>${per(r, i)}<td>${esc(r.item.product)} ${esc(r.item.capacity || '')}</td><td class="c">${r.item.plan ? dvbPlanShort(r.item.plan) : ''}</td><td class="c">${r.status === 'مستلم' ? 'مستلم ✓' : esc(r.status === 'جاهز للاستلام' ? 'جاهز' : r.status)}</td><td class="c" dir="ltr" style="font-family:monospace">${esc(r.imei || '')}</td><td class="c">${r.delivered_at ? dt(String(r.delivered_at).slice(0, 10)) : ''}</td><td></td></tr>`).join('')}</tbody></table>`;
     status = `${numAr(rs.length)} جهاز`;
   } else if (kind === 'calls') {
     const rs = sortRank(all.filter(r => r.status === 'طلب' || r.price_ack === 'pending'));
@@ -167,4 +167,20 @@ function dvbReportsView() {
   <div class="dvgrid2">${bars('📦 حسب الجهاز', st.items.map(x => [x.name, DVB_ST.filter(s => s !== 'ملغى').reduce((a, s) => a + x.n[s], 0)]).sort((a, b) => b[1] - a[1]))}${bars('🏢 حسب مكان العمل', st.wp)}
   ${bars('🗓️ حسب خطة السداد', st.plan)}${bars('❌ أسباب الإلغاء', st.ck)}</div>
   <div class="card"><h2>📋 النتائج (${rows.length})</h2>${dvbResultsHTML(rows)}</div>`;
+}
+
+// إيصال استلام فردي (A4 عمودي) برمز QR يحمل رقم الطلب والرقم الوظيفي وIMEI وتاريخ الاستلام
+function dvbReceiptHTML(r) {
+  const p = r.person || {}, it = r.item || {}, pl = it.plan, d = String(r.delivered_at || new Date().toISOString()).slice(0, 10);
+  const ref = r.req_no || String(r.id || '').slice(0, 8).toUpperCase();
+  return erpDoc({ kind: 'إيصال استلام', code: 'DVB-RCPT', refLbl: 'رقم الطلب', refNo: ref, date: d, compact: true, style: 'cls',
+    qrData: `NEKABA-DVB|${ref}|${p.job_id || ''}|${r.imei || '-'}|${d}`,
+    ctrl: [['العرض', r.offer_title || '—']], title: 'إيصال استلام جهاز', sub: 'خدمة حجز الأجهزة — بلا أي التزام مالي على النقابة', status: 'مستلم ✓', statusCls: 'ok',
+    sigCols: () => [['العضو المستلم', p.full_name], ['مسئول حجز الأجهزة', r.delivered_by || dvbMe()]],
+    body: edGrid([[6, 'اسم العضو', `<b>${esc(p.full_name || '')}</b>`], [3, 'الرقم الوظيفي', `<b dir="ltr">${esc(p.job_id || '')}</b>`], [3, 'مكان العمل', esc(p.workplace || '')],
+        [6, 'الجهاز', `<b>${dvbName(it)}</b> ${esc(it.capacity || '')}`], [6, 'IMEI / الرقم التسلسلي', r.imei ? `<b dir="ltr" style="font-family:monospace">${esc(r.imei)}</b>` : '—'],
+        [3, 'قيمة الجهاز', `${dvbN(it.total_price)} ج`], [3, 'خطة السداد', pl ? (pl.months <= 1 ? 'نقداً' : numAr(pl.months) + ' شهر') : '—'],
+        [3, 'المقدم', pl ? dvbN(pl.down) + ' ج' : '—'], [3, 'القسط الشهري', pl && pl.months > 1 ? dvbN(pl.inst) + ' ج' : '—'],
+        [6, 'تاريخ الاستلام', dvbTs(r.delivered_at) || dt(d)], [6, 'ملاحظة', esc(r.delivery_note || '—')]])
+      + `<div class="ed-box">أقر أنا الموقّع أدناه باستلام الجهاز المبيّن أعلاه بحالة جيدة ومطابقاً للمواصفات، وأن سداد قيمته يتم مع الشركة وفق الخطة المختارة، ولا يترتب على اللجنة النقابية أي التزام مالي تجاهه.</div>` });
 }
