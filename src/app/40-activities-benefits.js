@@ -38,7 +38,7 @@ function actCard(a) {
       <div class="row" style="align-items:flex-start;gap:8px"><h3 style="margin:0;flex:1">🚌 ${esc(a.title)}</h3>${a.myStatus ? bkPill(past && a.myStatus !== 'ملغى' ? 'شاركت ✓' : a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(past ? (a.status === 'مغلق' ? 'تم التنفيذ' : a.status) : a.status)}</span>`}</div>
       <div class="muted" style="margin-top:4px">${[dt(a.start_date), esc(a.location || ''), esc(a.kind || '')].filter(Boolean).join(' · ')}</div>
       <div class="row" style="margin-top:8px;gap:6px">${past ? `<span class="pill">👥 ${numAr(used)} مشارك</span>`
-        : `${a.memberPrice != null ? `<span class="pill ok">للعضو من ${money(a.memberPrice)} ج</span>` : ''}<span class="pill">${numAr(a.seatsLeft)} / ${numAr(a.capacity)} مقعد متاح</span>`}</div></div>`;
+        : ''}${a.decision ? `<span class="pill">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}${past ? '' : `${a.memberPrice != null ? `<span class="pill ok">للعضو من ${money(a.memberPrice)} ج</span>` : ''}<span class="pill">${numAr(a.seatsLeft)} / ${numAr(a.capacity)} مقعد متاح</span>`}</div></div>`;
 }
 function tripView() {
   const a = S.trip; if (!a) return '';
@@ -54,6 +54,7 @@ function tripView() {
     ${a.open_to_retired ? '<div class="alert">👴 هذا النشاط مفتوح لأصحاب المعاش بسعر العضو.</div>' : ''}
     ${can('activities.manage') ? `<button class="btn sm ${a.open_to_retired ? 'gold' : 'sec'}" type="button" data-act="actRetired">${a.open_to_retired ? '✓ مفتوح لأصحاب المعاش — اضغط للإغلاق' : '👴 فتح النشاط لأصحاب المعاش'}</button>` : ''}
     ${a.eligible === false ? '<div class="alert warn">بتشارك بالسعر الكامل — الدعم لأعضاء النقابة العامة النشطين.</div>' : ''}</div>
+  ${a.decision ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار مجلس الإدارة رقم ${esc(a.decision.decision_no)}</small>${a.decision.text ? `<div>${esc(a.decision.text)}</div>` : ''}</div>` : ''}
   ${(a.program || []).length ? `<div class="card"><h2>🗓️ البرنامج</h2><div class="tl">${a.program.map(x => `<div class="it"><b>${esc(x.time || '')}</b>${esc(x.text || x)}</div>`).join('')}</div></div>` : ''}
   <div class="card"><h2>💵 الأسعار للفرد</h2>${prices}<div class="muted" style="margin-top:6px">حد المرافقين: ${a.max_companions} · مهلة السداد بعد الحجز: ${a.hold_hours} ساعة</div></div>
   <div class="card"><h2>↩️ الإلغاء والاسترداد</h2>${pol.map(x => kvh(+x.days_before ? `قبل الموعد بـ ${x.days_before} أيام أو أكثر` : 'أقل من ذلك', x.refund_pct + '%')).join('')}
