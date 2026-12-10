@@ -2650,3 +2650,10 @@ body.upd-mode .main{margin-inline-start:0!important}
 .act-famph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.act-famph .btn{margin-inline-start:auto}
 
 .dvqty{display:flex;align-items:center;gap:10px;margin:6px 0 10px;flex-wrap:wrap}.dvqty button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);font-size:20px;cursor:pointer}.dvqty b{min-width:28px;text-align:center;font-size:20px}
+.dvof-hd{display:flex;gap:12px;align-items:center;margin-bottom:12px}.dvof-hd>span{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,#efe7fb,#f8f3ff)}.dvof-hd h3{margin:0}.dvof-hd small{color:var(--mut,#777)}
+.dvof-s{border:1px solid var(--line,#e6e0ef);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card,#fff)}.dvof-l{font-weight:700;margin-bottom:8px}
+.dvof-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dvof-c{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(124,77,191,.05)}.dvof-c b{font-size:13px}
+.dvof-q{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.dvof-q button{border:1px solid var(--line,#ddd);background:var(--card,#fff);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}.dvof-q button:hover{border-color:#7c4dbf;color:#7c4dbf}
+.dvof-sum{margin-top:10px;padding:10px;border-radius:10px;background:rgba(34,139,84,.07);font-size:13px;line-height:1.9}.dvof-sum .bad{color:#c0392b}.dvof-d{font-weight:700;color:#1f7a4c}
+.dvof-sw{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.dvof-sw input{display:none}.dvof-sw i{flex:none;width:42px;height:24px;border-radius:99px;background:#ccc;position:relative;transition:.2s;margin-top:2px}.dvof-sw i:after{content:'';position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.dvof-sw input:checked+i{background:#7c4dbf}.dvof-sw input:checked+i:after{right:21px}.dvof-sw small{display:block;color:var(--mut,#777);font-size:12px}
+@media(max-width:520px){.dvof-g{grid-template-columns:1fr}}

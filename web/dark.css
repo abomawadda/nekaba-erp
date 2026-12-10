@@ -938,6 +938,16 @@
 :where(:root[data-theme=dark]) .dpx-pl{border:1.5px solid var(--line,#3a2e52)}
 :where(:root[data-theme=dark]) .flk-r{border:1px solid var(--line,#3a2e52)}
 :where(:root[data-theme=dark]) .dvqty button{border:1px solid var(--line,#463259);background:var(--card,#1d1526)}
+:where(:root[data-theme=dark]) .dvof-hd>span{background:linear-gradient(135deg,#271c36,#21172d)}
+:where(:root[data-theme=dark]) .dvof-hd small{color:var(--mut,#b8b8b8)}
+:where(:root[data-theme=dark]) .dvof-s{border:1px solid var(--line,#3c2e52);background:var(--card,#1d1526)}
+:where(:root[data-theme=dark]) .dvof-q button{border:1px solid var(--line,#463259);background:var(--card,#1d1526)}
+:where(:root[data-theme=dark]) .dvof-q button:hover{color:#aa8cd6}
+:where(:root[data-theme=dark]) .dvof-sum .bad{color:#e3968e}
+:where(:root[data-theme=dark]) .dvof-d{color:#aceaca}
+:where(:root[data-theme=dark]) .dvof-sw i{background:#49335e}
+:where(:root[data-theme=dark]) .dvof-sw i:after{background:#1d1526}
+:where(:root[data-theme=dark]) .dvof-sw small{color:var(--mut,#b8b8b8)}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
