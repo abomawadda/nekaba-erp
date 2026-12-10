@@ -522,12 +522,8 @@ const ENTRY = {
 const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 'staff' : 'member';
 // ── أيقونات الفئات: رسوم خطية حديثة (بدل الشخصيات الكرتونية) داخل دائرة متدرجة ──
 const LG_SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const LG_PEOPLE = {
-  emp: LG_SVG('<circle cx="12" cy="7.2" r="3.4"/><path d="M4.8 20.5c.7-3.9 3.5-6.1 7.2-6.1s6.5 2.2 7.2 6.1"/><path d="M12 14.4l-1.3 1.9 1.3 3.6 1.3-3.6z"/>'),
-  retiree: LG_SVG('<circle cx="10" cy="7.2" r="3.4"/><path d="M3.6 20.5c.6-3.9 3.1-6.1 6.4-6.1 1.2 0 2.3.3 3.2.8"/><circle cx="17.5" cy="17" r="3.8"/><path d="M17.5 15.1V17l1.3 1"/>'),
-  outsource: LG_SVG('<path d="M6.8 10.2a5.2 5.2 0 0 1 10.4 0"/><path d="M5.2 10.2h13.6"/><path d="M12 5v2.4"/><path d="M8.6 10.2v.9a3.4 3.4 0 0 0 6.8 0v-.9"/><path d="M4.8 20.8c.7-3.4 3.5-5.5 7.2-5.5s6.5 2.1 7.2 5.5"/>'),
-  guest: LG_SVG('<circle cx="10" cy="7.2" r="3.4"/><path d="M3.6 20.5c.6-3.9 3.1-6.1 6.4-6.1 1.4 0 2.6.4 3.6 1"/><path d="M18 13.2l1.05 2.1 2.3.33-1.67 1.62.4 2.3L18 18.47l-2.08 1.08.4-2.3-1.67-1.62 2.3-.33z"/>'),
-};
+// صور الفئات (صور النقابة المعتمدة في web/img/av — نفس صور الأعضاء والأسرة في كامل المنظومة)
+const LG_PEOPLE = Object.fromEntries([['emp', 'man'], ['retiree', 'oldman'], ['outsource', 'boy'], ['guest', 'woman']].map(([k, f]) => [k, `<img src="img/av/${f}.webp" alt="" loading="lazy">`]));
 // أيقونات الحقول والعناصر (SVG خفيفة بدل الرموز التعبيرية)
 const LG_FI = {
   id: LG_SVG('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.5-1.5 1.7-2.3 3.2-2.3s2.7.8 3.2 2.3M14.5 10h4M14.5 13.5h3"/>'),
@@ -603,7 +599,7 @@ function loginQuickView() {
   const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
   return `<div class="login lg2 lg-q"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
   <main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b></div>
-    <div class="box"><div class="lg-me"><div class="lg-av lg-av-i">${esc((nm || '؟').trim()[0] || '؟')}</div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
+    <div class="box"><div class="lg-me"><div class="lg-av"><img src="${esc(String(v.av || 'img/av/man.webp').replace('oldwoman', 'woman').replace(/\.svg$/, '.webp'))}" alt=""></div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
       <p>الرقم الوظيفي <b dir="ltr">${esc(v.id)}</b> · الموبايل المنتهي بـ <b dir="ltr">${esc(String(v.mobile).slice(-3))}</b></p></div>
       <form id="lf" novalidate><input type="hidden" name="id" value="${esc(v.id)}"><input type="hidden" name="mobile" value="${esc(v.mobile)}">
         <label class="f lg-pin"><span>آخر 4 أرقام من رقمك القومي</span><input name="secret" id="lfSec" ${pinAttr()} maxlength="4" dir="ltr" autocomplete="current-password" placeholder="• • • •" enterkeyhint="go" required></label>
@@ -2514,7 +2510,7 @@ const MP_SECS = {
 };
 // ── الصورة الشخصية: المعتمدة من الخادم (PHOTO_GET) وإلا صورة افتراضية حسب النوع والسن ──
 const avSrc = (gender, bd, rel) => { const a = exactAgeYears(bd), f = gender === 'أنثى' || ['ابنة', 'زوجة', 'أم', 'أخت', 'حفيدة'].includes(rel);
-  const kid = a != null ? a < 16 : ['ابن', 'ابنة', 'حفيد', 'حفيدة'].includes(rel); return 'img/av/' + (kid ? (f ? 'girl' : 'boy') : a != null && a >= 55 ? (f ? 'oldwoman' : 'oldman') : (f ? 'woman' : 'man')) + '.svg'; };
+  const kid = a != null ? a < 16 : ['ابن', 'ابنة', 'حفيد', 'حفيدة'].includes(rel); return 'img/av/' + (kid ? (f ? 'girl' : 'boy') : a != null && a >= 55 ? (f ? 'woman' : 'oldman') : (f ? 'woman' : 'man')) + '.webp'; };
 S.photos = S.photos || {};
 const photoImg = (p, cls = '') => { const bd = p.birth_date || birthFromNid(p.national_id), d = avSrc(p.gender, bd);
   return `<img class="ph ${cls}" alt="" src="${S.photos[p.id] || d}"${p.has_photo && !S.photos[p.id] ? ` data-photo="${p.id}"` : ''}>`; };
