@@ -2706,3 +2706,4 @@ body.upd-mode .main{margin-inline-start:0!important}
 .rl-app label{display:grid;grid-template-columns:auto 1fr;column-gap:6px;border:1.5px solid #e6ddf2;border-radius:12px;padding:8px;cursor:pointer}
 .rl-app label:has(input:checked){border-color:#5b2d8e;background:#f6f0fd}.rl-app input{grid-row:1/3;margin-top:3px}.rl-app small{font-size:11.5px;color:#7a7090}
 @media(max-width:520px){.rl-app{grid-template-columns:1fr}}
+.act-sec details.dvsec>summary{cursor:pointer;margin:6px 2px 8px;font-size:13.5px}

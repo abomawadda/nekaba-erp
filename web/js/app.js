@@ -711,7 +711,7 @@ function navModel() {
   ];
   const sec = sectionPages();
   return [
-    ...(sec.length ? [['قسمي', sec]] : []),
+    ...(sec.length ? [[secTitle(), sec]] : []),
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
@@ -720,6 +720,8 @@ function navModel() {
   ];
 }
 // صفحات قسم المسئول المختص داخل تطبيق العضو (حسب صلاحياته فقط؛ لا مالية ولا مجلس ولا تقارير عامة)
+// «قسمي (مسئول حجز الأجهزة)»: اسم دور المسئول بجوار عنوان القسم
+const secTitle = () => { const n = (S.me && S.me.roleNames) || []; return n.length ? `قسمي (${n.join('، ')})` : 'قسمي'; };
 function sectionPages() {
   if (!isOfficer()) return [];
   const prof = can('profile.edit');
@@ -1556,7 +1558,7 @@ const MEMBER_SERVICES = [
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
-  { i: '📱', b: 'أجهزة بالتقسيط', s: 'العروض المتاحة', href: '#/devices', key: 'devices' },
+  { i: '📱', b: 'حجز الأجهزة', s: 'موبايلات وأجهزة بالتقسيط', href: '#/devices', key: 'devices' },
   { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', key: 'umrah' },
   { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, sso: true, key: 'books' },
 ];
@@ -2176,7 +2178,7 @@ function homeView() {
       <div class="mm-meta">${memberMeta(p)}</div>
       <div class="m-stats"><a href="#/mybenefits"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
-    ${promoBox}${officerHomeCard()}
+    ${promoBox}${officerHomeCard()}${dvbHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
     <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
@@ -2190,7 +2192,7 @@ function homeView() {
 function officerHomeCard() {
   const sec = sectionPages(); if (!sec.length) return '';
   const tasks = ((S.ntf || {}).tasks || []).reduce((a, t) => a + +t.count, 0);
-  return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ قسمي</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ ${esc(secTitle())}</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
     ${sec.filter(n => n[0] !== '#/inbox').map(n => `<a class="m-note" href="${n[0]}"><span>${n[1]}</span><div><b>${esc(n[2])}</b><small>لوحة إدارة القسم المسند إليك</small></div><i>‹</i></a>`).join('')}</div>`;
 }
 function servicesView() {
@@ -2200,7 +2202,7 @@ function moreView() {
   const row = (href, ic, t, sub, act) => act ? `<button type="button" class="m-row" data-act="${act}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></button>`
     : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
   const sec = sectionPages();
-  return `${sec.length ? `<div class="m-list"><div class="m-list-hd">🛠️ قسمي</div>${sec.map(n => row(n[0], n[1], n[2])).join('')}</div>` : ''}<div class="m-list"><div class="m-list-hd">حسابي</div>
+  return `${sec.length ? `<div class="m-list"><div class="m-list-hd">🛠️ ${esc(secTitle())}</div>${sec.map(n => row(n[0], n[1], n[2])).join('')}</div>` : ''}<div class="m-list"><div class="m-list-hd">حسابي</div>
       ${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
@@ -4488,6 +4490,7 @@ function myTripsView() {
       <div class="tkh-ks"><div><b>${numAr(tot.n)}</b><small>حجز</small></div><div><b>${numAr(tot.ppl)}</b><small>فرد شارك</small></div>
         <div class="${tot.rest > 0.01 ? 'bad' : 'ok'}"><b>${tot.rest > 0.01 ? n0(tot.rest) : '✓'}</b><small>${tot.rest > 0.01 ? 'متبقٍ عليك' : 'لا مستحقات عليك'}</small></div></div></div>
     <div class="act-sec"><h3>🟢 حجوزات قادمة <small>${numAr(cur.length)}</small></h3>${cur.map(card).join('') || '<div class="tk-empty"><i>🧭</i><b>لا توجد حجوزات قادمة</b><a class="btn sm" href="#/trips">تصفّح الأنشطة المفتوحة</a></div>'}</div>
+    ${dvbMyTripsHTML()}
     <div class="act-sec"><h3>✅ أنشطة شاركت فيها <small>${numAr(past.length)}</small></h3>${past.map(card).join('') || '<div class="tk-empty"><i>🌱</i><b>لم تشارك في أنشطة سابقة بعد</b></div>'}</div>`;
 }
 function actAdminView() {
@@ -5682,6 +5685,24 @@ function dvbPriceBox(m) {
   if (Number(now.total) < Number(pv.total)) return `<div class="dvm-note">🎉 انخفض سعر جهازك من ${dvbN(pv.total)} إلى ${dvbN(now.total)}</div>`;
   return '';
 }
+// «حجوزاتي» في تطبيق العضو: الأجهزة المحجوزة (الجارية ثم المستلمة) — من DVB_MY
+function dvbMyTripsHTML() {
+  const l = (S.dvbMy || []).map(m => ({ ...m, ot: m.ot || m.offer_title })), act = l.filter(m => !['ملغى', 'مستلم'].includes(m.status)), got = l.filter(m => m.status === 'مستلم');
+  if (!l.length) return '';
+  return `<div class="act-sec"><h3>📱 الأجهزة المحجوزة <small>${numAr(act.length + got.length)}</small><a href="#/devices" class="btn sm sec" style="margin-inline-start:auto;text-decoration:none">عروض الأجهزة</a></h3>
+    ${act.map(dvbMineCard).join('')}${got.length ? `<details class="dvsec"${act.length ? '' : ' open'}><summary class="mut">✅ أجهزة استلمتها (${numAr(got.length)})</summary>${got.map(dvbMineCard).join('')}</details>` : ''}
+    ${act.length || got.length ? '' : '<div class="tk-empty"><i>📱</i><b>لا توجد أجهزة محجوزة حالياً</b></div>'}</div>`;
+}
+// بطاقة حجز الأجهزة في رئيسية العضو: طلباتي الجارية أو العرض المفتوح
+function dvbHomeCard() {
+  const of = S.homeDvb; if (!of) return '';
+  const open = of.filter(f => f.status === 'مفتوح للحجز'), mine = of.flatMap(f => (f.mine || []).filter(m => !['ملغى', 'مستلم'].includes(m.status)).map(m => ({ ...m, ot: f.title })));
+  const lbl = { 'طلب': 'طلبك مسجّل', 'مؤكد': 'تم تأكيد حجزك ✅', 'جاهز للاستلام': 'جاهز للاستلام 📦', 'انتظار': 'في قائمة الانتظار' };
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>📱 حجز الأجهزة</h3><a href="#/devices">${open.length ? 'تصفّح العروض' : 'الأجهزة'}</a></div>
+    ${mine.slice(0, 3).map(m => `<a class="m-note" href="#/mytrips"><span>${dvbIcon(m.item.type_code)}</span><div><b>${dvbName(m.item)}</b><small>${lbl[m.status] || esc(m.status)} · ترتيبك #${m.rank}${m.ot ? ' · ' + esc(m.ot) : ''}</small></div><i>‹</i></a>`).join('')}
+    ${open.length ? open.map(f => `<a class="m-note" href="#/devices"><span>🛍️</span><div><b>${esc(f.title)} — الحجز مفتوح</b><small>${numAr((f.items || []).length)} جهاز متاح بالتقسيط${f.close_at ? ' · الحجز حتى ' + esc(String(f.close_at).slice(0, 10)) : ''}</small></div><i>‹</i></a>`).join('')
+      : mine.length ? '' : '<a class="m-note" href="#/devices"><span>📱</span><div><b>لا يوجد عرض مفتوح الآن</b><small>نبلغك فور فتح الحجز على عروض الأجهزة</small></div><i>‹</i></a>'}</div>`;
+}
 function dvbMineCard(m) {
   const k = DVB_STEPS.indexOf(m.status);
   const head = `<div class="dvm-t">${dvbIcon(m.item.type_code)} <b>${dvbName(m.item)}</b>${m.ot ? ` <small class="mut">· ${esc(m.ot)}</small>` : ''}</div>`;
@@ -5697,6 +5718,8 @@ function dvbMineCard(m) {
     <div class="dvm-st">${DVB_STEPS.map((s, i) => `<span class="${i <= k ? 'on' : ''}"></span>`).join('')}</div>
     <div class="dvm-lb"><span>تم الطلب</span><span>تم التأكيد</span><span>جاهز للاستلام</span><span>استُلم</span></div>
     ${m.status === 'طلب' ? '<div class="dvm-note">⏳ بعد غلق الحجز يُسجَّل طلبك على نظام الشركة ويصلك إشعار التأكيد.</div>' : ''}
+    ${m.status === 'جاهز للاستلام' ? '<div class="dvm-note">📦 جهازك جاهز — توجّه للاستلام ومعك بطاقة الرقم القومي.</div>' : ''}
+    ${m.status === 'مستلم' ? `<div class="dvm-note">✅ استلمت الجهاز${m.delivered_at ? ' في ' + dvbTs(m.delivered_at) : ''}${m.imei ? ` · IMEI <bdi class="mono">${esc(m.imei)}</bdi>` : ''}</div>` : ''}
     ${['طلب', 'مؤكد'].includes(m.status) ? `<button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">إلغاء الطلب</button>` : ''}</div>`;
 }
 const DVB_TERMS = [
@@ -5998,8 +6021,15 @@ function dvbCalc(total, plans) {
 }
 
 function bindDvb(app, on) {
-  const reload = async () => { render(); };
-  const run = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) { toast(r.message, true); return false; } toast(msg); render(); return true; };
+  // بعد إجراء على طلب: تحديث الصف محلياً فوراً بنفس الموضع، ثم مزامنة هادئة للأعداد والترتيب
+  const refresh = async x => {
+    const rq = x && x.request, l = S.dvbReqs || [], k = rq ? l.findIndex(z => z.id === rq.id) : -1;
+    if (k >= 0 && location.hash.startsWith('#/dvbadmin')) { l[k] = { ...l[k], ...rq, person: rq.person || l[k].person }; S.dvbNoFetch = true;
+      try { await softRender(); } finally { S.dvbNoFetch = false; } }
+    return softRender(); };
+  const reload = async () => { softRender(); };
+  const repaint = async () => { S.dvbNoFetch = true; try { await softRender(); } finally { S.dvbNoFetch = false; } };
+  const run = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) { toast(r.message, true); return false; } toast(msg); refresh(r); return true; };
   const grid = () => { const g = $('#dvbGrid'); if (g) { g.innerHTML = dvbGridHTML(); cards(); } };
   S.dvbF = S.dvbF || {};
   const q = $('#dvbQ'); if (q) q.oninput = () => { S.dvbF.q = q.value; grid(); };
@@ -6024,13 +6054,13 @@ function bindDvb(app, on) {
         const r = await busy(go, () => call('DVB_REQUEST', { itemId: i.id, months: f.querySelector('[name=months]:checked').value, agree: true, qty, again: !!f.dataset.again }));
         if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
         const rs = r.requests && r.requests.length ? r.requests : [r.request], ranks = rs.map(x => '#' + x.rank).join('، ');
-        S.dvbMore = false; closeModal(); toast(rs.some(x => x.status === 'انتظار') ? `تم تسجيل ${rs.length > 1 ? rs.length + ' أجهزة' : 'طلبك'} — ترتيبك ${ranks} (يشمل قائمة انتظار)` : `تم تأكيد حجز ${rs.length > 1 ? rs.length + ' أجهزة' : 'جهازك'} ✓ — ترتيبك ${ranks}`); render(); }; }, 'dvbm');};
+        S.dvbMore = false; closeModal(); toast(rs.some(x => x.status === 'انتظار') ? `تم تسجيل ${rs.length > 1 ? rs.length + ' أجهزة' : 'طلبك'} — ترتيبك ${ranks} (يشمل قائمة انتظار)` : `تم تأكيد حجز ${rs.length > 1 ? rs.length + ' أجهزة' : 'جهازك'} ✓ — ترتيبك ${ranks}`); softRender(); }; }, 'dvbm');};
   S.dvbMore = false;
   const cards = () => app.querySelectorAll('[data-act=dvbView]').forEach(c => c.onclick = () => view(c)); cards();
   app.querySelectorAll('form[data-dvbreq]').forEach(f => f.onsubmit = async e => { e.preventDefault();
     const b = f.querySelector('button'), r = await busy(b, () => call('DVB_REQUEST', { itemId: f.dataset.dvbreq, ...formData(f) }));
     if (!r.success) return toast(r.message, true);
-    toast(r.request.status === 'انتظار' ? `تم تسجيلك في قائمة الانتظار — ترتيبك #${r.request.rank}` : `تم تسجيل طلبك ✓ — ترتيبك #${r.request.rank}`); render(); });
+    toast(r.request.status === 'انتظار' ? `تم تسجيلك في قائمة الانتظار — ترتيبك #${r.request.rank}` : `تم تسجيل طلبك ✓ — ترتيبك #${r.request.rank}`); softRender(); });
   on('dvbCancel', async b => { if (await uiConfirm({ title: 'إلغاء طلب الجهاز', msg: 'هل تريد إلغاء طلبك؟ سيُعطى مكانك لمن يليك في الترتيب.', tone: 'bad', okText: 'إلغاء الطلب' }))
     run(b, 'DVB_CANCEL_MY', { id: b.dataset.id }, 'تم الإلغاء'); });
   on('dvbTab', b => { S.dvbTab = b.dataset.t; render(); });
@@ -6048,14 +6078,14 @@ function bindDvb(app, on) {
         if (!x.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`;
         const pr = fm.print.checked; closeModal(); toast('تم التسليم ✓ — أُرسل إشعار للعضو');
         if (pr && x.request) { const rr = { ...r, ...x.request, person: x.request.person || r.person }; printDoc(dvbReceiptHTML(rr), { landscape: false }); }
-        render(); }; }); });
+        refresh(x); }; }); });
   on('dvbImei', async b => { const r = reqOf(b.dataset.id); if (!r) return;
     const v = await uiPrompt({ title: 'IMEI / الرقم التسلسلي', msg: `${r.person.full_name} — ${r.item.product}. اتركه فارغاً لحذفه.`, label: 'IMEI', value: r.imei || '', okText: 'حفظ', required: false });
     if (v == null) return; const x = await busy(b, () => call('DVB_SET_IMEI', { id: r.id, imei: toEnDigits(String(v).trim()).replace(/\s+/g, '') }));
-    if (!x.success) return toast(x.message, true); toast('تم الحفظ ✓'); render(); });
+    if (!x.success) return toast(x.message, true); toast('تم الحفظ ✓'); refresh(x); });
   on('dvbReceipt', b => { const r = reqOf(b.dataset.id); if (r) printDoc(dvbReceiptHTML(r), { landscape: false }); });
-  on('dvbReqSt', b => { S.dvbReqSt = b.dataset.s || ''; render(); });
-  on('dvbItemF', b => { S.dvbItem = b.dataset.id || null; render(); });
+  on('dvbReqSt', b => { S.dvbReqSt = b.dataset.s || ''; repaint(); });
+  on('dvbItemF', b => { S.dvbItem = b.dataset.id || null; repaint(); });
   on('dvbCopy', async b => { try { await navigator.clipboard.writeText(b.dataset.t); toast('نُسخ ' + b.dataset.t); } catch (_) { prompt('الرقم الوظيفي:', b.dataset.t); } });
   on('dvbStatus', async b => {
     const s = b.dataset.s, msg = s === 'مفتوح للحجز' ? 'سيظهر العرض للأعضاء ويبدأ الحجز. هل تواصلت مع أعضاء الأولوية؟' : s === 'مرحلة التأكيد' ? 'سيُغلق الحجز أمام الأعضاء وتبدأ مرحلة التأكيد.' : 'إنهاء العرض نهائياً؟ المنتظرون سيُدرجون في قائمة الأولوية للعرض التالي.';
@@ -6067,7 +6097,7 @@ function bindDvb(app, on) {
       <label class="f"><span>السبب (يصل للعضو)</span><input class="input" name="reason" required></label>
       <div class="mut">${S.dvbOffer && S.dvbOffer.auto_escalate === false ? 'الترحيل في هذا العرض يدوي: رحّل من قائمة الانتظار بزر «⬆ ترحيل».' : 'سيُرحَّل أول المنتظرين تلقائياً.'}</div><div class="acts"><button class="btn bad" type="submit">إلغاء الطلب</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_ACT', { id: b.dataset.id, to: 'ملغى', ...formData(e.target) });
-        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الإلغاء ✓'); render(); }; }); });
+        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الإلغاء ✓'); refresh(r); }; }); });
   on('dvbPromote', b => {
     const rq = (S.dvbReqs || []).find(x => x.id === b.dataset.id) || {}, it = ((S.dvbOffer && S.dvbOffer.items) || []).find(x => x.id === rq.item_id) || {};
     const free = Math.max(0, Number(it.quantity || 0) - Number(it.booked || 0));
@@ -6082,7 +6112,7 @@ function bindDvb(app, on) {
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">ترحيل</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
         const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_PROMOTE', { id: b.dataset.id, ...d }));
-        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; closeModal(); toast('تم الترحيل ✓ — أُرسل إشعار للعضو'); render(); }; }); });
+        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; closeModal(); toast('تم الترحيل ✓ — أُرسل إشعار للعضو'); refresh(r); }; }); });
   on('dvbAck', async b => { const ok = b.dataset.ok === '1';
     if (!ok && !await uiConfirm({ title: 'الاعتذار عن الطلب', msg: 'سيُلغى طلبك، وتحتفظ بأولويتك في العرض القادم.', tone: 'bad', okText: 'تأكيد الاعتذار' })) return;
     run(b, 'DVB_PRICE_ACK', { id: b.dataset.id, accept: ok }, ok ? 'تم تسجيل موافقتك ✓' : 'تم إلغاء الطلب'); });
@@ -6098,7 +6128,7 @@ function bindDvb(app, on) {
       const fm = m.querySelector('form'), upd = () => { const t = +fm.total.value || 0, mo = +fm.months.value || 0; m.querySelector('#dvbCalc').innerHTML = t && mo ? dvbCalc(t, [{ months: mo, down: fm.down.value === '' ? '' : +fm.down.value }]) : ''; };
       fm.oninput = upd; upd();
       fm.onsubmit = async e => { e.preventDefault(); const r2 = await call('DVB_REPRICE', { id: r.id, ...formData(fm) });
-        if (!r2.success) return toast(r2.message, true); closeModal(); toast('تم ✓ — أُبلغ العضو'); render(); }; }); });
+        if (!r2.success) return toast(r2.message, true); closeModal(); toast('تم ✓ — أُبلغ العضو'); softRender(); }; }); });
   on('dvbPriceLog', async b => { const r = await call('DVB_PRICE_LOG', { offerId: b.dataset.id }); if (!r.success) return toast(r.message, true);
     const f = x => x ? (x.total != null ? dvbN(x.total) : '') + (x.months ? ` · ${x.months} شهر` : '') : '';
     openModal(`<h3>سجل الأسعار</h3>${r.items.map(l => `<div class="kv" style="display:block"><b>${esc(l.kind)}</b> — ${esc(l.product)}${l.person ? ' · ' + esc(l.person) : ''}
@@ -6162,18 +6192,18 @@ function bindDvb(app, on) {
         const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_REQUEST', { personId: person.id, itemId, months, notes: fm.notes.value, qty: +fm.querySelector('#dpxQty').textContent || 1 }));
         if (!r.success) return err.innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
         const rs = r.requests && r.requests.length ? r.requests : [r.request];
-        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ${rs.length > 1 ? rs.length + ' أجهزة · ترتيب ' : 'ترتيبه '}${rs.map(x => '#' + x.rank).join('، ')}`); render(); }; }, 'lg'); });
+        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ${rs.length > 1 ? rs.length + ' أجهزة · ترتيب ' : 'ترتيبه '}${rs.map(x => '#' + x.rank).join('، ')}`); softRender(); }; }, 'lg'); });
   on('dvbContact', b => openModal(`<h3>تسجيل نتيجة التواصل</h3><form><label class="f"><span>النتيجة</span><select class="input" name="outcome">${options(['يريد جهازاً — تم الحجز له', 'يريد جهازاً آخر', 'لا يرغب حالياً', 'لم يرد'], '', false)}</select></label>
       <label class="f"><span>ملاحظة</span><input class="input" name="note"></label><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_CONTACT', { personId: b.dataset.pid, offerId: S.dvbOffer && S.dvbOffer.id, ...formData(e.target) });
-        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الحفظ ✓'); render(); }; }));
+        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الحفظ ✓'); softRender(); }; }));
   on('dvbOffer', b => { const o = (S.dvbAdm || []).find(x => x.id === b.dataset.id);
     openModal(dvbOfferForm(o), m => { const get = dvbOfferBind(m.querySelector('form')); m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
       try { Object.assign(d, get()); } catch (x) { return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; }
       ['open_d', 'open_t', 'close_d', 'close_t'].forEach(k => delete d[k]); d.auto_escalate = e.target.auto_escalate.checked; d.until_stock = e.target.until_stock.checked;
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_SAVE_OFFER', { offer: { ...d, id: o && o.id } }));
       if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
-      S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
+      S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); softRender(); }; }); });
   on('dvbItem', b => { const f = (S.dvbAdm || []).find(o => o.id === b.dataset.offer); let i = f && f.items.find(x => x.id === b.dataset.id);
     if (!f) return toast('اختر العرض أولاً', true);
     if (i && b.dataset.copy) i = { ...i, id: null, quantity: '', model: '', capacity: '' };
@@ -6214,7 +6244,7 @@ function bindDvb(app, on) {
         if (applyTo === 'open' && !await uiConfirm({ title: 'تطبيق السعر على الطلبات القائمة', msg: 'سيُعاد تسعير كل الطلبات غير المستلمة ويُبلَّغ أصحابها؛ من زاد سعره لن يُسلَّم قبل موافقته.', okText: 'تطبيق' })) return;
         const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_SAVE_ITEM', { item: d, applyTo, priceNote: ap ? fm.priceNote.value.trim() : '' }));
         if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
-        closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
+        closeModal(); toast('تم الحفظ ✓'); softRender(); }; }); });
   on('dvbType', b => { const t = (S.dvbTypes || []).find(x => x.code === b.dataset.code) || {};
     openModal(`<h3>${t.code ? 'تعديل نوع' : 'نوع أجهزة جديد'}</h3><form><div class="grid2"><label class="f"><span>الاسم</span><input class="input" name="name" value="${esc(t.name || '')}" required></label>
       <label class="f"><span>أيقونة</span><input class="input" name="icon" value="${esc(t.icon || '📦')}"></label></div>
@@ -6222,11 +6252,11 @@ function bindDvb(app, on) {
       <div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
         const r = await call('DVB_SAVE_TYPE', { code: t.code, name: d.name, icon: d.icon, spec_fields: d.spec.split(/[،,]/).map(x => x.trim()).filter(Boolean) });
-        if (!r.success) return toast(r.message, true); closeModal(); toast('تم ✓'); render(); }; }); });
+        if (!r.success) return toast(r.message, true); closeModal(); toast('تم ✓'); softRender(); }; }); });
   app.querySelectorAll('[data-dvrf]').forEach(el => { const k = el.dataset.dvrf, ev = el.tagName === 'INPUT' && el.type !== 'checkbox' ? 'onchange' : 'onchange';
-    el[ev] = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF[k] = el.type === 'checkbox' ? el.checked : el.value; S.dvbRepKeep = 1; render(); }; });
-  app.querySelectorAll('[data-dvst]').forEach(el => el.onclick = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF.st = el.dataset.dvst; S.dvbRepKeep = 1; render(); });
-  const ro = $('#dvbRO'); if (ro) ro.onchange = () => { S.dvbRepOffer = ro.value; S.dvbRF = {}; render(); };
+    el[ev] = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF[k] = el.type === 'checkbox' ? el.checked : el.value; S.dvbRepKeep = 1; softRender(); }; });
+  app.querySelectorAll('[data-dvst]').forEach(el => el.onclick = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF.st = el.dataset.dvst; S.dvbRepKeep = 1; softRender(); });
+  const ro = $('#dvbRO'); if (ro) ro.onchange = () => { S.dvbRepOffer = ro.value; S.dvbRF = {}; softRender(); };
   on('dvbCsv', () => { const rows = dvbRepRows(), c = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = '﻿' + [['الرقم الوظيفي', 'الاسم', 'مكان العمل', 'الهاتف', 'العرض', 'الجهاز', 'الشهور', 'المقدم', 'القسط', 'السعر', 'وقت الطلب', 'الحالة', 'سبب الإلغاء'].map(c).join(',')]
       .concat(rows.map(r => [r.person.job_id, r.person.full_name, r.person.workplace, r.person.phone, r.offer_title, r.item.product, r.item.plan && r.item.plan.months, r.item.plan && r.item.plan.down, r.item.plan && r.item.plan.inst, r.item.total_price, new Date(r.requested_at).toLocaleString('en-GB'), r.status, r.cancel_reason].map(c).join(','))).join('\n');
@@ -6235,11 +6265,11 @@ function bindDvb(app, on) {
     const keep = [S.dvbRep, S.dvbRepOffer, S.dvbRF]; S.dvbRep = r.items || []; S.dvbRepOffer = b.dataset.id; S.dvbRF = {};
     const d = dvbDocHTML(b.dataset.k); [S.dvbRep, S.dvbRepOffer, S.dvbRF] = keep; printDoc(d.html, { landscape: d.land }); });
   on('dvbDoc', b => { const d = dvbDocHTML(b.dataset.k); printDoc(d.html, { landscape: d.land }); });
-  app.querySelectorAll('[data-dvsf]').forEach(el => el.onchange = () => { S.dvbSF = S.dvbSF || {}; S.dvbSF[el.dataset.dvsf] = el.value; render(); });
-  const setQty = async (b, id, qty) => { const r = await busy(b, () => call('DVB_SET_QTY', { id, qty })); if (!r.success) return toast(r.message, true); toast('تم تحديث الكمية ✓'); render(); };
+  app.querySelectorAll('[data-dvsf]').forEach(el => el.onchange = () => { S.dvbSF = S.dvbSF || {}; S.dvbSF[el.dataset.dvsf] = el.value; repaint(); });
+  const setQty = async (b, id, qty) => { const r = await busy(b, () => call('DVB_SET_QTY', { id, qty })); if (!r.success) return toast(r.message, true); toast('تم تحديث الكمية ✓'); softRender(); };
   on('dvbQty', b => { const it = (S.dvbAdm || []).flatMap(o => o.items).find(x => x.id === b.dataset.id); if (it) setQty(b, it.id, it.quantity + Number(b.dataset.d)); });
   on('dvbQtySet', async b => { const v = await uiPrompt({ title: 'تحديد الكمية', msg: 'الكمية المحجوزة باسم المسئولين على نظام الشركة:', label: 'الكمية', okText: 'حفظ' }); if (v != null && v !== '') setQty(b, b.dataset.id, parseInt(v, 10)); });
-  const lim = $('#dvbLim'); if (lim) lim.onsubmit = async e => { e.preventDefault(); const r = await call('DVB_SET_LIMIT', formData(lim)); if (!r.success) return toast(r.message, true); toast('تم ✓'); render(); };
+  const lim = $('#dvbLim'); if (lim) lim.onsubmit = async e => { e.preventDefault(); const r = await call('DVB_SET_LIMIT', formData(lim)); if (!r.success) return toast(r.message, true); toast('تم ✓'); softRender(); };
   void reload;
 }
 // ───────── حجز الأجهزة: سيناريو التشغيل + التقارير الاحترافية + عرض الموبايل ─────────
@@ -9377,33 +9407,33 @@ async function render() {
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
   if (isOfficer() && !officerAllowed(h)) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) {
-    title = 'لوحة القيادة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'لوحة القيادة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const want = can('reports.view') || can('finance.view');
     const [rep, fin] = await Promise.all([want ? call('REP_OVERVIEW', { year: String(new Date().getFullYear()) }) : null,
       can('finance.view') ? call('FIN_SUMMARY', {}) : null, refreshNtf()]);
     S.dash = { rep: rep && rep.success ? rep.report : null, fin: fin && fin.success ? fin : null }; body = dashView();
   }
   else if (h.startsWith('#/users')) {
-    title = 'المستخدمون والصلاحيات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المستخدمون والصلاحيات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [r, of] = await Promise.all([call('SYS_USERS'), call('SYS_OFFICERS')]); if (!r.success) return toast(r.message, true); S.sys = r; S.officers = of.success ? of.items : []; body = usersView();
   }
   else if (h.startsWith('#/audit')) {
-    title = 'سجل التدقيق'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'سجل التدقيق'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('SYS_AUDIT', S.audF || {}); if (!r.success) return toast(r.message, true); S.audit = r; body = auditView();
   }
   else if (h.startsWith('#/calendar')) {
-    title = 'التقويم'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'التقويم'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const gov = isStaff() && (can('governance.view') || can('governance.manage'));
     const [a, sm, mt] = await Promise.all([call('ACT_LIST', { all: true }), call('SUM_LIST'), gov ? call('GOV_LIST_MEETINGS') : null]);
     S.acts = a.success ? a.items : []; S.seasons = sm.success ? sm.items : []; S.meetings = mt && mt.success ? mt.items : (gov ? S.meetings : []);
     body = calendarView();
   }
   else if (h.startsWith('#/memberlists')) {
-    title = 'كشوف الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'كشوف الأعضاء'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('REP_MEMBERS', S.mlF || {}); if (!r.success) return toast(r.message, true); S.mlist = r.report; body = memberListsView();
   }
   else if (h.startsWith('#/annual')) {
-    title = 'التقرير السنوي'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'التقرير السنوي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const y = S.annY || String(new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0));
     const gov = can('governance.view') || can('governance.manage');
     const [rep, tb, ac, bn, mt, dc, ml] = await Promise.all([call('REP_OVERVIEW', { year: y }), call('FIN_TRIAL_BALANCE', { from: y + '-01-01', to: y + '-12-31' }),
@@ -9416,28 +9446,28 @@ async function render() {
   }
   else if (h.startsWith('#/help')) { title = 'المساعدة'; body = helpView(); }
   else if (h.startsWith('#/archive')) {
-    title = 'المستندات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المستندات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('DOC_SEARCH', S.arcF || {}); if (!r.success) return toast(r.message, true); S.arc = r.items; body = archiveView();
   }
   else if (h.startsWith('#/inbox')) {
-    title = 'صندوق الاعتمادات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'صندوق الاعتمادات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('NTF_INBOX'); if (!r.success) return toast(r.message, true); S.inbox = r.items; body = inboxView();
   }
   else if (h.startsWith('#/myrequests')) {
-    title = 'طلباتي'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلباتي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('NTF_MINE'); if (!r.success) return toast(r.message, true); S.myReq = r.items; body = myReqView();
   }
   else if (h.startsWith('#/tickets')) {
-    title = isStaff() ? 'شكاوى ومقترحات الأعضاء' : 'الشكاوى والمقترحات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = isStaff() ? 'شكاوى ومقترحات الأعضاء' : 'الشكاوى والمقترحات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('TKT_LIST', { mine: !isStaff() }); if (!r.success) return toast(r.message, true); S.tickets = r; body = ticketsView();
   }
   else if (h.startsWith('#/joinlinks')) {
-    title = 'تسجيل الأعضاء الجدد'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'تسجيل الأعضاء الجدد'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (!S.joinAdm) { const r = await call('JOINADM_LIST'); if (!r.success) return toast(r.message, true); S.joinAdm = r; }
     body = joinAdminView();
   }
   else if (h.startsWith('#/activations')) {
-    title = 'طلبات تفعيل الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلبات تفعيل الأعضاء'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACTV_LIST', {}); if (!r.success) return toast(r.message, true); S.actvs = r; body = activationsView();
   }
   else if (h.startsWith('#/home')) {
@@ -9451,22 +9481,22 @@ async function render() {
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     if (window.SOC) await window.SOC.loadHome();
     if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
-    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const t = await call('NTF_MINE'); S.homeTrack = t.success ? t.items || [] : []; S.trackAt = Date.now(); }
+    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
-  else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; app.innerHTML = shell(title, '<div class="spin"></div>'); body = await window.SOC.route(); }
+  else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); body = await window.SOC.route(); }
   else if (h.startsWith('#/promotions')) {
-    title = 'الترقيات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الترقيات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('PROMO_ADMIN'); if (!r.success) return toast(r.message, true); S.promoAdm = r; body = `<div id="prV">${promoAdminView()}</div>`;
   }
   else if (h.startsWith('#/medical')) {
-    title = window.MED.titleOf(h); if (!S.medOnce) { app.innerHTML = shell(title, '<div class="spin"></div>'); S.medOnce = 1; }
+    title = window.MED.titleOf(h); if (!S.medOnce) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); S.medOnce = 1; }
     body = await window.MED.route(h);
   }
   else if (h.startsWith('#/news')) {
-    title = 'أخبار النقابة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'أخبار النقابة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('NEWS_LIST', { all: true, limit: 50 }); S.news = r.success ? r.items : []; S.newsManage = r.canManage; body = newsView();
   }
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
@@ -9474,18 +9504,18 @@ async function render() {
   else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
   else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; if (S.kind === 'staff') { const mr = await call('SYS_MY_ROLES'); S.myRoles = mr.success ? mr : null; } body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
-    if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
+    if (!S.memAll) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
     if (!S.retDue && can('profile.movement')) { const q = await call('PADM_RETIRE_QUEUE'); S.retDue = q.success ? q.items : []; }
     body = adminView(); }
   else if (h.startsWith('#/former')) { title = 'سجل غير العاملين';
-    if (!S.former) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', { scope: 'former' }); if (!r.success) return toast(r.message, true); S.former = (r.report && r.report.items) || []; }
+    if (!S.former) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); const r = await call('REP_MEMBERS', { scope: 'former' }); if (!r.success) return toast(r.message, true); S.former = (r.report && r.report.items) || []; }
     body = formerView(); }
   else if (h.startsWith('#/person/')) {
     title = 'ملف عضو'; const id = h.split('/')[2];
     // يُعاد الجلب من الخادم عند كل فتح للملف (لتظهر تعديلات العضو أو غيره)، ويُحتفظ به فقط أثناء إعادة الرسم داخل نفس الشاشة
     const entered = S.personHash !== h; S.personHash = h;
     if (!S.person || S.person.person.id !== id || entered) {
-      app.innerHTML = shell(title, '<div class="spin"></div>');
+      S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
       const r = await call('GET_PERSON', { id }); if (!r.success) return toast(r.message, true);
       const keepTab = S.person && S.person.person.id === id ? S.ptab : 'data';
       S.person = r.profile; S.personUpd = r.updates || []; S.personBen = null; S.ptab = keepTab || 'data';
@@ -9494,16 +9524,16 @@ async function render() {
     body = personView();
   }
   else if (h.startsWith('#/requests')) {
-    title = 'طلبات التعديل'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلبات التعديل'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [r, pq] = await Promise.all([call('LIST_CHANGE_REQUESTS', { status: S.crSt || 'معلّق' }), call('PHOTO_PENDING')]); S.requests = r.success ? r.items : []; S.photoReqs = pq.success ? pq.items : []; body = requestsView();
   }
   else if (h.startsWith('#/lists')) { title = 'القوائم'; body = listsView(); }
   else if (h.startsWith('#/history')) {
-    title = 'سجلي مع النقابة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'سجلي مع النقابة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (!S.hist || Date.now() - (S.histAt || 0) > 60000) { const r = await call('MY_HISTORY'); S.hist = r.success ? r.items : []; S.histAt = Date.now(); } body = historyView();
   }
   else if (h.startsWith('#/profadmin')) {
-    title = 'جودة ملفات الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'جودة ملفات الأعضاء'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if ((S.paTab || 'comp') === 'comp' && !S.paData) { const r = await call('PADM_COMPLETENESS', S.paWp ? { workplace: S.paWp } : {}); S.paData = r.success ? r : { total: 0, bands: {} }; }
     if (h === '#/profadmin/retire') S.paTab = 'retire';
     if (S.paTab === 'retire' && !S.paRet) { const r = await call('PADM_RETIRE_QUEUE'); S.paRet = r.success ? r.items : []; }
@@ -9512,119 +9542,121 @@ async function render() {
     body = profAdminView();
   }
   else if (h.startsWith('#/trips')) {
-    title = 'الرحلات والفعاليات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
   }
   else if (h.startsWith('#/trip/')) {
-    title = 'الرحلة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الرحلة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_GET', { activityId: h.split('/')[2] }); if (!r.success) return toast(r.message, true);
     S.trip = r.activity; body = tripView();
   }
   else if (h.startsWith('#/mytrips')) {
-    title = 'حجوزاتي'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const r = await call('ACT_MY_BOOKINGS'); S.myBk = r.success ? r.items : []; body = myTripsView();
+    title = 'حجوزاتي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const [r, dv] = await Promise.all([call('ACT_MY_BOOKINGS'), call('DVB_MY')]); S.myBk = r.success ? r.items : []; S.dvbMy = dv.success ? dv.items : []; body = myTripsView();
   }
   else if (h.startsWith('#/actadmin/')) {
-    title = 'إدارة النشاط'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'إدارة النشاط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const id = h.split('/')[2];
     const [g, b] = await Promise.all([call('ACT_GET', { activityId: id }), call('ACT_BOOKINGS', { activityId: id })]);
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
     S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; body = actAdminView();
   }
   else if (h.startsWith('#/notifications')) {
-    title = 'الإشعارات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الإشعارات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     await refreshNtf(); body = notificationsView();
     if (+(S.ntf || {}).unread) { await call('NTF_READ'); S.ntf.unread = 0; S.ntfCount = (S.ntf.tasks || []).reduce((a, t) => a + +t.count, 0); }
   }
   else if (h.startsWith('#/reports')) {
-    title = 'التقارير الشاملة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'التقارير الشاملة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (S.repYear === undefined) S.repYear = String(new Date().getFullYear());
     const r = await call('REP_OVERVIEW', { year: S.repYear }); if (!r.success) return toast(r.message, true);
     S.rep = r.report; body = reportsView();
   }
   else if (h.startsWith('#/devadmin')) {
-    title = 'عروض الأجهزة والعمرة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'عروض الأجهزة والعمرة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const o = await call('DEV_OFFERS'); S.devOffers = o.success ? o.items : [];
     if (S.devOffer) { const r = await call('DEV_ORDERS', { offerId: S.devOffer.id }); S.devOrders = r.success ? r.items : []; }
     body = devAdminView();
   }
   else if (h.startsWith('#/dvbadmin')) {
-    title = 'حجز الأجهزة — المسئولين'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const [a, t, pr] = await Promise.all([call('DVB_ADMIN'), call('DVB_TYPES'), call('DVB_PRIORITY')]);
+    title = 'حجز الأجهزة — المسئولين'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    if (!S.dvbNoFetch) {   // إعادة رسم محلية فورية بعد إجراء (بلا جلب) ثم تحديث هادئ في الخلفية
+    const [a, t, pr, c, rq] = await Promise.all([call('DVB_ADMIN'), call('DVB_TYPES'), call('DVB_PRIORITY'), call('DVB_CATALOG'), S.dvbOffer ? call('DVB_REQUESTS', { offerId: S.dvbOffer.id }) : null]);
     S.dvbAdm = a.success ? a.items : []; S.dvbIsAdmin = a.success && a.isAdmin; S.dvbTypes = t.success ? t.items : []; S.dvbPrio = pr.success ? pr.items : [];
-    { const c = await call('DVB_CATALOG'); S.dvbCat = c.success ? c.items : []; }
-    if (S.dvbOffer) { const r = await call('DVB_REQUESTS', { offerId: S.dvbOffer.id }); S.dvbReqs = r.success ? r.items : []; }
+    S.dvbCat = c.success ? c.items : [];
+    if (S.dvbOffer) S.dvbReqs = rq && rq.success ? rq.items : [];
     if (S.dvbTab === 'reports') { const r = await call('DVB_REQUESTS', { offerId: S.dvbRepOffer || '' }); S.dvbRep = r.success ? r.items : []; }
     if (S.dvbTab === 'limits' && S.dvbIsAdmin) { const l = await call('DVB_LIMITS'); S.dvbLimits = l.success ? l.items : []; }
+    }
     body = dvbAdminView();
   }
   else if (h.startsWith('#/devices')) {
-    title = 'حجز الأجهزة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'حجز الأجهزة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [o, t] = await Promise.all([call('DVB_OFFERS'), call('DVB_TYPES')]);
     S.dvbOffers = o.success ? o.items : []; S.dvbTypes = t.success ? t.items : []; body = dvbMemberView();
   }
   else if (h.startsWith('#/umrah')) {
     S.devPage = h.startsWith('#/umrah') ? 'umrah' : 'devices';
-    title = S.devPage === 'umrah' ? 'العمرة والحج' : 'أجهزة بالتقسيط'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = S.devPage === 'umrah' ? 'العمرة والحج' : 'أجهزة بالتقسيط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const o = await call('DEV_OFFERS');
     S.devOffers = o.success ? o.items : []; body = devicesView();
   }
   else if (h.startsWith('#/grantsadmin')) {
-    title = 'طلبات المنح'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلبات المنح'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, l] = await Promise.all([call('GRT_TYPES'), call('GRT_LIST', S.grtF || {})]);
     if (!l.success) return toast(l.message, true);
     S.grtTypes = t.success ? t.items : []; S.grtList = l.items; S.grtCounts = l.counts || {}; body = grantsAdminView();
   }
   else if (h.startsWith('#/grants')) {
-    title = 'الرعاية الاجتماعية'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الرعاية الاجتماعية'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
     S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
   }
   else if (h.startsWith('#/summer')) {
-    title = 'المصايف'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المصايف'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('SUM_LIST'); S.seasons = r.success ? r.items : []; body = summerListView();
   }
   else if (h.startsWith('#/season/')) {
-    title = 'المصيف'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المصيف'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('SUM_GET', { seasonId: h.split('/')[2] }); if (!r.success) return toast(r.message, true);
     S.season = r.season; body = seasonView();
   }
   else if (h.startsWith('#/sumadmin/')) {
-    title = 'إدارة المصيف'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'إدارة المصيف'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const id = h.split('/')[2];
     const [g, b] = await Promise.all([call('SUM_GET', { seasonId: id }), call('SUM_APPS', { seasonId: id })]);
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
     S.season = g.season; S.sumApps = b.items; S.sumSum = b.summary; S.sumSwaps = b.swaps; body = sumAdminView();
   }
   else if (h.startsWith('#/mybenefits')) {
-    title = 'النقابة جنبك'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'النقابة جنبك'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true);
     body = benefitsBody(r.benefits, '🎁 كل ما استفدت به من النقابة');
   }
   else if (h.startsWith('#/garoster')) {
-    title = 'كشف الجمعية العمومية'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'كشف الجمعية العمومية'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [r, lu] = await Promise.all([call('REP_MEMBERS', { union_org: 'النقابة العامة', member_state: 'نشط' }), call('GA_LASTUPD_GET')]); if (!r.success) return toast(r.message, true);
     S.gaUpd = lu.success ? lu.date : null;
     S.gaData = (r.report && r.report.items) || []; body = gaRosterView();
   }
   else if (h.startsWith('#/benmatrix')) {
-    title = 'كشف الدعم المجمع'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'كشف الدعم المجمع'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MATRIX', {}); if (!r.success) return toast(r.message, true);
     S.bmData = r.rows; body = benMatrixView();
   }
   else if (h.startsWith('#/bendist')) {
-    title = 'توزيع مزايا الأنشطة السابقة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'توزيع مزايا الأنشطة السابقة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_DIST_LIST', {}); if (!r.success) return toast(r.message, true);
     S.bd = r; body = benDistView();
   }
   else if (h.startsWith('#/benefits')) {
-    title = 'سجل المزايا'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'سجل المزايا'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_REPORT', { year: S.benYear || '' }); if (!r.success) return toast(r.message, true);
     S.benRep = r; body = benefitsReportView();
   }
   else if (['#/finance', '#/payreqs', '#/cheques', '#/cheque/', '#/receipts', '#/trial', '#/statements', '#/budget', '#/bankaccts', '#/bank', '#/chqbooks', '#/settlements', '#/dues', '#/policy', '#/periods', '#/journal', '#/parties', '#/ledger/', '#/entries'].some(x => h.startsWith(x))) {
     title = h.startsWith('#/payreqs') ? 'طلبات الصرف والشيكات' : h.startsWith('#/periods') ? 'إقفال الفترات والسنوات' : 'المالية';
-    app.innerHTML = shell(title, '<div class="spin"></div>');
+    S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const P = S.finP || {};
     if (h.startsWith('#/finance')) { const r = await call('FIN_SUMMARY', P); if (!r.success) return toast(r.message, true); S.fin = r; body = finSummaryView(); }
     else if (h.startsWith('#/payreqs')) { const r = await call('FIN_PAY_LIST', S.payF || {}); if (!r.success) return toast(r.message, true); S.payReqs = r; body = payReqsView(); }
@@ -9674,17 +9706,17 @@ async function render() {
     else { const r = await call('FIN_ENTRIES', { from: '2000-01-01', ...(S.entF || {}) }); S.entries = r.success ? r.items : []; body = entriesView(); }
   }
   else if (h.startsWith('#/guests')) {
-    title = 'حسابات وطلبات الفعاليات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'حسابات وطلبات الفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('GST_ADM_LIST'); if (!r.success) return toast(r.message, true); S.gstAdm = r; body = guestsAdminView();
   }
   else if (h.startsWith('#/elections')) {
-    title = 'الانتخابات والدورات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الانتخابات والدورات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ELEC_TERMS'); if (!r.success) return toast(r.message, true);
     S.elec = r.items; body = electionsView();
   }
   else if (h.startsWith('#/board') || h.startsWith('#/meetings') || h.startsWith('#/meeting/') || h.startsWith('#/decisions')) {
     title = h.startsWith('#/meetings') ? 'الاجتماعات' : h.startsWith('#/meeting/') ? 'محضر الاجتماع' : h.startsWith('#/decisions') ? 'القرارات' : 'المجلس';
-    if (!S.gov) { app.innerHTML = shell(title, '<div class="spin"></div>'); await loadGov(); }
+    if (!S.gov) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); await loadGov(); }
     if (h.startsWith('#/board')) body = boardView();
     else if (h.startsWith('#/meetings')) {
       if (!S.meetings) { const r = await call('GOV_LIST_MEETINGS'); S.meetings = r.success ? r.items : []; if (r.success) S.govRate = r.allowanceRate; }
@@ -9693,7 +9725,7 @@ async function render() {
       const id = h.split('/')[2];
       if (!S.meeting || S.meeting.id !== id) {
         S.quickAttOpen = false;
-        app.innerHTML = shell(title, '<div class="spin"></div>');
+        S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
         const r = await call('GOV_GET_MEETING', { id }); if (!r.success) return toast(r.message, true); S.meeting = r.meeting;
       }
       body = meetingView();
@@ -9711,6 +9743,12 @@ async function render() {
   enhanceUI(app);
 }
 
+// إعادة رسم هادئة: بلا شاشة تحميل وبنفس موضع التمرير (بعد إجراءات داخل الصفحة)
+async function softRender() {
+  const se = document.scrollingElement || document.documentElement, y = se.scrollTop, inner = [...document.querySelectorAll('.main,.content')].map(e => e.scrollTop);
+  S.quiet = true; try { await render(); } finally { S.quiet = false; }
+  se.scrollTop = y; document.querySelectorAll('.main,.content').forEach((e, i) => { if (inner[i]) e.scrollTop = inner[i]; });
+}
 function openBacct(a) {
   openModal(bacctForm(a), () => {
     $('#modal [data-close]').onclick = closeModal;

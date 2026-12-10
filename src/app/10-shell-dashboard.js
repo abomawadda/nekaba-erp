@@ -14,7 +14,7 @@ function navModel() {
   ];
   const sec = sectionPages();
   return [
-    ...(sec.length ? [['قسمي', sec]] : []),
+    ...(sec.length ? [[secTitle(), sec]] : []),
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
@@ -23,6 +23,8 @@ function navModel() {
   ];
 }
 // صفحات قسم المسئول المختص داخل تطبيق العضو (حسب صلاحياته فقط؛ لا مالية ولا مجلس ولا تقارير عامة)
+// «قسمي (مسئول حجز الأجهزة)»: اسم دور المسئول بجوار عنوان القسم
+const secTitle = () => { const n = (S.me && S.me.roleNames) || []; return n.length ? `قسمي (${n.join('، ')})` : 'قسمي'; };
 function sectionPages() {
   if (!isOfficer()) return [];
   const prof = can('profile.edit');
