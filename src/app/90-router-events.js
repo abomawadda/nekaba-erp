@@ -274,6 +274,15 @@ async function render() {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
   }
+  else if (h.startsWith('#/fair/')) {
+    title = 'العدالة في التوزيع'; const [, , kind, id] = h.split('/');
+    if (!S.fairKeep || !S.fair || S.fairId !== id) {
+      S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+      const r = await call('BEN_FAIR', kind === 'sum' ? { seasonId: id } : { activityId: id }); if (!r.success) return toast(r.message, true);
+      S.fair = r; if (S.fairId !== id) { S.fairF = 'all'; S.fairQ = ''; } S.fairId = id;
+    }
+    S.fairKeep = 0; body = fairView();
+  }
   else if (h.startsWith('#/boardreport')) {
     title = 'تقرير المجلس الشهري'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const mo = /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
@@ -524,6 +533,7 @@ function bindPage(gridOnly) {
   bindCheckin();
   bindPolls();
   bindBoardRep();
+  bindFair();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
