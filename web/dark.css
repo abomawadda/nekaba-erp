@@ -937,6 +937,7 @@
 :where(:root[data-theme=dark]) .dpx-dev{border:1.5px solid var(--line,#3a2e52)}
 :where(:root[data-theme=dark]) .dpx-pl{border:1.5px solid var(--line,#3a2e52)}
 :where(:root[data-theme=dark]) .flk-r{border:1px solid var(--line,#3a2e52)}
+:where(:root[data-theme=dark]) .dvqty button{border:1px solid var(--line,#463259);background:var(--card,#1d1526)}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
