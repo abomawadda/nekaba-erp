@@ -4,8 +4,7 @@
 $ErrorActionPreference = 'Stop'
 $Root = Join-Path $env:USERPROFILE 'nekaba-local'
 foreach ($d in 'backups','logs','config','app') { New-Item -ItemType Directory -Force -Path (Join-Path $Root $d) | Out-Null }
-Copy-Item -Force (Join-Path $PSScriptRoot 'sync.ps1') (Join-Path $Root 'sync.ps1')
-Copy-Item -Force (Join-Path $PSScriptRoot 'restore-check.ps1') (Join-Path $Root 'restore-check.ps1') -ErrorAction SilentlyContinue
+foreach ($f in 'sync.ps1','restore-check.ps1','local-db.ps1','local-server.ps1','start-local.ps1','prep.sql') { Copy-Item -Force (Join-Path $PSScriptRoot $f) (Join-Path $Root $f) }
 
 Write-Host '== نسخة النقابة المحلية ==' -ForegroundColor Cyan
 
@@ -34,7 +33,7 @@ if (-not (Test-Path $secFile) -or ($args -contains '-ResetDb')) {
   $sec = Read-Host 'الصق الرابط هنا' -AsSecureString
   $sec | ConvertFrom-SecureString | Set-Content -Encoding ASCII $secFile
 }
-@{ pgbin = $bin; keep = 30; minHours = 3 } | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $Root 'config\settings.json')
+@{ pgbin = $bin; keep = 30; minHours = 3; localPort = 54329 } | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $Root 'config\settings.json')
 
 # 3) المهمة المجدولة: عند الدخول + كل 3 ساعات + تعويض لو الجهاز كان مقفول
 $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
@@ -45,7 +44,17 @@ $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries
 Register-ScheduledTask -TaskName 'NekabaSync' -Action $act -Trigger @($t1,$t2) -Settings $set -Description 'نسخ احتياطي وتحديث نسخة النقابة المحلية' -Force | Out-Null
 Write-Host 'تم تسجيل المهمة NekabaSync (عند الدخول + كل 3 ساعات).' -ForegroundColor Green
 
-# 4) أول تشغيل الآن
+# 4) اختصار «النقابة المحلية» على سطح المكتب
+$lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'النقابة المحلية.lnk'))
+$lnk.TargetPath = $ps
+$lnk.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Root\start-local.ps1`""
+$lnk.WorkingDirectory = $Root
+$ico = Join-Path $Root 'app\web\favicon.ico'; if (Test-Path $ico) { $lnk.IconLocation = $ico }
+$lnk.Save()
+Write-Host 'تم إنشاء اختصار «النقابة المحلية» على سطح المكتب.' -ForegroundColor Green
+
+# 5) أول تشغيل الآن (نسخة كاملة + تجهيز القاعدة المحلية)
 & $ps -NoProfile -ExecutionPolicy Bypass -File "$Root\sync.ps1" -Force
 Write-Host ''
 Write-Host "خلاص. النسخ في: $Root\backups — والسجل في: $Root\logs" -ForegroundColor Cyan
+Write-Host 'افتح «النقابة المحلية» من سطح المكتب علشان تشتغل على المنصة من الجهاز.' -ForegroundColor Cyan

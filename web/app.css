@@ -3019,3 +3019,7 @@ a.bv-m{color:inherit;text-decoration:none}
   table.mcards tr:has(input,select)>td:has(>input[type=checkbox]),table.mcards tr:has(input,select)>td:has(>button){flex-direction:row;align-items:center;justify-content:space-between}
   .pw-wrap.lg-fi{display:block;width:100%}
 }
+/* النسخة المحلية على اللاب توب */
+#localBar{position:fixed;inset-inline:0;bottom:0;z-index:998;padding:5px 12px calc(5px + env(safe-area-inset-bottom));background:#1d3557;color:#fff;font:600 12px/1.5 inherit;text-align:center;pointer-events:none}
+body.is-local{padding-bottom:30px}
+@media print{#localBar{display:none!important}body.is-local{padding-bottom:0}}

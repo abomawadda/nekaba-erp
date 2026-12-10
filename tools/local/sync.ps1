@@ -3,7 +3,7 @@
 param([switch]$Force)
 $ErrorActionPreference = 'Continue'  # أوامر pg_dump/git تكتب على stderr؛ نلتقطها في السجل
 $Root = Join-Path $env:USERPROFILE 'nekaba-local'
-$cfg  = Get-Content (Join-Path $Root 'config\settings.json') -Raw | ConvertFrom-Json
+$cfg  = Get-Content (Join-Path $Root 'config/settings.json') -Raw | ConvertFrom-Json
 $log  = Join-Path $Root ("logs\sync-" + (Get-Date -Format 'yyyy-MM') + '.log')
 function Log($m) { $l = (Get-Date -Format 'yyyy/MM/dd HH:mm:ss') + '  ' + $m; Add-Content -Encoding UTF8 $log $l; Write-Host $l }
 function Notify($title, $text) {
@@ -14,6 +14,10 @@ function Notify($title, $text) {
     $n.ShowBalloonTip(8000, $title, $text, 'Info'); Start-Sleep 9; $n.Dispose()
   } catch {}
 }
+
+# تشغيل واحد في نفس الوقت (المهمة المجدولة + زر «النقابة المحلية»)
+$mtx = New-Object System.Threading.Mutex($false, 'Local\NekabaSync')
+try { if (-not $mtx.WaitOne([TimeSpan]::FromMinutes(20))) { exit 0 } } catch [System.Threading.AbandonedMutexException] {}
 
 # الإنترنت؟
 $online = $false
@@ -35,6 +39,10 @@ try {
     Move-Item (Join-Path $tmp 'nekaba-erp-main') $app; $ver = 'zip ' + (Get-Date -Format 'yyyy/MM/dd HH:mm')
   }
   Log "الواجهة محدّثة: $ver"
+  # سكريبتات النسخة المحلية نفسها تتحدث مع المنصة
+  foreach ($f in 'sync.ps1','restore-check.ps1','local-db.ps1','local-server.ps1','start-local.ps1','prep.sql') {
+    $src = Join-Path $app ('tools/local/' + $f); if (Test-Path $src) { Copy-Item -Force $src (Join-Path $Root $f) }
+  }
 } catch { Log "تعذّر تحديث الواجهة: $($_.Exception.Message)" }
 
 # (2) قاعدة البيانات — مرة كل minHours ساعة إلا مع -Force
@@ -42,7 +50,7 @@ $bk = Join-Path $Root 'backups'
 $last = Get-ChildItem $bk -Filter 'nekaba-*.dump' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $Force -and $last -and ((Get-Date) - $last.LastWriteTime).TotalHours -lt $cfg.minHours) { Log 'آخر نسخة حديثة — لا حاجة لنسخة جديدة الآن.'; exit 0 }
 
-$sec = Get-Content (Join-Path $Root 'config\db.sec') | ConvertTo-SecureString
+$sec = Get-Content (Join-Path $Root 'config/db.sec') | ConvertTo-SecureString
 $uri = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 $schemas = 'core','governance','finance','treasury','benefits','activities','grants','audit','legacy','hr','medical','social','api','books','public','supabase_migrations'
 $name = 'nekaba-' + (Get-Date -Format 'yyyy-MM-dd_HHmm')
@@ -71,4 +79,6 @@ $monthly = $all | Group-Object { $_.LastWriteTime.ToString('yyyy-MM') } | ForEac
 $all | Select-Object -Skip $cfg.keep | Where-Object { $monthly -notcontains $_ } | ForEach-Object {
   Remove-Item $_.FullName -Force; Remove-Item ($_.FullName -replace '\.dump$','.auth.dump') -Force -ErrorAction SilentlyContinue
 }
+# تحديث القاعدة المحلية (للعرض والطباعة وقت انقطاع النت) من النسخة الجديدة
+if ($cfg.localPort) { . (Join-Path $Root 'local-db.ps1'); [void](Restore-Local $out) }
 Notify 'نسخة النقابة' "تم التزامن — نسخة $mb MB"

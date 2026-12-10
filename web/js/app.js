@@ -65,6 +65,14 @@ function netState(on) {
   document.body.classList.toggle('is-offline', netOff);
   if (!netOff) setTimeout(() => { if (!netOff) bar.className = ''; }, 2500);
 }
+// النسخة المحلية على اللاب توب (tools/local/local-server.ps1): شريط ثابت بتاريخ آخر بيانات
+function localBar() {
+  if (C.LOCAL === undefined || document.getElementById('localBar')) return;
+  const b = document.createElement('div'); b.id = 'localBar'; b.setAttribute('role', 'status');
+  b.textContent = '💻 نسخة محلية للعرض والطباعة' + (C.LOCAL ? ' — بيانات ' + C.LOCAL : '') + ' · الحفظ على المنصة أونلاين فقط';
+  document.body.appendChild(b); document.body.classList.add('is-local');
+}
+if (document.body) localBar(); else addEventListener('DOMContentLoaded', localBar);
 window.addEventListener('offline', () => netState(false));
 window.addEventListener('online', () => { netState(true); if (S.token) { if (!S.me) boot(); else render(); } });
 window.toastTheme = n => toast('المظهر: ' + n);
