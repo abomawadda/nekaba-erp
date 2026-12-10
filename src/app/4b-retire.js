@@ -47,7 +47,7 @@ function retireHTML() {
     <td class="c">${retD(x.ret_date)}</td><td class="c">${retD(x.farewell_date)}</td><td>${esc(x.place || '')}</td><td class="c"><b>${esc(x.status)}</b></td></tr>`).join('');
   const body = `<table class="ed-tbl"><thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:64px">الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th class="c" style="width:76px">تاريخ المعاش</th><th class="c" style="width:76px">موعد التكريم</th><th>المكان</th><th class="c" style="width:64px">الحالة</th></tr></thead><tbody>${rows}</tbody></table>`;
   return erpDoc({ kind: 'كشف تكريم المحالين للمعاش', code: 'RETIRE', refLbl: 'العدد', refNo: numAr(L.length), date: todayEg(), title: 'كشف تكريم المحالين للمعاش', body,
-    status: `${numAr(L.filter(x => x.status === 'تم').length)} تم`, statusCls: 'ok', style: 'mod', sigCols: ['شئون الأعضاء', 'الأمين العام', 'رئيس اللجنة'] });
+    status: `${numAr(L.filter(x => x.status === 'تم').length)} تم`, statusCls: 'ok', style: 'mod', sigCols: () => [['شئون الأعضاء', ''], ['الأمين العام', ''], ['رئيس اللجنة', '']] });
 }
 async function retLoad() { const r = await call('RET_LIST'); if (r.success) S.retA = r; return r; }
 function bindRetire() {
