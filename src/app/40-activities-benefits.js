@@ -87,7 +87,8 @@ function doneTripView(a) {
       <div class="dt-sum">${+mb.subsidy ? `<div><small>قبل الدعم</small><b>${money(+mb.total + +mb.subsidy)}</b></div><div class="g"><small>دعم النقابة</small><b>${money(mb.subsidy)}</b></div>` : ''}<div><small>المطلوب</small><b>${money(mb.total)}</b></div>
         <div class="ok"><small>المدفوع</small><b>${money(bkPaidAll(mb))}</b></div>${bkRest(mb) > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${money(bkRest(mb))}</b></div>` : ''}</div>
       ${+mb.direct_paid > 0 ? `<div class="muted" style="font-size:12px;margin-top:6px">منه ${money(mb.direct_paid)} سُدّد مباشرة خارج صندوق النقابة.</div>` : ''}
-      <button class="btn sec block" style="margin-top:12px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
+      ${ppl.length > 1 ? `<button class="btn sec block" style="margin-top:12px" data-act="famLink" data-id="${mb.id}">👨‍👩‍👧 ربط أفراد أسرتي بالحجز${ppl.some(famPh) ? ` <small>(${numAr(ppl.filter(famPh).length)} غير مربوط)</small>` : ''}</button>` : ''}
+      <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
   })() : `<div class="card dt-none"><i>📭</i><b>لم تشارك في هذا النشاط</b><small>${closed ? 'تم تنفيذ النشاط وإغلاق الحجز' : 'انتهى النشاط'} — تابع «الأنشطة المفتوحة للحجز» لتشارك في القادم.</small><a class="btn sm" href="#/trips" style="text-decoration:none;margin-top:10px">🚌 الأنشطة المتاحة</a></div>`;
   return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
   <div class="dt-hero"><div class="dt-badge">${closed ? '✅ تم التنفيذ · النشاط مغلق' : '✅ انتهى النشاط'}</div>
@@ -108,8 +109,11 @@ function myBookingCard(b, a) {
     ${kvh('<b>الإجمالي</b>', `<b>${money(b.total)}</b>`)}${+b.subsidy ? kvh('دعم النقابة', money(b.subsidy)) : ''}${kvh('المدفوع', money(bkPaidAll(b)) + (+b.direct_paid > 0 ? ' <small class="muted">(منه مباشر ' + money(b.direct_paid) + ')</small>' : ''))}${bkRest(b) > 0.01 ? kvh('المتبقي', `<b class="bad-t">${money(bkRest(b))}</b>`) : ''}
     ${['مؤكد', 'بانتظار السداد', 'قائمة انتظار'].includes(b.status) ? `<div class="muted" style="margin-top:6px">لو ألغيت دلوقتي: تسترد ${b.refundPctNow}% من المدفوع.</div>
       <button class="btn bad block" style="margin-top:8px" data-act="myCancel" data-id="${b.id}">إلغاء الحجز</button>` : ''}
+    ${b.people.length > 1 && b.status !== 'ملغى' ? `<button class="btn sec block" style="margin-top:8px" data-act="famLink" data-id="${b.id}">👨‍👩‍👧 ربط أفراد أسرتي بالحجز</button>` : ''}
     <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
 }
+// مقعد «فرد أسرة N» لم يُربط بعد بفرد مسجّل في ملف العضو
+const famPh = p => !p.family_member_id && /^فرد أسرة \d+$/.test(p.full_name || '');
 function myTripsView() {
   const all = (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity);
   const past = all.filter(b => actIsPast(b.activity)), cur = all.filter(b => !past.includes(b));
@@ -154,7 +158,7 @@ function actAdminView() {
   const sumBy = (b, f) => (b.people || []).filter(f).length;
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
   const kpi = (v, l, tone = '') => `<div class="act-kpi ${tone}"><b>${v}</b><small>${l}</small></div>`;
-  const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}">${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
+  const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}${famPh(p) ? ' ph' : ''}">${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
   const tot = items.reduce((t, b) => (t.n += (b.people || []).length, t.req += +b.total || 0, t.paid += +b.paid || 0, t.sub += +b.subsidy || 0, t), { n: 0, req: 0, paid: 0, sub: 0 });
   const rows = items.map((b, i) => `<tr class="act-row" data-act="bkToggle" data-id="${b.id}">
       <td class="c">${i + 1}</td><td><b>${esc(b.person.full_name)}</b><div class="muted" style="font-size:11.5px">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</div></td>
@@ -163,6 +167,7 @@ function actAdminView() {
       <td class="c">${bkPill(b.status)}${b.eligible ? '' : ' <span class="pill warn">سعر كامل</span>'}</td><td class="c act-caret">▾</td></tr>
     <tr class="act-det" id="bkd-${b.id}" hidden><td colspan="10"><div class="act-paxs">${(b.people || []).map(p => pax(b, p)).join('')}</div>
       ${+b.direct_paid > 0 || +b.refunded ? `<div class="muted" style="margin-top:6px">${+b.direct_paid > 0 ? 'محصّل خارج الصندوق ' + money(b.direct_paid) : ''}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}</div>` : ''}
+      ${(b.people || []).length > 1 && b.status !== 'ملغى' ? `<div class="row" style="margin-top:8px;gap:6px"><button class="btn sm sec" data-act="famLink" data-id="${b.id}">👨‍👩‍👧 ربط الأسرة${(b.people || []).some(famPh) ? ` (${numAr((b.people || []).filter(famPh).length)} غير مربوط)` : ' ✓'}</button></div>` : ''}
       ${lock ? '' : `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${b.status !== 'ملغى' ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button><button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
         ${!isArchiveAct(a) && ['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
         ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء الحجز</button>` : ''}</div>`}</td></tr>`).join('');
@@ -173,6 +178,8 @@ function actAdminView() {
     ${closed ? `<div class="alert ${lock ? '' : 'warn'} act-lock">${lock ? '🔒 <b>النشاط مغلق:</b> اكتمل التنفيذ وأُغلق الحجز، وكل أدوات التعديل معطلة. الكشوف متاحة للطباعة.' : '🔓 <b>وضع تعديل مدير المنظومة:</b> الأدوات مفعّلة مؤقتاً لتحسين البيانات — أعد القفل بعد الانتهاء.'}
       ${isSys ? `<button class="btn sm ${lock ? 'sec' : 'gold'}" type="button" data-act="actUnlock">${lock ? '🔓 تفعيل أدوات التعديل' : '🔒 إعادة القفل'}</button>` : ''}</div>` : ''}
     ${a.no_fund && !closed ? '<div class="alert warn" style="margin-top:8px">🏷️ بدون دعم من الصندوق</div>' : ''}
+    ${(() => { const ph = items.filter(b => b.status !== 'ملغى').reduce((t, b) => t + (b.people || []).filter(famPh).length, 0);
+      return ph ? `<div class="alert act-famph" style="margin-top:8px">👨‍👩‍👧 <b>${numAr(ph)}</b> مقعد أسرة بدون اسم — يُربط بأفراد الأسرة المسجّلين في ملفات الأعضاء.<button class="btn sm" type="button" data-act="famAutoAll">ربط تلقائي للكل</button></div>` : ''; })()}
     ${isArchiveAct(a) ? '<div class="alert ok" style="margin-top:8px">📁 <b>نشاط أرشيفي / مرجعي فقط:</b> التحصيل المالي بالخزينة مقفل لمنع أي أثر على الحسابات.</div>' : ''}
     <div class="act-kpis">
       ${kpi(`${s.used || 0}<small>/${s.seats || a.capacity}</small>`, 'المقاعد' + (invs.length ? ` (${invs.length} مدعو)` : ''))}

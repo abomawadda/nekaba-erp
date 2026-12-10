@@ -4343,7 +4343,8 @@ function doneTripView(a) {
       <div class="dt-sum">${+mb.subsidy ? `<div><small>قبل الدعم</small><b>${money(+mb.total + +mb.subsidy)}</b></div><div class="g"><small>دعم النقابة</small><b>${money(mb.subsidy)}</b></div>` : ''}<div><small>المطلوب</small><b>${money(mb.total)}</b></div>
         <div class="ok"><small>المدفوع</small><b>${money(bkPaidAll(mb))}</b></div>${bkRest(mb) > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${money(bkRest(mb))}</b></div>` : ''}</div>
       ${+mb.direct_paid > 0 ? `<div class="muted" style="font-size:12px;margin-top:6px">منه ${money(mb.direct_paid)} سُدّد مباشرة خارج صندوق النقابة.</div>` : ''}
-      <button class="btn sec block" style="margin-top:12px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
+      ${ppl.length > 1 ? `<button class="btn sec block" style="margin-top:12px" data-act="famLink" data-id="${mb.id}">👨‍👩‍👧 ربط أفراد أسرتي بالحجز${ppl.some(famPh) ? ` <small>(${numAr(ppl.filter(famPh).length)} غير مربوط)</small>` : ''}</button>` : ''}
+      <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
   })() : `<div class="card dt-none"><i>📭</i><b>لم تشارك في هذا النشاط</b><small>${closed ? 'تم تنفيذ النشاط وإغلاق الحجز' : 'انتهى النشاط'} — تابع «الأنشطة المفتوحة للحجز» لتشارك في القادم.</small><a class="btn sm" href="#/trips" style="text-decoration:none;margin-top:10px">🚌 الأنشطة المتاحة</a></div>`;
   return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
   <div class="dt-hero"><div class="dt-badge">${closed ? '✅ تم التنفيذ · النشاط مغلق' : '✅ انتهى النشاط'}</div>
@@ -4364,8 +4365,11 @@ function myBookingCard(b, a) {
     ${kvh('<b>الإجمالي</b>', `<b>${money(b.total)}</b>`)}${+b.subsidy ? kvh('دعم النقابة', money(b.subsidy)) : ''}${kvh('المدفوع', money(bkPaidAll(b)) + (+b.direct_paid > 0 ? ' <small class="muted">(منه مباشر ' + money(b.direct_paid) + ')</small>' : ''))}${bkRest(b) > 0.01 ? kvh('المتبقي', `<b class="bad-t">${money(bkRest(b))}</b>`) : ''}
     ${['مؤكد', 'بانتظار السداد', 'قائمة انتظار'].includes(b.status) ? `<div class="muted" style="margin-top:6px">لو ألغيت دلوقتي: تسترد ${b.refundPctNow}% من المدفوع.</div>
       <button class="btn bad block" style="margin-top:8px" data-act="myCancel" data-id="${b.id}">إلغاء الحجز</button>` : ''}
+    ${b.people.length > 1 && b.status !== 'ملغى' ? `<button class="btn sec block" style="margin-top:8px" data-act="famLink" data-id="${b.id}">👨‍👩‍👧 ربط أفراد أسرتي بالحجز</button>` : ''}
     <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
 }
+// مقعد «فرد أسرة N» لم يُربط بعد بفرد مسجّل في ملف العضو
+const famPh = p => !p.family_member_id && /^فرد أسرة \d+$/.test(p.full_name || '');
 function myTripsView() {
   const all = (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity);
   const past = all.filter(b => actIsPast(b.activity)), cur = all.filter(b => !past.includes(b));
@@ -4410,7 +4414,7 @@ function actAdminView() {
   const sumBy = (b, f) => (b.people || []).filter(f).length;
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
   const kpi = (v, l, tone = '') => `<div class="act-kpi ${tone}"><b>${v}</b><small>${l}</small></div>`;
-  const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}">${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
+  const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}${famPh(p) ? ' ph' : ''}">${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
   const tot = items.reduce((t, b) => (t.n += (b.people || []).length, t.req += +b.total || 0, t.paid += +b.paid || 0, t.sub += +b.subsidy || 0, t), { n: 0, req: 0, paid: 0, sub: 0 });
   const rows = items.map((b, i) => `<tr class="act-row" data-act="bkToggle" data-id="${b.id}">
       <td class="c">${i + 1}</td><td><b>${esc(b.person.full_name)}</b><div class="muted" style="font-size:11.5px">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</div></td>
@@ -4419,6 +4423,7 @@ function actAdminView() {
       <td class="c">${bkPill(b.status)}${b.eligible ? '' : ' <span class="pill warn">سعر كامل</span>'}</td><td class="c act-caret">▾</td></tr>
     <tr class="act-det" id="bkd-${b.id}" hidden><td colspan="10"><div class="act-paxs">${(b.people || []).map(p => pax(b, p)).join('')}</div>
       ${+b.direct_paid > 0 || +b.refunded ? `<div class="muted" style="margin-top:6px">${+b.direct_paid > 0 ? 'محصّل خارج الصندوق ' + money(b.direct_paid) : ''}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}</div>` : ''}
+      ${(b.people || []).length > 1 && b.status !== 'ملغى' ? `<div class="row" style="margin-top:8px;gap:6px"><button class="btn sm sec" data-act="famLink" data-id="${b.id}">👨‍👩‍👧 ربط الأسرة${(b.people || []).some(famPh) ? ` (${numAr((b.people || []).filter(famPh).length)} غير مربوط)` : ' ✓'}</button></div>` : ''}
       ${lock ? '' : `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${b.status !== 'ملغى' ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button><button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
         ${!isArchiveAct(a) && ['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
         ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء الحجز</button>` : ''}</div>`}</td></tr>`).join('');
@@ -4429,6 +4434,8 @@ function actAdminView() {
     ${closed ? `<div class="alert ${lock ? '' : 'warn'} act-lock">${lock ? '🔒 <b>النشاط مغلق:</b> اكتمل التنفيذ وأُغلق الحجز، وكل أدوات التعديل معطلة. الكشوف متاحة للطباعة.' : '🔓 <b>وضع تعديل مدير المنظومة:</b> الأدوات مفعّلة مؤقتاً لتحسين البيانات — أعد القفل بعد الانتهاء.'}
       ${isSys ? `<button class="btn sm ${lock ? 'sec' : 'gold'}" type="button" data-act="actUnlock">${lock ? '🔓 تفعيل أدوات التعديل' : '🔒 إعادة القفل'}</button>` : ''}</div>` : ''}
     ${a.no_fund && !closed ? '<div class="alert warn" style="margin-top:8px">🏷️ بدون دعم من الصندوق</div>' : ''}
+    ${(() => { const ph = items.filter(b => b.status !== 'ملغى').reduce((t, b) => t + (b.people || []).filter(famPh).length, 0);
+      return ph ? `<div class="alert act-famph" style="margin-top:8px">👨‍👩‍👧 <b>${numAr(ph)}</b> مقعد أسرة بدون اسم — يُربط بأفراد الأسرة المسجّلين في ملفات الأعضاء.<button class="btn sm" type="button" data-act="famAutoAll">ربط تلقائي للكل</button></div>` : ''; })()}
     ${isArchiveAct(a) ? '<div class="alert ok" style="margin-top:8px">📁 <b>نشاط أرشيفي / مرجعي فقط:</b> التحصيل المالي بالخزينة مقفل لمنع أي أثر على الحسابات.</div>' : ''}
     <div class="act-kpis">
       ${kpi(`${s.used || 0}<small>/${s.seats || a.capacity}</small>`, 'المقاعد' + (invs.length ? ` (${invs.length} مدعو)` : ''))}
@@ -5574,7 +5581,7 @@ const DVB_PILL = { 'طلب': 'pv', 'انتظار': 'py', 'مؤكد': 'pg', 'جا
 const dvbPill = (s, w) => `<span class="dvp ${DVB_PILL[s] || ''}">${s === 'انتظار' && w ? 'انتظار ' + w : esc(s)}</span>`;
 const dvbName = i => [i.brand, i.product, i.model].filter(Boolean).map(esc).join(' ');
 const dvbPlanTxt = p => !p ? '' : p.months <= 1 ? `نقداً — دفعة واحدة ${dvbN(p.down)}` : `${p.months} شهر · مقدم ${dvbN(p.down)} + ${p.months - 1} × ${dvbN(p.inst)}`;
-const dvbPlanShort = p => p.months <= 1 ? 'نقداً' : p.months + 'ش';
+const dvbPlanShort = p => p.months <= 1 ? 'نقداً' : p.months + ' شهر';
 const dvbHasInst = i => (i.plans || []).some(p => p.months > 1);
 
 function dvbPriceBox(m) {
@@ -5935,18 +5942,56 @@ function bindDvb(app, on) {
     const offers = (S.dvbAdm || []).filter(o => ['مسودة', 'مفتوح للحجز'].includes(o.status));
     const items = (f && ['مسودة', 'مفتوح للحجز'].includes(f.status) ? [f] : offers).flatMap(o => o.items.filter(i => i.active).map(i => ({ ...i, ot: o.title })));
     if (!items.length) return toast('لا توجد أجهزة في عرض مسودة أو مفتوح', true);
-    openModal(`<h3>حجز جهاز لعضو</h3><form id="dvbPx"><label class="f"><span>الرقم الوظيفي</span><input class="input" name="jobId" value="${esc(b.dataset.job || '')}" required></label>
-      <label class="f"><span>الجهاز</span><select class="input" name="itemId">${items.map(i => `<option value="${i.id}">${esc(i.product)} ${esc(i.capacity || '')} — ${esc(i.ot)}</option>`).join('')}</select></label>
-      <label class="f"><span>خطة التقسيط</span><select class="input" name="months"></select></label>
+    const pxItem = i => { const left = (+i.quantity || 0) - (+i.booked || 0), pl = (i.plansCalc || [])[0];
+      return `<label class="dpx-dev"><input type="radio" name="itemId" value="${i.id}">
+        <span class="dpx-img">${dvbImg(i)}</span>
+        <span class="dpx-dt"><b>${esc(i.brand ? i.brand + ' ' : '')}${esc(i.product)}</b><small>${esc([i.model, i.capacity].filter(Boolean).join(' · '))}</small>
+          <small class="mut">${esc(i.ot)}</small>
+          <span class="dpx-tags"><span class="pill">${dvbN(i.total_price)} ج</span>${left > 0 ? `<span class="pill ok">متاح ${numAr(left)} من ${numAr(i.quantity)}</span>` : `<span class="pill warn">مكتمل — قائمة انتظار</span>`}${pl ? (mx => `<span class="pill">${mx <= 1 ? 'نقداً فقط' : 'تقسيط حتى ' + numAr(mx) + ' شهر'}</span>`)(Math.max(...(i.plansCalc || []).map(x => +x.months))) : ''}</span></span></label>`; };
+    openModal(`<h3>📲 حجز جهاز لعضو</h3><form id="dvbPx" class="dpx">
+      <div class="dpx-step"><i>١</i><b>العضو</b></div>
+      <div id="dpxWho"><div class="dpx-q"><input class="input" id="dpxQ" placeholder="ابحث بالاسم أو الرقم الوظيفي أو الرقم القومي" autocomplete="off" value="${esc(b.dataset.job || '')}"><span>🔍</span></div><div id="dpxRes" class="dpx-res"></div></div>
+      <div class="dpx-step"><i>٢</i><b>الجهاز</b><small class="mut">${numAr(items.length)} جهاز</small></div>
+      ${items.length > 6 ? '<input class="input dpx-flt" id="dpxF" placeholder="تصفية الأجهزة…">' : ''}
+      <div class="dpx-devs">${items.map(pxItem).join('')}</div>
+      <div class="dpx-step"><i>٣</i><b>خطة التقسيط</b></div>
+      <div id="dpxPlans" class="dpx-plans"><div class="mut">اختر الجهاز أولاً</div></div>
       <label class="f"><span>ملاحظة</span><input class="input" name="notes" placeholder="مثال: تم التواصل هاتفياً"></label>
+      <div id="dpxSum" class="dpx-sum" hidden></div>
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">تسجيل الحجز</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
-      const sel = m.querySelector('[name=itemId]'), ms = m.querySelector('[name=months]');
-      const fill = () => { const i = items.find(x => x.id === sel.value); ms.innerHTML = (i.plansCalc || []).map(p => `<option value="${p.months}">${dvbPlanTxt(p)}</option>`).join(''); };
-      sel.onchange = fill; fill();
-      m.querySelector('form').onsubmit = async e => { e.preventDefault();
-        const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_REQUEST', formData(e.target)));
-        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
-        closeModal(); toast(`تم الحجز للعضو — ترتيبه #${r.request.rank}`); render(); }; }); });
+      const fm = m.querySelector('form'), q = m.querySelector('#dpxQ'), res = m.querySelector('#dpxRes'), who = m.querySelector('#dpxWho');
+      let person = null, tm = 0;
+      const card = x => `<span class="av">${esc((x.full_name || '؟').trim()[0])}</span><span class="dpx-pi"><b>${esc(x.full_name)}</b><small>رقم ${esc(x.job_id || '—')}${x.workplace ? ' · ' + esc(x.workplace) : ''}</small>
+        <span class="dpx-tags">${x.member_state ? `<span class="pill ${x.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(x.member_state)}</span>` : ''}${x.union_org ? `<span class="pill">${esc(x.union_org)}</span>` : ''}${x.phone ? `<span class="pill" dir="ltr">${esc(x.phone)}</span>` : ''}</span></span>`;
+      const sum = () => { const it = items.find(i => i.id === (fm.querySelector('[name=itemId]:checked') || {}).value), mo = (fm.querySelector('[name=months]:checked') || {}).value;
+        const pl = it && (it.plansCalc || []).find(p => String(p.months) === mo), box = m.querySelector('#dpxSum');
+        box.hidden = !(person && it && pl); if (box.hidden) return;
+        box.innerHTML = `<b>ملخص الحجز</b><div>👤 ${esc(person.full_name)} <span class="mut">(${esc(person.job_id)})</span></div><div>📱 ${esc(it.product)} ${esc(it.capacity || '')}</div><div>💳 ${dvbPlanTxt(pl)}</div>`; };
+      const pick = x => { person = x; who.innerHTML = `<div class="dpx-sel">${card(x)}<button type="button" class="btn sm sec" id="dpxCh">تغيير</button></div>`;
+        who.querySelector('#dpxCh').onclick = () => { person = null; who.innerHTML = `<div class="dpx-q"><input class="input" id="dpxQ" placeholder="ابحث بالاسم أو الرقم الوظيفي أو الرقم القومي" autocomplete="off"><span>🔍</span></div><div id="dpxRes" class="dpx-res"></div>`; wireQ(); sum(); };
+        sum(); };
+      const search = async (v, auto) => { const t = (v || '').trim(); const box = who.querySelector('#dpxRes'); if (!box) return;
+        if (t.length < 2) { box.innerHTML = ''; return; }
+        box.innerHTML = '<div class="mut dpx-ld">جاري البحث…</div>';
+        const r = await call('SEARCH_PERSONS', { q: t, limit: 8 }); if (!who.querySelector('#dpxRes')) return;
+        const L = r.success ? r.items || [] : [];
+        if (auto && L.length === 1) return pick(L[0]);
+        box.innerHTML = L.length ? L.map((x, k) => `<button type="button" class="dpx-it" data-k="${k}">${card(x)}</button>`).join('') : `<div class="mut dpx-ld">${r.success ? 'لا نتائج' : esc(r.message)}</div>`;
+        box.querySelectorAll('[data-k]').forEach(bt => bt.onclick = () => pick(L[+bt.dataset.k])); };
+      const wireQ = () => { const qi = who.querySelector('#dpxQ'); qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => search(qi.value), 280); };
+        qi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); search(qi.value); } }; qi.focus(); };
+      wireQ(); if (q.value) search(q.value, true);
+      fm.querySelectorAll('[name=itemId]').forEach(r => r.onchange = () => { const it = items.find(i => i.id === r.value);
+        m.querySelector('#dpxPlans').innerHTML = (it.plansCalc || []).map((p, k) => `<label class="dpx-pl"><input type="radio" name="months" value="${p.months}"${k === 0 ? ' checked' : ''}><span><b>${p.months <= 1 ? 'نقداً' : numAr(p.months) + ' شهر'}</b><small>${p.months <= 1 ? 'دفعة واحدة ' + dvbN(p.down) : dvbPlanTxt(p).replace(/^\d+ شهر · /, '')}</small></span></label>`).join('');
+        m.querySelectorAll('[name=months]').forEach(x => x.onchange = sum); sum(); });
+      const flt = m.querySelector('#dpxF'); if (flt) flt.oninput = () => { const t = _normAr(flt.value); m.querySelectorAll(".dpx-dev").forEach(d => { d.hidden = t && !_normAr(d.textContent).includes(t); }); };
+      fm.onsubmit = async e => { e.preventDefault(); const err = m.querySelector('#ferr');
+        const itemId = (fm.querySelector('[name=itemId]:checked') || {}).value, months = (fm.querySelector('[name=months]:checked') || {}).value;
+        if (!person) return err.innerHTML = '<div class="alert bad">اختر العضو من نتائج البحث.</div>';
+        if (!itemId || !months) return err.innerHTML = '<div class="alert bad">اختر الجهاز وخطة التقسيط.</div>';
+        const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_REQUEST', { personId: person.id, itemId, months, notes: fm.notes.value }));
+        if (!r.success) return err.innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
+        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ترتيبه #${r.request.rank}`); render(); }; }, 'lg'); });
   on('dvbContact', b => openModal(`<h3>تسجيل نتيجة التواصل</h3><form><label class="f"><span>النتيجة</span><select class="input" name="outcome">${options(['يريد جهازاً — تم الحجز له', 'يريد جهازاً آخر', 'لا يرغب حالياً', 'لم يرد'], '', false)}</select></label>
       <label class="f"><span>ملاحظة</span><input class="input" name="note"></label><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_CONTACT', { personId: b.dataset.pid, offerId: S.dvbOffer && S.dvbOffer.id, ...formData(e.target) });
@@ -10447,6 +10492,31 @@ function bindPage(gridOnly) {
     if (b.dataset.s === 'مغلق' && !(await uiConfirm({ title: 'إغلاق النشاط نهائياً', msg: 'بعد الإغلاق تتعطل كل أدوات التعديل والحجز، ولا يعيد تفعيلها إلا مدير المنظومة. هل تود المتابعة؟', tone: 'warn', okText: 'إغلاق النشاط' }))) return;
     actDo(b, 'ACT_SET_STATUS', { status: b.dataset.s }, () => 'اتغيرت الحالة ✓');
   });
+  // ربط مقاعد «فرد أسرة N» بأفراد الأسرة المسجّلين (أسماء فقط — بلا أي أثر مالي)
+  on('famLink', async b => {
+    const r = await call('ACT_FAM_OPTIONS', { bookingId: b.dataset.id }); if (!r.success) return toast(r.message, true);
+    const fam = r.family || [], seats = r.seats || [], mine = !location.hash.startsWith('#/actadmin');
+    const opt = s0 => `<option value="">— غير مربوط —</option>${fam.map(f => `<option value="${f.id}"${f.id === s0.fid ? ' selected' : ''}>${esc(f.full_name)} · ${esc(f.relation)}${f.birth_date ? ' · ' + esc(String(f.birth_date).slice(0, 4)) : ''}</option>`).join('')}`;
+    openModal(`<h3>👨‍👩‍👧 ربط أفراد الأسرة بالحجز</h3>
+      <p class="muted" style="margin:0 0 8px">اختر لكل مقعد فرد الأسرة المسجّل. الربط يغيّر الأسماء فقط ولا يمس السعر أو الدعم.</p>
+      ${fam.length ? '' : `<div class="alert warn">لا يوجد أفراد أسرة مسجّلون${mine ? ' في ملفك — أضفهم من «ملفي ← أسرتي» ثم ارجع هنا.' : ' في ملف العضو بعد. عند تحديث العضو لبياناته يمكن ربطهم.'}</div>`}
+      <form id="flf" class="flk">${seats.map(s0 => `<label class="flk-r${s0.fid ? ' on' : ''}"><span class="flk-n">مقعد ${numAr(s0.seq)}<small>${esc(s0.fid ? s0.relation : s0.full_name)}</small></span>
+        <select class="input" name="s${s0.seq}" data-seq="${s0.seq}">${opt(s0)}</select></label>`).join('')}
+      <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ الربط</button>${fam.length ? '<button class="btn sec" type="button" id="flAuto">⚡ ربط تلقائي</button>' : ''}<button class="btn sec" type="button" data-close>إغلاق</button></div></form>`, m => {
+      const fm = m.querySelector('form'), sels = [...fm.querySelectorAll('select')];
+      sels.forEach(x => x.onchange = () => { if (x.value) sels.forEach(y => { if (y !== x && y.value === x.value) y.value = ''; });
+        sels.forEach(y => y.closest('.flk-r').classList.toggle('on', !!y.value)); });
+      const done = async n => { closeModal(); toast(n ? `تم ربط ${n} ✓` : 'لا تغيير'); S.myBk = null; S.trip = null; render(); };
+      const au = m.querySelector('#flAuto'); if (au) au.onclick = async () => { const x = await busy(au, () => call('ACT_FAM_LINK', { bookingId: b.dataset.id, auto: true }));
+        if (!x.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; done(x.linked); };
+      fm.onsubmit = async e => { e.preventDefault();
+        const links = sels.map(x => ({ seq: +x.dataset.seq, fid: x.value })).filter(l => (seats.find(s0 => s0.seq === l.seq) || {}).fid !== (l.fid || null) && !(!l.fid && !(seats.find(s0 => s0.seq === l.seq) || {}).fid));
+        const x = await busy(fm.querySelector('[type=submit]'), () => call('ACT_FAM_LINK', { bookingId: b.dataset.id, links }));
+        if (!x.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; done(x.linked); }; });
+  });
+  on('famAutoAll', async b => { if (!await uiConfirm({ title: 'ربط تلقائي', msg: 'ربط مقاعد «فرد أسرة» في كل الحجوزات بأفراد الأسرة المسجّلين في ملفات الأعضاء (الزوج/الزوجة أولاً ثم الأبناء بالأكبر)؟ الأسماء فقط — بلا أي أثر مالي.', okText: 'ربط' })) return;
+    const r = await busy(b, () => call('ACT_FAM_AUTO_ALL', { activityId: S.trip.id })); if (!r.success) return toast(r.message, true);
+    toast(`تم ربط ${r.linked} مقعد ✓`); S.trip = null; render(); });
   on('actUnlock', () => { S.actUnlock = S.actUnlock === S.trip.id ? null : S.trip.id; render(); });
   on('bkToggle', b => { const d = document.getElementById('bkd-' + b.dataset.id); if (d) { d.hidden = !d.hidden; b.classList.toggle('open', !d.hidden); } });
   on('actSeats', b => actDo(b, 'ACT_ASSIGN_SEATS', {}, r => `اتوزعت ${r.seats} كرسي بالأسبقية ✓`));

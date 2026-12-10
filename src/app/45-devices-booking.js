@@ -106,7 +106,7 @@ const DVB_PILL = { 'طلب': 'pv', 'انتظار': 'py', 'مؤكد': 'pg', 'جا
 const dvbPill = (s, w) => `<span class="dvp ${DVB_PILL[s] || ''}">${s === 'انتظار' && w ? 'انتظار ' + w : esc(s)}</span>`;
 const dvbName = i => [i.brand, i.product, i.model].filter(Boolean).map(esc).join(' ');
 const dvbPlanTxt = p => !p ? '' : p.months <= 1 ? `نقداً — دفعة واحدة ${dvbN(p.down)}` : `${p.months} شهر · مقدم ${dvbN(p.down)} + ${p.months - 1} × ${dvbN(p.inst)}`;
-const dvbPlanShort = p => p.months <= 1 ? 'نقداً' : p.months + 'ش';
+const dvbPlanShort = p => p.months <= 1 ? 'نقداً' : p.months + ' شهر';
 const dvbHasInst = i => (i.plans || []).some(p => p.months > 1);
 
 function dvbPriceBox(m) {
@@ -467,18 +467,56 @@ function bindDvb(app, on) {
     const offers = (S.dvbAdm || []).filter(o => ['مسودة', 'مفتوح للحجز'].includes(o.status));
     const items = (f && ['مسودة', 'مفتوح للحجز'].includes(f.status) ? [f] : offers).flatMap(o => o.items.filter(i => i.active).map(i => ({ ...i, ot: o.title })));
     if (!items.length) return toast('لا توجد أجهزة في عرض مسودة أو مفتوح', true);
-    openModal(`<h3>حجز جهاز لعضو</h3><form id="dvbPx"><label class="f"><span>الرقم الوظيفي</span><input class="input" name="jobId" value="${esc(b.dataset.job || '')}" required></label>
-      <label class="f"><span>الجهاز</span><select class="input" name="itemId">${items.map(i => `<option value="${i.id}">${esc(i.product)} ${esc(i.capacity || '')} — ${esc(i.ot)}</option>`).join('')}</select></label>
-      <label class="f"><span>خطة التقسيط</span><select class="input" name="months"></select></label>
+    const pxItem = i => { const left = (+i.quantity || 0) - (+i.booked || 0), pl = (i.plansCalc || [])[0];
+      return `<label class="dpx-dev"><input type="radio" name="itemId" value="${i.id}">
+        <span class="dpx-img">${dvbImg(i)}</span>
+        <span class="dpx-dt"><b>${esc(i.brand ? i.brand + ' ' : '')}${esc(i.product)}</b><small>${esc([i.model, i.capacity].filter(Boolean).join(' · '))}</small>
+          <small class="mut">${esc(i.ot)}</small>
+          <span class="dpx-tags"><span class="pill">${dvbN(i.total_price)} ج</span>${left > 0 ? `<span class="pill ok">متاح ${numAr(left)} من ${numAr(i.quantity)}</span>` : `<span class="pill warn">مكتمل — قائمة انتظار</span>`}${pl ? (mx => `<span class="pill">${mx <= 1 ? 'نقداً فقط' : 'تقسيط حتى ' + numAr(mx) + ' شهر'}</span>`)(Math.max(...(i.plansCalc || []).map(x => +x.months))) : ''}</span></span></label>`; };
+    openModal(`<h3>📲 حجز جهاز لعضو</h3><form id="dvbPx" class="dpx">
+      <div class="dpx-step"><i>١</i><b>العضو</b></div>
+      <div id="dpxWho"><div class="dpx-q"><input class="input" id="dpxQ" placeholder="ابحث بالاسم أو الرقم الوظيفي أو الرقم القومي" autocomplete="off" value="${esc(b.dataset.job || '')}"><span>🔍</span></div><div id="dpxRes" class="dpx-res"></div></div>
+      <div class="dpx-step"><i>٢</i><b>الجهاز</b><small class="mut">${numAr(items.length)} جهاز</small></div>
+      ${items.length > 6 ? '<input class="input dpx-flt" id="dpxF" placeholder="تصفية الأجهزة…">' : ''}
+      <div class="dpx-devs">${items.map(pxItem).join('')}</div>
+      <div class="dpx-step"><i>٣</i><b>خطة التقسيط</b></div>
+      <div id="dpxPlans" class="dpx-plans"><div class="mut">اختر الجهاز أولاً</div></div>
       <label class="f"><span>ملاحظة</span><input class="input" name="notes" placeholder="مثال: تم التواصل هاتفياً"></label>
+      <div id="dpxSum" class="dpx-sum" hidden></div>
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">تسجيل الحجز</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
-      const sel = m.querySelector('[name=itemId]'), ms = m.querySelector('[name=months]');
-      const fill = () => { const i = items.find(x => x.id === sel.value); ms.innerHTML = (i.plansCalc || []).map(p => `<option value="${p.months}">${dvbPlanTxt(p)}</option>`).join(''); };
-      sel.onchange = fill; fill();
-      m.querySelector('form').onsubmit = async e => { e.preventDefault();
-        const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_REQUEST', formData(e.target)));
-        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
-        closeModal(); toast(`تم الحجز للعضو — ترتيبه #${r.request.rank}`); render(); }; }); });
+      const fm = m.querySelector('form'), q = m.querySelector('#dpxQ'), res = m.querySelector('#dpxRes'), who = m.querySelector('#dpxWho');
+      let person = null, tm = 0;
+      const card = x => `<span class="av">${esc((x.full_name || '؟').trim()[0])}</span><span class="dpx-pi"><b>${esc(x.full_name)}</b><small>رقم ${esc(x.job_id || '—')}${x.workplace ? ' · ' + esc(x.workplace) : ''}</small>
+        <span class="dpx-tags">${x.member_state ? `<span class="pill ${x.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(x.member_state)}</span>` : ''}${x.union_org ? `<span class="pill">${esc(x.union_org)}</span>` : ''}${x.phone ? `<span class="pill" dir="ltr">${esc(x.phone)}</span>` : ''}</span></span>`;
+      const sum = () => { const it = items.find(i => i.id === (fm.querySelector('[name=itemId]:checked') || {}).value), mo = (fm.querySelector('[name=months]:checked') || {}).value;
+        const pl = it && (it.plansCalc || []).find(p => String(p.months) === mo), box = m.querySelector('#dpxSum');
+        box.hidden = !(person && it && pl); if (box.hidden) return;
+        box.innerHTML = `<b>ملخص الحجز</b><div>👤 ${esc(person.full_name)} <span class="mut">(${esc(person.job_id)})</span></div><div>📱 ${esc(it.product)} ${esc(it.capacity || '')}</div><div>💳 ${dvbPlanTxt(pl)}</div>`; };
+      const pick = x => { person = x; who.innerHTML = `<div class="dpx-sel">${card(x)}<button type="button" class="btn sm sec" id="dpxCh">تغيير</button></div>`;
+        who.querySelector('#dpxCh').onclick = () => { person = null; who.innerHTML = `<div class="dpx-q"><input class="input" id="dpxQ" placeholder="ابحث بالاسم أو الرقم الوظيفي أو الرقم القومي" autocomplete="off"><span>🔍</span></div><div id="dpxRes" class="dpx-res"></div>`; wireQ(); sum(); };
+        sum(); };
+      const search = async (v, auto) => { const t = (v || '').trim(); const box = who.querySelector('#dpxRes'); if (!box) return;
+        if (t.length < 2) { box.innerHTML = ''; return; }
+        box.innerHTML = '<div class="mut dpx-ld">جاري البحث…</div>';
+        const r = await call('SEARCH_PERSONS', { q: t, limit: 8 }); if (!who.querySelector('#dpxRes')) return;
+        const L = r.success ? r.items || [] : [];
+        if (auto && L.length === 1) return pick(L[0]);
+        box.innerHTML = L.length ? L.map((x, k) => `<button type="button" class="dpx-it" data-k="${k}">${card(x)}</button>`).join('') : `<div class="mut dpx-ld">${r.success ? 'لا نتائج' : esc(r.message)}</div>`;
+        box.querySelectorAll('[data-k]').forEach(bt => bt.onclick = () => pick(L[+bt.dataset.k])); };
+      const wireQ = () => { const qi = who.querySelector('#dpxQ'); qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => search(qi.value), 280); };
+        qi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); search(qi.value); } }; qi.focus(); };
+      wireQ(); if (q.value) search(q.value, true);
+      fm.querySelectorAll('[name=itemId]').forEach(r => r.onchange = () => { const it = items.find(i => i.id === r.value);
+        m.querySelector('#dpxPlans').innerHTML = (it.plansCalc || []).map((p, k) => `<label class="dpx-pl"><input type="radio" name="months" value="${p.months}"${k === 0 ? ' checked' : ''}><span><b>${p.months <= 1 ? 'نقداً' : numAr(p.months) + ' شهر'}</b><small>${p.months <= 1 ? 'دفعة واحدة ' + dvbN(p.down) : dvbPlanTxt(p).replace(/^\d+ شهر · /, '')}</small></span></label>`).join('');
+        m.querySelectorAll('[name=months]').forEach(x => x.onchange = sum); sum(); });
+      const flt = m.querySelector('#dpxF'); if (flt) flt.oninput = () => { const t = _normAr(flt.value); m.querySelectorAll(".dpx-dev").forEach(d => { d.hidden = t && !_normAr(d.textContent).includes(t); }); };
+      fm.onsubmit = async e => { e.preventDefault(); const err = m.querySelector('#ferr');
+        const itemId = (fm.querySelector('[name=itemId]:checked') || {}).value, months = (fm.querySelector('[name=months]:checked') || {}).value;
+        if (!person) return err.innerHTML = '<div class="alert bad">اختر العضو من نتائج البحث.</div>';
+        if (!itemId || !months) return err.innerHTML = '<div class="alert bad">اختر الجهاز وخطة التقسيط.</div>';
+        const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_REQUEST', { personId: person.id, itemId, months, notes: fm.notes.value }));
+        if (!r.success) return err.innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
+        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ترتيبه #${r.request.rank}`); render(); }; }, 'lg'); });
   on('dvbContact', b => openModal(`<h3>تسجيل نتيجة التواصل</h3><form><label class="f"><span>النتيجة</span><select class="input" name="outcome">${options(['يريد جهازاً — تم الحجز له', 'يريد جهازاً آخر', 'لا يرغب حالياً', 'لم يرد'], '', false)}</select></label>
       <label class="f"><span>ملاحظة</span><input class="input" name="note"></label><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_CONTACT', { personId: b.dataset.pid, offerId: S.dvbOffer && S.dvbOffer.id, ...formData(e.target) });

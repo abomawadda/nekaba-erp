@@ -1565,6 +1565,31 @@ function bindPage(gridOnly) {
     if (b.dataset.s === 'مغلق' && !(await uiConfirm({ title: 'إغلاق النشاط نهائياً', msg: 'بعد الإغلاق تتعطل كل أدوات التعديل والحجز، ولا يعيد تفعيلها إلا مدير المنظومة. هل تود المتابعة؟', tone: 'warn', okText: 'إغلاق النشاط' }))) return;
     actDo(b, 'ACT_SET_STATUS', { status: b.dataset.s }, () => 'اتغيرت الحالة ✓');
   });
+  // ربط مقاعد «فرد أسرة N» بأفراد الأسرة المسجّلين (أسماء فقط — بلا أي أثر مالي)
+  on('famLink', async b => {
+    const r = await call('ACT_FAM_OPTIONS', { bookingId: b.dataset.id }); if (!r.success) return toast(r.message, true);
+    const fam = r.family || [], seats = r.seats || [], mine = !location.hash.startsWith('#/actadmin');
+    const opt = s0 => `<option value="">— غير مربوط —</option>${fam.map(f => `<option value="${f.id}"${f.id === s0.fid ? ' selected' : ''}>${esc(f.full_name)} · ${esc(f.relation)}${f.birth_date ? ' · ' + esc(String(f.birth_date).slice(0, 4)) : ''}</option>`).join('')}`;
+    openModal(`<h3>👨‍👩‍👧 ربط أفراد الأسرة بالحجز</h3>
+      <p class="muted" style="margin:0 0 8px">اختر لكل مقعد فرد الأسرة المسجّل. الربط يغيّر الأسماء فقط ولا يمس السعر أو الدعم.</p>
+      ${fam.length ? '' : `<div class="alert warn">لا يوجد أفراد أسرة مسجّلون${mine ? ' في ملفك — أضفهم من «ملفي ← أسرتي» ثم ارجع هنا.' : ' في ملف العضو بعد. عند تحديث العضو لبياناته يمكن ربطهم.'}</div>`}
+      <form id="flf" class="flk">${seats.map(s0 => `<label class="flk-r${s0.fid ? ' on' : ''}"><span class="flk-n">مقعد ${numAr(s0.seq)}<small>${esc(s0.fid ? s0.relation : s0.full_name)}</small></span>
+        <select class="input" name="s${s0.seq}" data-seq="${s0.seq}">${opt(s0)}</select></label>`).join('')}
+      <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ الربط</button>${fam.length ? '<button class="btn sec" type="button" id="flAuto">⚡ ربط تلقائي</button>' : ''}<button class="btn sec" type="button" data-close>إغلاق</button></div></form>`, m => {
+      const fm = m.querySelector('form'), sels = [...fm.querySelectorAll('select')];
+      sels.forEach(x => x.onchange = () => { if (x.value) sels.forEach(y => { if (y !== x && y.value === x.value) y.value = ''; });
+        sels.forEach(y => y.closest('.flk-r').classList.toggle('on', !!y.value)); });
+      const done = async n => { closeModal(); toast(n ? `تم ربط ${n} ✓` : 'لا تغيير'); S.myBk = null; S.trip = null; render(); };
+      const au = m.querySelector('#flAuto'); if (au) au.onclick = async () => { const x = await busy(au, () => call('ACT_FAM_LINK', { bookingId: b.dataset.id, auto: true }));
+        if (!x.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; done(x.linked); };
+      fm.onsubmit = async e => { e.preventDefault();
+        const links = sels.map(x => ({ seq: +x.dataset.seq, fid: x.value })).filter(l => (seats.find(s0 => s0.seq === l.seq) || {}).fid !== (l.fid || null) && !(!l.fid && !(seats.find(s0 => s0.seq === l.seq) || {}).fid));
+        const x = await busy(fm.querySelector('[type=submit]'), () => call('ACT_FAM_LINK', { bookingId: b.dataset.id, links }));
+        if (!x.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; done(x.linked); }; });
+  });
+  on('famAutoAll', async b => { if (!await uiConfirm({ title: 'ربط تلقائي', msg: 'ربط مقاعد «فرد أسرة» في كل الحجوزات بأفراد الأسرة المسجّلين في ملفات الأعضاء (الزوج/الزوجة أولاً ثم الأبناء بالأكبر)؟ الأسماء فقط — بلا أي أثر مالي.', okText: 'ربط' })) return;
+    const r = await busy(b, () => call('ACT_FAM_AUTO_ALL', { activityId: S.trip.id })); if (!r.success) return toast(r.message, true);
+    toast(`تم ربط ${r.linked} مقعد ✓`); S.trip = null; render(); });
   on('actUnlock', () => { S.actUnlock = S.actUnlock === S.trip.id ? null : S.trip.id; render(); });
   on('bkToggle', b => { const d = document.getElementById('bkd-' + b.dataset.id); if (d) { d.hidden = !d.hidden; b.classList.toggle('open', !d.hidden); } });
   on('actSeats', b => actDo(b, 'ACT_ASSIGN_SEATS', {}, r => `اتوزعت ${r.seats} كرسي بالأسبقية ✓`));
