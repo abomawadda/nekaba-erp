@@ -43,7 +43,7 @@ const newsForm = n => { n = n || {}; return `<h3>${n.id ? 'تعديل' : 'خبر
   <div id="ferr"></div><div class="acts"><button class="btn" type="submit">${n.id ? 'حفظ' : 'نشر'}</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`; };
 
 // ───────── الإشعارات ─────────
-const NTF_ICON = { 'رحلة': '🚌', 'مصيف': '🏖️', 'منحة': '🎁', 'جهاز': '📱', 'عمرة': '🕋', 'بيانات': '🪪', 'إعلان': '📣' };
+const NTF_ICON = { 'رحلة': '🚌', 'activities': '🚌', 'مصيف': '🏖️', 'منحة': '🎁', 'جهاز': '📱', 'devices': '📱', 'عمرة': '🕋', 'بيانات': '🪪', 'طلب تعديل': '🪪', 'إعلان': '📣', 'تهنئة': '💐', 'system': '🛡️' };
 async function refreshNtf() {
   const r = await call('NTF_LIST'); if (!r.success) return;
   const n = (+r.unread || 0) + (r.tasks || []).reduce((a, t) => a + +t.count, 0);
@@ -2713,7 +2713,6 @@ function bindPage(gridOnly) {
         <div class="ben-mv"><b>${money(x.amount)} <small>ج.م</small></b><span>📅 ${dt(x.date)}</span></div>
         <div style="display:grid;gap:6px;margin-top:8px">
           ${t ? kvh('التفاصيل', esc(t)) : ''}
-          ${x.board_role ? kvh('صفتك وقت الاستفادة', esc(x.board_role)) : ''}
           ${kvh('استفاداتك في ' + esc(yr), `${numAr(sameYr.length)} ميزة بإجمالي ${money(sameYr.reduce((a, y) => a + +y.amount, 0))} ج`)}
           ${kvh('ترتيبها بين استفاداتك', `رقم ${numAr((S._benItems || []).length - (S._benItems || []).indexOf(x))} من ${numAr((S._benItems || []).length)}`)}
         </div>
