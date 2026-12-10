@@ -2945,3 +2945,11 @@ body.upd-mode .main{margin-inline-start:0!important}
 .poll-ol{margin:0;padding-inline-start:20px;color:#4b5563}
 .poll-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px dashed #ece6f5;padding-top:10px}
 .poll-wp{width:100%;font-size:13px}.poll-wp summary{cursor:pointer;color:#5b2a86}
+/* تقرير المجلس الشهري */
+.br-hd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.br-hd h2{margin:2px 0}.br-hd small{color:#6b5a86}
+.br-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.br-tools .input{width:auto}
+.br-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.br-kpi{background:#fff;border:1px solid #ece6f5;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.br-kpi>small{color:#64748b;font-size:12px}.br-kpi b{font-size:18px}.br-kpi.ok b{color:#15803d}.br-kpi.bad b{color:#b91c1c}
+.br-kpi b+small{font-size:11px;color:#64748b}.br-kpi small.up{color:#15803d}.br-kpi small.dn{color:#b91c1c}
+.kv b.ok{color:#15803d}.kv b.bad{color:#b91c1c}

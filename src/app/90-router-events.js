@@ -274,6 +274,12 @@ async function render() {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
   }
+  else if (h.startsWith('#/boardreport')) {
+    title = 'تقرير المجلس الشهري'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const mo = /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
+    if (!await brLoad(mo)) { location.hash = isStaff() ? '#/dash' : '#/home'; return; }
+    body = boardRepView();
+  }
   else if (h.startsWith('#/polls')) {
     title = 'استطلاعات الرأي'; S.quiet || S.pollNoFetch || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (!S.pollNoFetch) { const r = await call('POLL_LIST'); if (!r.success) return toast(r.message, true); S.polls = r.items; S.pollMg = r.canManage; S.pollElig = r.eligible; }
@@ -517,6 +523,7 @@ function bindPage(gridOnly) {
   bindUpdBanner();
   bindCheckin();
   bindPolls();
+  bindBoardRep();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {

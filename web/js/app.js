@@ -748,7 +748,7 @@ function navModel() {
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
     ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/dvbadmin', '📱', 'حجز الأجهزة', can('devices.manage')], ['#/devadmin', '🕋', 'عروض العمرة والحج', can('umrah.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/bendist', '🎁', 'توزيع مزايا الأنشطة السابقة', can('benefits.manage')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true], ['#/promotions', '📈', 'الترقيات', can('promo.manage')], ['#/occasions', '🎈', 'المناسبات والتهاني', true]]],
-    ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')], ['#/polls', '🗳️', 'استطلاعات الرأي', can('polls.manage')]]],
+    ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')], ['#/polls', '🗳️', 'استطلاعات الرأي', can('polls.manage')], ['#/boardreport', '📊', 'تقرير المجلس الشهري', can('reports.view') || fin || gov]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'المستندات', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
   const sec = sectionPages();
@@ -779,7 +779,7 @@ function sectionPages() {
 // المسارات المسموحة للمسئول المختص: صفحات العضو + صفحات قسمه وتفاصيلها
 function officerAllowed(h) {
   const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips', '#/checkin/',
-    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/login'];
+    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/login'];
   const detail = [['#/actadmin/', can('activities.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
@@ -2267,7 +2267,7 @@ function moreView() {
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
-      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
+      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${S.me.profile && S.me.profile.boardRoleToday ? row('#/boardreport', '📊', 'تقرير المجلس الشهري', 'لأعضاء المجلس: الإيرادات والمصروفات والمزايا') : ''}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
     <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', ICO_OUT, 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
@@ -6829,6 +6829,82 @@ function bindPolls() {
     if (!r.success) return toast(r.message, true); toast(k === 'pub' ? 'اتنشر ✓ ووصل إشعار للأعضاء' : 'تم ✓'); render();
   });
 }
+// ───────── تقرير المجلس الشهري (migration 195): لقطة شهرية تلقائية أول كل شهر + طباعة PDF ─────────
+const brMonthNow = () => todayEg().slice(0, 7);
+const brPrevMonth = m => { const [y, mo] = m.split('-').map(Number), d = new Date(y, mo - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const brLbl = m => String(m || '').replace('-', '/');
+const brDelta = (cur, prev, inv) => { cur = +cur || 0; prev = +prev || 0; if (!prev) return ''; const d = Math.round((cur - prev) * 100 / Math.abs(prev)); return d ? `<small class="${(d > 0) !== !!inv ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${numAr(Math.abs(d))}٪ عن الشهر السابق</small>` : '<small>بدون تغيير</small>'; };
+const canBoardRep = () => (isStaff() && (can('reports.view') || can('finance.view') || can('governance.view'))) || !!(S.me && S.me.profile && S.me.profile.boardRoleToday);
+
+function boardRepView() {
+  const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {};
+  const late = r.late || [], lateN = late.reduce((s, x) => s + (+x.n || 0), 0);
+  const kpi = (l, v, sub, c = '') => `<div class="br-kpi ${c}"><small>${l}</small><b>${v}</b>${sub || ''}</div>`;
+  return `<div class="card br-hd"><div><small>تقرير المجلس الشهري</small><h2>شهر ${brLbl(r.month)}</h2>
+      <span class="muted">${S.brepLive ? '● الشهر الجاري — أرقام حية حتى الآن' : 'لقطة محفوظة ' + (r.generatedAt ? ymd(new Date(r.generatedAt)) : '')}</span></div>
+    <div class="br-tools"><input class="input" type="month" id="brM" value="${esc(r.month || '')}" max="${brMonthNow()}">
+      <button class="btn" data-act="brPrint">🖨️ PDF</button>${S.brepLive ? '' : '<button class="btn sec" data-act="brRefresh" title="إعادة الحساب من القيود الحالية">↻ تحديث</button>'}</div></div>
+  <div class="br-grid">
+    ${kpi('الإيرادات', money(f.revenue) + ' ج', brDelta(f.revenue, f.prevRevenue), 'ok')}
+    ${kpi('المصروفات', money(f.expense) + ' ج', brDelta(f.expense, f.prevExpense, true), 'bad')}
+    ${kpi('الصافي', money((+f.revenue || 0) - (+f.expense || 0)) + ' ج', '', (+f.revenue || 0) >= (+f.expense || 0) ? 'ok' : 'bad')}
+    ${kpi('المزايا للأعضاء', money(b.total) + ' ج', `<small>${numAr(b.people || 0)} مستفيد</small>`)}
+    ${kpi('أرصدة آخر الشهر', money((+f.bank || 0) + (+f.cash || 0)) + ' ج', `<small>بنك ${money(f.bank)} · خزينة ${money(f.cash)} · عهد ${money(f.custody)}</small>`)}
+    ${kpi('طلبات متأخرة', numAr(lateN), '', lateN ? 'bad' : 'ok')}
+  </div>
+  <div class="card"><h2>💰 الإيرادات والمصروفات حسب الحساب</h2>${(f.byAccount || []).map(x => `<div class="kv"><span>${esc(x.name)} <small class="muted">${esc(x.type)}</small></span><b class="${x.type === 'إيرادات' ? 'ok' : ''}">${money(x.amount)} ج</b></div>`).join('') || '<div class="empty">لا قيود في الشهر</div>'}</div>
+  <div class="card"><h2>🤝 المزايا حسب النوع</h2>${(b.byCategory || []).map(x => `<div class="kv"><span>${esc(x.category)} <small class="muted">${numAr(x.people)} مستفيد</small></span><b>${money(x.total)} ج</b></div>`).join('') || '<div class="empty">لا مزايا مسجّلة</div>'}</div>
+  <div class="card"><h2>🚌 الأنشطة والحجوزات</h2>
+    <div class="kv"><span>حجوزات جديدة</span><b>${numAr(a.newBookings || 0)}</b></div><div class="kv"><span>إلغاءات</span><b>${numAr(a.cancelled || 0)}</b></div>
+    ${(a.list || []).map(x => `<div class="kv"><span>${esc(x.title)} <small class="muted">${esc(String(x.date || '').replace(/-/g, '/'))}</small></span><b>${numAr(x.people)} مشترك${+x.present ? ' · حضر ' + numAr(x.present) : ''}</b></div>`).join('')}</div>
+  <div class="card"><h2>📱 الأجهزة والمنح والعضوية</h2>
+    <div class="kv"><span>طلبات أجهزة جديدة</span><b>${numAr(dv.requests || 0)}</b></div><div class="kv"><span>أجهزة سُلّمت</span><b>${numAr(dv.delivered || 0)}</b></div>
+    <div class="kv"><span>طلبات منح مقدَّمة</span><b>${numAr(g.submitted || 0)}</b></div><div class="kv"><span>منح صُرفت</span><b>${numAr(g.paid || 0)} (${money(g.paidAmount)} ج)</b></div><div class="kv"><span>منح مرفوضة</span><b>${numAr(g.rejected || 0)}</b></div>
+    <div class="kv"><span>معيّنون جدد</span><b>${numAr(mb.new || 0)}</b></div><div class="kv"><span>بلغوا المعاش</span><b>${numAr(mb.retired || 0)}</b></div><div class="kv"><span>شكاوى ومقترحات</span><b>${numAr(mb.tickets || 0)}</b></div></div>
+  <div class="card"><h2>⏰ الطلبات المتأخرة</h2>${late.map(x => `<div class="kv"><span>${esc(x.k)}</span><b class="${+x.n ? 'bad' : 'ok'}">${+x.n ? numAr(x.n) : '✓ لا يوجد'}</b></div>`).join('')}</div>`;
+}
+
+function boardRepHTML() {
+  const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {};
+  const th = x => `<thead><tr>${x.map(c => `<th${c[1] ? ` class="c" style="width:${c[1]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead>`;
+  const kpi = (l, v, c = '') => `<div class="ed-kpi ${c}"><small>${l}</small><b>${v}</b></div>`;
+  const pct = (c, p) => { c = +c || 0; p = +p || 0; return p ? (c >= p ? '+' : '−') + numAr(Math.abs(Math.round((c - p) * 100 / p))) + '٪' : '—'; };
+  const body = `<div class="ed-kpi4">${kpi('الإيرادات', money(f.revenue) + ' ج', 'green')}${kpi('المصروفات', money(f.expense) + ' ج', 'rose')}${kpi('الصافي', money((+f.revenue || 0) - (+f.expense || 0)) + ' ج')}${kpi('المزايا', money(b.total) + ' ج', 'amber')}</div>
+    <div class="ed-sec">أولاً: الموقف المالي</div>
+    <table class="ed-tbl">${th([['البند'], ['هذا الشهر', '110px'], ['الشهر السابق', '110px'], ['التغير', '70px']])}<tbody>
+      <tr><td>الإيرادات</td><td class="c"><b>${money(f.revenue)}</b></td><td class="c">${money(f.prevRevenue)}</td><td class="c">${pct(f.revenue, f.prevRevenue)}</td></tr>
+      <tr><td>المصروفات</td><td class="c"><b>${money(f.expense)}</b></td><td class="c">${money(f.prevExpense)}</td><td class="c">${pct(f.expense, f.prevExpense)}</td></tr>
+      <tr><td>المزايا المقدَّمة للأعضاء</td><td class="c"><b>${money(b.total)}</b></td><td class="c">${money(b.prevTotal)}</td><td class="c">${pct(b.total, b.prevTotal)}</td></tr></tbody></table>
+    <table class="ed-tbl">${th([['الحساب'], ['النوع', '80px'], ['المبلغ', '110px']])}<tbody>${(f.byAccount || []).map(x => `<tr><td>${esc(x.code)} — ${esc(x.name)}</td><td class="c">${esc(x.type)}</td><td class="c">${money(x.amount)}</td></tr>`).join('') || '<tr><td colspan="3" class="c">لا قيود في الشهر</td></tr>'}</tbody></table>
+    <table class="ed-tbl">${th([['الرصيد في آخر الشهر'], ['المبلغ', '110px']])}<tbody><tr><td>البنك (1102)</td><td class="c">${money(f.bank)}</td></tr><tr><td>الخزينة (1101)</td><td class="c">${money(f.cash)}</td></tr><tr><td>العُهد (1103)</td><td class="c">${money(f.custody)}</td></tr></tbody></table>
+    <div class="ed-sec">ثانياً: المزايا حسب النوع</div>
+    <table class="ed-tbl">${th([['النوع'], ['المستفيدون', '80px'], ['المبلغ', '110px']])}<tbody>${(b.byCategory || []).map(x => `<tr><td>${esc(x.category)}</td><td class="c">${numAr(x.people)}</td><td class="c">${money(x.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="c">لا يوجد</td></tr>'}</tbody></table>
+    <div class="ed-sec">ثالثاً: الأنشطة والحجوزات والأجهزة والمنح</div>
+    <table class="ed-tbl">${th([['النشاط'], ['التاريخ', '80px'], ['المشتركون', '70px'], ['الحضور', '60px']])}<tbody>${(a.list || []).map(x => `<tr><td>${esc(x.title)}</td><td class="c">${esc(String(x.date || '').replace(/-/g, '/'))}</td><td class="c">${numAr(x.people)}</td><td class="c">${+x.present ? numAr(x.present) : '—'}</td></tr>`).join('') || '<tr><td colspan="4" class="c">لا أنشطة في الشهر</td></tr>'}</tbody></table>
+    <table class="ed-tbl">${th([['المؤشر'], ['العدد', '110px']])}<tbody>
+      <tr><td>حجوزات أنشطة جديدة / إلغاءات</td><td class="c">${numAr(a.newBookings || 0)} / ${numAr(a.cancelled || 0)}</td></tr>
+      <tr><td>طلبات أجهزة جديدة / سُلّمت</td><td class="c">${numAr(dv.requests || 0)} / ${numAr(dv.delivered || 0)}</td></tr>
+      <tr><td>طلبات منح مقدَّمة / مصروفة / مرفوضة</td><td class="c">${numAr(g.submitted || 0)} / ${numAr(g.paid || 0)} / ${numAr(g.rejected || 0)}</td></tr>
+      <tr><td>قيمة المنح المصروفة</td><td class="c">${money(g.paidAmount)} ج</td></tr>
+      <tr><td>معيّنون جدد / بلغوا المعاش / شكاوى ومقترحات</td><td class="c">${numAr(mb.new || 0)} / ${numAr(mb.retired || 0)} / ${numAr(mb.tickets || 0)}</td></tr></tbody></table>
+    <div class="ed-sec">رابعاً: الطلبات المتأخرة</div>
+    <table class="ed-tbl">${th([['البند'], ['العدد', '80px']])}<tbody>${(r.late || []).map(x => `<tr><td>${esc(x.k)}</td><td class="c"><b>${+x.n ? numAr(x.n) : '—'}</b></td></tr>`).join('')}</tbody></table>`;
+  return erpDoc({ kind: 'تقرير المجلس الشهري', code: 'BRD-M', refLbl: 'الشهر', refNo: brLbl(r.month), date: todayEg(),
+    ctrl: [['الفترة', `${String(r.from || '').replace(/-/g, '/')} — ${String(r.to || '').replace(/-/g, '/')}`], ['عدد القيود', numAr(f.entries || 0)]],
+    title: 'تقرير المجلس الشهري — ' + brLbl(r.month), sub: S.brepLive ? 'الشهر الجاري (حتى تاريخ الطباعة)' : 'لقطة الشهر المحفوظة', body, style: 'mod' });
+}
+
+async function brLoad(month, refresh) {
+  const r = await call('REP_BOARD_MONTH', { month, refresh: !!refresh }); if (!r.success) { toast(r.message, true); return false; }
+  S.brep = r.report; S.brepLive = r.live; return true;
+}
+function bindBoardRep() {
+  if (!location.hash.startsWith('#/boardreport')) return;
+  const app = $('#app'), m = $('#brM');
+  if (m) m.onchange = () => { if (m.value) location.hash = '#/boardreport/' + m.value; };
+  app.querySelectorAll('[data-act=brPrint]').forEach(b => b.onclick = () => printDoc(boardRepHTML()));
+  app.querySelectorAll('[data-act=brRefresh]').forEach(b => b.onclick = async () => { if (await busy(b, () => brLoad(S.brep.month, true))) { toast('اتحدّث ✓'); render(); } });
+}
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
 const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
 const PURPOSES = ['منحة', 'عهدة', 'دعم نشاط', 'مصروف', 'أخرى'];
@@ -9963,6 +10039,12 @@ async function render() {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
   }
+  else if (h.startsWith('#/boardreport')) {
+    title = 'تقرير المجلس الشهري'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const mo = /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
+    if (!await brLoad(mo)) { location.hash = isStaff() ? '#/dash' : '#/home'; return; }
+    body = boardRepView();
+  }
   else if (h.startsWith('#/polls')) {
     title = 'استطلاعات الرأي'; S.quiet || S.pollNoFetch || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (!S.pollNoFetch) { const r = await call('POLL_LIST'); if (!r.success) return toast(r.message, true); S.polls = r.items; S.pollMg = r.canManage; S.pollElig = r.eligible; }
@@ -10206,6 +10288,7 @@ function bindPage(gridOnly) {
   bindUpdBanner();
   bindCheckin();
   bindPolls();
+  bindBoardRep();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
