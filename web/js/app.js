@@ -34,6 +34,7 @@ function ocPut(k, r) {
 }
 async function call(action, payload = {}) {
   let r, net = true;
+  if (S.token && !/^LOGIN_/.test(action) && tokenExp(S.token) && Date.now() > tokenExp(S.token)) { ocClear(); logout(true); return { success: false, expired: true, message: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' }; }
   const read = !OC_WRITE.test(action) && !!S.token;
   try {
     const res = await fetch(C.API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -89,7 +90,13 @@ const IDLE_MS = 60 * 60 * 1000;
 const touchActivity = () => { try { localStorage.setItem('erp_last_act', String(Date.now())); } catch (_) {} };
 const lastActivity = () => { try { return +localStorage.getItem('erp_last_act') || Date.now(); } catch (_) { return Date.now(); } };
 let _actT = 0;
-['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; touchActivity(); } }, { passive: true }));
+// انتهاء رمز الجلسة محلياً (exp داخل الرمز) — يُكتشف قبل أي ضغطة بدل ظهور «انتهت الجلسة» وسط التصفح
+const tokenExp = t => { try { return JSON.parse(atob(String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 || 0; } catch (_) { return 0; } };
+const sessionStale = () => !!S.token && ((S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) || (tokenExp(S.token) && Date.now() > tokenExp(S.token) - 30000));
+function checkStale() { if (!sessionStale()) return false; touchActivity(); logout(true); return true; }
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; if (!checkStale()) touchActivity(); } }, { passive: true, capture: true }));
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkStale(); });
+addEventListener('pageshow', () => checkStale());
 if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} }
 setInterval(() => { if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط ساعة.', true); } }, 60000);
 
