@@ -664,7 +664,7 @@ function moreView() {
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
       ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
-    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
+    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', ICO_OUT, 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
 async function reayatiOpen(key) {
@@ -1485,7 +1485,7 @@ function secView() {
       <small class="muted">مجاني: Google Authenticator أو Microsoft Authenticator أو Aegis (بدون رسائل SMS).</small></div>
       ${x.totp ? '<button class="btn sm sec" data-sec="off">إيقاف</button>' : '<button class="btn sm gold" data-sec="setup">تفعيل الآن</button>'}</div>
     <div id="secSetup"></div>
-    <div class="row" style="gap:6px;margin:10px 0"><button class="btn sm sec" data-sec="others">🚪 خروج من كل الأجهزة الأخرى</button></div>
+    <div class="row" style="gap:6px;margin:10px 0"><button class="btn sm sec" data-sec="others">${ICO_OUT} خروج من كل الأجهزة الأخرى</button></div>
     <h3 class="sec-h">🕓 آخر عمليات دخولك</h3>
     <div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${(x.mine || []).map(row).join('') || '<tr><td colspan="4" class="muted">لا يوجد بعد</td></tr>'}</tbody></table></div>
     ${x.users2fa ? `<h3 class="sec-h">👥 التحقق بخطوتين لحسابات الإدارة</h3><div class="gtw"><table class="bt"><thead><tr><th>المستخدم</th><th>الحالة</th><th>آخر دخول</th><th></th></tr></thead><tbody>

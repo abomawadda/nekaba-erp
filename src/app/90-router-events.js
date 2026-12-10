@@ -3086,6 +3086,9 @@ function bindPage(gridOnly) {
   on('stlReverse', () => revSettle(S.cheque.settlement.id));
 
   // ── المرحلتان 35 و 36: إقفال الفترات، مستندات بوابة العضو، الشكاوى، وطلبات التفعيل ──
+  on('secSwitch', () => { const sp = sectionPages(), h = location.hash || ''; if (!sp.length) return;
+    const inSec = sp.some(n => h.startsWith(n[0])), first = sp.find(n => n[0] !== '#/inbox') || sp[0];
+    location.hash = inSec ? '#/home' : first[0]; toast(inSec ? 'تطبيق العضو' : secTitle()); });
   on('viewSwitch', () => { S.viewAs = isStaff() ? 'member' : ''; try { localStorage.setItem('erp_view', S.viewAs); } catch (_) {}
     S.mySumAt = 0; S.trackAt = 0; location.hash = isStaff() ? '#/dash' : '#/home'; render(); toast(isStaff() ? 'لوحة الإدارة' : 'تطبيق العضو'); });
   app.querySelectorAll('[data-med]').forEach(b => b.onclick = () => reayatiOpen(b.dataset.med));

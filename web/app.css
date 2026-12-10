@@ -2808,3 +2808,39 @@ body.upd-mode .main{margin-inline-start:0!important}
   body.drawer-open .side .sg + .sg{border-top:1px solid rgba(255,255,255,.07);margin-top:4px}
   body.drawer-open .side .sfoot{padding:8px 10px}body.drawer-open .side .av{width:28px;height:28px;font-size:12px}
 }
+
+/* ── v2.10.11 شاشة الدخول: أيقونات خطية حديثة، خانات أرقام، فقاعة إرشاد التبديل، رمز خروج جديد ── */
+.lg-pi{font-style:normal;display:grid;place-items:center;border-radius:50%!important;color:#fff;background:linear-gradient(140deg,#5b2f8e,#8d5cc9)!important;box-shadow:0 6px 16px rgba(70,37,107,.25),inset 0 1px 0 rgba(255,255,255,.25)!important;padding:0!important}
+.lg-pi svg{width:56%;height:56%}
+.lg-pi-retiree{background:linear-gradient(140deg,#0f766e,#2bb3a3)!important}
+.lg-pi-outsource{background:linear-gradient(140deg,#b45309,#f0a330)!important}
+.lg-pi-guest{background:linear-gradient(140deg,#be185d,#ec6aa0)!important}
+.lg-cta i.lg-pi-cta{width:54px;height:54px;flex:0 0 54px;color:#fff;background:rgba(255,255,255,.16)!important;box-shadow:0 0 0 2px var(--gold),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.lg-cats .lg-cat i.lg-pi{width:clamp(44px,7.5vh,58px)!important;height:clamp(44px,7.5vh,58px)!important;flex-basis:auto!important}
+.lg-chosen i.lg-pi{width:40px;height:40px;flex:0 0 40px}
+.lg-fi{position:relative}
+.lg-fi .lg-fi-ic{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#8b78a8;pointer-events:none;font-style:normal;display:grid}
+.lg-fi .lg-fi-ic svg{width:20px;height:20px}
+.lg-fi .input{padding-right:42px!important;font-size:17px;font-weight:700;letter-spacing:.5px}
+.lg-fi .input::placeholder{font-weight:400;letter-spacing:0}
+.lg-fi:focus-within .lg-fi-ic{color:var(--brand2)}
+.pw-wrap.lg-fi .input{padding-left:46px!important}
+.pw-eye{inset-inline-end:auto;left:6px;color:#8b78a8;display:grid;place-items:center}
+.pw-eye svg{width:20px;height:20px}
+.pin-mask{-webkit-text-security:disc}.pin-mask.show{-webkit-text-security:none}
+#lfSec.pin-mask{letter-spacing:6px}
+.lg-trust{display:flex;align-items:center;justify-content:center;gap:6px}.lg-trust svg{width:16px;height:16px;color:#15803d;flex:0 0 16px}
+.lg-ib{display:inline-flex;align-items:center;gap:6px}.lg-ib svg{width:16px;height:16px}
+.lg-av-i{font-family:Cairo,Tajawal,sans-serif;background:linear-gradient(140deg,#5b2f8e,#8d5cc9)!important}
+.ico-out{width:18px;height:18px;vertical-align:-4px;display:inline-block}
+.lo-btn{display:inline-flex;align-items:center;gap:5px}.lo-btn .lo-i{display:inline-flex}
+.m-row .ico-out{width:20px;height:20px;color:#b42318}
+.lo-gst{display:inline-flex;align-items:center;gap:5px}
+.role-tip{position:fixed;z-index:9999;background:#2b1252;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px rgba(20,8,40,.4);font-size:13px;line-height:1.6;display:flex;flex-direction:column;gap:4px;animation:rtIn .25s ease-out}
+.role-tip b{font-size:14px;color:#f6e3a1}.role-tip span{color:#e8defa}
+.role-tip button{align-self:flex-start;margin-top:4px;background:var(--gold);color:#2e1650;border:0;border-radius:8px;padding:5px 14px;font:inherit;font-weight:800;cursor:pointer}
+.role-tip .rt-ar{position:absolute;top:-7px;width:14px;height:14px;background:#2b1252;transform:rotate(45deg);border-radius:2px}
+@keyframes rtIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.vs-pulse{animation:vsP 1.2s ease-in-out infinite;box-shadow:0 0 0 0 rgba(249,178,36,.7)}
+@keyframes vsP{0%{box-shadow:0 0 0 0 rgba(249,178,36,.7)}70%{box-shadow:0 0 0 10px rgba(249,178,36,0)}100%{box-shadow:0 0 0 0 rgba(249,178,36,0)}}
+@media (prefers-reduced-motion:reduce){.vs-pulse,.role-tip{animation:none}}

@@ -89,8 +89,9 @@ function shell(title, body) {
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
       ${S.kind === 'staff' && hasMemberProfile() && !isOfficer() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤<span class="vs-t"> تطبيق العضو</span>' : '🏢<span class="vs-t"> لوحة الإدارة</span>'}</button>` : ''}
+      ${(() => { const sp = sectionPages(); if (!sp.length) return ''; const inSec = sp.some(n => h.startsWith(n[0])); return `<button type="button" class="view-sw" data-act="secSwitch" title="${inSec ? 'العودة لتطبيق العضو' : esc(secTitle())}">${inSec ? '👤<span class="vs-t"> تطبيق العضو</span>' : '🛠️<span class="vs-t"> قسمي</span>'}</button>`; })()}
       <button type="button" class="theme-btn" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
-      <button data-act="logout" class="lo-btn" title="تسجيل الخروج"><span class="lo-i">🚪</span><span class="lo-t">خروج</span></button></div>
+      <button data-act="logout" class="lo-btn" title="تسجيل الخروج"><span class="lo-i">${ICO_OUT}</span><span class="lo-t">خروج</span></button></div>
     <div class="wrap">${body}${appFoot()}</div></div></div>
     ${isStaff() ? `<nav class="nav">${(mob.length > 5 ? mob.slice(0, 4) : mob).map(n => `<a href="${n[0]}" class="${h.startsWith(n[0]) ? 'on' : ''}"><i>${n[1]}</i>${n[2]}</a>`).join('')}${mob.length > 5 ? '<button type="button" data-act="drawerToggle"><i>☰</i>الأقسام</button>' : ''}</nav>`
       : `<nav class="nav mnav">${MEMBER_TABS.map(([href, ic, t, alt]) => `<a href="${href}" class="${[href, ...(alt || [])].some(x => h.startsWith(x)) ? 'on' : ''}"><i>${ic}</i><span>${t}</span></a>`).join('')}</nav>`}`;

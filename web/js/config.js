@@ -3,7 +3,7 @@ window.ERP_CONFIG = {
   BOOKS_URL: 'https://we-books-rose.vercel.app',
   APP_NAME: 'نقابتي',                                  // اسم المنصة (يُغيَّر من هنا فقط)
   APP_SLOGAN: 'نقابتك معاك… في كل خطوة',
-  APP_VERSION: '2.10.10',                                 // يُرفع مع كل إصدار (ومعه VERSION في sw.js)
+  APP_VERSION: '2.10.11',                                 // يُرفع مع كل إصدار (ومعه VERSION في sw.js)
   COPYRIGHT: 'جميع الحقوق محفوظة © أ. محمود العراقي',
   ORG_NAME: 'النقابة العامة بالدقهلية',
 };

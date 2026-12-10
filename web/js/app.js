@@ -520,8 +520,32 @@ const ENTRY = {
   guest: { ic: '🤝', t: 'الزوار', s: 'غير الأعضاء — الفعاليات فقط', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'جهة العمل (اختياري)' },
 };
 const loginKind = id => /[^\d\s]/.test(toEnDigits(String(id || '').trim())) ? 'staff' : 'member';
-// ── رسوم الأشخاص: مكتبة Avataaars (DiceBear، مجانية للاستخدام التجاري) مولَّدة مسبقاً في web/img/av ──
-const LG_PEOPLE = Object.fromEntries([['emp', 'man'], ['retiree', 'oldman'], ['outsource', 'worker'], ['guest', 'guest']].map(([k, f]) => [k, `<img src="img/av/${f}.svg" alt="">`]));
+// ── أيقونات الفئات: رسوم خطية حديثة (بدل الشخصيات الكرتونية) داخل دائرة متدرجة ──
+const LG_SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const LG_PEOPLE = {
+  emp: LG_SVG('<circle cx="12" cy="7.2" r="3.4"/><path d="M4.8 20.5c.7-3.9 3.5-6.1 7.2-6.1s6.5 2.2 7.2 6.1"/><path d="M12 14.4l-1.3 1.9 1.3 3.6 1.3-3.6z"/>'),
+  retiree: LG_SVG('<circle cx="10" cy="7.2" r="3.4"/><path d="M3.6 20.5c.6-3.9 3.1-6.1 6.4-6.1 1.2 0 2.3.3 3.2.8"/><circle cx="17.5" cy="17" r="3.8"/><path d="M17.5 15.1V17l1.3 1"/>'),
+  outsource: LG_SVG('<path d="M6.8 10.2a5.2 5.2 0 0 1 10.4 0"/><path d="M5.2 10.2h13.6"/><path d="M12 5v2.4"/><path d="M8.6 10.2v.9a3.4 3.4 0 0 0 6.8 0v-.9"/><path d="M4.8 20.8c.7-3.4 3.5-5.5 7.2-5.5s6.5 2.1 7.2 5.5"/>'),
+  guest: LG_SVG('<circle cx="10" cy="7.2" r="3.4"/><path d="M3.6 20.5c.6-3.9 3.1-6.1 6.4-6.1 1.4 0 2.6.4 3.6 1"/><path d="M18 13.2l1.05 2.1 2.3.33-1.67 1.62.4 2.3L18 18.47l-2.08 1.08.4-2.3-1.67-1.62 2.3-.33z"/>'),
+};
+// أيقونات الحقول والعناصر (SVG خفيفة بدل الرموز التعبيرية)
+const LG_FI = {
+  id: LG_SVG('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.5-1.5 1.7-2.3 3.2-2.3s2.7.8 3.2 2.3M14.5 10h4M14.5 13.5h3"/>'),
+  pin: LG_SVG('<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.5" r="1.3"/>'),
+  mob: LG_SVG('<rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M10.8 18h2.4"/>'),
+  user: LG_SVG('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c.7-3.8 3.5-6 7-6s6.3 2.2 7 6"/>'),
+  eye: LG_SVG('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+  eyeOff: LG_SVG('<path d="M3 3l18 18"/><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.9 3.6M6.4 6.5A16.6 16.6 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+  shield: LG_SVG('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
+  key: LG_SVG('<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2"/>'),
+};
+// إخفاء الأرقام السرية بـ CSS بدل type=password ⇒ يظهر لوحة أرقام فعلاً على iOS/أندرويد (type=password يتجاهل inputmode على iOS)
+const PIN_TXT = (() => { try { return !!(window.CSS && CSS.supports && CSS.supports('-webkit-text-security', 'disc')); } catch (_) { return false; } })();
+const NUM_ATTR = 'inputmode="numeric" pattern="[0-9]*" autocorrect="off" spellcheck="false"';
+const pinAttr = () => `type="${PIN_TXT ? 'text' : 'password'}" class="input pin-mask" ${NUM_ATTR}`;
+// رمز الخروج: زر تشغيل/إيقاف حديث بدل الباب
+const ICO_OUT = '<svg class="ico-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.5 7.5 0 1 0 9.6 0"/></svg>';
+const lgField = (ic, inner) => `<div class="lg-fi"><i class="lg-fi-ic">${LG_FI[ic]}</i>${inner}</div>`;
 const LG_ICONS = {
   grant: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S9.5 3 7 4.5 8.5 8 12 8zm0 0s2.5-5 5-3.5S15.5 8 12 8z"/></svg>',
   trip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18c2.5 0 2.5-1.5 5-1.5s2.5 1.5 5 1.5 2.5-1.5 5-1.5 2 1 3 1.3"/><path d="M12 14V4l6 4-6 2"/><path d="M6 14h12"/></svg>',
@@ -546,14 +570,14 @@ function loginView() {
   if (t === 'pick') body = `<div class="lg-ttl"><h2>${gr} ${gi}</h2><p>أهلاً بك في بوابة أعضاء النقابة</p></div>
     <div class="lg-slides" aria-hidden="true">${LG_SLIDES.map((x, i) => `<div class="lg-slide${i ? '' : ' on'}"><i class="lg-ic">${LG_ICONS[x[0]]}</i><span><b>${x[1]}</b><small>${x[2]}</small></span></div>`).join('')}
       <div class="lg-dots">${LG_SLIDES.map((_, i) => `<s class="${i ? '' : 'on'}"></s>`).join('')}</div></div>
-    <button type="button" class="lg-cta" data-lg="emp"><i class="lg-ppl lg-ppl-cta">${LG_PEOPLE.emp}</i><span style="flex:1"><b>دخول الأعضاء</b><small>العاملون بالمصرية للاتصالات</small></span><i>←</i></button>
+    <button type="button" class="lg-cta" data-lg="emp"><i class="lg-pi lg-pi-cta">${LG_PEOPLE.emp}</i><span style="flex:1"><b>دخول الأعضاء</b><small>العاملون بالمصرية للاتصالات</small></span><i>←</i></button>
     <div class="lg-sep"><span>فئات أخرى · دخول أو تسجيل جديد</span></div>
-    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i class="lg-ppl">${LG_PEOPLE[k]}</i><span><b>${ENTRY[k].t}</b></span></button>`).join('')}</div>`;
+    <div class="lg-cats">${['retiree', 'outsource', 'guest'].map(k => `<button type="button" class="lg-cat" data-lg="${k}"><i class="lg-pi lg-pi-${k}">${LG_PEOPLE[k]}</i><span><b>${ENTRY[k].t}</b></span></button>`).join('')}</div>`;
   else {
     const isAdm = t === 'adm', head = isAdm ? { ic: '⚙️', t: 'دخول الإدارة', s: 'اسم المستخدم وكلمة المرور' } : c;
     const tabs = c && c.reg ? `<div class="lg-seg"><button type="button" data-lgm="login" class="${mode === 'login' ? 'on' : ''}">دخول</button><button type="button" data-lgm="register" class="${mode === 'register' ? 'on' : ''}">تسجيل جديد</button></div>` : '';
     const top = isAdm ? `<div class="lg-adm-hd"><i class="lg-adm-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.5 10.5V9a1.5 1.5 0 0 1 3 0v1.5"/></svg></i>
-      <span><b>دخول الإدارة</b><small>للمشرفين وأعضاء اللجنة المصرّح لهم فقط</small></span><button type="button" data-lg="pick" aria-label="رجوع">→ رجوع</button></div>` : `<div class="lg-chosen"><i${LG_PEOPLE[t] ? ' class="lg-ppl"' : ''}>${LG_PEOPLE[t] || head.ic}</i><span><b>${head.t}</b></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
+      <span><b>دخول الإدارة</b><small>للمشرفين وأعضاء اللجنة المصرّح لهم فقط</small></span><button type="button" data-lg="pick" aria-label="رجوع">→ رجوع</button></div>` : `<div class="lg-chosen"><i${LG_PEOPLE[t] ? ` class="lg-pi lg-pi-${t}"` : ''}>${LG_PEOPLE[t] || head.ic}</i><span><b>${head.t}</b></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
     if (c && c.reg && mode === 'register') body = top + `<div class="lg-note">✨ التسجيل مرة واحدة — يظهر لك <b>رقم عضوية</b> تدخل به بعد ذلك مع آخر 4 أرقام من القومي أو الموبايل.</div>
       <form id="rf" novalidate>
         <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
@@ -562,32 +586,47 @@ function loginView() {
         <label class="f"><span>${esc(c.org)}</span>${c.orgList ? `<select class="input" name="org" required>${options(c.orgList, '')}</select>` : `<input class="input" name="org" ${c.orgReq ? 'required' : ''}>`}</label>
         <div id="lerr" aria-live="polite"></div><button class="btn block gold" type="submit">إنشاء الحساب</button></form>`;
     else body = top + `<form id="lf" novalidate>
-        <label class="f"><span>${isAdm ? 'اسم المستخدم' : esc(c.id)}</span><input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="${isAdm ? 'username' : esc(c.ph)}" required></label>
+        <label class="f"><span>${isAdm ? 'اسم المستخدم' : esc(c.id)}</span>${lgField(isAdm ? 'user' : 'id', `<input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="${isAdm ? 'username' : esc(c.ph)}" ${t === 'emp' ? NUM_ATTR + ' maxlength="9" data-num enterkeyhint="next"' : 'enterkeyhint="next"'} required>`)}</label>
         <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر 4 أرقام من الرقم القومي'}</span>
-          <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric" maxlength="4"'}>
-          <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">👁</button></div>${isAdm ? '<small class="lg-caps" id="lfCaps" hidden>⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل</small>' : ''}</label>
-        ${isAdm ? '' : `<label class="f"><span>رقم الموبايل المسجّل${t === 'emp' || t === 'retiree' ? '' : ' (للأعضاء)'}</span><input class="input" name="mobile" id="lfMob" inputmode="tel" maxlength="13" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>`}
-        ${isAdm || t === 'emp' || t === 'retiree' ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
+          <div class="pw-wrap lg-fi"><i class="lg-fi-ic">${LG_FI.pin}</i><input name="secret" id="lfSec" ${isAdm ? 'class="input" type="password"' : pinAttr() + ' maxlength="4" data-num data-next="lfMob" enterkeyhint="next"'} dir="ltr" autocomplete="current-password" required placeholder="••••">
+          <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">${LG_FI.eye}</button></div>${isAdm ? '<small class="lg-caps" id="lfCaps" hidden>⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل</small>' : ''}</label>
+        ${isAdm ? '' : `<label class="f"><span>رقم الموبايل المسجّل${t === 'emp' || t === 'retiree' ? '' : ' (للأعضاء)'}</span>${lgField('mob', `<input class="input" name="mobile" id="lfMob" type="tel" ${NUM_ATTR} maxlength="11" data-num dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" enterkeyhint="go">`)}</label>`}
+        ${isAdm || t === 'emp' || t === 'retiree' ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" ${NUM_ATTR} data-num autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
         <label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
-      ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
+      ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec lg-ib" id="actvBtn">' + LG_FI.key + ' لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
   return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
-    <div class="box">${body}<div class="lg-trust">🔒 دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</div></div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
+    <div class="box">${body}<div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
 }
 function loginQuickView() {
   const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
   return `<div class="login lg2 lg-q"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
   <main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b></div>
-    <div class="box"><div class="lg-me"><div class="lg-av"><img src="${esc(v.av || 'img/av/man.svg')}" alt=""></div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
+    <div class="box"><div class="lg-me"><div class="lg-av lg-av-i">${esc((nm || '؟').trim()[0] || '؟')}</div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
       <p>الرقم الوظيفي <b dir="ltr">${esc(v.id)}</b> · الموبايل المنتهي بـ <b dir="ltr">${esc(String(v.mobile).slice(-3))}</b></p></div>
       <form id="lf" novalidate><input type="hidden" name="id" value="${esc(v.id)}"><input type="hidden" name="mobile" value="${esc(v.mobile)}">
-        <label class="f lg-pin"><span>آخر 4 أرقام من رقمك القومي</span><input class="input" name="secret" id="lfSec" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="• • • •" required></label>
+        <label class="f lg-pin"><span>آخر 4 أرقام من رقمك القومي</span><input name="secret" id="lfSec" ${pinAttr()} maxlength="4" dir="ltr" autocomplete="current-password" placeholder="• • • •" enterkeyhint="go" required></label>
         <input type="checkbox" name="remember" checked hidden>
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       <button type="button" class="lg-other" data-lgforget>ليس أنت؟ الدخول بحساب آخر</button>
-      <div class="lg-trust">🔒 دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</div></div>
+      <div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div>
     <div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}</main></div>`;
+}
+// فقاعة إرشاد تحت زر التبديل العلوي (تظهر حتى 3 مرات على الجهاز أو حتى «فهمت»)
+function roleTip() {
+  let n = 0; try { n = +localStorage.getItem('erp_roletip') || 0; } catch (_) {}
+  const b = document.querySelector('.view-sw'); if (!b || n >= 3 || document.querySelector('.role-tip')) return;
+  try { localStorage.setItem('erp_roletip', n + 1); } catch (_) {}
+  const r = b.getBoundingClientRect(), off = isOfficer(), el = document.createElement('div');
+  el.className = 'role-tip'; el.setAttribute('role', 'status');
+  el.innerHTML = `<i class="rt-ar"></i><b>👋 أنت الآن في تطبيق العضو</b><span>${off ? `للوصول إلى ${esc(secTitle())} اضغط هذه الأيقونة بالأعلى، واضغطها مرة أخرى للعودة.` : 'للانتقال إلى لوحة الإدارة اضغط هذه الأيقونة بالأعلى في أي وقت.'}</span><button type="button">فهمت</button>`;
+  const w = Math.min(280, innerWidth - 20), left = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2));
+  el.style.cssText = `top:${r.bottom + 10}px;left:${left}px;width:${w}px`; el.querySelector('.rt-ar').style.left = (r.left + r.width / 2 - left - 7) + 'px';
+  document.body.appendChild(el); b.classList.add('vs-pulse');
+  const close = () => { el.remove(); b.classList.remove('vs-pulse'); };
+  el.querySelector('button').onclick = () => { try { localStorage.setItem('erp_roletip', 9); } catch (_) {} close(); };
+  setTimeout(close, 12000); addEventListener('hashchange', close, { once: true });
 }
 function bindLogin() {
   const app = $('#app');
@@ -601,7 +640,11 @@ function bindLogin() {
   const t = S.lgTab === 'quick' ? 'emp' : S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');
   if (idIn) setTimeout(() => idIn.focus(), 50);
   const caps = $('#lfCaps'); if (caps && sec) ['keydown', 'keyup'].forEach(ev => sec.addEventListener(ev, e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); }));
-  const eye = $('#lfEye'); if (eye) eye.onclick = () => { const show = sec.type === 'password'; sec.type = show ? 'text' : 'password'; eye.textContent = show ? '🙈' : '👁'; };
+  const eye = $('#lfEye'); if (eye) eye.onclick = () => { const masked = sec.classList.contains('pin-mask') && PIN_TXT ? !sec.classList.contains('show') : sec.type === 'password';
+    if (sec.classList.contains('pin-mask') && PIN_TXT) sec.classList.toggle('show', masked); else sec.type = masked ? 'text' : 'password'; eye.innerHTML = masked ? LG_FI.eyeOff : LG_FI.eye; sec.focus(); };
+  // خانات الأرقام: تحويل الأرقام العربية وحذف غير الأرقام + الانتقال التلقائي للخانة التالية عند اكتمال آخر 4
+  app.querySelectorAll('#lf [data-num]').forEach(el => el.addEventListener('input', () => { const v = toEnDigits(el.value).replace(/\D/g, '').slice(0, +el.maxLength > 0 ? +el.maxLength : 20); if (v !== el.value) el.value = v;
+    if (el.dataset.next && v.length === +el.maxLength) { const n = $('#' + el.dataset.next); if (n && !n.value) n.focus(); } }));
   const rf = $('#rf');
   if (rf) rf.onsubmit = async e => {
     e.preventDefault(); const d = formData(rf); d.nationalId = toEnDigits(d.nationalId); d.mobile = toEnDigits(d.mobile);
@@ -652,9 +695,12 @@ function bindLogin() {
     S.need2faSetup = !!r.need2faSetup; S.mfaDeadline = r.mfaDeadline || ''; S.mfaBlocked = !!r.mfaBlocked;
     const sk = r.kind || kind;   // المسئول المُفعَّل على رقمه الوظيفي يدخل بجلسة إدارة
     saveSession(r.token, sk, remember);
-    S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
+    // عضو له دور آخر (دخل برقمه الوظيفي) ⇒ يبدأ بتطبيق العضو مع تنبيه أن التبديل من الأيقونة العليا
+    const asMember = kind === 'member' && sk === 'staff';
+    S.viewAs = asMember ? 'member' : ''; S.lgTab = ''; try { if (asMember) localStorage.setItem('erp_view', 'member'); else localStorage.removeItem('erp_view'); } catch (_) {}
     let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
-    location.hash = back && !S.mfaBlocked ? back : sk === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    location.hash = back && !S.mfaBlocked ? back : S.mfaBlocked ? '#/account' : asMember ? '#/home' : sk === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    if (asMember && !S.mfaBlocked) setTimeout(roleTip, 900);
     try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
@@ -664,7 +710,7 @@ const GST_CAT = { retiree: 'معاش / استقالة', outsource: 'شركات �
 function guestView() {
   const g = S.gst || {}, ev = S.gstEv || [], st = { 'جديد': ['warn', '⏳ طلبك قيد المراجعة'], 'مقبول': ['warn', '✅ مقبول — بانتظار السداد'], 'مؤكد': ['ok', '🎫 حجز مؤكد'], 'مرفوض': ['bad', 'لم يُقبل الطلب'] };
   return `<div class="gst"><header class="gst-hd"><img src="img/logo-union.png" alt=""><div><b>${esc(APP_NAME)}</b><small>${esc(g.name || '')} · ${esc(g.member_no || '')}</small></div>
-      <button class="btn sm sec" data-gst="logout">خروج</button></header>
+      <button class="btn sm sec lo-gst" data-gst="logout">${ICO_OUT} خروج</button></header>
     <main class="gst-main">
       <section class="card gst-hi"><h2>أهلاً ${esc((g.name || '').split(' ')[0])} 👋</h2><div class="chips"><span class="pill">${esc(GST_CAT[g.category] || '')}</span>${g.org ? `<span class="pill">${esc(g.org)}</span>` : ''}<span class="pill dt">${esc(g.member_no || '')}</span></div>
         <div class="muted" style="margin-top:6px">حسابك مخصّص للاشتراك في الفعاليات والمبادرات المتاحة لغير الموظفين.</div></section>
@@ -786,8 +832,9 @@ function shell(title, body) {
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
       ${S.kind === 'staff' && hasMemberProfile() && !isOfficer() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤<span class="vs-t"> تطبيق العضو</span>' : '🏢<span class="vs-t"> لوحة الإدارة</span>'}</button>` : ''}
+      ${(() => { const sp = sectionPages(); if (!sp.length) return ''; const inSec = sp.some(n => h.startsWith(n[0])); return `<button type="button" class="view-sw" data-act="secSwitch" title="${inSec ? 'العودة لتطبيق العضو' : esc(secTitle())}">${inSec ? '👤<span class="vs-t"> تطبيق العضو</span>' : '🛠️<span class="vs-t"> قسمي</span>'}</button>`; })()}
       <button type="button" class="theme-btn" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
-      <button data-act="logout" class="lo-btn" title="تسجيل الخروج"><span class="lo-i">🚪</span><span class="lo-t">خروج</span></button></div>
+      <button data-act="logout" class="lo-btn" title="تسجيل الخروج"><span class="lo-i">${ICO_OUT}</span><span class="lo-t">خروج</span></button></div>
     <div class="wrap">${body}${appFoot()}</div></div></div>
     ${isStaff() ? `<nav class="nav">${(mob.length > 5 ? mob.slice(0, 4) : mob).map(n => `<a href="${n[0]}" class="${h.startsWith(n[0]) ? 'on' : ''}"><i>${n[1]}</i>${n[2]}</a>`).join('')}${mob.length > 5 ? '<button type="button" data-act="drawerToggle"><i>☰</i>الأقسام</button>' : ''}</nav>`
       : `<nav class="nav mnav">${MEMBER_TABS.map(([href, ic, t, alt]) => `<a href="${href}" class="${[href, ...(alt || [])].some(x => h.startsWith(x)) ? 'on' : ''}"><i>${ic}</i><span>${t}</span></a>`).join('')}</nav>`}`;
@@ -2225,7 +2272,7 @@ function moreView() {
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
       ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
-    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
+    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', ICO_OUT, 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
 async function reayatiOpen(key) {
@@ -3046,7 +3093,7 @@ function secView() {
       <small class="muted">مجاني: Google Authenticator أو Microsoft Authenticator أو Aegis (بدون رسائل SMS).</small></div>
       ${x.totp ? '<button class="btn sm sec" data-sec="off">إيقاف</button>' : '<button class="btn sm gold" data-sec="setup">تفعيل الآن</button>'}</div>
     <div id="secSetup"></div>
-    <div class="row" style="gap:6px;margin:10px 0"><button class="btn sm sec" data-sec="others">🚪 خروج من كل الأجهزة الأخرى</button></div>
+    <div class="row" style="gap:6px;margin:10px 0"><button class="btn sm sec" data-sec="others">${ICO_OUT} خروج من كل الأجهزة الأخرى</button></div>
     <h3 class="sec-h">🕓 آخر عمليات دخولك</h3>
     <div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${(x.mine || []).map(row).join('') || '<tr><td colspan="4" class="muted">لا يوجد بعد</td></tr>'}</tbody></table></div>
     ${x.users2fa ? `<h3 class="sec-h">👥 التحقق بخطوتين لحسابات الإدارة</h3><div class="gtw"><table class="bt"><thead><tr><th>المستخدم</th><th>الحالة</th><th>آخر دخول</th><th></th></tr></thead><tbody>
@@ -12466,6 +12513,9 @@ function bindPage(gridOnly) {
   on('stlReverse', () => revSettle(S.cheque.settlement.id));
 
   // ── المرحلتان 35 و 36: إقفال الفترات، مستندات بوابة العضو، الشكاوى، وطلبات التفعيل ──
+  on('secSwitch', () => { const sp = sectionPages(), h = location.hash || ''; if (!sp.length) return;
+    const inSec = sp.some(n => h.startsWith(n[0])), first = sp.find(n => n[0] !== '#/inbox') || sp[0];
+    location.hash = inSec ? '#/home' : first[0]; toast(inSec ? 'تطبيق العضو' : secTitle()); });
   on('viewSwitch', () => { S.viewAs = isStaff() ? 'member' : ''; try { localStorage.setItem('erp_view', S.viewAs); } catch (_) {}
     S.mySumAt = 0; S.trackAt = 0; location.hash = isStaff() ? '#/dash' : '#/home'; render(); toast(isStaff() ? 'لوحة الإدارة' : 'تطبيق العضو'); });
   app.querySelectorAll('[data-med]').forEach(b => b.onclick = () => reayatiOpen(b.dataset.med));
