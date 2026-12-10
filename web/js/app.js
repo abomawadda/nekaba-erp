@@ -785,9 +785,9 @@ function shell(title, body) {
       <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"><a href="${isStaff() ? '#/dash' : '#/home'}" style="color:inherit;text-decoration:none">الرئيسية</a>${grp && grp[0] !== 'الرئيسية' ? ' ‹ ' + esc(grp[0]) : ''}</small><b>${esc(title)}</b><small class="nm" title="${esc(name)}">${esc((name || '').split(' ').slice(0, 2).join(' '))}</small></div>
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
-      ${S.kind === 'staff' && hasMemberProfile() && !isOfficer() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
+      ${S.kind === 'staff' && hasMemberProfile() && !isOfficer() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤<span class="vs-t"> تطبيق العضو</span>' : '🏢<span class="vs-t"> لوحة الإدارة</span>'}</button>` : ''}
       <button type="button" class="theme-btn" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
-      <button data-act="logout">خروج</button></div>
+      <button data-act="logout" class="lo-btn" title="تسجيل الخروج"><span class="lo-i">🚪</span><span class="lo-t">خروج</span></button></div>
     <div class="wrap">${body}${appFoot()}</div></div></div>
     ${isStaff() ? `<nav class="nav">${(mob.length > 5 ? mob.slice(0, 4) : mob).map(n => `<a href="${n[0]}" class="${h.startsWith(n[0]) ? 'on' : ''}"><i>${n[1]}</i>${n[2]}</a>`).join('')}${mob.length > 5 ? '<button type="button" data-act="drawerToggle"><i>☰</i>الأقسام</button>' : ''}</nav>`
       : `<nav class="nav mnav">${MEMBER_TABS.map(([href, ic, t, alt]) => `<a href="${href}" class="${[href, ...(alt || [])].some(x => h.startsWith(x)) ? 'on' : ''}"><i>${ic}</i><span>${t}</span></a>`).join('')}</nav>`}`;
@@ -4404,8 +4404,8 @@ function actCard(a) {
   const pct = +a.capacity ? Math.min(100, Math.round(used / a.capacity * 100)) : 0;
   const pill = a.myStatus ? bkPill(past && a.myStatus !== 'ملغى' ? 'شاركت ✓' : a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(past ? (a.status === 'مغلق' ? 'تم التنفيذ' : a.status) : a.status)}</span>`;
   return `<div class="card act-card ac2${past ? ' past' : ''}" data-trip="${a.id}">
-      <div class="ac2-top"><div class="ac2-day"><b>${numAr(+d.slice(8, 10) || 0)}</b><span>${ACT_MON[(+d.slice(5, 7) || 1) - 1]}</span><small>${numAr(d.slice(0, 4))}</small></div>
-        <div class="ac2-ttl"><h3>${esc(a.title)}</h3><small>${[a.location ? '📍 ' + esc(a.location) : '', esc(a.kind || '')].filter(Boolean).join(' · ')}</small></div>${pill}</div>
+      <div class="ac2-top"><div class="ac2-day"><b>${+d.slice(8, 10) || ''}</b><span dir="ltr">${d.slice(0, 4)}/${d.slice(5, 7)}</span></div>
+        <div class="ac2-ttl"><h3>${esc(a.title)}</h3><small>${['📅 ' + dt(a.start_date), a.location ? '📍 ' + esc(a.location) : '', esc(a.kind || '')].filter(Boolean).join(' · ')}</small></div>${pill}</div>
       <div class="ac2-ft">${past ? `<span class="ac2-chip">👥 ${numAr(used)} مشارك</span>${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}`
         : `${a.memberPrice != null ? `<span class="ac2-chip ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}
           <div class="ac2-seat"><div><span>المقاعد المتاحة</span><b>${numAr(a.seatsLeft)} / ${numAr(a.capacity)}</b></div><i><em style="width:${pct}%"></em></i></div>`}<span class="ac2-go">التفاصيل ‹</span></div></div>`;
@@ -4491,14 +4491,13 @@ function myTripsView() {
   const sum = f => all.reduce((x, b) => x + f(b), 0), n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
   const tot = { n: all.length, ppl: sum(b => (b.people || []).length), sub: sum(b => +b.subsidy || 0), paid: sum(bkPaidAll), rest: sum(bkRest) };
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
-  const MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const card = b => {
     const a = b.activity, d = String(a.start_date || ''), ppl = b.people || [], isPast = past.includes(b);
     const need = +b.total || 0, pd = bkPaidAll(b), rest = bkRest(b), pct = need ? Math.min(100, Math.round(pd / need * 100)) : 100;
     const sup = ppl.some(p => /مشرف/.test(p.relation || ''));
     const grp = [['m', '👤', ppl.filter(isMem).length, 'عضو'], ['f', '👪', ppl.filter(p => !isMem(p) && !isComp(p)).length, 'أسرة'], ['c', '🧳', ppl.filter(isComp).length, 'مرافق']].filter(x => x[2]);
     return `<div class="tk${isPast ? ' past' : ''}" data-trip="${a.id}">
-      <div class="tk-hd"><div class="tk-day"><b>${numAr(+d.slice(8, 10) || 0)}</b><span>${MON[(+d.slice(5, 7) || 1) - 1]}</span><span>${d.slice(0, 4).replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c])}</span></div>
+      <div class="tk-hd"><div class="tk-day"><b>${+d.slice(8, 10) || ''}</b><span dir="ltr">${d.slice(0, 4)}/${d.slice(5, 7)}</span></div>
         <div class="tk-ttl"><small>${isPast ? '✓ نشاط منتهٍ' : '● حجز قادم'}${sup ? ' · 🧑‍✈️ مشرف الرحلة' : ''}</small><h3>${esc(a.title)}</h3>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}</div></div>
       <div class="tk-cut"><i></i><span></span><i></i></div>
       <div class="tk-bd">
@@ -5140,7 +5139,7 @@ function walletView() {
       <div class="${diff == null ? '' : diff >= 0 ? 'up' : 'dn'}"><b>${diff == null ? '—' : (diff >= 0 ? '▲ ' : '▼ ') + numAr(Math.abs(diff)) + '٪'}</b><small>مقارنة بـ ${numAr(+y - 1)}</small></div></div></div>
   ${inY.length ? `<div class="wal-nat">${['نقدي', 'عيني', 'خدمي'].filter(n => nat[n]).map(n => `<div class="${BEN_NAT[n].c}"><i>${BEN_NAT[n].ic}</i><div><small>${BEN_NAT[n].t}</small><b>${m0(nat[n])} ج</b></div></div>`).join('')}</div>
   <div class="card wal-c"><h3>📊 حسب البند</h3>${cats.map(([c, v]) => `<div class="wal-bar"><div><span>${esc(c)}</span><b>${m0(v)} ج</b></div><i><em style="width:${Math.max(4, Math.round(v / mx * 100))}%"></em></i></div>`).join('')}</div>
-  <div class="card wal-c"><h3>🗓️ على مدار السنة</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${ACT_MON[i]}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${ACT_MON[i].slice(0, 3)}</small></div>`).join('')}</div></div>
+  <div class="card wal-c"><h3>🗓️ على مدار السنة</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${y}/${String(i + 1).padStart(2, '0')}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${i + 1}</small></div>`).join('')}</div></div>
   <div class="card wal-c"><h3>🧾 سجل ${numAr(y)}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)} ج</b></div>`).join('')}</div></div>`
     : `<div class="card tk-empty"><i>🌱</i><b>لا توجد مزايا مسجّلة في ${numAr(y)}</b><small>أي منحة أو دعم أو نشاط تستفيد منه يظهر هنا تلقائياً</small></div>`}
   <div class="wal-foot"><span>💜 إجمالي ما قدمته لك النقابة منذ انضمامك: <b>${m0(life)} ج</b></span>
@@ -5623,8 +5622,10 @@ async function openBdEvent(ev) {
 const DVB_ICON = { mobile: '📱', laptop: '💻', acc: '🎧', gaming: '🎮', cordless: '☎️', router: '📶', mifi: '📡', repeater: '🔁', simrouter: '📲' };
 const dvbIcon = (t, types) => ((types || S.dvbTypes || []).find(x => x.code === t) || {}).icon || DVB_ICON[t] || '📦';
 const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2, useGrouping: false });
-const dvbTs = v => { if (!v) return ''; const d = new Date(v), p = n => String(n).padStart(2, '0');
-  return `<span class="dt" dir="ltr">${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}</span>`; };
+// التواريخ موحّدة بصيغة 2026/12/12 (والوقت 04:46 م)
+const ymd = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`; };
+const hm12 = d => { const h = d.getHours(), p = n => String(n).padStart(2, '0'); return `${p(h % 12 || 12)}:${p(d.getMinutes())} ${h < 12 ? 'ص' : 'م'}`; };
+const dvbTs = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? '' : `<span class="dt" dir="ltr">${ymd(d)} ${hm12(d)}</span>`; };
 
 // صورة افتراضية حسب الماركة والنوع (رسم داخلي بألوان الماركة — بلا روابط خارجية ولا شعارات رسمية)
 const DVB_BRANDS = {
@@ -5755,10 +5756,9 @@ function dvbHomeCard() {
     ${open.length ? open.map(f => `<a class="m-note" href="#/devices"><span>🛍️</span><div><b>${esc(f.title)} — الحجز مفتوح</b><small>${numAr((f.items || []).length)} جهاز متاح بالتقسيط${f.close_at ? ' · الحجز حتى ' + esc(String(f.close_at).slice(0, 10)) : ''}</small></div><i>‹</i></a>`).join('')
       : mine.length ? '' : '<a class="m-note" href="#/devices"><span>📱</span><div><b>لا يوجد عرض مفتوح الآن</b><small>نبلغك فور فتح الحجز على عروض الأجهزة</small></div><i>‹</i></a>'}</div>`;
 }
-// تاريخ كامل بالعربية: «الخميس ١٠ ديسمبر ٢٠٢٦ · ٤:٤٦ م»
+// تاريخ موحّد: 2026/12/10 ومعه الوقت
 const dvbDate = (v, short) => { if (!v) return ''; const d = new Date(v); if (isNaN(d)) return '';
-  const o = short ? { day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-  return `<span class="dvx-dt"><bdi>${d.toLocaleDateString('ar-EG', o)}</bdi>${short ? '' : `<bdi class="dvx-tm">${d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</bdi>`}</span>`; };
+  return `<span class="dvx-dt"><bdi dir="ltr">${ymd(d)}</bdi>${short ? '' : `<bdi class="dvx-tm" dir="ltr">${hm12(d)}</bdi>`}</span>`; };
 const DVX_ST = { 'طلب': ['📝', 'طلبك مسجّل', 'في انتظار تأكيد الحجز بعد غلق العرض', 'v'], 'مؤكد': ['✅', 'تم تأكيد حجزك', 'الشركة تجهّز جهازك الآن', 'g'],
   'جاهز للاستلام': ['📦', 'جاهز للاستلام', 'توجّه للاستلام ومعك بطاقة الرقم القومي', 'b'], 'مستلم': ['🎉', 'تم الاستلام', 'مبروك الجهاز الجديد', 'g'],
   'انتظار': ['⏳', 'في قائمة الانتظار', 'نبلغك فوراً إذا أصبح جهاز متاحاً حسب ترتيبك', 'y'], 'ملغى': ['✖', 'ملغى', '', 'r'] };
@@ -6018,7 +6018,7 @@ function dvbOfferForm(o) {
 function dvbOfferBind(f) {
   const pad = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const at = k => { const d = f.elements[k + '_d'].value; return d ? new Date(d + 'T' + f.elements[k + '_t'].value) : null; };
-  const sum = () => { const a = at('open'), b = at('close'), el = f.querySelector('#dvofSum'), fm = d => d.toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  const sum = () => { const a = at('open'), b = at('close'), el = f.querySelector('#dvofSum'), fm = d => ymd(d) + ' ' + hm12(d);
     const us = f.elements.until_stock && f.elements.until_stock.checked, ust = us ? '<div class="dvof-d">📦 يتوقف حجز كل جهاز تلقائياً عند نفاد كميته</div>' : '';
     if (!a && !b) return el.innerHTML = (us ? '' : '<span class="mut">بدون تحديد: يُفتح ويُغلق الحجز يدوياً من لوحة العرض.</span>') + ust;
     if (a && b && b <= a) return el.innerHTML = '<span class="bad">⚠️ نهاية الحجز يجب أن تكون بعد بدايته</span>';
@@ -9432,7 +9432,8 @@ async function refreshNtf() {
 function notificationsView() {
   const r = S.ntf || {}, ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000);
     return m < 60 ? `من ${Math.max(m, 1)} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : dt(String(d).slice(0, 10)); };
-  return `${(r.tasks || []).length ? `<div class="card"><h2>📌 مهام مستنياك</h2>${r.tasks.map(t => `<a class="kv task ${t.level || ''}" href="${esc(t.link)}" style="text-decoration:none;color:inherit"><span>${esc(t.title)}</span><span class="pill ${t.level === 'bad' ? 'bad' : 'warn'}">${t.count}</span></a>`).join('')}</div>` : ''}
+  const tasks = isStaff() || isOfficer() ? (r.tasks || []) : [];   // مهام الإدارة لا تظهر في تطبيق العضو
+  return `${tasks.length ? `<div class="card"><h2>📌 مهام مستنياك</h2>${tasks.map(t => `<a class="kv task ${t.level || ''}" href="${esc(t.link)}" style="text-decoration:none;color:inherit"><span>${esc(t.title)}</span><span class="pill ${t.level === 'bad' ? 'bad' : 'warn'}">${t.count}</span></a>`).join('')}</div>` : ''}
     <div class="card list">${(r.items || []).map(n => `<a class="li" href="${esc(n.link || '#/home')}" style="text-decoration:none;color:inherit${n.unread ? ';background:#f7f3fc' : ''}">
       <div class="av" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f0eaf8;flex:none">${NTF_ICON[n.kind] || '🔔'}</div>
       <div class="nm"><b>${esc(n.title)}${n.unread ? ' <span class="pill ok" style="font-size:10px">جديد</span>' : ''}</b><span class="muted">${esc(n.body || '')} · ${ago(n.at)}</span></div></a>`).join('')

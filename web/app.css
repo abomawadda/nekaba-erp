@@ -2781,3 +2781,14 @@ body.upd-mode .main{margin-inline-start:0!important}
 .wal-ic{flex:none;width:38px;height:38px;border-radius:12px;background:#f4f0fa;display:grid;place-items:center;font-size:19px}.wal-tt{flex:1;min-width:0}.wal-tt b{display:block;font-size:14px;color:#2a1650}.wal-tt small{font-size:11.5px;color:#7a7090}
 .wal-am{color:#1d7a46;white-space:nowrap}
 .wal-foot{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:6px 0 4px;font-size:13px;color:#5b4a75}
+/* الشريط العلوي على الموبايل: أزرار مضغوطة حتى لا يُقص «خروج» ويظهر عنوان الصفحة */
+.lo-btn .lo-i{display:none}
+@media (max-width:640px){
+  .top{gap:6px;padding:8px 10px}
+  .top img{width:30px;height:30px;flex:none}
+  .top .t{min-width:60px}.top .t b{font-size:14px}
+  .top .bell{padding:4px 2px;font-size:19px;flex:none}
+  .top button,.view-sw{flex:none;padding:6px 8px}
+  .view-sw .vs-t,.lo-btn .lo-t{display:none}.lo-btn .lo-i{display:inline}
+  .theme-btn{min-width:32px}
+}
