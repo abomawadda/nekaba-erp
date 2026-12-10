@@ -632,7 +632,7 @@ function homeView() {
         <div style="flex:1;min-width:0"><div class="m-hi">${esc(C.ORG_NAME)}</div><h2 title="${esc(p.full_name)}">${esc(nameParts(p.full_name).first)}</h2>
           <div class="m-tags">${bd ? `<span class="m-tag ok">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">رقم ${esc(p.job_id || '—')}${p.union_org ? ` · ${esc(p.union_org)}` : ''}</span></div></div></div>
       <div class="mm-meta">${memberMeta(p)}</div>
-      <div class="m-stats"><a href="#/mybenefits"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
+      <div class="m-stats"><a href="#/wallet"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
     ${promoBox}${officerHomeCard()}${dvbHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
@@ -659,7 +659,7 @@ function moreView() {
     : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
   const sec = sectionPages();
   return `${sec.length ? `<div class="m-list"><div class="m-list-hd">🛠️ ${esc(secTitle())}</div>${sec.map(n => row(n[0], n[1], n[2])).join('')}</div>` : ''}<div class="m-list"><div class="m-list-hd">حسابي</div>
-      ${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
+      ${row('#/wallet', '👛', 'محفظة مزاياي', 'كل ما قدمته لك النقابة هذا العام')}${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
@@ -747,7 +747,7 @@ function memberBenefitsPrintHTML(pr, ben) {
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(x.benefit_date || x.date)}</td>
     <td><b>${esc(x.category || x.kind || '—')}</b></td>
-    <td>${esc([x.basis, x.description, x.notes].filter(Boolean).join(' — ') || '—')}</td>
+    <td>${esc((isStaff() ? [x.basis, x.description, x.notes].filter(Boolean).join(' — ') : memBenText(x)) || '—')}</td>
     <td class="n"><b>${money(x.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد استفادات مسجّلة حتى تاريخه</td></tr>';
   return erpDoc({

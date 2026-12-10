@@ -1021,6 +1021,20 @@
 :where(:root[data-theme=dark]) .mrq-meta>span{background:#22182f;color:#bfb4d0}
 :where(:root[data-theme=dark]) .mrq-wait b{color:#e9d0a6}
 :where(:root[data-theme=dark]) .mrq-done{color:#aceac7}
+:where(:root[data-theme=dark]) .wal-yrs button.on{background:#1d1526;color:#c6a9ea}
+:where(:root[data-theme=dark]) .wal-nat>div{background:#1d1526;border:1px solid #3c2c4e}
+:where(:root[data-theme=dark]) .wal-nat small{color:#b0aabd}
+:where(:root[data-theme=dark]) .wal-nat b{color:#cfbfed}
+:where(:root[data-theme=dark]) .wal-c h3{color:#c6a9ea}
+:where(:root[data-theme=dark]) .wal-bar b{color:#cfbfed}
+:where(:root[data-theme=dark]) .wal-bar i{background:#281c37}
+:where(:root[data-theme=dark]) .wal-mon small{color:#b0aabd}
+:where(:root[data-theme=dark]) .wal-tl>div{border-bottom:1px dashed #3c2c4e}
+:where(:root[data-theme=dark]) .wal-ic{background:#231a32}
+:where(:root[data-theme=dark]) .wal-tt b{color:#cfbfed}
+:where(:root[data-theme=dark]) .wal-tt small{color:#b0aabd}
+:where(:root[data-theme=dark]) .wal-am{color:#aceac7}
+:where(:root[data-theme=dark]) .wal-foot{color:#bfb4d0}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

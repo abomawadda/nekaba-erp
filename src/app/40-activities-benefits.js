@@ -749,7 +749,7 @@ function reportsView() {
 // ───────── سجل المزايا ─────────
 const KIND_ICON = { 'منحة': '🎁', 'بدل': '💼', 'جائزة': '🏆', 'دعم': '🤝', 'إعفاء': '🎟️', 'خصم': '📚', 'ميزة عينية': '📦' };
 // وصف الميزة كما يراه العضو: يُحذف أي مرجع مالي (شيك، قيد، سند، مصروف، خصم مسجّل، أكواد) ويبقى الوصف المفيد
-const BEN_FIN_RE = /شيك|قيد|سند|إيصال|مصروف|خصم المسجل|المسجل سابق|بيان دعم|مجمع|XLS|الخزينة|يدوي|\d{5,}/;
+const BEN_FIN_RE = /قرار|مجلس|شيك|قيد|سند|إيصال|مصروف|خصم المسجل|المسجل سابق|بيان دعم|مجمع|XLS|الخزينة|يدوي|\d{5,}/;
 function memBenText(x) {
   const parts = cleanDesc([x.basis, x.notes].filter(Boolean).join(' — '), x.category).split(' — ').map(t => t.trim()).filter(t => t && !BEN_FIN_RE.test(t));
   return parts.join(' — ');
@@ -757,6 +757,33 @@ function memBenText(x) {
 // طبيعة الميزة: نقدي (صُرف من الصندوق) · عيني (دفعت النقابة ثمنه) · خدمي (توفير بلا صرف)
 const BEN_NAT = { 'نقدي': { ic: '💵', t: 'دعم نقدي', c: 'ok' }, 'عيني': { ic: '📦', t: 'دعم عيني', c: 'info' }, 'خدمي': { ic: '🛠️', t: 'خدمة وتوفير', c: 'warn' } };
 const benNat = x => x.nature || 'نقدي';
+// «محفظة مزاياي»: ما قدمته النقابة للعضو في سنة مختارة — إجمالي، مقارنة بالسنة السابقة، توزيع بالبند والشهر، وخط زمني
+function walletView() {
+  const b = S.wallet || {}, all = (b.items || []).filter(x => x.date), yrs = [...new Set(all.map(x => String(x.date).slice(0, 4)))].sort().reverse();
+  const cur = String(new Date().getFullYear()), y = S.walY && yrs.includes(S.walY) ? S.walY : (yrs.includes(cur) ? cur : yrs[0] || cur);
+  const inY = all.filter(x => String(x.date).startsWith(y)), prevY = all.filter(x => String(x.date).startsWith(String(+y - 1)));
+  const sum = l => l.reduce((t, x) => t + (+x.amount || 0), 0), tot = sum(inY), prev = sum(prevY), life = sum(all);
+  const m0 = v => moneyM(Math.round(v));
+  const nat = {}; inY.forEach(x => { const n = benNat(x); nat[n] = (nat[n] || 0) + +x.amount; });
+  const cats = Object.entries(inY.reduce((o, x) => (o[x.category] = (o[x.category] || 0) + +x.amount, o), {})).sort((a, c) => c[1] - a[1]);
+  const mx = Math.max(1, ...cats.map(c => c[1]));
+  const mon = Array.from({ length: 12 }, (_, i) => sum(inY.filter(x => +String(x.date).slice(5, 7) === i + 1))), mmx = Math.max(1, ...mon);
+  const diff = prev ? Math.round((tot - prev) / prev * 100) : null;
+  const ic = x => KIND_ICON[x.kind] || BEN_NAT[benNat(x)].ic;
+  const list = inY.slice().sort((a, c) => String(c.date).localeCompare(String(a.date)));
+  return `<div class="wal-hero"><div class="wal-top"><div><small>👛 محفظة مزاياي</small><h2>ما قدمته لك النقابة في ${numAr(y)}</h2></div>
+      ${yrs.length > 1 ? `<div class="wal-yrs">${yrs.slice(0, 6).map(v => `<button class="${v === y ? 'on' : ''}" data-act="walYear" data-y="${v}">${numAr(v)}</button>`).join('')}</div>` : ''}</div>
+    <div class="wal-big">${m0(tot)} <i>ج.م</i></div>
+    <div class="wal-ks"><div><b>${numAr(inY.length)}</b><small>ميزة</small></div><div><b>${numAr(cats.length)}</b><small>بند</small></div>
+      <div class="${diff == null ? '' : diff >= 0 ? 'up' : 'dn'}"><b>${diff == null ? '—' : (diff >= 0 ? '▲ ' : '▼ ') + numAr(Math.abs(diff)) + '٪'}</b><small>مقارنة بـ ${numAr(+y - 1)}</small></div></div></div>
+  ${inY.length ? `<div class="wal-nat">${['نقدي', 'عيني', 'خدمي'].filter(n => nat[n]).map(n => `<div class="${BEN_NAT[n].c}"><i>${BEN_NAT[n].ic}</i><div><small>${BEN_NAT[n].t}</small><b>${m0(nat[n])} ج</b></div></div>`).join('')}</div>
+  <div class="card wal-c"><h3>📊 حسب البند</h3>${cats.map(([c, v]) => `<div class="wal-bar"><div><span>${esc(c)}</span><b>${m0(v)} ج</b></div><i><em style="width:${Math.max(4, Math.round(v / mx * 100))}%"></em></i></div>`).join('')}</div>
+  <div class="card wal-c"><h3>🗓️ على مدار السنة</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${ACT_MON[i]}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${ACT_MON[i].slice(0, 3)}</small></div>`).join('')}</div></div>
+  <div class="card wal-c"><h3>🧾 سجل ${numAr(y)}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)} ج</b></div>`).join('')}</div></div>`
+    : `<div class="card tk-empty"><i>🌱</i><b>لا توجد مزايا مسجّلة في ${numAr(y)}</b><small>أي منحة أو دعم أو نشاط تستفيد منه يظهر هنا تلقائياً</small></div>`}
+  <div class="wal-foot"><span>💜 إجمالي ما قدمته لك النقابة منذ انضمامك: <b>${m0(life)} ج</b></span>
+    <div class="row"><a class="btn sm sec" href="#/mybenefits" style="text-decoration:none">📋 السجل التفصيلي</a><button class="btn sm sec" data-act="prtMemberBen">🖨️ كشف المزايا</button></div></div>`;
+}
 function benefitsBody(b, title, admin) {
   if (!b) return '<div class="spin"></div>';
   S._benItems = sortBenefits(b.items, 'desc');
@@ -789,7 +816,7 @@ function benefitsBody(b, title, admin) {
             <div class="ben-meta">
               <span>📅 ${dt(x.date)}</span>
               ${mem ? (memBenText(x) ? `<span>📝 ${esc(memBenText(x))}</span>` : '') : x.basis && cleanDesc(x.basis, x.category) ? `<span>📄 ${esc(cleanDesc(x.basis, x.category))}</span>` : ''}
-              ${x.board_role ? `<span>🏛️ بصفته ${esc(x.board_role)}</span>` : ''}
+              ${x.board_role && !mem ? `<span>🏛️ بصفته ${esc(x.board_role)}</span>` : ''}
             </div>
             ${!mem && x.notes && cleanDesc(x.notes, x.category + ' — ' + (x.basis || '')) ? `<div class="ben-notes">${esc(cleanDesc(x.notes, x.category + ' — ' + (x.basis || '')))}</div>` : ''}
           </div>

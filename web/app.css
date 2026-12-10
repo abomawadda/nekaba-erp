@@ -2763,3 +2763,21 @@ body.upd-mode .main{margin-inline-start:0!important}
 .mrq-t span{display:block;font-size:12.5px;color:#7a7090;margin-top:1px}
 .mrq-meta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.mrq-meta>span{background:#f7f4fb;border-radius:99px;padding:3px 10px;font-size:12px;color:#5b4a75}
 .mrq-ft{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:12.5px}.mrq-wait b{display:inline;color:#a86b00}.mrq-done{color:#1d7a46;font-weight:700}
+/* محفظة مزاياي */
+.wal-hero{background:linear-gradient(140deg,#3b1670,#7c4dcc 60%,#b07cf0);color:#fff;border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:0 10px 26px rgba(74,31,128,.25)}
+.wal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}.wal-top small{opacity:.85}.wal-top h2{margin:2px 0 0;color:#fff;font-size:17px}
+.wal-yrs{display:flex;gap:4px;flex-wrap:wrap}.wal-yrs button{border:0;border-radius:99px;padding:3px 10px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:12.5px;cursor:pointer}.wal-yrs button.on{background:#fff;color:#4a1f80;font-weight:700}
+.wal-big{font-size:34px;font-weight:800;margin:12px 0 10px;letter-spacing:.5px}.wal-big i{font-style:normal;font-size:14px;opacity:.85}
+.wal-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wal-ks>div{background:rgba(255,255,255,.14);border-radius:14px;padding:7px;text-align:center}.wal-ks b{display:block;font-size:16px}.wal-ks small{font-size:11px;opacity:.9}
+.wal-ks .up b{color:#9ff0c4}.wal-ks .dn b{color:#ffd0d0}
+.wal-nat{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-bottom:12px}.wal-nat>div{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ece6f3;border-radius:16px;padding:10px}
+.wal-nat i{font-style:normal;font-size:22px}.wal-nat small{display:block;font-size:11px;color:#7a7090}.wal-nat b{font-size:14.5px;color:#2a1650}
+.wal-c h3{margin:0 0 10px;font-size:15px;color:#4a1f80}
+.wal-bar{margin-bottom:9px}.wal-bar>div{display:flex;justify-content:space-between;font-size:13px}.wal-bar b{color:#2a1650}
+.wal-bar i{display:block;height:8px;border-radius:9px;background:#f0ebf6;margin-top:4px;overflow:hidden}.wal-bar em{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c4dcc,#b07cf0)}
+.wal-mon{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:120px;align-items:end}.wal-mon>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.wal-mon i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#f0b429,#7c4dcc)}.wal-mon small{font-size:9.5px;color:#7a7090;margin-top:4px}
+.wal-tl>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #ece6f3}.wal-tl>div:last-child{border:0}
+.wal-ic{flex:none;width:38px;height:38px;border-radius:12px;background:#f4f0fa;display:grid;place-items:center;font-size:19px}.wal-tt{flex:1;min-width:0}.wal-tt b{display:block;font-size:14px;color:#2a1650}.wal-tt small{font-size:11.5px;color:#7a7090}
+.wal-am{color:#1d7a46;white-space:nowrap}
+.wal-foot{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:6px 0 4px;font-size:13px;color:#5b4a75}

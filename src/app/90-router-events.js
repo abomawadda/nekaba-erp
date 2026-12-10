@@ -310,6 +310,10 @@ async function render() {
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
     S.season = g.season; S.sumApps = b.items; S.sumSum = b.summary; S.sumSwaps = b.swaps; body = sumAdminView();
   }
+  else if (h.startsWith('#/wallet')) {
+    title = 'محفظة مزاياي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true); S.wallet = r.benefits; body = walletView();
+  }
   else if (h.startsWith('#/mybenefits')) {
     title = 'النقابة جنبك'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true);
@@ -3085,6 +3089,7 @@ function bindPage(gridOnly) {
     S.mySumAt = 0; S.trackAt = 0; location.hash = isStaff() ? '#/dash' : '#/home'; render(); toast(isStaff() ? 'لوحة الإدارة' : 'تطبيق العضو'); });
   app.querySelectorAll('[data-med]').forEach(b => b.onclick = () => reayatiOpen(b.dataset.med));
   on('prtMemberCert', () => { if (S.me && S.me.profile) printDoc(memberCertHTML(S.me.profile)); });
+  on('walYear', b => { S.walY = b.dataset.y; softRender(); });
   on('prtMemberBen', async () => {
     const r = await call('BEN_MY');
     if (!r.success) return toast(r.message, true);
