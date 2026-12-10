@@ -1,7 +1,7 @@
 // خدمة العمل (PWA): واجهة المنصة تفتح بسرعة وتشتغل بنت ضعيف.
 // القاعدة: لا تخزين لأي طلب للخادم (erp-api / أي POST) — البيانات دائماً حية من الخادم.
 // ملفات الواجهة: الشبكة أولاً ثم النسخة المحفوظة (علشان التحديثات توصل فوراً)؛ الخطوط والصور: المحفوظ أولاً.
-const VERSION = 'nekaba-v153';
+const VERSION = 'nekaba-v154';
 const SHELL = ['/', '/index.html', '/app.css', '/dark.css', '/js/theme.js', '/js/app.js', '/js/config.js', '/js/reayati.js', '/js/medical.js', '/js/social.js', '/js/natid.js', '/js/splash.js', '/js/drafts.js', '/img/av/man.svg', '/img/av/woman.svg', '/img/av/boy.svg', '/img/av/girl.svg', '/img/av/oldman.svg', '/img/av/oldwoman.svg', '/img/av/worker.svg', '/img/av/guest.svg', '/img/medical/art-m.webp', '/img/medical/art-f.webp', '/img/medical/art-hosp.webp', '/img/medical/art-pharm.webp', '/manifest.webmanifest',
   '/img/logo-union.png', '/img/icon-192.png', '/img/icon-512.png'];
 
