@@ -917,6 +917,12 @@ async function hydratePhotos() {
     if (!S.photos[id]) { const r = await call('PHOTO_GET', id === own ? {} : { personId: id }); if (r.success && r.url) S.photos[id] = r.url; }
     ims.filter(i => i.dataset.photo === id).forEach(i => { if (S.photos[id]) i.src = S.photos[id]; i.removeAttribute('data-photo'); });
   }
+  // صور أفراد الأسرة المعتمدة
+  const fims = [...document.querySelectorAll('img[data-fphoto]')], fids = [...new Set(fims.map(i => i.dataset.fphoto))];
+  for (const id of fids) { const k = 'f:' + id;
+    if (!S.photos[k]) { const r = await call('PHOTO_GET', { familyId: id }); if (r.success && r.url) S.photos[k] = r.url; }
+    fims.filter(i => i.dataset.fphoto === id).forEach(i => { if (S.photos[k]) i.src = S.photos[k]; i.removeAttribute('data-fphoto'); });
+  }
 }
 const mpAvatar = p => photoImg(p);
 const exactAgeYears = d => { if (!d) return null; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear();
@@ -1273,21 +1279,22 @@ function historyView() {
 }
 
 // ───────── الصورة الشخصية: رفع وقص مربع في المتصفح ⇒ JPEG صغير ⇒ اعتماد المسؤول ─────────
-function photoModal(p) {
-  const st = p.photo_status;
-  return `<h3>📷 الصورة الشخصية</h3>
+function photoModal(p, fm) {
+  const st = fm ? fm.photo_status : p.photo_status;
+  return `<h3>📷 ${fm ? 'صورة ' + esc(String(fm.full_name || '').split(' ').slice(0, 2).join(' ')) : 'الصورة الشخصية'}</h3>
     ${st === 'معلّقة' ? '<div class="alert warn">⏳ صورتك الجديدة بانتظار اعتماد النقابة. لحد ما تتعتمد هتفضل الصورة الحالية.</div>' : ''}
     ${st === 'مرفوضة' ? `<div class="alert bad">الصورة الأخيرة اترفضت${p.photo_note ? ': ' + esc(p.photo_note) : ''}. ارفع صورة تانية.</div>` : ''}
-    <div class="ph-crop" id="phc"><div class="ph-hint">${photoImg(p)}</div></div>
+    <div class="ph-crop" id="phc"><div class="ph-hint">${fm ? famImg(fm) : photoImg(p)}</div></div>
     <div id="phz" hidden><label class="f"><span>تكبير</span><input type="range" id="phzr" min="1" max="3" step="0.01" value="1"></label>
       <div class="muted" style="font-size:12px;margin-top:-6px">اسحب الصورة وكبّرها لحد ما الوجه والكتفين يملوا الدائرة.</div></div>
-    <div class="muted" style="font-size:12.5px;margin:8px 0">صورة حديثة وواضحة للوجه، بخلفية فاتحة. هتظهر في ملفك وعلى بطاقة العضوية بعد اعتماد النقابة.</div>
+    <div class="muted" style="font-size:12.5px;margin:8px 0">صورة حديثة وواضحة للوجه، بخلفية فاتحة. ${fm ? 'هتظهر في «أسرتي» بعد اعتماد النقابة.' : 'هتظهر في ملفك وعلى بطاقة العضوية بعد اعتماد النقابة.'}</div>
     <input type="file" id="phf" accept="image/*" hidden>
     <div id="ferr"></div>
     <div class="acts"><button class="btn" type="button" id="phpick">📁 اختيار صورة</button><button class="btn" type="button" id="phsave" hidden>إرسال للاعتماد</button>
-      ${p.has_photo || st === 'معلّقة' ? '<button class="btn bad" type="button" id="phdel">حذف الصورة</button>' : ''}<button class="btn sec" type="button" data-close>إغلاق</button></div>`;
+      ${(fm ? fm.photo_path : p.has_photo) || st === 'معلّقة' ? '<button class="btn bad" type="button" id="phdel">حذف الصورة</button>' : ''}<button class="btn sec" type="button" data-close>إغلاق</button></div>`;
 }
-function bindPhotoModal(p) {
+function bindPhotoModal(p, fm) {
+  const fx = fm ? { familyId: fm.id } : {}, key = fm ? 'f:' + fm.id : p.id;
   $('#modal [data-close]').onclick = closeModal; hydratePhotos();
   const box = $('#phc'), SZ = 280, OUT = 480; let img, z = 1, x = 0, y = 0, base = 1, cv;
   const draw = () => { const c = cv.getContext('2d'), k = base * z, w = img.width * k, h = img.height * k;
@@ -1309,13 +1316,13 @@ function bindPhotoModal(p) {
     const o = document.createElement('canvas'); o.width = o.height = OUT; const c = o.getContext('2d'), k = OUT / SZ;
     c.fillStyle = '#fff'; c.fillRect(0, 0, OUT, OUT); c.drawImage(img, x * k, y * k, img.width * base * z * k, img.height * base * z * k);
     let q = 0.86, data; do { data = o.toDataURL('image/jpeg', q).split(',')[1]; q -= 0.1; } while (data.length * 0.75 > 380000 && q > 0.3);
-    const r = await busy($('#phsave'), () => call('PHOTO_UPLOAD', { data }));
+    const r = await busy($('#phsave'), () => call('PHOTO_UPLOAD', { data, ...fx }));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
     S.me.profile = r.profile; closeModal(); toast('اتبعتت للنقابة للاعتماد ✓'); render(); };
   const del = $('#phdel'); if (del) del.onclick = async () => {
     if (!(await uiConfirm('هتتشال صورتك من الملف والبطاقة وترجع الصورة الافتراضية. متأكد؟', { title: 'حذف الصورة', tone: 'bad', okText: 'حذف' }))) return;
-    const r = await busy(del, () => call('PHOTO_REMOVE')); if (!r.success) return toast(r.message, true);
-    delete S.photos[p.id]; S.me.profile = r.profile; closeModal(); toast('اتشالت'); render(); };
+    const r = await busy(del, () => call('PHOTO_REMOVE', fx)); if (!r.success) return toast(r.message, true);
+    delete S.photos[key]; S.me.profile = r.profile; closeModal(); toast('اتشالت'); render(); };
 }
 
 // ───────── الأسرة ─────────
@@ -1337,34 +1344,60 @@ const FAM_TRK = [
   { k: 'kid', t: 'الأبناء', i: '🧒', rel: ['ابن', 'ابنة'], add: () => 'ابن' },
   { k: 'par', t: 'الوالدان', i: '🏡', rel: ['أب', 'أم'], add: () => 'أب' },
   { k: 'oth', t: 'أقارب آخرون', i: '👪', rel: null, add: () => 'أخ' }];
+// صورة فرد الأسرة: المعتمدة (PHOTO_GET familyId) وإلا الافتراضية حسب النوع والسن
+const famImg = m => { const k = 'f:' + m.id, d = avSrc(m.gender, m.birth_date, m.relation);
+  return `<img class="ph" alt="" src="${S.photos[k] || d}"${m.photo_path && !S.photos[k] ? ` data-fphoto="${m.id}"` : ''}>`; };
+const famCnt = (n, one, two, many) => n === 1 ? one : n === 2 ? two : `${n} ${many}`;
+const famKidsTxt = l => { const b = l.filter(m => ['ابن', 'حفيد'].includes(m.relation)).length, g = l.length - b;
+  return [b && famCnt(b, 'ولد', 'ولدان', 'أولاد'), g && famCnt(g, 'بنت', 'بنتان', 'بنات')].filter(Boolean).join(' و'); };
+// أيام حتى عيد الميلاد القادم (0 = اليوم)
+const famBdayIn = bd => { if (!bd) return null; const b = new Date(bd), n = new Date(); n.setHours(0, 0, 0, 0);
+  let x = new Date(n.getFullYear(), b.getMonth(), b.getDate()); if (x < n) x = new Date(n.getFullYear() + 1, b.getMonth(), b.getDate()); return Math.round((x - n) / 864e5); };
+// مرحلة العام الدراسي القادم (للتنبيه بالانتقال: ابتدائي ← إعدادي …)
+const famNextStage = bd => { if (!bd) return null; const d = new Date(bd); d.setFullYear(d.getFullYear() - 1); return suggestGrade(d.toISOString().slice(0, 10)); };
+const STAGE_TXT = { 'ابتدائي': 'المرحلة الابتدائية', 'إعدادي': 'المرحلة الإعدادية', 'ثانوي': 'المرحلة الثانوية', 'جامعي': 'الجامعة' };
 function familyView(pr, admin, embed) {
   const f = (pr.family || []).filter(m => m.active !== false), pend = pr.fam_pending || [], edit = !admin || can('profile.edit');
   const g = (pr.person || {}).gender, inTrk = (t, m) => t.rel ? t.rel.includes(m.relation) : !FAM_TRK.some(x => x.rel && x.rel.includes(m.relation));
   const card = m => {
     const kid = KIDS.includes(m.relation), sg = kid && m.birth_date ? suggestGrade(m.birth_date) : null;
     const off = sg && sg.grade && m.edu_grade && sg.grade !== m.edu_grade && sg.stage !== 'جامعي';
-    const miss = [!m.national_id && 'الرقم القومي', !m.birth_date && 'الميلاد', kid && !m.edu_stage && 'المرحلة الدراسية'].filter(Boolean);
-    const chip = (i, v, c = '') => v ? `<span class="fc ${c}">${i} ${v}</span>` : '';
+    const req = [['الرقم القومي', m.national_id], ['تاريخ الميلاد', m.birth_date], ...(kid ? [['المرحلة الدراسية', m.edu_stage], ['نوع المدرسة', m.school_type]] : []), ['الصورة', m.photo_path || m.photo_status === 'معلّقة']];
+    const miss = req.filter(x => !x[1]).map(x => x[0]), pct = Math.round(100 * (req.length - miss.length) / req.length);
+    const chip = (i, v, c = '') => v ? `<span class="fc ${c}">${i ? i + ' ' : ''}${v}</span>` : '';
+    const nm = String(m.full_name || '').trim().split(/\s+/), age = exactAgeYears(m.birth_date);
+    const edu = kid ? [m.edu_grade || m.edu_stage, m.school_type].filter(Boolean).map(esc).join(' · ') : '';
+    const bd = famBdayIn(m.birth_date), nx = kid && sg ? famNextStage(m.birth_date) : null;
+    const stageUp = nx && sg && nx.stage !== sg.stage && STAGE_TXT[nx.stage] && sg.stage !== 'لم يلتحق';
+    const pendPh = m.photo_status === 'معلّقة', canPh = !admin;
+    const notes = [
+      bd != null && bd <= 7 ? `<a class="fmn bday" href="#/occasions">🎂 ${bd === 0 ? 'عيد ميلاده النهارده! 🎉' : bd === 1 ? 'عيد ميلاده بكرة' : `عيد ميلاده بعد ${bd} أيام`}</a>` : '',
+      stageUp ? `<div class="fmn up">🎓 ينتقل إلى ${STAGE_TXT[nx.stage]} العام الدراسي القادم — حدّث بياناته الدراسية</div>` : '',
+      off ? `<div class="fmn up">💡 حسب السن غالباً «${esc(sg.grade)}»</div>` : '',
+      pend.includes(m.id) ? '<div class="fmn wait">⏳ طلب تعديل قيد المراجعة</div>' : ''].join('');
     return `<div class="fmc">
-      <div class="fmc-av"><img class="ph" alt="" src="${avSrc(m.gender, m.birth_date, m.relation)}"></div>
-      <div class="fmc-b"><b>${esc(m.full_name)}</b>
-        <div class="fmc-c">${chip('', esc(m.relation), 'rel')}${m.birth_date ? chip('🎂', ageOf(m.birth_date)) : ''}
-          ${kid ? chip('🎒', esc(m.edu_grade || m.edu_stage || '')) + chip('🏫', esc(m.school_type || '')) + (m.edu_track ? chip('📚', esc(m.edu_track)) : '')
-            + (m.university ? chip('🎓', esc(m.university + (m.faculty ? ' — ' + m.faculty : ''))) : '') : ''}
-          ${m.special_needs ? chip('♿', 'ذوي الهمم') : ''}${m.national_id ? chip('🪪', 'الرقم القومي ✓', 'ok') : ''}</div>
-        ${pend.includes(m.id) ? '<span class="fc warn">⏳ طلب تعديل قيد المراجعة</span>' : ''}
-        ${miss.length ? `<span class="fc miss">ناقص: ${miss.join('، ')}</span>` : ''}
-        ${off ? `<span class="fc miss">💡 حسب السن غالباً «${esc(sg.grade)}»</span>` : ''}</div>
-      ${edit ? `<button class="btn sm sec" data-act="editFam" data-id="${m.id}">تعديل</button>` : ''}</div>`;
+      <${canPh ? `button type="button" data-act="famPhoto" data-id="${m.id}" title="صورة ${esc(nm[0] || '')}"` : 'div'} class="fmc-av">${famImg(m)}${pendPh ? '<i class="fmc-pend" title="بانتظار الاعتماد">⏳</i>' : canPh ? '<i class="fmc-cam">📷</i>' : ''}</${canPh ? 'button' : 'div'}>
+      <div class="fmc-b"><b class="fmc-n">${esc(nm.slice(0, 2).join(' '))}</b>${nm.length > 2 ? `<small class="fmc-n2">${esc(nm.slice(2).join(' '))}</small>` : ''}
+        <div class="fmc-c">${chip('', esc(m.relation), 'rel')}${age != null ? chip('🎂', age + ' سنة') : ''}${edu ? chip('🎒', edu) : ''}${m.edu_track ? chip('📚', esc(m.edu_track)) : ''}
+          ${m.university ? chip('🎓', esc(m.university + (m.faculty ? ' — ' + m.faculty : ''))) : ''}${m.special_needs ? chip('♿', 'ذوي الهمم') : ''}
+          ${+m.acts_year ? chip('🚌', `شارك في ${famCnt(+m.acts_year, 'نشاط', 'نشاطين', 'أنشطة')} السنة دي`, 'act') : ''}</div>
+        <div class="fmc-pct ${pct === 100 ? 'full' : pct >= 60 ? 'mid' : 'low'}" title="${miss.length ? 'ناقص: ' + esc(miss.join('، ')) : 'البيانات مكتملة'}"><s style="width:${pct}%"></s><span>${pct === 100 ? '✓ البيانات مكتملة' : `البيانات ${pct}% · ناقص: ${esc(miss.join('، '))}`}</span></div>
+        ${notes}</div>
+      ${edit ? `<button class="fmc-ed" data-act="editFam" data-id="${m.id}" title="تعديل" aria-label="تعديل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}</div>`;
   };
   const trk = t => { const l = f.filter(m => inTrk(t, m)); if (!l.length && (t.k === 'oth' || t.k === 'par')) return '';
-    const sub = t.k === 'kid' && l.length ? ` · ${numAr(l.filter(m => m.relation === 'ابن').length)} ولد و${numAr(l.filter(m => m.relation === 'ابنة').length)} بنت` : '';
-    return `<div class="ftrk ftrk-${t.k}"><div class="ftrk-h"><i>${t.i}</i><b>${t.t}</b><small>${numAr(l.length)}${sub}</small><span class="sp"></span>
-      ${edit && !(t.k === 'sp' && l.length && g !== 'ذكر') ? `<button class="btn sm sec" data-act="addFam" data-rel="${t.add(g)}">+ إضافة</button>` : ''}</div>
+    const sub = t.k === 'kid' && l.length ? famKidsTxt(l) : l.length > 1 ? String(l.length) : '';
+    return `<div class="ftrk ftrk-${t.k}"><div class="ftrk-h"><i>${t.i}</i><b>${t.t}</b>${sub ? `<small>${sub}</small>` : ''}<span class="sp"></span>
+      ${edit && !(t.k === 'sp' && l.length && g !== 'ذكر') ? `<button class="fadd" data-act="addFam" data-rel="${t.add(g)}">+ إضافة</button>` : ''}</div>
       ${l.length ? l.map(card).join('') : `<div class="ftrk-e">${t.k === 'sp' ? 'لم تُسجَّل بعد' : 'لا يوجد أبناء مسجّلون'}</div>`}</div>`; };
-  return `<div class="card ${embed ? 'mp-sec' : ''}" ${embed ? 'id="mp-fam"' : ''}><h2>👨‍👩‍👧 ${admin ? 'الأسرة' : 'أسرتي'} <small class="muted" style="font-weight:400">(${numAr(f.length)})</small><span class="sp"></span>
+  // شريط الملخص: صور الأسرة متراكبة + عدد الأفراد وتوزيعهم
+  const relCnt = {}; f.forEach(m => { relCnt[m.relation] = (relCnt[m.relation] || 0) + 1; });
+  const sumTxt = Object.entries(relCnt).map(([r, n]) => n > 1 ? `${n} ${r === 'ابن' ? 'أولاد' : r === 'ابنة' ? 'بنات' : r}` : r === 'ابن' ? 'ولد' : r === 'ابنة' ? 'بنت' : r).join(' · ');
+  const strip = f.length ? `<div class="fsum"><div class="fsum-av">${f.slice(0, 5).map(famImg).join('')}</div><div><b>${famCnt(f.length, 'فرد واحد', 'فردان', 'أفراد')}</b><small>${esc(sumTxt)}</small></div></div>` : '';
+  return `<div class="card fam2 ${embed ? 'mp-sec' : ''}" ${embed ? 'id="mp-fam"' : ''}><h2>👨‍👩‍👧 ${admin ? 'الأسرة' : 'أسرتي'}<span class="sp"></span>
       ${edit ? '<button class="btn sm" data-act="addFam">+ إضافة فرد</button>' : ''}</h2>
-    ${!admin && !embed ? '<div class="muted" style="margin-bottom:8px">اكتب الرقم القومي لكل فرد — هنستنتج منه تاريخ الميلاد والنوع، ونقترح الصف الدراسي للأبناء. البيانات دي بتُستخدم في الرحلات والمصايف والكتب.</div>' : ''}
+    ${strip}
+    ${!admin && !embed ? '<div class="muted fam-tip">اكتب الرقم القومي لكل فرد — هنستنتج منه تاريخ الميلاد والنوع، ونقترح الصف الدراسي للأبناء. اضغط صورة أي فرد لرفع صورته.</div>' : ''}
     ${FAM_TRK.map(trk).join('')}</div>`;
 }
 function famGradeOpts(stage, sel) {
