@@ -42,8 +42,8 @@ function actCard(a) {
   const pct = +a.capacity ? Math.min(100, Math.round(used / a.capacity * 100)) : 0;
   const pill = a.myStatus ? bkPill(past && a.myStatus !== 'ملغى' ? 'شاركت ✓' : a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(past ? (a.status === 'مغلق' ? 'تم التنفيذ' : a.status) : a.status)}</span>`;
   return `<div class="card act-card ac2${past ? ' past' : ''}" data-trip="${a.id}">
-      <div class="ac2-top"><div class="ac2-day"><b>${numAr(+d.slice(8, 10) || 0)}</b><span>${ACT_MON[(+d.slice(5, 7) || 1) - 1]}</span><small>${numAr(d.slice(0, 4))}</small></div>
-        <div class="ac2-ttl"><h3>${esc(a.title)}</h3><small>${[a.location ? '📍 ' + esc(a.location) : '', esc(a.kind || '')].filter(Boolean).join(' · ')}</small></div>${pill}</div>
+      <div class="ac2-top"><div class="ac2-day"><b>${+d.slice(8, 10) || ''}</b><span dir="ltr">${d.slice(0, 4)}/${d.slice(5, 7)}</span></div>
+        <div class="ac2-ttl"><h3>${esc(a.title)}</h3><small>${['📅 ' + dt(a.start_date), a.location ? '📍 ' + esc(a.location) : '', esc(a.kind || '')].filter(Boolean).join(' · ')}</small></div>${pill}</div>
       <div class="ac2-ft">${past ? `<span class="ac2-chip">👥 ${numAr(used)} مشارك</span>${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}`
         : `${a.memberPrice != null ? `<span class="ac2-chip ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}
           <div class="ac2-seat"><div><span>المقاعد المتاحة</span><b>${numAr(a.seatsLeft)} / ${numAr(a.capacity)}</b></div><i><em style="width:${pct}%"></em></i></div>`}<span class="ac2-go">التفاصيل ‹</span></div></div>`;
@@ -129,14 +129,13 @@ function myTripsView() {
   const sum = f => all.reduce((x, b) => x + f(b), 0), n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
   const tot = { n: all.length, ppl: sum(b => (b.people || []).length), sub: sum(b => +b.subsidy || 0), paid: sum(bkPaidAll), rest: sum(bkRest) };
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
-  const MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const card = b => {
     const a = b.activity, d = String(a.start_date || ''), ppl = b.people || [], isPast = past.includes(b);
     const need = +b.total || 0, pd = bkPaidAll(b), rest = bkRest(b), pct = need ? Math.min(100, Math.round(pd / need * 100)) : 100;
     const sup = ppl.some(p => /مشرف/.test(p.relation || ''));
     const grp = [['m', '👤', ppl.filter(isMem).length, 'عضو'], ['f', '👪', ppl.filter(p => !isMem(p) && !isComp(p)).length, 'أسرة'], ['c', '🧳', ppl.filter(isComp).length, 'مرافق']].filter(x => x[2]);
     return `<div class="tk${isPast ? ' past' : ''}" data-trip="${a.id}">
-      <div class="tk-hd"><div class="tk-day"><b>${numAr(+d.slice(8, 10) || 0)}</b><span>${MON[(+d.slice(5, 7) || 1) - 1]}</span><span>${d.slice(0, 4).replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c])}</span></div>
+      <div class="tk-hd"><div class="tk-day"><b>${+d.slice(8, 10) || ''}</b><span dir="ltr">${d.slice(0, 4)}/${d.slice(5, 7)}</span></div>
         <div class="tk-ttl"><small>${isPast ? '✓ نشاط منتهٍ' : '● حجز قادم'}${sup ? ' · 🧑‍✈️ مشرف الرحلة' : ''}</small><h3>${esc(a.title)}</h3>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}</div></div>
       <div class="tk-cut"><i></i><span></span><i></i></div>
       <div class="tk-bd">
@@ -778,7 +777,7 @@ function walletView() {
       <div class="${diff == null ? '' : diff >= 0 ? 'up' : 'dn'}"><b>${diff == null ? '—' : (diff >= 0 ? '▲ ' : '▼ ') + numAr(Math.abs(diff)) + '٪'}</b><small>مقارنة بـ ${numAr(+y - 1)}</small></div></div></div>
   ${inY.length ? `<div class="wal-nat">${['نقدي', 'عيني', 'خدمي'].filter(n => nat[n]).map(n => `<div class="${BEN_NAT[n].c}"><i>${BEN_NAT[n].ic}</i><div><small>${BEN_NAT[n].t}</small><b>${m0(nat[n])} ج</b></div></div>`).join('')}</div>
   <div class="card wal-c"><h3>📊 حسب البند</h3>${cats.map(([c, v]) => `<div class="wal-bar"><div><span>${esc(c)}</span><b>${m0(v)} ج</b></div><i><em style="width:${Math.max(4, Math.round(v / mx * 100))}%"></em></i></div>`).join('')}</div>
-  <div class="card wal-c"><h3>🗓️ على مدار السنة</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${ACT_MON[i]}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${ACT_MON[i].slice(0, 3)}</small></div>`).join('')}</div></div>
+  <div class="card wal-c"><h3>🗓️ على مدار السنة</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${y}/${String(i + 1).padStart(2, '0')}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${i + 1}</small></div>`).join('')}</div></div>
   <div class="card wal-c"><h3>🧾 سجل ${numAr(y)}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)} ج</b></div>`).join('')}</div></div>`
     : `<div class="card tk-empty"><i>🌱</i><b>لا توجد مزايا مسجّلة في ${numAr(y)}</b><small>أي منحة أو دعم أو نشاط تستفيد منه يظهر هنا تلقائياً</small></div>`}
   <div class="wal-foot"><span>💜 إجمالي ما قدمته لك النقابة منذ انضمامك: <b>${m0(life)} ج</b></span>
