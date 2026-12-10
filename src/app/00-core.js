@@ -446,7 +446,36 @@ function cardifyTables(root) {
 }
 let _cfq = 0;
 new MutationObserver(() => { if (!_cfq) _cfq = requestAnimationFrame(() => { _cfq = 0; cardifyTables(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
+// الموبايل: أي جدول بيانات (خارج المستندات المطبوعة) يتحوّل لكروت — كل خلية بعنوان عمودها، بلا تمرير أفقي
+function mobileTables(root = document) {
+  if (window.innerWidth > 640) return;
+  const isZero = x => /^(0|٠|—|-|·|0[.,]00|٠[.,]٠٠|٠٫٠٠)?$/.test(x.replace(/\s|ج\.?م?|ج/g, ''));
+  root.querySelectorAll('table:not(.mc-done)').forEach(t => {
+    t.classList.add('mc-done');
+    if (t.closest('.erp-doc, .no-mcards, #printArea') || t.classList.contains('no-mcards') || !t.tHead) return;
+    // خريطة الرأس (تدعم rowspan/colspan): عنوان كل عمود = أسفل خلية فوقه، مسبوقاً باسم المجموعة إن وُجدت
+    const grid = [];
+    [...t.tHead.rows].forEach((r, ri) => { let ci = 0; [...r.cells].forEach(c => {
+      while (grid[ri] && grid[ri][ci]) ci++;
+      for (let a = 0; a < c.rowSpan; a++) for (let b = 0; b < c.colSpan; b++) { (grid[ri + a] = grid[ri + a] || [])[ci + b] = c; }
+      ci += c.colSpan; }); });
+    const cols = Math.max(0, ...grid.map(r => r.length)); if (cols < 3) return;
+    const txt = c => c ? c.textContent.replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim() : '';
+    const lbl = [...Array(cols)].map((_, k) => { const bot = grid[grid.length - 1][k];
+      return txt(bot); });
+    t.classList.add('mcards'); if (cols > 8) t.classList.add('mc-many');
+    [...t.tBodies, ...(t.tFoot ? [t.tFoot] : [])].forEach(tb => [...tb.rows].forEach(r => {
+      let k = 0, head = 0; [...r.cells].forEach(c => { if (c.colSpan > 1) { c.classList.add('mc-wide'); k += c.colSpan; return; }
+        const l = lbl[k++] || ''; if (l && !/^(#|م|ت|مسلسل)$/.test(l)) c.dataset.l = l; else { c.classList.add('mc-idx'); return; }
+        // أول خلية فيها اسم (نص طويل) = عنوان الكارت بلا تسمية
+        if (!head && tb !== t.tFoot && /الاسم|العضو|البيان|الفئة|اسم|الوصف|البند/.test(l) && !c.querySelector('input,select')) { head = 1; c.classList.add('mc-head'); }
+        const has = c.querySelector('input,select,textarea,button,img');
+        if (!has && (!c.textContent.trim() || (cols > 8 && c.dataset.l && isZero(c.textContent)))) c.classList.add('mc-empty'); });
+    }));
+  });
+}
 function enhanceUI(root = document) {
+  mobileTables(root);
   root.querySelectorAll('input[type="date"], input[type="month"]').forEach(el => {
     const mode = el.type;
     el.dataset.dp = mode;

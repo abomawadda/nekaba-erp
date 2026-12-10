@@ -55,7 +55,7 @@ const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).repl
 async function pushSub() { try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch (_) { return null; } }
 // الحالة: na غير مدعوم · ios يلزم التثبيت أولاً · denied مرفوض · off · on
 async function pushState() {
-  if (!S.me || !S.me.profile) return 'na';
+  if (!S.me || !S.me.profile) return 'staff';
   if (!pushOK()) return isIOS() && !isStandalone() ? 'ios' : 'na';
   if (Notification.permission === 'denied') return 'denied';
   return Notification.permission === 'granted' && await pushSub() ? 'on' : 'off';
@@ -92,7 +92,8 @@ function pushCard(home) {
   if (st === 'on') return box('🔔', 'الإشعارات مفعّلة على الجهاز ده', 'هيوصلك تذكير الرحلة وجاهزية الجهاز والمنح حتى والتطبيق مقفول', '<button class="btn sm sec" data-act="pushTest">تجربة</button><button class="btn sm sec" data-act="pushOff">إيقاف</button>');
   if (st === 'ios') return box('📲', 'فعّل الإشعارات على الآيفون', 'من Safari: زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وافتح المنصة من أيقونتها وارجع هنا');
   if (st === 'denied') return box('🔕', 'الإشعارات مقفولة من المتصفح', 'افتح إعدادات الموقع في المتصفح (🔒 جنب العنوان) ← الإشعارات ← سماح، وبعدين ارجع هنا');
-  if (st === 'na') return box('ℹ️', 'إشعارات الموبايل', 'المتصفح ده مش بيدعمها — افتح المنصة من Chrome أو ثبّتها على الموبايل');
+  if (st === 'staff') return '';   // حساب إدارة غير مربوط بملف عضو: الإشعارات الفورية لحسابات الأعضاء
+  if (st === 'na') return box('ℹ️', 'إشعارات الموبايل', 'المتصفح الحالي مش بيدعمها (غالباً فاتح الرابط من جوه واتساب أو فيسبوك) — افتح المنصة في Chrome أو ثبّتها على الشاشة الرئيسية');
   return box('🔔', 'خلّي الإشعارات توصلك على الموبايل', 'تذكير الرحلة، جهازك جاهز، ردّ المنحة… حتى والتطبيق مقفول', `<button class="btn sm" data-act="pushOn">تفعيل</button>${home ? '<button class="btn sm sec" data-act="pushSkip">لاحقاً</button>' : ''}`);
 }
 function notificationsView() {

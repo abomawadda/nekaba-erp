@@ -1850,7 +1850,7 @@ td.nm{min-width:max-content}
 }
 
 /* ── ضمان اتجاه التاريخ في تقارير PDF + تنسيق كشف الترقيات (عنوان سطرين + شبكة البطاقات 4 أعمدة + جدول عمودي مريح) ── */
-.ed-tbl .dt,.erp-doc .dt{direction:ltr!important;unicode-bidi:bidi-override;white-space:nowrap;display:inline-block}
+.ed-tbl .dt,.erp-doc .dt{direction:ltr!important;unicode-bidi:isolate;white-space:nowrap;display:inline-block}
 .pr-pdf-tbl td,.pr-pdf-tbl th{padding:5px 4px!important;font-size:10.5px!important}
 .pr-pdf-tbl td.nm{font-size:11px!important}
 .pr-ttl-l1{display:block;line-height:1.35}
@@ -2975,3 +2975,47 @@ a.bv-m{color:inherit;text-decoration:none}
 .bv-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:#eef2f7;margin:8px 0 4px}.bv-bar i{display:block;height:100%}.bv-bar .ok{background:#16a34a}.bv-bar .bad{background:#dc2626}.bv-bar .mid{background:#94a3b8}
 .bv-voters{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.bv-voters span{font-size:11.5px;padding:2px 8px;border-radius:12px;background:#f1edf8}
 .bv-voters span.ok{background:#dcfce7;color:#166534}.bv-voters span.bad{background:#fee2e2;color:#991b1b}
+/* ===== الموبايل: الجداول ككروت (mobileTables في 00-core.js) ===== */
+@media (max-width:640px){
+  table.mcards{display:block;width:100%!important;min-width:0!important;border:0!important;background:transparent!important}
+  table.mcards thead{display:none}
+  table.mcards tbody,table.mcards tfoot{display:block}
+  table.mcards tr{display:block;position:relative;background:var(--card,#fff);border:1px solid #ebe5f4!important;border-radius:14px;padding:8px 12px;margin:0 0 10px;box-shadow:0 2px 8px rgba(70,37,107,.06)}
+  table.mcards tfoot tr{background:#f6f1fc}
+  table.mcards td,table.mcards tbody th,table.mcards tfoot th{display:flex!important;align-items:flex-start;justify-content:space-between;gap:12px;border:0!important;border-bottom:1px dashed #eee8f6!important;padding:7px 0!important;text-align:start!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;background:transparent!important;position:static!important}
+  table.mcards td:last-child{border-bottom:0!important}
+  table.mcards tfoot th[data-l]::before{content:attr(data-l);color:#7c6a96;font-size:12px;font-weight:600}
+  table.mcards td[data-l]::before{content:attr(data-l);flex:0 0 auto;max-width:42%;color:#7c6a96;font-size:12px;font-weight:600;line-height:1.5}
+  table.mcards td[data-l]>*{text-align:end}
+  table.mcards td.mc-idx{position:absolute!important;top:8px;inset-inline-end:10px;border:0!important;padding:0!important;font-size:11px;color:#9a8bb3;width:auto!important}
+  table.mcards td.mc-empty,table.mcards td.mc-idx:empty{display:none!important}
+  table.mcards td.mc-wide{display:block!important}
+  table.mcards td .input,table.mcards td select,table.mcards td input:not([type=checkbox]):not([type=radio]){flex:1 1 55%;min-width:0;width:auto!important;max-width:60%}
+  table.mcards td:first-child[data-l],table.mcards td.mc-idx+td[data-l]{font-weight:700;font-size:14.5px}
+  .tbl-wrap:has(table.mcards),div:has(>table.mcards){overflow:visible!important;max-height:none!important;border:0!important}
+  table.mcards td.mc-head{display:block!important;padding-top:2px!important}
+  table.mcards td.mc-head::before{display:none}
+  table.mcards td.mc-head>*{text-align:start}
+}
+/* الموبايل: الصفوف (عضو المجلس، الجلسات، المرشحين…) — المعلومات بعرض كامل والأزرار تحتها */
+@media (max-width:640px){
+  .fam,.list .li{flex-wrap:wrap}
+  .fam>.nm,.list .li>.nm{flex:1 1 0;min-width:0}
+  .fam>.row:last-child,.list .li>.row:last-child{flex:1 1 100%;justify-content:flex-start!important;flex-wrap:wrap}
+  .fam>.av+.nm+.row:last-child{padding-inline-start:56px}
+}
+.act-st{flex:none;white-space:nowrap;overflow:visible}
+@media (max-width:640px){
+  .subtabs:has(>button:nth-child(4):last-child),.ptabs:has(>button:nth-child(4):last-child){grid-template-columns:1fr 1fr!important}
+  .subtabs:has(>button:nth-child(6):last-child){grid-template-columns:repeat(3,1fr)!important}
+}
+@media (max-width:640px){
+  /* جداول الإدخال (أسعار الفئات، لائحة الاسترداد…): حقلين في الصف والتسمية فوق الحقل */
+  table.mcards tr:has(input,select){display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 12px}
+  table.mcards tr:has(input,select)>td{display:flex!important;flex-direction:column;align-items:stretch;gap:3px;border:0!important;padding:2px 0!important}
+  table.mcards tr:has(input,select)>td[data-l]::before{max-width:none}
+  table.mcards tr:has(input,select)>td .input,table.mcards tr:has(input,select)>td select,table.mcards tr:has(input,select)>td input:not([type=checkbox]):not([type=radio]){max-width:none;width:100%!important;flex:none}
+  table.mcards tr:has(input,select)>td:first-child{grid-column:1/-1}
+  table.mcards tr:has(input,select)>td:has(>input[type=checkbox]),table.mcards tr:has(input,select)>td:has(>button){flex-direction:row;align-items:center;justify-content:space-between}
+  .pw-wrap.lg-fi{display:block;width:100%}
+}

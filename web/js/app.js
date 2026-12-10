@@ -446,7 +446,36 @@ function cardifyTables(root) {
 }
 let _cfq = 0;
 new MutationObserver(() => { if (!_cfq) _cfq = requestAnimationFrame(() => { _cfq = 0; cardifyTables(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
+// الموبايل: أي جدول بيانات (خارج المستندات المطبوعة) يتحوّل لكروت — كل خلية بعنوان عمودها، بلا تمرير أفقي
+function mobileTables(root = document) {
+  if (window.innerWidth > 640) return;
+  const isZero = x => /^(0|٠|—|-|·|0[.,]00|٠[.,]٠٠|٠٫٠٠)?$/.test(x.replace(/\s|ج\.?م?|ج/g, ''));
+  root.querySelectorAll('table:not(.mc-done)').forEach(t => {
+    t.classList.add('mc-done');
+    if (t.closest('.erp-doc, .no-mcards, #printArea') || t.classList.contains('no-mcards') || !t.tHead) return;
+    // خريطة الرأس (تدعم rowspan/colspan): عنوان كل عمود = أسفل خلية فوقه، مسبوقاً باسم المجموعة إن وُجدت
+    const grid = [];
+    [...t.tHead.rows].forEach((r, ri) => { let ci = 0; [...r.cells].forEach(c => {
+      while (grid[ri] && grid[ri][ci]) ci++;
+      for (let a = 0; a < c.rowSpan; a++) for (let b = 0; b < c.colSpan; b++) { (grid[ri + a] = grid[ri + a] || [])[ci + b] = c; }
+      ci += c.colSpan; }); });
+    const cols = Math.max(0, ...grid.map(r => r.length)); if (cols < 3) return;
+    const txt = c => c ? c.textContent.replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim() : '';
+    const lbl = [...Array(cols)].map((_, k) => { const bot = grid[grid.length - 1][k];
+      return txt(bot); });
+    t.classList.add('mcards'); if (cols > 8) t.classList.add('mc-many');
+    [...t.tBodies, ...(t.tFoot ? [t.tFoot] : [])].forEach(tb => [...tb.rows].forEach(r => {
+      let k = 0, head = 0; [...r.cells].forEach(c => { if (c.colSpan > 1) { c.classList.add('mc-wide'); k += c.colSpan; return; }
+        const l = lbl[k++] || ''; if (l && !/^(#|م|ت|مسلسل)$/.test(l)) c.dataset.l = l; else { c.classList.add('mc-idx'); return; }
+        // أول خلية فيها اسم (نص طويل) = عنوان الكارت بلا تسمية
+        if (!head && tb !== t.tFoot && /الاسم|العضو|البيان|الفئة|اسم|الوصف|البند/.test(l) && !c.querySelector('input,select')) { head = 1; c.classList.add('mc-head'); }
+        const has = c.querySelector('input,select,textarea,button,img');
+        if (!has && (!c.textContent.trim() || (cols > 8 && c.dataset.l && isZero(c.textContent)))) c.classList.add('mc-empty'); });
+    }));
+  });
+}
 function enhanceUI(root = document) {
+  mobileTables(root);
   root.querySelectorAll('input[type="date"], input[type="month"]').forEach(el => {
     const mode = el.type;
     el.dataset.dp = mode;
@@ -4528,7 +4557,7 @@ function doneTripView(a) {
   const fact = (i, l, v) => `<div class="dt-fact"><i>${i}</i><div><small>${l}</small><b>${v}</b></div></div>`;
   const myCard = mb ? (() => {
     const ppl = mb.people || [], cnt = f => ppl.filter(f).length;
-    return `<div class="card dt-my"><div class="dt-my-h"><div><small>حجزي</small><b>${esc(mb.booking_no)}</b></div>${bkPill(mb.status)}</div>
+    return `<div class="card dt-my"><div class="dt-my-h"><div><small>حجزي</small><b class="dt">${esc(mb.booking_no)}</b></div>${bkPill(mb.status)}</div>
       <div class="dt-pax">${ppl.map(p => `<div class="dt-p ${isMem(p) ? 'm' : isComp(p) ? 'c' : 'f'}"><span class="dt-av">${isMem(p) ? '👤' : isComp(p) ? '🧳' : '👪'}</span>
         <div class="dt-pn"><b>${bkPName(p.full_name)}</b><small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}</small></div><span class="dt-pp">${bkPPrice(p)}</span></div>`).join('')}</div>
       <div class="dt-legend"><span class="m">عضو ${cnt(isMem)}</span><span class="f">أسرة ${cnt(p => !isMem(p) && !isComp(p))}</span><span class="c">مرافق ${cnt(isComp)}</span></div>
@@ -4550,7 +4579,7 @@ function doneTripView(a) {
   ${can('activities.manage') ? `<a class="btn" style="display:block;text-align:center;text-decoration:none" href="#/actadmin/${a.id}">⚙️ إدارة النشاط</a>` : ''}`;
 }
 function myBookingCard(b, a) {
-  return `<div class="card"><h2>🎫 حجزي ${esc(b.booking_no)}<span class="sp"></span>${bkPill(b.status)}</h2>
+  return `<div class="card"><h2>🎫 حجزي <span class="dt">${esc(b.booking_no)}</span><span class="sp"></span>${bkPill(b.status)}</h2>
     ${b.status === 'قائمة انتظار' ? `<div class="alert warn">أنت رقم ${b.waitlistNo} في قائمة الانتظار — هيتأكد لك تلقائياً لو فضي مكان.</div>` : ''}
     ${b.status === 'بانتظار السداد' && b.hold_until ? `<div class="alert warn">ادفع قبل ${dt(String(b.hold_until).slice(0, 16).replace('T', ' '))} وإلا الحجز يسقط ويروح للمنتظرين.</div>` : ''}
     ${b.people.map(p => kvh(`${bkPName(p.full_name)} <small class="muted">(${esc(p.relation)}${p.seat_no ? ' · كرسي ' + p.seat_no : ''})</small>`, bkPPrice(p))).join('')}
@@ -4609,7 +4638,7 @@ function actAdminView() {
   const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}${famPh(p) ? ' ph' : ''}">${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
   const tot = items.reduce((t, b) => (t.n += (b.people || []).length, t.req += +b.total || 0, t.paid += +b.paid || 0, t.sub += +b.subsidy || 0, t), { n: 0, req: 0, paid: 0, sub: 0 });
   const rows = items.map((b, i) => `<tr class="act-row" data-act="bkToggle" data-id="${b.id}">
-      <td class="c">${i + 1}</td><td><b>${esc(b.person.full_name)}</b><div class="muted" style="font-size:11.5px">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</div></td>
+      <td class="c">${i + 1}</td><td><b>${esc(b.person.full_name)}</b><div class="muted" style="font-size:11.5px">${esc(b.person.job_id || '')} · <span class="dt">${esc(b.booking_no)}</span></div></td>
       <td class="c">${sumBy(b, isMem)}</td><td class="c">${sumBy(b, p => !isMem(p) && !isComp(p))}</td><td class="c">${sumBy(b, isComp)}</td>
       <td class="n">${money(b.total)}</td><td class="n">${money(b.paid)}</td><td class="n">${+b.subsidy ? money(b.subsidy) : '—'}</td>
       <td class="c">${bkPill(b.status)}${b.eligible ? '' : ' <span class="pill warn">سعر كامل</span>'}</td><td class="c act-caret">▾</td></tr>
@@ -10075,7 +10104,7 @@ const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).repl
 async function pushSub() { try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch (_) { return null; } }
 // الحالة: na غير مدعوم · ios يلزم التثبيت أولاً · denied مرفوض · off · on
 async function pushState() {
-  if (!S.me || !S.me.profile) return 'na';
+  if (!S.me || !S.me.profile) return 'staff';
   if (!pushOK()) return isIOS() && !isStandalone() ? 'ios' : 'na';
   if (Notification.permission === 'denied') return 'denied';
   return Notification.permission === 'granted' && await pushSub() ? 'on' : 'off';
@@ -10112,7 +10141,8 @@ function pushCard(home) {
   if (st === 'on') return box('🔔', 'الإشعارات مفعّلة على الجهاز ده', 'هيوصلك تذكير الرحلة وجاهزية الجهاز والمنح حتى والتطبيق مقفول', '<button class="btn sm sec" data-act="pushTest">تجربة</button><button class="btn sm sec" data-act="pushOff">إيقاف</button>');
   if (st === 'ios') return box('📲', 'فعّل الإشعارات على الآيفون', 'من Safari: زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وافتح المنصة من أيقونتها وارجع هنا');
   if (st === 'denied') return box('🔕', 'الإشعارات مقفولة من المتصفح', 'افتح إعدادات الموقع في المتصفح (🔒 جنب العنوان) ← الإشعارات ← سماح، وبعدين ارجع هنا');
-  if (st === 'na') return box('ℹ️', 'إشعارات الموبايل', 'المتصفح ده مش بيدعمها — افتح المنصة من Chrome أو ثبّتها على الموبايل');
+  if (st === 'staff') return '';   // حساب إدارة غير مربوط بملف عضو: الإشعارات الفورية لحسابات الأعضاء
+  if (st === 'na') return box('ℹ️', 'إشعارات الموبايل', 'المتصفح الحالي مش بيدعمها (غالباً فاتح الرابط من جوه واتساب أو فيسبوك) — افتح المنصة في Chrome أو ثبّتها على الشاشة الرئيسية');
   return box('🔔', 'خلّي الإشعارات توصلك على الموبايل', 'تذكير الرحلة، جهازك جاهز، ردّ المنحة… حتى والتطبيق مقفول', `<button class="btn sm" data-act="pushOn">تفعيل</button>${home ? '<button class="btn sm sec" data-act="pushSkip">لاحقاً</button>' : ''}`);
 }
 function notificationsView() {
