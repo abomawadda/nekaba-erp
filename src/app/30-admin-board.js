@@ -861,6 +861,7 @@ function meetingView() {
     <div class="qbar ${!m.present ? 'empty' : q ? '' : 'bad'}"><i style="width:${pct}%"></i></div>
     <div class="gh-acts">
       <button class="btn sm gold" data-act="prtMinutes">🖨️ محضر الاجتماع</button>
+      <a class="btn sm" href="#/boardvote/${m.id}" style="text-decoration:none">🗳️ التصويت الإلكتروني</a>
       <button class="btn sm" data-act="prtAttend">🖨️ كشف الحضور والتوقيع</button>
       ${!m.attendance.length ? '<button class="btn sm" data-act="prtAttendBlank">🖨️ كشف توقيع فارغ</button>' : ''}
       <button class="btn sm" data-act="prtAllow">🖨️ كشف صرف البدلات</button>

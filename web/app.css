@@ -2966,3 +2966,12 @@ body.upd-mode .main{margin-inline-start:0!important}
 .ret-list li i{font-style:normal;width:20px;text-align:center;color:#94a3b8;flex:none}.ret-list li.ret-ok i{color:#16a34a;font-weight:700}
 .ret-list li small{color:#16a34a;font-size:11.5px}.ret-fw{background:#fdf8ec;border-color:#f3e2b3}
 .ret-it .fair-rk small{font-size:9px;font-weight:400}.ret-acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}
+/* تصويت المجلس الإلكتروني (4c-boardvote.js) */
+a.bv-m{color:inherit;text-decoration:none}
+.bv-it{padding:12px 0;border-bottom:1px solid #f1edf8}.bv-it:last-child{border-bottom:0}.bv-it.open{background:linear-gradient(90deg,transparent,#faf7ff);}
+.bv-hd{display:flex;gap:6px;align-items:flex-start}.bv-hd span{flex:1;font-weight:600;line-height:1.6}.bv-hd em{font-style:normal;flex:none}
+.bv-ch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}.bv-ch .btn{justify-content:center}
+.bv-ch .btn.on.ok{background:#16a34a;border-color:#16a34a;color:#fff}.bv-ch .btn.on.bad{background:#dc2626;border-color:#dc2626;color:#fff}.bv-ch .btn.on:not(.ok):not(.bad){background:#64748b;border-color:#64748b;color:#fff}
+.bv-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:#eef2f7;margin:8px 0 4px}.bv-bar i{display:block;height:100%}.bv-bar .ok{background:#16a34a}.bv-bar .bad{background:#dc2626}.bv-bar .mid{background:#94a3b8}
+.bv-voters{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.bv-voters span{font-size:11.5px;padding:2px 8px;border-radius:12px;background:#f1edf8}
+.bv-voters span.ok{background:#dcfce7;color:#166534}.bv-voters span.bad{background:#fee2e2;color:#991b1b}
