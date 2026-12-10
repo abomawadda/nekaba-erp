@@ -11520,17 +11520,13 @@ function bindPage(gridOnly) {
 
         const btn = f.querySelector('[type=submit]');
         const r = await busy(btn, async () => {
-          const r1 = await call('GRT_APPLY', payload);
-          if (!r1.success) return r1;
-          if (!isExp) return r1;
-          const reqId = r1.request.id;
-          const decP = { requestId: reqId, approve: true, decision_id: d.decision_id || undefined };
-          if (String(d.override_amount || '').trim()) { decP.amount = d.override_amount; decP.exception_note = d.exception_note || 'موافقة الإدارة'; }
-          const r2 = await call('GRT_DECIDE', decP);
-          if (!r2.success) return { success: false, message: `تم إنشاء الطلب (${r1.request.req_no}) لكن تعذر الاعتماد: ${r2.message}` };
-          const r3 = await call('GRT_PAY', { requestId: reqId, cheque_no: d.cheque_no, date: d.pay_date || undefined });
-          if (!r3.success) return { success: false, message: `تم إنشاء واعتماد الطلب (${r1.request.req_no}) لكن تعذر إصدار الشيك: ${r3.message}` };
-          return { success: true, express: true, request: r3.request || r2.request || r1.request, cheque_id: r3.cheque_id || (r3.request && r3.request.cheque_id) };
+          if (!isExp) return call('GRT_APPLY', payload);
+          // الصرف الفوري: عملية واحدة على الخادم (إنشاء ← اعتماد ← شيك) تُرجع كل شيء إن فشلت أي خطوة
+          const xp = { ...payload, cheque_no: d.cheque_no, pay_date: d.pay_date || undefined };
+          if (String(d.override_amount || '').trim()) { xp.amount = d.override_amount; xp.exception_note = d.exception_note || 'موافقة الإدارة'; }
+          const rx = await call('GRT_EXPRESS', xp);
+          if (!rx.success) return rx;
+          return { success: true, express: true, request: rx.request, cheque_id: rx.cheque_id || (rx.request && rx.request.cheque_id) };
         });
         if (!r.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
 
