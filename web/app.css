@@ -2792,3 +2792,19 @@ body.upd-mode .main{margin-inline-start:0!important}
   .view-sw .vs-t,.lo-btn .lo-t{display:none}.lo-btn .lo-i{display:inline}
   .theme-btn{min-width:32px}
 }
+/* درج الموبايل المضغوط: عرض أقل، صفوف أخف، عناوين مجموعات صغيرة */
+@media(max-width:1023px){
+  body.drawer-open .side{width:224px;max-width:68vw;font-size:12.5px;box-shadow:-10px 0 30px rgba(20,8,40,.35);border-start-end-radius:0;border-end-end-radius:0}
+  body.drawer-open .side .brand{padding:10px 10px;gap:8px;position:sticky;top:0;z-index:2;background:#270c4d}
+  body.drawer-open .side .brand img{width:28px;height:28px}
+  body.drawer-open .side .brand b{font-size:13px}body.drawer-open .side .brand small{font-size:10px}
+  body.drawer-open .side-tools{display:none}
+  body.drawer-open .side .sg{padding:2px 6px 0}
+  body.drawer-open .side button.sgt{padding:8px 8px 3px;font-size:10.5px;letter-spacing:.3px;opacity:.9}
+  body.drawer-open .side .sg-cnt{display:none}
+  body.drawer-open .side a{padding:6px 8px;gap:8px;font-size:12.5px;line-height:1.35;border-radius:8px;margin:1px 0}
+  body.drawer-open .side a i{width:18px;font-size:15px}
+  body.drawer-open .side a.on{box-shadow:none;background:#fff}
+  body.drawer-open .side .sg + .sg{border-top:1px solid rgba(255,255,255,.07);margin-top:4px}
+  body.drawer-open .side .sfoot{padding:8px 10px}body.drawer-open .side .av{width:28px;height:28px;font-size:12px}
+}
