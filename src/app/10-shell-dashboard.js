@@ -171,10 +171,25 @@ function dashView() {
 
 // ───────── مسارات الاعتماد ─────────
 function stepper(it) {
-  const st = it.stages || [], i = +it.idx, closed = i < 0;
-  return `<div class="steps ${closed ? 'x' : ''}">${st.map((t, k) => `<div class="stp ${!closed && k < i ? 'done' : ''} ${!closed && k === i ? 'cur' : ''}"><span>${!closed && k < i ? '✓' : k + 1}</span><small>${esc(t)}</small></div>`).join('')}</div>`;
+  const st = it.stages || [], fin = +it.idx >= st.length - 1, i = fin ? st.length : +it.idx, closed = +it.idx < 0;   // المكتمل: كل المراحل ✓
+  return `<div class="steps ${closed ? 'x' : ''}">${st.map((t, k) => `<div class="stp ${!closed && k < i ? 'done' : ''} ${!closed && k === i ? 'cur' : ''}"><span>${!closed && k < i ? '✓' : numAr(k + 1)}</span><small>${esc(t)}</small></div>`).join('')}</div>`;
+}
+// بطاقة طلب العضو في «طلباتي»: عنوان مقسوم، مرجع وتاريخ ومبلغ، مراحل، ومن ينتظر
+function mReqCard(it) {
+  const closed = +it.idx < 0, done = !closed && +it.idx >= (it.stages || []).length - 1;
+  const t = String(it.title || '').replace(/^([a-z_0-9]+):/, (m, f) => (FIELD_LBL[f] || f) + ':'), [main, ...rest] = t.split(' — ');
+  const tone = closed ? 'bad' : done ? 'ok' : 'warn';
+  return `<div class="card mrq ${tone}"><div class="mrq-hd"><span class="mrq-ic">${it.icon || '•'}</span>
+      <div class="mrq-t"><small>${esc(it.module)}</small><b>${esc(main)}</b>${rest.length ? `<span>${esc(rest.join(' — '))}</span>` : ''}</div>
+      <span class="pill ${tone}">${esc(it.status)}</span></div>
+    <div class="mrq-meta">${it.ref ? `<span>🔖 <bdi class="mono" dir="ltr">${esc(it.ref)}</bdi></span>` : ''}<span>📅 ${typeof dvbDate === 'function' ? dvbDate(it.at, true) : dt(String(it.at).slice(0, 10))}</span>
+      ${it.amount != null && +it.amount ? `<span>💰 <b>${Number(it.amount).toLocaleString('ar-EG', { maximumFractionDigits: 2 })}</b> ج</span>` : ''}</div>
+    ${stepper(it)}
+    <div class="mrq-ft">${!closed && !done && it.actor ? `<span class="mrq-wait">⏳ عند: <b>${esc(it.actor)}</b></span>` : done ? '<span class="mrq-done">✅ اكتمل الطلب</span>' : ''}
+      ${it.note ? `<span class="muted">${esc(it.note)}</span>` : ''}<a class="btn sm sec" href="${esc(it.mylink)}" style="text-decoration:none;margin-inline-start:auto">التفاصيل ‹</a></div></div>`;
 }
 function wfCard(it, staff) {
+  if (!staff) return mReqCard(it);
   const closed = +it.idx < 0, done = !closed && +it.idx >= (it.stages || []).length - 1;
   return `<div class="card wf"><div class="row"><span class="wfi">${it.icon || '•'}</span>
       <div style="flex:1;min-width:0"><b>${esc(String(it.title).replace(/^([a-z_0-9]+):/, (m, f) => (FIELD_LBL[f] || f) + ':'))}</b><div class="muted">${esc(it.module)}${it.ref ? ' · ' + esc(it.ref) : ''}${staff ? ' · ' + esc(it.person) : ''} · ${dt(String(it.at).slice(0, 10))}</div></div>
@@ -196,7 +211,9 @@ function inboxView() {
 }
 function myReqView() {
   const items = S.myReq || [], open = items.filter(x => +x.idx >= 0 && +x.idx < x.stages.length - 1);
-  return `<div class="card"><h2>📋 طلباتي ومتابعتها</h2><div class="muted">كل طلب قدّمته: وصل لفين ومستني مين.</div></div>
+  const doneN = items.filter(x => +x.idx >= x.stages.length - 1).length;
+  return `<div class="mrq-hero"><div><h2>📋 طلباتي ومتابعتها</h2><small>كل طلب قدّمته: وصل لفين ومستني مين</small></div>
+    <div class="mrq-ks"><div><b>${numAr(open.length)}</b><small>قيد التنفيذ</small></div><div class="ok"><b>${numAr(doneN)}</b><small>مكتمل</small></div><div><b>${numAr(items.length)}</b><small>الإجمالي</small></div></div></div>
     ${open.length ? `<h3 class="sec-h">قيد التنفيذ (${numAr(open.length)})</h3>${open.map(x => wfCard(x, false)).join('')}` : ''}
     ${items.length > open.length ? `<h3 class="sec-h">المنتهية</h3>${items.filter(x => !open.includes(x)).map(x => wfCard(x, false)).join('')}` : ''}
     ${items.length ? '' : '<div class="card empty">لسه ما قدّمتش أي طلب</div>'}`;

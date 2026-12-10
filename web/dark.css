@@ -1007,6 +1007,20 @@
 :where(:root[data-theme=dark]) .dvx-got>summary{color:#aceac7}
 :where(:root[data-theme=dark]) .dvx-got>summary i{background:#1f3c2a}
 :where(:root[data-theme=dark]) .dvx-tm{background:#1d1526;border:1px solid #3d2e51;color:#c6a9ea}
+:where(:root[data-theme=dark]) .ac2-ttl h3{color:#cfbfed}
+:where(:root[data-theme=dark]) .ac2-ttl small{color:#b0aabd}
+:where(:root[data-theme=dark]) .ac2-ft{border-top:1px dashed #3c2c4e}
+:where(:root[data-theme=dark]) .ac2-chip{background:#231a32;color:#c6a9ea}
+:where(:root[data-theme=dark]) .ac2-chip.ok{background:#1d3828;color:#aceac7}
+:where(:root[data-theme=dark]) .ac2-seat{color:#b0aabd}
+:where(:root[data-theme=dark]) .ac2-seat b{color:#cfbfed}
+:where(:root[data-theme=dark]) .ac2-seat i{background:#2a1d39}
+:where(:root[data-theme=dark]) .mrq-ic{background:#271c36}
+:where(:root[data-theme=dark]) .mrq-t b{color:#cfbfed}
+:where(:root[data-theme=dark]) .mrq-t span{color:#b0aabd}
+:where(:root[data-theme=dark]) .mrq-meta>span{background:#22182f;color:#bfb4d0}
+:where(:root[data-theme=dark]) .mrq-wait b{color:#e9d0a6}
+:where(:root[data-theme=dark]) .mrq-done{color:#aceac7}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

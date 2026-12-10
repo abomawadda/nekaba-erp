@@ -653,7 +653,7 @@ function grantRequestHTML(g) {
       [4, 'تاريخ الواقعة', dt(g.event_date)],
       [4, 'المستفيد وصلته بالعضو', esc((g.subject_name || p.full_name || '') + (g.subject_relation ? ` (${g.subject_relation})` : ''))],
       [4, 'تاريخ قيد الطلب', dt(String(g.created_at || '').slice(0, 10))],
-      ...(g.decision ? [[4, 'سند الاعتماد', `قرار رقم (${esc(g.decision.decision_no)})`]] : []),
+      ...(g.decision && isStaff() ? [[4, 'سند الاعتماد', `قرار رقم (${esc(g.decision.decision_no)})`]] : []),
       [4, 'بيانات الصرف البنكي', g.cheque ? `شيك رقم ${esc(g.cheque.cheque_no || '—')} بتاريخ ${dt(g.cheque.issue_date)}` : 'لم يُصرف بعد'],
     ]) + `<div class="ed-sec">المستندات المطلوبة وموقف مراجعتها</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:38px">م</th><th>بيان المستند المطلوب</th><th class="c" style="width:150px">موقف الاستيفاء</th></tr></thead><tbody>${docsRows}</tbody></table>`
