@@ -1039,6 +1039,9 @@
 }:where(:root[data-theme=dark]) .lg-fi:focus-within .lg-fi-ic{color:#b193d3}
 :where(:root[data-theme=dark]) .lg-trust svg{color:#adeac4}
 :where(:root[data-theme=dark]) .m-row .ico-out{color:#e69e99}
+:where(:root[data-theme=dark]) .lg-pi:has(img){background:#1d1526!important}
+:where(:root[data-theme=dark]) .lg-cta i.lg-pi-cta:has(img){background:#1d1526!important}
+:where(:root[data-theme=dark]) .m-av.m-av-ph,:where(:root[data-theme=dark]) .mav:has(img.ph),:where(:root[data-theme=dark]) .fmc-av,:where(:root[data-theme=dark]) .lg-av,:where(:root[data-theme=dark]) .lg-pi:has(img),:where(:root[data-theme=dark]) .mp-av{background:#38284f!important}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
