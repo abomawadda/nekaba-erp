@@ -587,6 +587,18 @@ function bindPage(gridOnly) {
   const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; paintLdg(); };
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));
+  app.querySelectorAll('[data-act=offLog]').forEach(b => b.onclick = async () => { const r = await busy(b, () => call('SYS_GRANT_LOG', { days: 365 })); if (!r.success) return toast(r.message, true);
+    const A = { INSERT: ['إسناد', 'ok'], DELETE: ['سحب', 'bad'], UPDATE: ['تعديل', 'warn'] }, ts = v => v ? dt(String(v).slice(0, 16).replace('T', ' ')) : '';
+    openModal(`<h3>📜 سجل إسناد الصفات <small class="muted">(آخر سنة · ${numAr(r.items.length)} حركة)</small></h3>
+      <div class="gtw"><table class="pm"><thead><tr><th>التاريخ</th><th>الحركة</th><th>الشخص</th><th>الصفة</th><th>بواسطة</th></tr></thead><tbody>
+      ${r.items.map(x => `<tr><td>${ts(x.at)}</td><td><span class="pill ${(A[x.action] || ['', ''])[1]}">${(A[x.action] || [x.action])[0]}</span></td>
+        <td><b>${esc(x.full_name || '—')}</b>${x.job_id ? `<br><small class="mono">${esc(x.job_id)}</small>` : ''}</td>
+        <td>${esc(x.role)}${x.mfa ? ' 🔐' : ''}${x.until ? `<br><small class="muted">مؤقت حتى ${ts(x.until)}</small>` : ''}${x.note ? `<br><small class="muted">${esc(x.note)}</small>` : ''}</td>
+        <td>${esc(x.by || x.actor || 'النظام')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">لا حركات</td></tr>'}</tbody></table></div>
+      <div class="acts"><button class="btn sec" type="button" data-glp>🖨️ طباعة</button><button class="btn sec" type="button" data-close>إغلاق</button></div>`, m => {
+      m.querySelector('[data-glp]').onclick = () => { const w = window.open('', '_blank'); if (!w) return toast('اسمح بالنوافذ المنبثقة للطباعة', true);
+        w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>سجل إسناد الصفات</title><style>body{font-family:system-ui;padding:16px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #999;padding:5px;text-align:right}</style></head><body><h2>سجل إسناد الصفات الإدارية</h2>${m.querySelector('table').outerHTML}</body></html>`);
+        w.document.close(); w.print(); }; }, 'lg'); });
   app.querySelectorAll('[data-act=offNew]').forEach(b => b.onclick = () => openModal(officerForm(null), m => bindOfficerForm(m, null)));
   app.querySelectorAll('[data-offedit]').forEach(b => b.onclick = () => { const x = (S.officers || []).find(o => o.person_id === b.dataset.offedit); openModal(officerForm(x), m => bindOfficerForm(m, x)); });
   app.querySelectorAll('[data-act=tempNew]').forEach(b => b.onclick = () => openModal(tempForm(), bindTempForm));
