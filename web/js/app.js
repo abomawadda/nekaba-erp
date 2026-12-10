@@ -565,7 +565,7 @@ function loginView() {
           <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric" maxlength="4"'}>
           <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">👁</button></div>${isAdm ? '<small class="lg-caps" id="lfCaps" hidden>⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل</small>' : ''}</label>
         ${isAdm ? '' : `<label class="f"><span>رقم الموبايل المسجّل${t === 'emp' || t === 'retiree' ? '' : ' (للأعضاء)'}</span><input class="input" name="mobile" id="lfMob" inputmode="tel" maxlength="13" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>`}
-        ${isAdm ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
+        ${isAdm || t === 'emp' || t === 'retiree' ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
         <label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
@@ -642,16 +642,17 @@ function bindLogin() {
     if (kind === 'member' && (secret.length !== 4 || mobile.replace(/\D/g, '').length < 10)) return err(t === 'adm' ? 'دخول الأعضاء من «دخول الأعضاء» بالرقم الوظيفي وآخر 4 من القومي والموبايل.' : 'اكتب آخر 4 أرقام من القومي ورقم الموبايل المسجّل (11 رقماً).');
     const btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
     const r = await busy(btn, () => call(kind === 'staff' ? 'LOGIN_ADMIN' : kind === 'member' ? 'LOGIN_MEMBER' : 'LOGIN_GUEST',
-      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret, mobile } : { memberNo: id.toUpperCase(), secret }));
+      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret, mobile, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : { memberNo: id.toUpperCase(), secret }));
     btn.textContent = 'دخول';
     if (!r.success && r.need2fa) { const bx = $('#lfOtpBox'); if (bx) { bx.hidden = false; setTimeout(() => $('#lfOtp') && $('#lfOtp').focus(), 50); } return err(r.message); }
     if (!r.success) return err(r.message || 'تعذّر الدخول. حاول مرة أخرى.');
     if (r.newDevice) setTimeout(() => toast('⚠️ دخول من جهاز جديد — سُجّل في «حسابي ← الأمان». لو لم تكن أنت غيّر كلمة المرور فوراً.', true), 1500);
     S.need2faSetup = !!r.need2faSetup; S.mfaDeadline = r.mfaDeadline || ''; S.mfaBlocked = !!r.mfaBlocked;
-    saveSession(r.token, kind, remember);
+    const sk = r.kind || kind;   // المسئول المُفعَّل على رقمه الوظيفي يدخل بجلسة إدارة
+    saveSession(r.token, sk, remember);
     S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
     let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
-    location.hash = back && !S.mfaBlocked ? back : kind === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    location.hash = back && !S.mfaBlocked ? back : sk === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
     try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
@@ -906,6 +907,7 @@ function usersView() {
       { t: 'التحقق بخطوتين', v: u => u.totp ? '<span class="pill ok">🔐 مفعّل</span>' : u.mfa_needed ? '<span class="pill bad">مطلوب — غير مفعّل</span>' : '<span class="muted">—</span>', raw: u => u.totp ? 'مفعّل' : u.mfa_needed ? 'مطلوب' : '' },
       { t: 'آخر دخول', v: u => u.last_login ? dt(String(u.last_login).slice(0, 16).replace('T', ' ')) : '<span class="muted">لم يدخل</span>', raw: u => u.last_login || '' },
     ], users, { title: '🔐 المستخدمون', file: 'users', attr: u => `data-user="${esc(u.username)}"`, empty: 'لا مستخدمين' })}
+    ${officersCard()}
     ${tempRolesCard(users)}
     <div class="card"><div class="rl-hd"><h2>🎭 الأدوار والمهام <span class="pill">${numAr(roles.length)}</span></h2><button class="btn sm" data-act="roleNew">+ دور جديد</button></div>
       <div class="muted" style="font-size:13px">كل مستخدم عضو موظف يدخل باسم مستخدم وكلمة سر، وتُضاف له مهام الدور فوق صلاحياته كعضو. 🔐 = يتطلب تحققاً بخطوتين.</div>
@@ -963,6 +965,55 @@ async function openUserDetail(u) {
     m.querySelectorAll('[data-udt]').forEach(b => b.onclick = () => { m.querySelectorAll('[data-udt]').forEach(y => y.classList.toggle('on', y === b)); m.querySelectorAll('[data-udp]').forEach(p => p.hidden = p.dataset.udp !== b.dataset.udt); });
     m.querySelector('[data-act=userEdit]').onclick = () => openModal(userForm(u), () => bindUserForm(u));
   });
+}
+// ───────── تحديد المختصين: صلاحيات على الرقم الوظيفي بدون حساب جديد ─────────
+function officersCard() {
+  const xs = S.officers || [], roles = ((S.sys || {}).roles || []);
+  const rn = c => (roles.find(r => r.code === c) || {}).name || c, mfa = c => !!(roles.find(r => r.code === c) || {}).mfa;
+  return `<div class="card"><div class="rl-hd"><h2>🧑‍💼 تحديد المختصين <span class="pill">${numAr(xs.length)}</span></h2><button class="btn sm" data-act="offNew">+ تحديد مختص</button></div>
+    <div class="muted" style="font-size:13px">تُفعَّل الصلاحيات على <b>الرقم الوظيفي</b> مباشرة بدون إنشاء حساب جديد: يدخل المختص كعادته برقمه الوظيفي فتظهر له لوحة مهامه، ويُنبَّه لتفعيل التحقق بخطوتين.</div>
+    ${xs.length ? `<div class="ofl">${xs.map(x => `<div class="ofl-it"><div class="ofl-av">${esc((x.full_name || '؟').trim()[0])}</div>
+      <div class="ofl-b"><b>${esc(x.full_name)}</b><small class="muted"><span class="mono">${esc(x.job_id || '')}</span>${x.workplace ? ' · ' + esc(x.workplace) : ''}${x.username ? ' · حساب: <span dir="ltr">' + esc(x.username) + '</span>' : ''}</small>
+        <div class="ofl-r">${(x.roles || []).map(c => `<span class="pill ${c === 'SYS_ADMIN' ? 'bad' : 'ok'}">${esc(rn(c))}${mfa(c) ? ' 🔐' : ''}</span>`).join(' ')}</div>
+        <small>${x.totp ? '<span class="ok-t">🔐 التحقق بخطوتين مفعّل</span>' : x.mfa_needed ? '<span class="bad-t">⚠️ لم يفعّل التحقق بخطوتين — مطلوب لصفته</span>' : '<span class="muted">التحقق بخطوتين غير مفعّل</span>'}
+          · ${x.last_login ? 'آخر دخول ' + dt(String(x.last_login).slice(0, 10)) : 'لم يدخل بعد'}</small></div>
+      <button class="btn sm sec" data-offedit="${esc(x.person_id)}">✏️</button></div>`).join('')}</div>` : '<div class="empty">لم يُحدَّد مختصون بعد</div>'}</div>`;
+}
+function officerForm(x) {
+  const roles = ((S.sys || {}).roles || []).filter(r => r.kind !== 'member' && !['MEMBER', 'NON_MEMBER', 'FORMER_MEMBER'].includes(r.code)), has = c => x && (x.roles || []).includes(c);
+  return `<div class="dvof-hd"><span>🧑‍💼</span><div><h3>${x ? 'صلاحيات ' + esc(x.full_name) : 'تحديد مختص'}</h3><small>${x ? 'الرقم الوظيفي ' + esc(x.job_id || '') : 'ابحث بالاسم أو الرقم الوظيفي أو القومي'}</small></div></div>
+    <form id="ofF">${x ? `<input type="hidden" name="personId" value="${esc(x.person_id)}">` : `
+      <label class="f"><span>الموظف *</span><input class="input" id="ofQ" placeholder="🔎 اسم أو رقم وظيفي أو رقم قومي" autocomplete="off"></label>
+      <div id="ofRes" class="ofres"></div><input type="hidden" name="personId">`}
+      <div class="f"><span class="muted" style="font-size:13px">الصفة / الأدوار</span><div class="rolebox">${roles.map(r => `<label><input type="checkbox" name="role" value="${esc(r.code)}" ${has(r.code) ? 'checked' : ''}><span><b>${esc(r.name)}</b>${r.mfa ? ' 🔐' : ''}${r.description ? `<small class="muted" style="display:block">${esc(r.description)}</small>` : ''}</span></label>`).join('')}</div></div>
+      <div id="sodw">${sodWarn((x && x.roles) || [])}</div>
+      <label class="f"><span>ملاحظة / سند الإسناد</span><input class="input" name="note" placeholder="مثال: قرار المجلس رقم …"></label>
+      <div class="alert">🔐 بعد الحفظ يصل للمختص إشعار بصفته، ويُطلب منه تفعيل التحقق بخطوتين من «حسابي ← الأمان». الأدوار 🔐 تتوقف بدونه بعد المهلة.</div>
+      <div id="ferr"></div><div class="acts"><button class="btn" type="submit">💾 حفظ</button>${x ? '<button class="btn bad" type="button" data-offrm>سحب كل الصلاحيات</button>' : ''}<button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function bindOfficerForm(m, x) {
+  const f = m.querySelector('#ofF'), q = f.querySelector('#ofQ');
+  f.querySelectorAll('[name=role]').forEach(c => c.onchange = () => { f.querySelector('#sodw').innerHTML = sodWarn([...f.querySelectorAll('[name=role]:checked')].map(i => i.value)); });
+  if (q) { let tm; q.oninput = () => { clearTimeout(tm); const v = toEnDigits(q.value.trim()); if (v.length < 2) return f.querySelector('#ofRes').innerHTML = '';
+    tm = setTimeout(async () => { const r = await call('SEARCH_PERSONS', { q: v, limit: 8 }); if (!r.success) return;
+      f.querySelector('#ofRes').innerHTML = (r.items || []).slice(0, 8).map(p => `<button type="button" data-pid="${p.id}"><b>${esc(p.full_name)}</b><small class="mono">${esc(p.job_id || '')}</small></button>`).join('') || '<div class="muted">لا نتائج</div>';
+      f.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => { f.personId.value = b.dataset.pid; f.querySelectorAll('[data-pid]').forEach(y => y.classList.toggle('on', y === b));
+        const ex = (S.officers || []).find(o => o.person_id === b.dataset.pid); if (ex) f.querySelectorAll('[name=role]').forEach(c => c.checked = (ex.roles || []).includes(c.value)); }); }, 300); }; setTimeout(() => q.focus(), 50); }
+  const save = async (roles, btn) => { if (!f.personId.value) return f.querySelector('#ferr').innerHTML = '<div class="alert bad">اختر الموظف من نتائج البحث.</div>';
+    const r = await busy(btn, () => call('SYS_OFFICER_SAVE', { personId: f.personId.value, roles, note: f.note.value.trim() }));
+    if (!r.success) return f.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
+    closeModal(); toast(r.changed ? (roles.length ? 'تم تفعيل الصلاحيات على الرقم الوظيفي ✓ — وصل له إشعار' : 'تم سحب الصلاحيات ✓') : 'لا تغيير'); render(); };
+  f.onsubmit = e => { e.preventDefault(); save([...f.querySelectorAll('[name=role]:checked')].map(i => i.value), f.querySelector('[type=submit]')); };
+  const rm = f.querySelector('[data-offrm]'); if (rm) rm.onclick = async () => { if (await uiConfirm({ title: 'سحب الصلاحيات', msg: `سحب كل الصفات الإدارية من ${x.full_name}؟ سيبقى حسابه كعضو.`, tone: 'bad', okText: 'سحب' })) save([], rm); };
+  m.querySelector('[data-close]').onclick = closeModal;
+}
+// صفتي في المنظومة — تظهر في «حسابي» لمن له دور إداري
+function myRolesHTML() {
+  const x = S.myRoles; if (!x || !(x.items || []).length) return '';
+  const d = x.mfaDeadline ? Math.max(0, Math.ceil((new Date(x.mfaDeadline) - Date.now()) / 864e5)) : 0;
+  return `<div class="card myr"><h2>🧑‍💼 صفتي في المنظومة</h2><div class="myr-l">${x.items.map(r => `<div class="myr-it"><b>${esc(r.name)}${r.mfa ? ' 🔐' : ''}</b>${r.description ? `<small>${esc(r.description)}</small>` : ''}<small class="muted">${r.at ? 'منذ ' + dt(String(r.at).slice(0, 10)) : ''}${r.until ? ' · حتى ' + dt(String(r.until).slice(0, 10)) : ''}</small></div>`).join('')}</div>
+    ${x.totp ? '<div class="alert ok">🔐 التحقق بخطوتين مفعّل — حسابك محمي.</div>'
+      : `<div class="alert ${x.mfaOk ? 'warn' : 'bad'}">🔐 <b>مهم:</b> صفتك تتيح لك بيانات وإجراءات حساسة، لذا يجب تفعيل <b>التحقق بخطوتين</b> من قسم «الأمان» بالأسفل.${x.mfaNeeded ? (x.mfaOk ? ` بدونه تتوقف صلاحياتك بعد ${numAr(d)} يوم.` : ' صلاحياتك الحساسة <b>موقوفة</b> حتى التفعيل.') : ''}</div>`}</div>`;
 }
 function tempRolesCard(users) {
   const rows = users.flatMap(u => (u.temp || []).map(t => ({ ...t, user: u.username })));
@@ -2917,8 +2968,8 @@ function bindFamForm(m, personId) {
 
 // ───────── حسابي ─────────
 function accountView() {
-  return `<div class="card"><h2>⚙️ حسابي</h2>
-      ${isStaff() ? `${S.me.mustChange ? '<div class="alert warn">لازم تغيّر كلمة المرور المؤقتة دلوقتي.</div>' : ''}
+  return `${S.kind === 'staff' ? myRolesHTML() : ''}<div class="card"><h2>⚙️ حسابي</h2>
+      ${isStaff() && S.me.username ? `${S.me.mustChange ? '<div class="alert warn">لازم تغيّر كلمة المرور المؤقتة دلوقتي.</div>' : ''}
       <form id="pw"><label class="f"><span>كلمة المرور الحالية</span><input class="input" type="password" name="oldPassword" required></label>
         <label class="f"><span>كلمة المرور الجديدة (8 أحرف على الأقل)</span><input class="input" type="password" name="newPassword" minlength="8" required></label>
         <div id="ferr"></div><button class="btn" type="submit">تغيير كلمة المرور</button></form>`
@@ -9072,7 +9123,7 @@ async function render() {
   }
   else if (h.startsWith('#/users')) {
     title = 'المستخدمون والصلاحيات'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const r = await call('SYS_USERS'); if (!r.success) return toast(r.message, true); S.sys = r; body = usersView();
+    const [r, of] = await Promise.all([call('SYS_USERS'), call('SYS_OFFICERS')]); if (!r.success) return toast(r.message, true); S.sys = r; S.officers = of.success ? of.items : []; body = usersView();
   }
   else if (h.startsWith('#/audit')) {
     title = 'سجل التدقيق'; app.innerHTML = shell(title, '<div class="spin"></div>');
@@ -9159,7 +9210,7 @@ async function render() {
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
   else if (h.startsWith('#/profile')) { title = 'ملفي'; body = S.me.profile ? updBanner() + myProfileView(S.me.profile) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
   else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
-  else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
+  else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; if (S.kind === 'staff') { const mr = await call('SYS_MY_ROLES'); S.myRoles = mr.success ? mr : null; } body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
     if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
     if (!S.retDue && can('profile.movement')) { const q = await call('PADM_RETIRE_QUEUE'); S.retDue = q.success ? q.items : []; }
@@ -9563,6 +9614,8 @@ function bindPage(gridOnly) {
   const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; paintLdg(); };
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));
+  app.querySelectorAll('[data-act=offNew]').forEach(b => b.onclick = () => openModal(officerForm(null), m => bindOfficerForm(m, null)));
+  app.querySelectorAll('[data-offedit]').forEach(b => b.onclick = () => { const x = (S.officers || []).find(o => o.person_id === b.dataset.offedit); openModal(officerForm(x), m => bindOfficerForm(m, x)); });
   app.querySelectorAll('[data-act=tempNew]').forEach(b => b.onclick = () => openModal(tempForm(), bindTempForm));
   app.querySelectorAll('[data-tempend]').forEach(b => b.onclick = async () => { const [username, role] = b.dataset.tempend.split('|');
     if (!confirm('إنهاء هذا التكليف الآن؟')) return; const r = await call('SYS_ROLE_TEMP_END', { username, role }); if (!r.success) return toast(r.message, true); toast('انتهى التكليف ✓'); render(); });

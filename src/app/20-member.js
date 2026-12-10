@@ -1454,8 +1454,8 @@ function bindFamForm(m, personId) {
 
 // ───────── حسابي ─────────
 function accountView() {
-  return `<div class="card"><h2>⚙️ حسابي</h2>
-      ${isStaff() ? `${S.me.mustChange ? '<div class="alert warn">لازم تغيّر كلمة المرور المؤقتة دلوقتي.</div>' : ''}
+  return `${S.kind === 'staff' ? myRolesHTML() : ''}<div class="card"><h2>⚙️ حسابي</h2>
+      ${isStaff() && S.me.username ? `${S.me.mustChange ? '<div class="alert warn">لازم تغيّر كلمة المرور المؤقتة دلوقتي.</div>' : ''}
       <form id="pw"><label class="f"><span>كلمة المرور الحالية</span><input class="input" type="password" name="oldPassword" required></label>
         <label class="f"><span>كلمة المرور الجديدة (8 أحرف على الأقل)</span><input class="input" type="password" name="newPassword" minlength="8" required></label>
         <div id="ferr"></div><button class="btn" type="submit">تغيير كلمة المرور</button></form>`
