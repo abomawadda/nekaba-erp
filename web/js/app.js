@@ -5690,7 +5690,7 @@ function dvbMyTripsHTML() {
   const l = (S.dvbMy || []).map(m => ({ ...m, ot: m.ot || m.offer_title })), act = l.filter(m => !['ملغى', 'مستلم'].includes(m.status)), got = l.filter(m => m.status === 'مستلم');
   if (!l.length) return '';
   return `<div class="act-sec"><h3>📱 الأجهزة المحجوزة <small>${numAr(act.length + got.length)}</small><a href="#/devices" class="btn sm sec" style="margin-inline-start:auto;text-decoration:none">عروض الأجهزة</a></h3>
-    ${act.map(dvbMineCard).join('')}${got.length ? `<details class="dvsec"${act.length ? '' : ' open'}><summary class="mut">✅ أجهزة استلمتها (${numAr(got.length)})</summary>${got.map(dvbMineCard).join('')}</details>` : ''}
+    ${act.map(dvbMineCard).join('')}${got.length ? `<details class="dvx-got"${act.length ? '' : ' open'}><summary>✅ أجهزة استلمتها <i>${numAr(got.length)}</i></summary>${got.map(dvbMineCard).join('')}</details>` : ''}
     ${act.length || got.length ? '' : '<div class="tk-empty"><i>📱</i><b>لا توجد أجهزة محجوزة حالياً</b></div>'}</div>`;
 }
 // بطاقة حجز الأجهزة في رئيسية العضو: طلباتي الجارية أو العرض المفتوح
@@ -5703,24 +5703,34 @@ function dvbHomeCard() {
     ${open.length ? open.map(f => `<a class="m-note" href="#/devices"><span>🛍️</span><div><b>${esc(f.title)} — الحجز مفتوح</b><small>${numAr((f.items || []).length)} جهاز متاح بالتقسيط${f.close_at ? ' · الحجز حتى ' + esc(String(f.close_at).slice(0, 10)) : ''}</small></div><i>‹</i></a>`).join('')
       : mine.length ? '' : '<a class="m-note" href="#/devices"><span>📱</span><div><b>لا يوجد عرض مفتوح الآن</b><small>نبلغك فور فتح الحجز على عروض الأجهزة</small></div><i>‹</i></a>'}</div>`;
 }
+// تاريخ كامل بالعربية: «الخميس ١٠ ديسمبر ٢٠٢٦ · ٤:٤٦ م»
+const dvbDate = (v, short) => { if (!v) return ''; const d = new Date(v); if (isNaN(d)) return '';
+  const o = short ? { day: 'numeric', month: 'short', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+  return `<span class="dvx-dt"><bdi>${d.toLocaleDateString('ar-EG', o)}</bdi>${short ? '' : `<bdi class="dvx-tm">${d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</bdi>`}</span>`; };
+const DVX_ST = { 'طلب': ['📝', 'طلبك مسجّل', 'في انتظار تأكيد الحجز بعد غلق العرض', 'v'], 'مؤكد': ['✅', 'تم تأكيد حجزك', 'الشركة تجهّز جهازك الآن', 'g'],
+  'جاهز للاستلام': ['📦', 'جاهز للاستلام', 'توجّه للاستلام ومعك بطاقة الرقم القومي', 'b'], 'مستلم': ['🎉', 'تم الاستلام', 'مبروك الجهاز الجديد', 'g'],
+  'انتظار': ['⏳', 'في قائمة الانتظار', 'نبلغك فوراً إذا أصبح جهاز متاحاً حسب ترتيبك', 'y'], 'ملغى': ['✖', 'ملغى', '', 'r'] };
 function dvbMineCard(m) {
-  const k = DVB_STEPS.indexOf(m.status);
-  const head = `<div class="dvm-t">${dvbIcon(m.item.type_code)} <b>${dvbName(m.item)}</b>${m.ot ? ` <small class="mut">· ${esc(m.ot)}</small>` : ''}</div>`;
-  if (m.status === 'ملغى') return `<div class="dvm off"><b>${dvbName(m.item)}</b> ${dvbPill('ملغى')}<div class="mut">${esc(m.cancel_reason || '')}</div></div>`;
-  if (m.status === 'انتظار') return `<div class="dvm wt">${head}<div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
-      <div style="flex:1"><b>أنت على قائمة الانتظار</b><div class="mut">${dvbTs(m.requested_at)}</div></div></div>${dvbPriceBox(m)}
-      <div class="dvm-note">سنبلغك فوراً إذا أصبح جهاز متاحاً لك حسب ترتيبك.</div>
-      <button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">انسحاب من القائمة</button></div>`;
-  return `<div class="dvm">${head}<div class="dvm-r"><div class="dvm-n"><small>ترتيبك</small><b>#${m.rank}</b></div>
-      <div style="flex:1"><b>${m.status === 'طلب' ? 'طلبك مسجّل' : m.status === 'مؤكد' ? 'تم تأكيد حجزك ✅' : m.status === 'جاهز للاستلام' ? 'جاهز للاستلام 📦' : 'تم الاستلام 🎉'}</b>
-      <div class="mut">${dvbTs(m.requested_at)}</div><div class="mut">${dvbPlanTxt(m.item.plan)}</div></div></div>
+  const it = m.item || {}, pl = it.plan || {}, st = DVX_ST[m.status] || ['•', m.status, '', 'v'], k = DVB_STEPS.indexOf(m.status);
+  const art = `<div class="dvx-im">${dvbImg({ ...it, image_url: it.image_url })}</div>`;
+  const head = `<div class="dvx-hd">${art}<div class="dvx-ttl"><small>${esc(it.brand || '')}${m.ot ? ' · ' + esc(m.ot) : ''}</small><b>${esc(it.product || '')}</b>
+      <div class="dvx-tags">${it.capacity ? `<span>${esc(it.capacity)}</span>` : ''}${m.req_no ? `<span class="mono" dir="ltr">${esc(m.req_no)}</span>` : ''}</div></div>
+    ${m.status === 'ملغى' ? '' : `<div class="dvx-rk"><small>${m.status === 'انتظار' ? 'في الانتظار' : 'ترتيبك'}</small><b><bdi dir="ltr">#${numAr(m.status === 'انتظار' && m.wait_pos ? m.wait_pos : m.rank)}</bdi></b></div>`}</div>`;
+  if (m.status === 'ملغى') return `<div class="dvx off">${head}<div class="dvx-st r"><i>${st[0]}</i><div><b>الطلب ملغى</b>${m.cancel_reason ? `<small>${esc(m.cancel_reason)}</small>` : ''}</div></div></div>`;
+  const inst = +pl.months > 1, cells = [['💰', 'إجمالي السعر', `${dvbN(it.total_price)} <i>ج</i>`],
+    inst ? ['🗓️', 'نظام السداد', `${numAr(pl.months)} شهر`] : ['💵', 'نظام السداد', 'نقداً'],
+    ...(inst ? [['⬇️', 'المقدم', `${dvbN(pl.down)} <i>ج</i>`], ['🔁', 'القسط الشهري', `${dvbN(pl.inst)} <i>ج</i> <small>× ${numAr(pl.months - 1)}</small>`]] : [])];
+  const dates = [m.requested_at, m.confirmed_at, m.ready_at, m.delivered_at], lbl = ['تم الطلب', 'تم التأكيد', 'جاهز للاستلام', 'استُلم'];
+  const steps = m.status === 'انتظار' ? '' : `<div class="dvx-flow">${lbl.map((t, i) => `<div class="${i < k ? 'done' : i === k ? 'cur' : ''}"><i>${i <= k ? '✓' : numAr(i + 1)}</i><b>${t}</b>${i <= k && dates[i] ? `<small>${dvbDate(dates[i], true)}</small>` : ''}</div>`).join('')}</div>`;
+  return `<div class="dvx ${st[3]}">${head}
+    <div class="dvx-st ${st[3]}"><i>${st[0]}</i><div><b>${st[1]}</b><small>${st[2]}</small></div></div>
+    ${steps}
+    <div class="dvx-g">${cells.map(([ic, t, v]) => `<div><small>${ic} ${t}</small><b>${v}</b></div>`).join('')}</div>
+    <div class="dvx-when"><span>🕒 تاريخ الحجز</span>${dvbDate(m.requested_at)}</div>
+    ${m.status === 'مستلم' ? `<div class="dvx-when ok"><span>📦 تاريخ الاستلام</span>${dvbDate(m.delivered_at)}</div>${m.imei ? `<div class="dvx-when"><span>🔢 IMEI</span><bdi class="mono">${esc(m.imei)}</bdi></div>` : ''}` : ''}
     ${dvbPriceBox(m)}
-    <div class="dvm-st">${DVB_STEPS.map((s, i) => `<span class="${i <= k ? 'on' : ''}"></span>`).join('')}</div>
-    <div class="dvm-lb"><span>تم الطلب</span><span>تم التأكيد</span><span>جاهز للاستلام</span><span>استُلم</span></div>
-    ${m.status === 'طلب' ? '<div class="dvm-note">⏳ بعد غلق الحجز يُسجَّل طلبك على نظام الشركة ويصلك إشعار التأكيد.</div>' : ''}
-    ${m.status === 'جاهز للاستلام' ? '<div class="dvm-note">📦 جهازك جاهز — توجّه للاستلام ومعك بطاقة الرقم القومي.</div>' : ''}
-    ${m.status === 'مستلم' ? `<div class="dvm-note">✅ استلمت الجهاز${m.delivered_at ? ' في ' + dvbTs(m.delivered_at) : ''}${m.imei ? ` · IMEI <bdi class="mono">${esc(m.imei)}</bdi>` : ''}</div>` : ''}
-    ${['طلب', 'مؤكد'].includes(m.status) ? `<button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">إلغاء الطلب</button>` : ''}</div>`;
+    ${['طلب', 'مؤكد'].includes(m.status) ? `<div class="dvx-ac"><button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">إلغاء الطلب</button></div>` : ''}
+    ${m.status === 'انتظار' ? `<div class="dvx-ac"><button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">انسحاب من القائمة</button></div>` : ''}</div>`;
 }
 const DVB_TERMS = [
   'هذه الخدمة مقدَّمة من النقابة <b>للتنظيم والتيسير فقط</b>، لتسهيل حصول الأعضاء على الأجهزة بمرونة.',
