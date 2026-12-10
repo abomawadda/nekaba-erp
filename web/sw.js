@@ -1,7 +1,7 @@
 // خدمة العمل (PWA): واجهة المنصة تفتح بسرعة وتشتغل بنت ضعيف.
 // القاعدة: لا تخزين لأي طلب للخادم (erp-api / أي POST) — البيانات دائماً حية من الخادم.
 // ملفات الواجهة: الشبكة أولاً ثم النسخة المحفوظة (علشان التحديثات توصل فوراً)؛ الخطوط والصور: المحفوظ أولاً.
-const VERSION = 'nekaba-v174';
+const VERSION = 'nekaba-v175';
 const SHELL = ['/', '/index.html', '/app.css', '/dark.css', '/js/theme.js', '/js/app.js', '/js/config.js', '/js/reayati.js', '/js/medical.js', '/js/social.js', '/js/natid.js', '/js/splash.js', '/js/drafts.js', '/img/av/man.webp', '/img/av/woman.webp', '/img/av/boy.webp', '/img/av/girl.webp', '/img/av/oldman.webp', '/img/av/oldwoman.webp', '/img/medical/art-m.webp', '/img/medical/art-f.webp', '/img/medical/art-hosp.webp', '/img/medical/art-pharm.webp', '/manifest.webmanifest',
   '/img/logo-union.png', '/img/icon-192.png', '/img/icon-512.png'];
 
@@ -26,4 +26,21 @@ self.addEventListener('fetch', e => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then(hit => hit || caches.match('/index.html'))));
+});
+
+// ── إشعارات Push: تظهر والتطبيق مقفول، والضغط يفتح الصفحة المطلوبة ──
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'نقابتي', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'نقابتي', {
+    body: d.body || '', icon: '/img/icon-192.png', badge: '/img/icon-192.png', dir: 'rtl', lang: 'ar',
+    tag: d.tag || undefined, data: { link: d.link || '#/notifications' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const link = (e.notification.data && e.notification.data.link) || '#/notifications';
+  const url = new URL('/' + (link.startsWith('#') ? link : '#/notifications'), self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (new URL(c.url).origin === self.location.origin && 'focus' in c) { c.navigate ? c.navigate(url).catch(() => {}) : null; return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

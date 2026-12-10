@@ -640,7 +640,7 @@ function homeView() {
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
       ${S.homeTrack == null ? '<div class="skel-card"></div>' : open.length ? open.slice(0, 3).map(trackItem).join('') : '<div class="m-empty"><span>✅</span><b>لا توجد طلبات جارية</b><small>أي منحة أو حجز تقدّمه يظهر هنا بمراحله</small></div>'}</div>
     </div><div class="m-col">
-    ${c.percent < 100 ? `<a class="m-note" href="#/profile"><span>🪪</span><div><b>أكمل ملفك (${numAr(c.percent)}%)</b><small>${c.missing.slice(0, 3).map(esc).join('، ')}${c.missing.length > 3 ? '…' : ''}</small></div><i>‹</i></a>` : ''}
+    ${pushCard(true)}${c.percent < 100 ? `<a class="m-note" href="#/profile"><span>🪪</span><div><b>أكمل ملفك (${numAr(c.percent)}%)</b><small>${c.missing.slice(0, 3).map(esc).join('، ')}${c.missing.length > 3 ? '…' : ''}</small></div><i>‹</i></a>` : ''}
     ${(S.homeNews || []).length ? `<div class="m-sec"><div class="m-sec-hd"><h3>أحدث الأخبار</h3><a href="#/news">الكل</a></div><div class="card" style="margin:0">${S.homeNews.map(n => newsItem(n, false)).join('')}</div></div>` : ''}</div></div>
     ${window.SOC ? window.SOC.homeHTML() : ''}${installed() ? '' : installCard()}`;
 }

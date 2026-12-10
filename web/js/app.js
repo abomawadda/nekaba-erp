@@ -2244,7 +2244,7 @@ function homeView() {
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
       ${S.homeTrack == null ? '<div class="skel-card"></div>' : open.length ? open.slice(0, 3).map(trackItem).join('') : '<div class="m-empty"><span>✅</span><b>لا توجد طلبات جارية</b><small>أي منحة أو حجز تقدّمه يظهر هنا بمراحله</small></div>'}</div>
     </div><div class="m-col">
-    ${c.percent < 100 ? `<a class="m-note" href="#/profile"><span>🪪</span><div><b>أكمل ملفك (${numAr(c.percent)}%)</b><small>${c.missing.slice(0, 3).map(esc).join('، ')}${c.missing.length > 3 ? '…' : ''}</small></div><i>‹</i></a>` : ''}
+    ${pushCard(true)}${c.percent < 100 ? `<a class="m-note" href="#/profile"><span>🪪</span><div><b>أكمل ملفك (${numAr(c.percent)}%)</b><small>${c.missing.slice(0, 3).map(esc).join('، ')}${c.missing.length > 3 ? '…' : ''}</small></div><i>‹</i></a>` : ''}
     ${(S.homeNews || []).length ? `<div class="m-sec"><div class="m-sec-hd"><h3>أحدث الأخبار</h3><a href="#/news">الكل</a></div><div class="card" style="margin:0">${S.homeNews.map(n => newsItem(n, false)).join('')}</div></div>` : ''}</div></div>
     ${window.SOC ? window.SOC.homeHTML() : ''}${installed() ? '' : installCard()}`;
 }
@@ -9505,11 +9505,57 @@ async function refreshNtf() {
   const n = (+r.unread || 0) + (r.tasks || []).reduce((a, t) => a + +t.count, 0);
   S.ntf = r; if (n !== S.ntfCount) { S.ntfCount = n; const b = document.querySelector('.top .bell'); if (b) b.outerHTML = `<a href="#/notifications" class="bell" title="الإشعارات">🔔${n ? `<span class="badge">${n > 9 ? '9+' : n}</span>` : ''}</a>`; }
 }
+// ── إشعارات Push: تصل العضو والتطبيق مقفول (الاشتراك لكل جهاز، والإرسال من الخادم erp-push) ──
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = s => { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushSub() { try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch (_) { return null; } }
+// الحالة: na غير مدعوم · ios يلزم التثبيت أولاً · denied مرفوض · off · on
+async function pushState() {
+  if (!S.me || !S.me.profile) return 'na';
+  if (!pushOK()) return isIOS() && !isStandalone() ? 'ios' : 'na';
+  if (Notification.permission === 'denied') return 'denied';
+  return Notification.permission === 'granted' && await pushSub() ? 'on' : 'off';
+}
+const pushPayload = sub => { const j = sub.toJSON(); return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, ua: navigator.userAgent.slice(0, 200) }; };
+async function pushEnable() {
+  if (!pushOK()) return toast(isIOS() && !isStandalone() ? 'على الآيفون: ثبّت المنصة على الشاشة الرئيسية الأول (من Safari) وافتحها من أيقونتها، وبعدين فعّل الإشعارات' : 'المتصفح ده مش بيدعم الإشعارات — جرّب Chrome', true);
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { S.pushSt = await pushState(); render(); return toast('لازم توافق على الإشعارات من نافذة المتصفح', true); }
+  const k = await call('NTF_PUSH_KEY'); if (!k.success || !k.key) return toast(k.message || 'الخدمة غير جاهزة حالياً', true);
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.key) });
+    const r = await call('NTF_PUSH_SUB', pushPayload(sub)); if (!r.success) return toast(r.message, true);
+    S.pushSt = 'on'; toast('تمام ✓ الإشعارات هتوصلك على الجهاز ده حتى والتطبيق مقفول'); render();
+  } catch (e) { toast('تعذّر تفعيل الإشعارات على الجهاز ده', true); }
+}
+async function pushDisable(silent) {
+  const sub = await pushSub(); if (!sub) return;
+  if (S.token) await call('NTF_PUSH_UNSUB', { endpoint: sub.endpoint }).catch(() => {});
+  try { await sub.unsubscribe(); } catch (_) {}
+  S.pushSt = 'off'; if (!silent) { toast('اتوقفت الإشعارات على الجهاز ده'); render(); }
+}
+// بعد الدخول: يربط اشتراك الجهاز (إن وُجد) بالعضو الحالي — مرة واحدة لكل جلسة
+async function pushSync() {
+  S.pushSt = await pushState();
+  if (S.pushSt === 'on' && !S.pushSynced) { const sub = await pushSub(); if (sub) { S.pushSynced = 1; call('NTF_PUSH_SUB', pushPayload(sub)); } }
+}
+function pushCard(home) {
+  const st = S.pushSt; if (!st || st === 'on' && home || st === 'na' && home) return '';
+  if (home) { try { if (localStorage.getItem('nk_push_skip') === '1') return ''; } catch (_) {} }
+  const box = (ic, t, sub, btns) => `<div class="card push-card"><span class="pc-ic">${ic}</span><div class="pc-tx"><b>${t}</b><small>${sub}</small></div>${btns ? `<div class="pc-bt">${btns}</div>` : ''}</div>`;
+  if (st === 'on') return box('🔔', 'الإشعارات مفعّلة على الجهاز ده', 'هيوصلك تذكير الرحلة وجاهزية الجهاز والمنح حتى والتطبيق مقفول', '<button class="btn sm sec" data-act="pushTest">تجربة</button><button class="btn sm sec" data-act="pushOff">إيقاف</button>');
+  if (st === 'ios') return box('📲', 'فعّل الإشعارات على الآيفون', 'من Safari: زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، وافتح المنصة من أيقونتها وارجع هنا');
+  if (st === 'denied') return box('🔕', 'الإشعارات مقفولة من المتصفح', 'افتح إعدادات الموقع في المتصفح (🔒 جنب العنوان) ← الإشعارات ← سماح، وبعدين ارجع هنا');
+  if (st === 'na') return box('ℹ️', 'إشعارات الموبايل', 'المتصفح ده مش بيدعمها — افتح المنصة من Chrome أو ثبّتها على الموبايل');
+  return box('🔔', 'خلّي الإشعارات توصلك على الموبايل', 'تذكير الرحلة، جهازك جاهز، ردّ المنحة… حتى والتطبيق مقفول', `<button class="btn sm" data-act="pushOn">تفعيل</button>${home ? '<button class="btn sm sec" data-act="pushSkip">لاحقاً</button>' : ''}`);
+}
 function notificationsView() {
   const r = S.ntf || {}, ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000);
     return m < 60 ? `من ${Math.max(m, 1)} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : dt(String(d).slice(0, 10)); };
   const tasks = isStaff() || isOfficer() ? (r.tasks || []) : [];   // مهام الإدارة لا تظهر في تطبيق العضو
-  return `${tasks.length ? `<div class="card"><h2>📌 مهام مستنياك</h2>${tasks.map(t => `<a class="kv task ${t.level || ''}" href="${esc(t.link)}" style="text-decoration:none;color:inherit"><span>${esc(t.title)}</span><span class="pill ${t.level === 'bad' ? 'bad' : 'warn'}">${t.count}</span></a>`).join('')}</div>` : ''}
+  return `${pushCard(false)}${tasks.length ? `<div class="card"><h2>📌 مهام مستنياك</h2>${tasks.map(t => `<a class="kv task ${t.level || ''}" href="${esc(t.link)}" style="text-decoration:none;color:inherit"><span>${esc(t.title)}</span><span class="pill ${t.level === 'bad' ? 'bad' : 'warn'}">${t.count}</span></a>`).join('')}</div>` : ''}
     <div class="card list">${(r.items || []).map(n => `<a class="li" href="${esc(n.link || '#/home')}" style="text-decoration:none;color:inherit${n.unread ? ';background:#f7f3fc' : ''}">
       <div class="av" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f0eaf8;flex:none">${NTF_ICON[n.kind] || '🔔'}</div>
       <div class="nm"><b>${esc(n.title)}${n.unread ? ' <span class="pill ok" style="font-size:10px">جديد</span>' : ''}</b><span class="muted">${esc(n.body || '')} · ${ago(n.at)}</span></div></a>`).join('')
@@ -9524,7 +9570,7 @@ async function boot() {
   S.me = r;
   if (S.kind === 'guest') { if (location.hash !== '#/events') location.hash = '#/events'; return render(); }
   await Promise.all([loadLists(), isStaff() && (can('governance.view') || can('governance.manage')) ? loadGov() : null]);
-  refreshNtf(); if (!S.ntfTimer) S.ntfTimer = setInterval(() => { if (S.token && !document.hidden) refreshNtf(); }, 120000);
+  refreshNtf(); pushSync(); if (!S.ntfTimer) S.ntfTimer = setInterval(() => { if (S.token && !document.hidden) refreshNtf(); }, 120000);
   if (isStaff() && r.mustChange) location.hash = '#/account';
   else if (!location.hash || location.hash === '#/login') location.hash = isStaff() ? '#/dash' : '#/home';
   render();
@@ -9702,7 +9748,7 @@ async function render() {
   }
   else if (h.startsWith('#/notifications')) {
     title = 'الإشعارات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    await refreshNtf(); body = notificationsView();
+    await Promise.all([refreshNtf(), pushState().then(v => S.pushSt = v)]); body = notificationsView();
     if (+(S.ntf || {}).unread) { await call('NTF_READ'); S.ntf.unread = 0; S.ntfCount = (S.ntf.tasks || []).reduce((a, t) => a + +t.count, 0); }
   }
   else if (h.startsWith('#/reports')) {
@@ -10394,8 +10440,12 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { S.ptab = b.dataset.ptab; render(); });
   app.querySelectorAll('[data-act=logout]').forEach(b => b.onclick = async () => {
     const ok = await uiConfirm({ title: 'تسجيل الخروج', msg: 'هل تود إنهاء الجلسة الحالية وتسجيل الخروج من المنظومة؟', tone: 'info', okText: 'تسجيل الخروج' });
-    if (ok) logout();
+    if (ok) { await pushDisable(true); logout(); }
   });
+  on('pushOn', b => busy(b, pushEnable));
+  on('pushOff', b => busy(b, () => pushDisable()));
+  on('pushSkip', () => { try { localStorage.setItem('nk_push_skip', '1'); } catch (_) {} render(); });
+  on('pushTest', b => busy(b, () => call('NTF_PUSH_TEST')).then(r => toast(r.success ? 'اتبعت إشعار تجربة — هيظهر خلال ثواني' : r.message, !r.success)));
   const admin = location.hash.startsWith('#/person/');
   const pr = admin ? S.person : S.me.profile;
   const pid = admin ? S.person.person.id : null;

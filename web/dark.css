@@ -1059,6 +1059,8 @@
 :where(:root[data-theme=dark]) .fmc-pct.low{color:#e69e99}
 :where(:root[data-theme=dark]) .fmn.bday{background:#352a1b;color:#e7b99e}
 :where(:root[data-theme=dark]) .fmn.up{background:#192130;color:#8687e1}
+:where(:root[data-theme=dark]) .push-card{background:#231931;border:1px solid #3d2e53}
+:where(:root[data-theme=dark]) .push-card .pc-tx small{color:#b8adc8}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
