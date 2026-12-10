@@ -51,191 +51,202 @@ begin
   if v <> v2 then fails := fails || format('2.3 ميزان المراجعة غير متوازن (%s ≠ %s)', v, v2); end if;
 
   n := n + 1; t := pg_get_functiondef('api.ops_statement(jsonb)'::regprocedure);
-  if position('entry_in_bank' in t) = 0 then fails := fails || '2.4 كشف البنك لا يستخدم entry_in_bank'; end if;
+  if position('entry_in_bank' in t) = 0 then fails := fails || ('2.4 كشف البنك لا يستخدم entry_in_bank')::text; end if;
 
   n := n + 1; t := pg_get_functiondef('finance.trial_balance(date,date)'::regprocedure);
-  if position('entry_in_bank' in t) > 0 then fails := fails || '2.5 ميزان المراجعة يستبعد الشيكات غير المصروفة (يجب أن تُثبت مصروفاً مستحقاً)'; end if;
+  if position('entry_in_bank' in t) > 0 then fails := fails || ('2.5 ميزان المراجعة يستبعد الشيكات غير المصروفة (يجب أن تُثبت مصروفاً مستحقاً)')::text; end if;
 
   -- ═════ 3) حوكمة الحذف ═════
   n := n + 1; r := treasury.admin_delete_cheque(jsonb_build_object('id', (select id from treasury.cheques limit 1)), (sa->>'uid')::uuid);
-  if (r->>'success')::boolean then fails := fails || '3.1 حذف شيك بلا سبب قُبل'; end if;
+  if (r->>'success')::boolean then fails := fails || ('3.1 حذف شيك بلا سبب قُبل')::text; end if;
 
   n := n + 1; r := treasury.admin_delete_cheque(jsonb_build_object('id', (select id from treasury.cheques limit 1), 'reason', 'سبب كافٍ للاختبار'), (sm->>'uid')::uuid);
-  if (r->>'success')::boolean then fails := fails || '3.2 عضو عادي حذف شيكاً'; end if;
+  if (r->>'success')::boolean then fails := fails || ('3.2 عضو عادي حذف شيكاً')::text; end if;
 
   n := n + 1;
   if not exists (select 1 from audit.log where action = 'MEMO' and entity_id = 'MEMO-2026-12-08') then
-    fails := fails || '3.3 مذكرة الحذف السابق غير موجودة'; end if;
+    fails := fails || ('3.3 مذكرة الحذف السابق غير موجودة')::text; end if;
 
   -- ═════ 4) الموجّه والصلاحيات (migration 115) ═════
   n := n + 1; r := api.handle_core('GET_ME', '{}', sa);
-  if r->>'success' = 'false' then fails := fails || '4.1 GET_ME للمدير فشل'; end if;
+  if r->>'success' = 'false' then fails := fails || ('4.1 GET_ME للمدير فشل')::text; end if;
 
   n := n + 1; r := api.handle_core('SEARCH_PERSONS', '{"limit":1}', sm);
-  if (r->>'success')::boolean then fails := fails || '4.2 عضو عادي بحث في الأعضاء'; end if;
+  if (r->>'success')::boolean then fails := fails || ('4.2 عضو عادي بحث في الأعضاء')::text; end if;
 
   n := n + 1; r := api.handle_core('SEARCH_PERSONS', '{"limit":1}', sa);
-  if not (r->>'success')::boolean or jsonb_array_length(r->'items') <> 1 then fails := fails || '4.3 بحث المدير لم يرجع نتيجة'; end if;
+  if not (r->>'success')::boolean or jsonb_array_length(r->'items') <> 1 then fails := fails || ('4.3 بحث المدير لم يرجع نتيجة')::text; end if;
 
   n := n + 1; r := api.handle_core('XYZ_UNKNOWN', '{}', sa);
-  if (r->>'success')::boolean or r->>'message' not like 'عملية غير معروفة%' then fails := fails || '4.4 عملية مجهولة لم تُرفض'; end if;
+  if (r->>'success')::boolean or r->>'message' not like 'عملية غير معروفة%' then fails := fails || ('4.4 عملية مجهولة لم تُرفض')::text; end if;
 
   n := n + 1; r := api.handle_core('GET_ME', '{}', sa || '{"sv":-1}');
-  if not coalesce((r->>'expired')::boolean, false) then fails := fails || '4.5 جلسة بإصدار قديم لم تنتهِ'; end if;
+  if not coalesce((r->>'expired')::boolean, false) then fails := fails || ('4.5 جلسة بإصدار قديم لم تنتهِ')::text; end if;
 
   n := n + 1; r := api.handle_core('ADD_MOVEMENT', jsonb_build_object('personId', pid, 'field', 'grade', 'toValue', 'x', 'effectiveDate', '2026-13-45'), sa);
-  if r->>'message' is distinct from 'تاريخ غير صحيح (yyyy-mm-dd).' then fails := fails || '4.6 خطأ التاريخ لم يُترجم لرسالة'; end if;
+  if r->>'message' is distinct from 'تاريخ غير صحيح (yyyy-mm-dd).' then fails := fails || ('4.6 خطأ التاريخ لم يُترجم لرسالة')::text; end if;
 
   n := n + 1; r := api.handle_core('MY_COMPLETENESS', '{}', sm);
-  if (r->>'pct') is null then fails := fails || '4.7 اكتمال ملف العضو لم يرجع نسبة'; end if;
+  if (r->>'pct') is null then fails := fails || ('4.7 اكتمال ملف العضو لم يرجع نسبة')::text; end if;
 
   n := n + 1; r := api.handle_core('MY_HISTORY', jsonb_build_object('personId', (select id from core.persons where id <> pid limit 1)), sm);
-  if (r->>'success')::boolean then fails := fails || '4.8 عضو قرأ سجل غيره'; end if;
+  if (r->>'success')::boolean then fails := fails || ('4.8 عضو قرأ سجل غيره')::text; end if;
 
   n := n + 1;
   if exists (select 1 from information_schema.columns where table_schema = 'core' and table_name = 'persons'
+             and column_name not in ('self_reg_at','self_reg_link','self_reg_reviewed','profile_confirmed_at','profile_confirm_link')   -- أعمدة إدارية لروابط التسجيل/التحديث، ليست من الملف
              and column_name not in (select column_name from information_schema.columns where table_schema = 'core' and table_name = 'person_current')) then
-    fails := fails || '4.9 core.person_current ينقصه أعمدة من core.persons'; end if;
+    fails := fails || ('4.9 core.person_current ينقصه أعمدة من core.persons')::text; end if;
 
   -- ═════ 5) الرقم القومي والأسرة ═════
   n := n + 1; r := core.natid_info('123');
-  if (r->>'valid')::boolean then fails := fails || '5.1 رقم قومي قصير اعتُبر صالحاً'; end if;
+  if (r->>'valid')::boolean then fails := fails || ('5.1 رقم قومي قصير اعتُبر صالحاً')::text; end if;
 
   n := n + 1;
   begin
     perform core.family_prepare('{"full_name":"اختبار","relation":"ابن","gender":"أنثى"}', pid, true);
-    fails := fails || '5.2 ابن بنوع أنثى قُبل';
+    fails := fails || ('5.2 ابن بنوع أنثى قُبل')::text;
   exception when others then null; end;
 
   n := n + 1;
   begin
     perform core.family_prepare('{"full_name":"اختبار","relation":"ابن","birth_date":"2999-01-01"}', pid, true);
-    fails := fails || '5.3 تاريخ ميلاد في المستقبل قُبل';
+    fails := fails || ('5.3 تاريخ ميلاد في المستقبل قُبل')::text;
   exception when others then null; end;
 
   n := n + 1;
   begin
     perform core.family_prepare('{"full_name":"اختبار","relation":"قيمة_غير_موجودة"}', pid, true);
-    fails := fails || '5.4 صلة قرابة خارج القائمة قُبلت';
+    fails := fails || ('5.4 صلة قرابة خارج القائمة قُبلت')::text;
   exception when others then null; end;
 
   n := n + 1; r := api.handle_core('SAVE_MY_FAMILY_MEMBER', '{"member":{"full_name":"اختبار انحدار","relation":"ابن"}}', sm);
-  if not coalesce((r->>'success')::boolean, false) then fails := fails || '5.5 إضافة ابن صحيح فشلت: ' || coalesce(r->>'message',''); end if;
+  if not coalesce((r->>'success')::boolean, false) then fails := fails || ('5.5 إضافة ابن صحيح فشلت: ' || coalesce(r->>'message',''))::text; end if;
 
   -- ═════ 6) الصور ═════
   n := n + 1; r := api.handle_core('PHOTO_UPLOAD', '{"data":"aGVsbG8="}', sm);
-  if (r->>'success')::boolean then fails := fails || '6.1 رفع صورة ليست JPEG قُبل'; end if;
+  if (r->>'success')::boolean then fails := fails || ('6.1 رفع صورة ليست JPEG قُبل')::text; end if;
 
   n := n + 1; r := api.handle_core('PHOTO_PENDING', '{}', sm);
-  if (r->>'success')::boolean then fails := fails || '6.2 عضو عادي رأى الصور المعلّقة'; end if;
+  if (r->>'success')::boolean then fails := fails || ('6.2 عضو عادي رأى الصور المعلّقة')::text; end if;
 
   -- ═════ 8) الاعتمادات والمعاش (migration 116) ═════
   n := n + 1; r := api.handle_core('PADM_RETIRE_QUEUE', '{}', sm);
-  if (r->>'success')::boolean then fails := fails || '8.1 عضو عادي رأى قائمة المعاش'; end if;
+  if (r->>'success')::boolean then fails := fails || ('8.1 عضو عادي رأى قائمة المعاش')::text; end if;
 
   n := n + 1; r := api.handle_core('PADM_RETIRE_QUEUE', '{}', sa);
-  if not (r->>'success')::boolean then fails := fails || '8.2 قائمة المعاش للمدير فشلت'; end if;
+  if not (r->>'success')::boolean then fails := fails || ('8.2 قائمة المعاش للمدير فشلت')::text; end if;
 
   n := n + 1; r := api.handle_core('PADM_RETIRE_HOLD', jsonb_build_object('personId', pid, 'until', '2000-01-01', 'reason', 'قرار اختبار'), sa);
-  if (r->>'success')::boolean then fails := fails || '8.3 تأجيل بتاريخ ماضٍ قُبل'; end if;
+  if (r->>'success')::boolean then fails := fails || ('8.3 تأجيل بتاريخ ماضٍ قُبل')::text; end if;
 
   n := n + 1; r := api.handle_core('PADM_RETIRE_ONE', jsonb_build_object('personId', pid), sa);
   if (r->>'success')::boolean and coalesce((select retirement_date from core.persons where id = pid), current_date + 1) > current_date then
-    fails := fails || '8.4 إحالة عضو لم يبلغ سن المعاش'; end if;
+    fails := fails || ('8.4 إحالة عضو لم يبلغ سن المعاش')::text; end if;
 
   n := n + 1;
   insert into core.change_requests(person_id, field, old_value, new_value) values (pid, 'phone', 'a', 'b') returning id into fid;
   update core.change_requests set status = 'مرفوض', decision_note = 'اختبار' where id = fid;
   if not exists (select 1 from core.notifications where person_id = pid and kind = 'طلب تعديل' and created_at >= now()) then
-    fails := fails || '8.5 لم يصل إشعار للعضو عند البت في طلبه'; end if;
+    fails := fails || ('8.5 لم يصل إشعار للعضو عند البت في طلبه')::text; end if;
 
   -- ═════ 9) الجامعات والكليات (migration 117) ═════
   n := n + 1; r := api.handle_core('UPDATE_MY_PROFILE', '{"fields":{"faculty":"كلية التجارة","university":"جامعة المنصورة"}}', sm);
   if not coalesce((r->>'success')::boolean, false) or (select faculty from core.persons where id = pid) is distinct from 'كلية التجارة' then
-    fails := fails || '9.1 حفظ الجامعة ثم الكلية فشل: ' || coalesce(r->>'message',''); end if;
+    fails := fails || ('9.1 حفظ الجامعة ثم الكلية فشل: ' || coalesce(r->>'message',''))::text; end if;
 
   n := n + 1;
   begin
     perform api.set_person_field(pid, 'faculty', 'تمريض');
-    fails := fails || '9.2 كلية لا تتبع الجامعة قُبلت';
+    fails := fails || ('9.2 كلية لا تتبع الجامعة قُبلت')::text;
   exception when others then null; end;
 
   n := n + 1; perform api.set_person_field(pid, 'university', 'المعهد الفني للتمريض');
-  if (select faculty from core.persons where id = pid) is not null then fails := fails || '9.3 تغيير الجامعة لم يمسح الكلية القديمة'; end if;
+  if (select faculty from core.persons where id = pid) is not null then fails := fails || ('9.3 تغيير الجامعة لم يمسح الكلية القديمة')::text; end if;
 
   n := n + 1; r := api.handle_core('SAVE_MY_FAMILY_MEMBER', '{"member":{"full_name":"اختبار جامعي","relation":"ابن","edu_stage":"جامعي","university":"جامعة القاهرة","faculty":"كلية الطب","school_type":"حكومي"}}', sm);
   if not coalesce((r->>'success')::boolean, false)
      or (select school_type is null and faculty = 'كلية الطب' from core.family_members where id = (r->>'id')::uuid) is not true then
-    fails := fails || '9.4 فرد جامعي: الحفظ أو مسح نوع المدرسة فشل: ' || coalesce(r->>'message',''); end if;
+    fails := fails || ('9.4 فرد جامعي: الحفظ أو مسح نوع المدرسة فشل: ' || coalesce(r->>'message',''))::text; end if;
 
   -- ═════ 10) المستخدمون والصلاحيات (migrations 129–130) ═════
   n := n + 1; r := api.handle_system('SYS_ROLE_SAVE', '{"code":"ZZ_ROLE","name":"دور اختبار","perms":[{"code":"users.manage"}]}', (sa->>'uid')::uuid);
-  if (r->>'success')::boolean then fails := fails || '10.1 دور مخصّص مُنح إدارة المستخدمين'; end if;
+  if (r->>'success')::boolean then fails := fails || ('10.1 دور مخصّص مُنح إدارة المستخدمين')::text; end if;
 
   n := n + 1; r := api.handle_system('SYS_ROLE_SAVE', '{"code":"SYS_ADMIN","name":"تعديل"}', (sa->>'uid')::uuid);
-  if (r->>'success')::boolean then fails := fails || '10.2 دور مدير المنظومة عُدّل'; end if;
+  if (r->>'success')::boolean then fails := fails || ('10.2 دور مدير المنظومة عُدّل')::text; end if;
 
   n := n + 1; r := api.handle_system('SYS_ROLE_DELETE', '{"code":"BOARD"}', (sa->>'uid')::uuid);
-  if (r->>'success')::boolean then fails := fails || '10.3 دور أساسي حُذف'; end if;
+  if (r->>'success')::boolean then fails := fails || ('10.3 دور أساسي حُذف')::text; end if;
 
   n := n + 1;
   for i in 1..5 loop insert into core.login_log(account, kind, ok, note) values ('zz_lock', 'staff', false, 'اختبار'); end loop;
   r := api.login_admin('{"username":"zz_lock","password":"x"}');
-  if r->>'message' not like 'تم إيقاف الدخول مؤقتاً%' then fails := fails || '10.4 لم يُقفل الدخول بعد 5 محاولات خاطئة'; end if;
+  if r->>'message' not like 'تم إيقاف الدخول مؤقتاً%' then fails := fails || ('10.4 لم يُقفل الدخول بعد 5 محاولات خاطئة')::text; end if;
 
   n := n + 1; r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_sess","password":"12345678","roles":["MEDICAL_OFFICER"],"active":true}', (sa->>'uid')::uuid);
   v := (select session_ver from core.users where username = 'zz_sess');
   r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_sess","roles":[],"active":true}', (sa->>'uid')::uuid);
-  if (select session_ver from core.users where username = 'zz_sess') <= v then fails := fails || '10.5 سحب دور لم يُنهِ جلسات المستخدم'; end if;
+  if (select session_ver from core.users where username = 'zz_sess') <= v then fails := fails || ('10.5 سحب دور لم يُنهِ جلسات المستخدم')::text; end if;
 
   n := n + 1;
   update core.users set totp_enabled = false where username = 'zz_sess';
   insert into core.user_roles(user_id, role) select id, 'TREASURER' from core.users where username = 'zz_sess';
   create or replace function core.mfa_deadline() returns timestamptz language sql immutable as $f$ select timestamptz '2020-01-01' $f$;
-  if core.can((select id from core.users where username = 'zz_sess'), 'treasury.receipt') then fails := fails || '10.6 صلاحية دور 🔐 بقيت بعد المهلة دون تحقق بخطوتين'; end if;
+  if core.can((select id from core.users where username = 'zz_sess'), 'treasury.receipt') then fails := fails || ('10.6 صلاحية دور 🔐 بقيت بعد المهلة دون تحقق بخطوتين')::text; end if;
 
   n := n + 1;
   r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_tmp","password":"12345678","roles":[],"active":true}', (sa->>'uid')::uuid);
   r := api.handle_system('SYS_ROLE_TEMP', jsonb_build_object('username','zz_tmp','role','MEDICAL_OFFICER','until',(current_date + 3)::text), (sa->>'uid')::uuid);
   r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_tmp","roles":[],"active":true}', (sa->>'uid')::uuid);
-  if not core.can((select id from core.users where username = 'zz_tmp'), 'medical.manage') then fails := fails || '10.7 حفظ المستخدم أسقط الدور المؤقت'; end if;
+  if not core.can((select id from core.users where username = 'zz_tmp'), 'medical.manage') then fails := fails || ('10.7 حفظ المستخدم أسقط الدور المؤقت')::text; end if;
   update core.user_roles set expires_at = now() - interval '1 minute' where user_id = (select id from core.users where username = 'zz_tmp');
-  if core.can((select id from core.users where username = 'zz_tmp'), 'medical.manage') then fails := fails || '10.8 دور مؤقت منتهٍ ما زال يمنح صلاحية'; end if;
+  if core.can((select id from core.users where username = 'zz_tmp'), 'medical.manage') then fails := fails || ('10.8 دور مؤقت منتهٍ ما زال يمنح صلاحية')::text; end if;
 
   n := n + 1;
   v := (select count(*) from core.security_alerts);
   r := api.handle_system('SYS_ROLE_TEMP', jsonb_build_object('username','zz_tmp','role','TREASURER','until',(current_date + 3)::text), (sa->>'uid')::uuid);
-  if (select count(*) from core.security_alerts) <> v + 1 then fails := fails || '10.9 إسناد دور 🔐 لم يُنشئ تنبيه أمان'; end if;
+  if (select count(*) from core.security_alerts) <> v + 1 then fails := fails || ('10.9 إسناد دور 🔐 لم يُنشئ تنبيه أمان')::text; end if;
   r := api.handle_system('SYS_USER_DETAIL', '{"username":"zz_tmp"}', (sa->>'uid')::uuid);
-  if not coalesce((r->>'success')::boolean, true) or jsonb_typeof(r->'grants') <> 'array' or r->'effective' is null then fails := fails || '10.10 ملف المستخدم SYS_USER_DETAIL'; end if;
+  if not coalesce((r->>'success')::boolean, true) or jsonb_typeof(r->'grants') <> 'array' or r->'effective' is null then fails := fails || ('10.10 ملف المستخدم SYS_USER_DETAIL')::text; end if;
   r := api.handle_system('SYS_REVIEW_DONE', '{"note":"اختبار"}', (sa->>'uid')::uuid);
-  if (api.handle_system('SYS_USERS', '{}', (sa->>'uid')::uuid))->'lastReview' is null then fails := fails || '10.11 المراجعة الدورية لم تُسجَّل'; end if;
+  if (api.handle_system('SYS_USERS', '{}', (sa->>'uid')::uuid))->'lastReview' is null then fails := fails || ('10.11 المراجعة الدورية لم تُسجَّل')::text; end if;
 
   n := n + 1;
   r := api.handle_system('SYS_USER_SAVE', '{"username":"zz_tmp","roles":["TREASURER"],"active":true}', (sa->>'uid')::uuid);
   if (select expires_at from core.user_roles where role = 'TREASURER' and user_id = (select id from core.users where username = 'zz_tmp')) is not null then
-    fails := fails || '10.12 إسناد دور دائم بقي مؤقتاً'; end if;
+    fails := fails || ('10.12 إسناد دور دائم بقي مؤقتاً')::text; end if;
 
   -- ═════ 11) المؤهلات الأعلى (migration 135) ═════
   n := n + 1; r := api.handle_core('HQ_SAVE', '{"degree":"ماجستير","university":"جامعة المنصورة"}', sm);
-  if (r->>'success')::boolean then fails := fails || '11.1 ماجستير بلا (أكاديمي/مهني) قُبل'; end if;
+  if (r->>'success')::boolean then fails := fails || ('11.1 ماجستير بلا (أكاديمي/مهني) قُبل')::text; end if;
   n := n + 1; r := api.handle_core('HQ_SAVE', '{"degree":"دبلوم دراسات عليا","university":"جامعة المنصورة","faculty":"كلية التجارة"}', sm);
-  if not coalesce((r->>'success')::boolean, false) or jsonb_array_length(r->'profile'->'person'->'higher_quals') < 1 then fails := fails || '11.2 إضافة دبلوم دراسات عليا فشلت: ' || coalesce(r->>'message',''); end if;
+  if not coalesce((r->>'success')::boolean, false) or jsonb_array_length(r->'profile'->'person'->'higher_quals') < 1 then fails := fails || ('11.2 إضافة دبلوم دراسات عليا فشلت: ' || coalesce(r->>'message',''))::text; end if;
   n := n + 1; r := api.handle_core('HQ_SAVE', jsonb_build_object('personId', (select id from core.persons where id <> pid limit 1), 'degree', 'دكتوراه', 'track', 'مهني', 'university', 'x'), sm);
-  if (r->>'success')::boolean then fails := fails || '11.3 عضو أضاف مؤهلاً لغيره'; end if;
+  if (r->>'success')::boolean then fails := fails || ('11.3 عضو أضاف مؤهلاً لغيره')::text; end if;
   n := n + 1;
-  if exists (select 1 from core.persons where qualification in ('دبلوم دراسات عليا','ماجستير','دكتوراه')) then fails := fails || '11.4 درجة عليا ما زالت في المؤهل الأساسي'; end if;
+  if exists (select 1 from core.persons where qualification in ('دبلوم دراسات عليا','ماجستير','دكتوراه')) then fails := fails || ('11.4 درجة عليا ما زالت في المؤهل الأساسي')::text; end if;
 
   -- ═════ 12) توزيع مزايا الأنشطة السابقة (migration 136) ═════
   n := n + 1; r := api.ben_dist('BEN_DIST_LIST', '{}', (sm->>'uid')::uuid);
-  if (r->>'success')::boolean then fails := fails || '12.1 عضو عادي فتح توزيع المزايا'; end if;
+  if (r->>'success')::boolean then fails := fails || ('12.1 عضو عادي فتح توزيع المزايا')::text; end if;
   n := n + 1; r := api.ben_dist('BEN_DIST_PREVIEW', jsonb_build_object('amount', '100', 'text', (select job_id from core.persons where id = pid) || E'\n' || (select job_id from core.persons where id = pid) || E'\n000000000'), (sa->>'uid')::uuid);
-  if (select count(*) from jsonb_array_elements(r->'rows') x where x->>'error' is not null) <> 3 then fails := fails || '12.2 المعاينة لم تكشف المكرر/غير الموجود'; end if;
+  if (select count(*) from jsonb_array_elements(r->'rows') x where x->>'error' is not null) <> 3 then fails := fails || ('12.2 المعاينة لم تكشف المكرر/غير الموجود')::text; end if;
   n := n + 1; r := api.ben_dist('BEN_DIST_POST', jsonb_build_object('event', jsonb_build_object('title', 'اختبار', 'kind', 'دعم', 'category', 'دعم رحلة', 'date', '2024-01-01'),
     'rows', jsonb_build_array(jsonb_build_object('personId', pid, 'amount', 100), jsonb_build_object('personId', pid, 'amount', 100))), (sa->>'uid')::uuid);
-  if (r->>'inserted')::int <> 1 or (r->>'skipped')::int <> 1 then fails := fails || '12.3 التوزيع سجّل العضو مرتين'; end if;
+  if (r->>'inserted')::int <> 1 or (r->>'skipped')::int <> 1 then fails := fails || ('12.3 التوزيع سجّل العضو مرتين')::text; end if;
   n := n + 1; r := api.ben_dist('BEN_DIST_CANCEL', jsonb_build_object('id', r->>'id', 'reason', 'اختبار الإلغاء'), (sa->>'uid')::uuid);
-  if exists (select 1 from benefits.ledger where source_module = 'الأنشطة' and source_ref like 'EV:%' and person_id = pid and benefit_date = '2024-01-01' and status = 'فعّالة' and category = 'دعم رحلة' and basis = 'اختبار') then fails := fails || '12.4 إلغاء التوزيع لم يُلغِ القيود'; end if;
+  if exists (select 1 from benefits.ledger where source_module = 'الأنشطة' and source_ref like 'EV:%' and person_id = pid and benefit_date = '2024-01-01' and status = 'فعّالة' and category = 'دعم رحلة' and basis = 'اختبار') then fails := fails || ('12.4 إلغاء التوزيع لم يُلغِ القيود')::text; end if;
+
+  -- ═════ 6ب) المنحة الفورية GRT_EXPRESS (migration 189) ═════
+  n := n + 1; r := api.handle('GRT_EXPRESS', jsonb_build_object('personId', pid, 'type', 'DEATH', 'cheque_no', '1'), sm);
+  if (r->>'success')::boolean then fails := fails || ('6b.1 العضو العادي نفّذ صرفاً فورياً')::text; end if;
+  n := n + 1; r := api.handle('GRT_EXPRESS', jsonb_build_object('personId', pid, 'type', 'DEATH'), sa);
+  if (r->>'success')::boolean or coalesce(r->>'message','') not like '%رقم الشيك%' then fails := fails || ('6b.2 صرف فوري بلا رقم شيك')::text; end if;
+  n := n + 1; select count(*) into v from grants.requests;
+  r := api.handle('GRT_EXPRESS', jsonb_build_object('personId', pid, 'type', 'MARRIAGE', 'subject_relation', 'العضو', 'event_date', current_date::text, 'cheque_no', 'ZZ-NOT-IN-BOOK'), sa);
+  select count(*) into v2 from grants.requests;
+  if (r->>'success')::boolean or v2 <> v then fails := fails || format('6b.3 فشل الصرف ترك %s طلباً معلّقاً (لا رجوع كامل)', v2 - v); end if;
 
   -- ═════ 7) الأمان ═════
   n := n + 1;

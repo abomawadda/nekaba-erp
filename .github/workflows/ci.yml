@@ -30,3 +30,12 @@ jobs:
           if [ -z "$DB_URL" ]; then echo "::notice::تخطّي: أضف السر SUPABASE_DB_URL لتفعيل هذا الفحص"; exit 0; fi
           sudo apt-get install -y -qq postgresql-client >/dev/null
           ./tools/action_coverage.sh
+      - name: اختبارات الانحدار على الخادم (تتراجع دائماً، لا تحفظ شيئاً)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "::notice::تخطّي: أضف السر SUPABASE_DB_URL لتفعيل اختبارات الانحدار"; exit 0; fi
+          command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client >/dev/null
+          out=$(psql "$DB_URL" -X -q -f tests/sql/regression.sql 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -q 'نجحت كل الاختبارات' || { echo "::error::فشلت اختبارات الانحدار"; exit 1; }
