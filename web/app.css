@@ -2620,3 +2620,31 @@ body.upd-mode .main{margin-inline-start:0!important}
 .dvc2-im{height:150px;padding-top:26px;box-sizing:border-box}.dvc2-im .dvart svg{width:86%;max-height:86%}
 .dvfb:not([hidden]){display:contents}
 .dvchk{display:flex;gap:8px;align-items:flex-start;margin:8px 0;padding:10px;border:1px solid var(--line,#e5e0ee);border-radius:10px;cursor:pointer}.dvchk input{margin-top:4px}
+/* حجز جهاز لعضو — بحث موحّد + بطاقات أجهزة + خطط */
+.dpx{display:flex;flex-direction:column;gap:10px}
+.dpx-step{display:flex;align-items:center;gap:8px;margin-top:4px}.dpx-step i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--brand,#5b3a8e);color:#fff;font-size:13px}.dpx-step small{margin-inline-start:auto}
+.dpx-q{position:relative}.dpx-q .input{padding-inline-end:36px}.dpx-q span{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);opacity:.6}
+.dpx-res{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;margin-top:6px}.dpx-ld{padding:8px;text-align:center}
+.dpx-it,.dpx-sel{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line,#e5e0ef);border-radius:12px;background:var(--card,#fff);text-align:start;cursor:pointer;font:inherit;color:inherit;width:100%}
+.dpx-it:hover{border-color:var(--brand,#5b3a8e)}.dpx-sel{border-color:var(--brand,#5b3a8e);background:rgba(91,58,142,.06);cursor:default}
+.dpx-it .av,.dpx-sel .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(91,58,142,.12);color:var(--brand,#5b3a8e);font-weight:700}
+.dpx-pi{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.dpx-pi small{opacity:.75}
+.dpx-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.dpx-tags .pill{font-size:11px}
+.dpx-flt{margin-bottom:-2px}
+.dpx-devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:340px;overflow:auto;padding:2px}
+.dpx-dev{display:flex;gap:10px;align-items:center;padding:8px;border:1.5px solid var(--line,#e5e0ef);border-radius:12px;cursor:pointer;position:relative}
+.dpx-dev input{position:absolute;opacity:0}.dpx-dev:has(input:checked){border-color:var(--brand,#5b3a8e);background:rgba(91,58,142,.06);box-shadow:0 0 0 3px rgba(91,58,142,.12)}
+.dpx-img{flex:none;width:56px;height:56px;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:#f6f3fb}.dpx-img img,.dpx-img svg{max-width:100%;max-height:100%}
+.dpx-dt{display:flex;flex-direction:column;gap:1px;min-width:0}.dpx-dt small{font-size:12px}
+.dpx-plans{display:flex;flex-wrap:wrap;gap:8px}
+.dpx-pl{flex:1 1 160px;display:flex;border:1.5px solid var(--line,#e5e0ef);border-radius:12px;padding:8px 10px;cursor:pointer}.dpx-pl input{position:absolute;opacity:0}
+.dpx-pl span{display:flex;flex-direction:column;gap:2px}.dpx-pl small{font-size:12px;opacity:.8}.dpx-pl:has(input:checked){border-color:var(--brand,#5b3a8e);background:rgba(91,58,142,.06)}
+.dpx-sum{border:1px dashed var(--gold,#d4a73c);background:rgba(212,167,60,.08);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:3px}
+/* ربط الأسرة بالحجز */
+.flk{display:flex;flex-direction:column;gap:8px}
+.flk-r{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line,#e5e0ef);border-radius:12px}
+.flk-r.on{border-color:#2e9b5f;background:rgba(46,155,95,.06)}
+.flk-n{flex:none;width:110px;display:flex;flex-direction:column}.flk-n small{opacity:.7;font-size:11.5px}
+.flk-r select{flex:1}
+.act-pax.ph{opacity:.6;border-style:dashed}
+.act-famph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.act-famph .btn{margin-inline-start:auto}

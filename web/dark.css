@@ -932,6 +932,11 @@
 :where(:root[data-theme=dark]) .dvplx{background:#351b1b;color:#e69e99}
 :where(:root[data-theme=dark]) .dvcb-n{background:#1e162b}
 :where(:root[data-theme=dark]) .dvchk{border:1px solid var(--line,#3b2e52)}
+:where(:root[data-theme=dark]) .dpx-it,:where(:root[data-theme=dark]) .dpx-sel{border:1px solid var(--line,#3a2e52);background:var(--card,#1d1526)}
+:where(:root[data-theme=dark]) .dpx-it .av,:where(:root[data-theme=dark]) .dpx-sel .av{color:var(--brand,#baa6db)}
+:where(:root[data-theme=dark]) .dpx-dev{border:1.5px solid var(--line,#3a2e52)}
+:where(:root[data-theme=dark]) .dpx-pl{border:1.5px solid var(--line,#3a2e52)}
+:where(:root[data-theme=dark]) .flk-r{border:1px solid var(--line,#3a2e52)}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
