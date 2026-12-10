@@ -12,13 +12,35 @@ function navModel() {
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'المستندات', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
+  const sec = sectionPages();
   return [
+    ...(sec.length ? [['قسمي', sec]] : []),
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
     ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
+}
+// صفحات قسم المسئول المختص داخل تطبيق العضو (حسب صلاحياته فقط؛ لا مالية ولا مجلس ولا تقارير عامة)
+function sectionPages() {
+  if (!isOfficer()) return [];
+  const prof = can('profile.edit');
+  return [['#/inbox', '📥', 'مهام قسمي', true],
+    ['#/dvbadmin', '📱', 'إدارة حجز الأجهزة', can('devices.manage')], ['#/devadmin', '🕋', 'إدارة العمرة والحج', can('devices.manage')],
+    ['#/trips', '🚌', 'إدارة الرحلات والفعاليات', can('activities.manage')], ['#/summer', '🏖️', 'إدارة المصايف', can('summer.manage')],
+    ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'إدارة الرعاية الطبية', can('medical.manage')],
+    ['#/admin', '👥', 'الأعضاء', prof], ['#/memberlists', '📋', 'كشوف الأعضاء', prof], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')],
+    ['#/profadmin', '📊', 'جودة ملفات الأعضاء', prof], ['#/joinlinks', '🆕', 'تسجيل الأعضاء الجدد', prof],
+    ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', prof || can('profile.change.approve')], ['#/promotions', '📈', 'الترقيات', can('promo.manage')]]
+    .filter(n => n[3]).filter((n, i, a) => a.length > 1);   // «مهام قسمي» وحدها لا تكفي لإظهار القسم
+}
+// المسارات المسموحة للمسئول المختص: صفحات العضو + صفحات قسمه وتفاصيلها
+function officerAllowed(h) {
+  const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips',
+    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/news', '#/login'];
+  const detail = [['#/actadmin/', can('activities.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
+  return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
   ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news']]];
@@ -64,7 +86,7 @@ function shell(title, body) {
       <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"><a href="${isStaff() ? '#/dash' : '#/home'}" style="color:inherit;text-decoration:none">الرئيسية</a>${grp && grp[0] !== 'الرئيسية' ? ' ‹ ' + esc(grp[0]) : ''}</small><b>${esc(title)}</b><small class="nm" title="${esc(name)}">${esc((name || '').split(' ').slice(0, 2).join(' '))}</small></div>
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
-      ${S.kind === 'staff' && hasMemberProfile() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
+      ${S.kind === 'staff' && hasMemberProfile() && !isOfficer() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
       <button type="button" class="theme-btn" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
       <button data-act="logout">خروج</button></div>
     <div class="wrap">${body}${appFoot()}</div></div></div>
@@ -449,12 +471,12 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 function calEvents() {
   const ev = [], add = (date, icon, title, kind, link) => { if (date) ev.push({ date: String(date).slice(0, 10), icon, title, kind, link }); };
   (S.acts || []).forEach(a => {
-    const link = (isStaff() && can('activities.manage') ? '#/actadmin/' : '#/trip/') + a.id;
+    const link = ((isStaff() || isOfficer()) && can('activities.manage') ? '#/actadmin/' : '#/trip/') + a.id;
     const st = new Date(a.start_date), en = new Date(a.end_date || a.start_date);
     for (let d = new Date(st), i = 0; d <= en && i < 31; d.setDate(d.getDate() + 1), i++) add(iso(d), '🚌', a.title, 'act', link);
     if (a.booking_close) add(a.booking_close, '⏰', 'آخر حجز: ' + a.title, 'dead', link);
   });
-  (S.seasons || []).forEach(x => { const link = (isStaff() && can('summer.manage') ? '#/sumadmin/' : '#/season/') + x.id;
+  (S.seasons || []).forEach(x => { const link = ((isStaff() || isOfficer()) && can('summer.manage') ? '#/sumadmin/' : '#/season/') + x.id;
     add(x.start, '🏖️', x.title, 'sum', link); if (x.apply_close) add(x.apply_close, '⏰', 'آخر تقديم: ' + x.title, 'dead', link); });
   (S.meetings || []).forEach(m => add(m.meeting_date, '🏛️', m.title, 'gov', '#/meeting/' + m.id));
   return ev;

@@ -87,6 +87,7 @@ async function render() {
   if (!h.startsWith('#/person/')) S.personHash = null;
   document.body.classList.toggle('member-app', !isStaff());
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
+  if (isOfficer() && !officerAllowed(h)) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) {
     title = 'لوحة القيادة'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const want = can('reports.view') || can('finance.view');

@@ -164,7 +164,9 @@ const listOpts = (key, fallback = []) => (S.lists[key] ? S.lists[key].map(x => x
 const options = (arr, sel, blank = true) => (blank ? '<option value="">— اختر —</option>' : '') +
   arr.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
 const can = p => !!(S.me && S.me.perms && p in S.me.perms);
-const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member';
+// المسئول المختص (دور «قسم» فقط مثل مسئول حجز الأجهزة): تطبيق العضو وحده + صفحات قسمه، بلا لوحة الإدارة ولا تبديل
+const isOfficer = () => S.kind === 'staff' && !!(S.me && S.me.app === 'section' && S.me.profile && S.me.profile.person);
+const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member' && !isOfficer();
 const hasMemberProfile = () => !!(S.me && S.me.profile && S.me.profile.person);
 
 // ───────── النوافذ المؤسسية والتقويم العربي المخصص (ERP Modal & Custom Calendar) ─────────
@@ -707,13 +709,35 @@ function navModel() {
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'المستندات', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
+  const sec = sectionPages();
   return [
+    ...(sec.length ? [['قسمي', sec]] : []),
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
     ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
+}
+// صفحات قسم المسئول المختص داخل تطبيق العضو (حسب صلاحياته فقط؛ لا مالية ولا مجلس ولا تقارير عامة)
+function sectionPages() {
+  if (!isOfficer()) return [];
+  const prof = can('profile.edit');
+  return [['#/inbox', '📥', 'مهام قسمي', true],
+    ['#/dvbadmin', '📱', 'إدارة حجز الأجهزة', can('devices.manage')], ['#/devadmin', '🕋', 'إدارة العمرة والحج', can('devices.manage')],
+    ['#/trips', '🚌', 'إدارة الرحلات والفعاليات', can('activities.manage')], ['#/summer', '🏖️', 'إدارة المصايف', can('summer.manage')],
+    ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'إدارة الرعاية الطبية', can('medical.manage')],
+    ['#/admin', '👥', 'الأعضاء', prof], ['#/memberlists', '📋', 'كشوف الأعضاء', prof], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')],
+    ['#/profadmin', '📊', 'جودة ملفات الأعضاء', prof], ['#/joinlinks', '🆕', 'تسجيل الأعضاء الجدد', prof],
+    ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', prof || can('profile.change.approve')], ['#/promotions', '📈', 'الترقيات', can('promo.manage')]]
+    .filter(n => n[3]).filter((n, i, a) => a.length > 1);   // «مهام قسمي» وحدها لا تكفي لإظهار القسم
+}
+// المسارات المسموحة للمسئول المختص: صفحات العضو + صفحات قسمه وتفاصيلها
+function officerAllowed(h) {
+  const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips',
+    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/news', '#/login'];
+  const detail = [['#/actadmin/', can('activities.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
+  return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
   ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news']]];
@@ -759,7 +783,7 @@ function shell(title, body) {
       <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"><a href="${isStaff() ? '#/dash' : '#/home'}" style="color:inherit;text-decoration:none">الرئيسية</a>${grp && grp[0] !== 'الرئيسية' ? ' ‹ ' + esc(grp[0]) : ''}</small><b>${esc(title)}</b><small class="nm" title="${esc(name)}">${esc((name || '').split(' ').slice(0, 2).join(' '))}</small></div>
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
-      ${S.kind === 'staff' && hasMemberProfile() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
+      ${S.kind === 'staff' && hasMemberProfile() && !isOfficer() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤 تطبيق العضو' : '🏢 لوحة الإدارة'}</button>` : ''}
       <button type="button" class="theme-btn" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
       <button data-act="logout">خروج</button></div>
     <div class="wrap">${body}${appFoot()}</div></div></div>
@@ -1144,12 +1168,12 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')
 function calEvents() {
   const ev = [], add = (date, icon, title, kind, link) => { if (date) ev.push({ date: String(date).slice(0, 10), icon, title, kind, link }); };
   (S.acts || []).forEach(a => {
-    const link = (isStaff() && can('activities.manage') ? '#/actadmin/' : '#/trip/') + a.id;
+    const link = ((isStaff() || isOfficer()) && can('activities.manage') ? '#/actadmin/' : '#/trip/') + a.id;
     const st = new Date(a.start_date), en = new Date(a.end_date || a.start_date);
     for (let d = new Date(st), i = 0; d <= en && i < 31; d.setDate(d.getDate() + 1), i++) add(iso(d), '🚌', a.title, 'act', link);
     if (a.booking_close) add(a.booking_close, '⏰', 'آخر حجز: ' + a.title, 'dead', link);
   });
-  (S.seasons || []).forEach(x => { const link = (isStaff() && can('summer.manage') ? '#/sumadmin/' : '#/season/') + x.id;
+  (S.seasons || []).forEach(x => { const link = ((isStaff() || isOfficer()) && can('summer.manage') ? '#/sumadmin/' : '#/season/') + x.id;
     add(x.start, '🏖️', x.title, 'sum', link); if (x.apply_close) add(x.apply_close, '⏰', 'آخر تقديم: ' + x.title, 'dead', link); });
   (S.meetings || []).forEach(m => add(m.meeting_date, '🏛️', m.title, 'gov', '#/meeting/' + m.id));
   return ev;
@@ -2149,7 +2173,7 @@ function homeView() {
       <div class="mm-meta">${memberMeta(p)}</div>
       <div class="m-stats"><a href="#/mybenefits"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
-    ${promoBox}
+    ${promoBox}${officerHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
     <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
@@ -2159,19 +2183,27 @@ function homeView() {
     ${(S.homeNews || []).length ? `<div class="m-sec"><div class="m-sec-hd"><h3>أحدث الأخبار</h3><a href="#/news">الكل</a></div><div class="card" style="margin:0">${S.homeNews.map(n => newsItem(n, false)).join('')}</div></div>` : ''}</div></div>
     ${window.SOC ? window.SOC.homeHTML() : ''}${installed() ? '' : installCard()}`;
 }
+// بطاقة «قسمي» للمسئول المختص في رئيسية تطبيق العضو: صفحات قسمه + عدد المهام المعلّقة
+function officerHomeCard() {
+  const sec = sectionPages(); if (!sec.length) return '';
+  const tasks = ((S.ntf || {}).tasks || []).reduce((a, t) => a + +t.count, 0);
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ قسمي</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
+    <div class="qa-grid qa-home">${sec.filter(n => n[0] !== '#/inbox').map(n => svcTile({ i: n[1], b: n[2], href: n[0] })).join('')}</div></div>`;
+}
 function servicesView() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
 }
 function moreView() {
   const row = (href, ic, t, sub, act) => act ? `<button type="button" class="m-row" data-act="${act}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></button>`
     : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
-  return `<div class="m-list"><div class="m-list-hd">حسابي</div>
+  const sec = sectionPages();
+  return `${sec.length ? `<div class="m-list"><div class="m-list-hd">🛠️ قسمي</div>${sec.map(n => row(n[0], n[1], n[2])).join('')}</div>` : ''}<div class="m-list"><div class="m-list-hd">حسابي</div>
       ${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
       ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
-    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
+    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
 async function reayatiOpen(key) {
@@ -9124,6 +9156,7 @@ async function render() {
   if (!h.startsWith('#/person/')) S.personHash = null;
   document.body.classList.toggle('member-app', !isStaff());
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
+  if (isOfficer() && !officerAllowed(h)) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) {
     title = 'لوحة القيادة'; app.innerHTML = shell(title, '<div class="spin"></div>');
     const want = can('reports.view') || can('finance.view');
