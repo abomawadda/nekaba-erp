@@ -1079,6 +1079,15 @@
 :where(:root[data-theme=dark]) .att-p{border-top:1px dashed #392c4e}
 :where(:root[data-theme=dark]) .att-p-n small{color:#acb5c3}
 :where(:root[data-theme=dark]) .att-tg button{border:1px solid #2d3d51;background:#1d1526}
+:where(:root[data-theme=dark]) .poll-d{color:#bec5ce}
+:where(:root[data-theme=dark]) .poll-meta{color:#b8adc8}
+:where(:root[data-theme=dark]) .poll-opt{border:1.5px solid #3d2e53}
+:where(:root[data-theme=dark]) .poll-opt:has(input:checked){background:#231931}
+:where(:root[data-theme=dark]) .poll-bar .pb-l small{color:#a0e7ba}
+:where(:root[data-theme=dark]) .poll-bar .pb-t{background:#241b35}
+:where(:root[data-theme=dark]) .poll-ol{color:#bec5ce}
+:where(:root[data-theme=dark]) .poll-acts{border-top:1px dashed #392c4e}
+:where(:root[data-theme=dark]) .poll-wp summary{color:#c8a8e4}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

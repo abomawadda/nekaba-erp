@@ -210,7 +210,7 @@ async function render() {
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     if (window.SOC) await window.SOC.loadHome();
     if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
-    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.trackAt = Date.now(); }
+    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp, pl] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE'), call('POLL_LIST')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.homePolls = pl.success ? pl.items : []; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
@@ -273,6 +273,11 @@ async function render() {
   else if (h.startsWith('#/trips')) {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
+  }
+  else if (h.startsWith('#/polls')) {
+    title = 'استطلاعات الرأي'; S.quiet || S.pollNoFetch || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    if (!S.pollNoFetch) { const r = await call('POLL_LIST'); if (!r.success) return toast(r.message, true); S.polls = r.items; S.pollMg = r.canManage; S.pollElig = r.eligible; }
+    S.pollNoFetch = 0; body = pollsView();
   }
   else if (h.startsWith('#/checkin/')) {
     title = 'تسجيل حضور الرحلة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
@@ -511,6 +516,7 @@ function bindPage(gridOnly) {
   if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; }
   bindUpdBanner();
   bindCheckin();
+  bindPolls();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {

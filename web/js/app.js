@@ -748,7 +748,7 @@ function navModel() {
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
     ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/dvbadmin', '📱', 'حجز الأجهزة', can('devices.manage')], ['#/devadmin', '🕋', 'عروض العمرة والحج', can('umrah.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/bendist', '🎁', 'توزيع مزايا الأنشطة السابقة', can('benefits.manage')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true], ['#/promotions', '📈', 'الترقيات', can('promo.manage')], ['#/occasions', '🎈', 'المناسبات والتهاني', true]]],
-    ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')]]],
+    ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')], ['#/polls', '🗳️', 'استطلاعات الرأي', can('polls.manage')]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'المستندات', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
   const sec = sectionPages();
@@ -758,7 +758,7 @@ function navModel() {
     ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/wallet', '👛', 'محفظة مزاياي', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
-    ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
+    ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/polls', '🗳️', 'استطلاعات الرأي', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
 }
 // صفحات قسم المسئول المختص داخل تطبيق العضو (حسب صلاحياته فقط؛ لا مالية ولا مجلس ولا تقارير عامة)
@@ -779,12 +779,12 @@ function sectionPages() {
 // المسارات المسموحة للمسئول المختص: صفحات العضو + صفحات قسمه وتفاصيلها
 function officerAllowed(h) {
   const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips', '#/checkin/',
-    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/login'];
+    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/login'];
   const detail = [['#/actadmin/', can('activities.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
-  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news']]];
+  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
   const name = p ? p.full_name : (me && me.username) || '';
@@ -2238,7 +2238,7 @@ function homeView() {
       <div class="mm-meta">${memberMeta(p)}</div>
       <div class="m-stats"><a href="#/wallet"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
-    ${promoBox}${supHomeCard()}${officerHomeCard()}${dvbHomeCard()}
+    ${promoBox}${pollHomeCard()}${supHomeCard()}${officerHomeCard()}${dvbHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
     <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
@@ -2267,7 +2267,7 @@ function moreView() {
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
-      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
+      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
     <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', ICO_OUT, 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
@@ -6730,6 +6730,105 @@ function bindCheckin() {
     S.att = r; toast(`اتقفل التفقد ✓ ${numAr(r.absent)} غائب`); render();
   });
 }
+// ───────── استطلاعات رأي الأعضاء (migration 194): العضو يصوّت مرة واحدة، والمجلس ينشئ وينشر ويقفل ويطبع النتائج ─────────
+const pollD = s => s ? ymd(new Date(s)) + ' ' + hm12(new Date(s)) : '';
+const pollLocal = s => { if (!s) return ''; const d = new Date(s), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+const pollPill = p => p.status === 'مسودة' ? '<span class="pill">مسودة</span>' : p.ended ? '<span class="pill">انتهى</span>' : p.isOpen ? '<span class="pill ok">مفتوح للتصويت</span>' : '<span class="pill warn">لم يبدأ</span>';
+// بطاقة الرئيسية: استطلاعات مفتوحة لم يصوّت فيها العضو
+function pollHomeCard() {
+  const L = (S.homePolls || []).filter(p => p.isOpen && !(p.myVote || []).length); if (!L.length) return '';
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>🗳️ رأيك يهمنا</h3><a href="#/polls">الكل</a></div>
+    ${L.slice(0, 2).map(p => `<a class="m-note poll-note" href="#/polls"><span>🗳️</span><div><b>${esc(p.title)}</b><small>${p.closeAt ? 'التصويت حتى ' + pollD(p.closeAt) : 'شارك برأيك في ثواني'}</small></div><i>‹</i></a>`).join('')}</div>`;
+}
+function pollBars(p) {
+  const mine = p.myVote || [], mx = Math.max(0, ...(p.options || []).map(o => +o.votes || 0));
+  return `<div class="poll-res">${(p.options || []).map(o => `<div class="poll-bar ${mine.includes(o.id) ? 'pb-mine' : ''} ${+o.votes && +o.votes === mx ? 'pb-top' : ''}">
+      <div class="pb-l"><span>${esc(o.label)}${mine.includes(o.id) ? ' <small>✓ اختيارك</small>' : ''}</span><b>${numAr(+o.pct || 0)}٪</b></div>
+      <div class="pb-t"><i style="width:${Math.max(+o.pct || 0, 1)}%"></i></div></div>`).join('')}
+    <small class="muted">${numAr(+p.voters || 0)} صوت${p.multi ? ' · يمكن اختيار أكثر من إجابة فالمجموع قد يتجاوز ١٠٠٪' : ''}</small></div>`;
+}
+function pollCard(p, mg) {
+  const voted = (p.myVote || []).length > 0, canVote = p.isOpen && !voted && S.me && S.me.profile;
+  const part = mg && S.pollElig ? Math.round((+p.voters || 0) * 100 / S.pollElig) : null;
+  return `<article class="card poll" data-poll="${p.id}"><div class="poll-h"><h3>${esc(p.title)}</h3>${pollPill(p)}</div>
+    ${p.description ? `<p class="poll-d">${esc(p.description)}</p>` : ''}
+    <div class="poll-meta">${p.closeAt ? `<span>⏳ حتى ${pollD(p.closeAt)}</span>` : ''}${p.openAt && !p.isOpen && !p.ended ? `<span>🕒 يبدأ ${pollD(p.openAt)}</span>` : ''}${p.multi ? '<span>☑️ أكثر من اختيار</span>' : ''}
+      ${mg && part != null && p.status !== 'مسودة' ? `<span>👥 المشاركة ${numAr(+p.voters || 0)} من ${numAr(S.pollElig)} (${numAr(part)}٪)</span>` : ''}</div>
+    ${canVote ? `<form class="poll-f" data-pollf="${p.id}">${(p.options || []).map(o => `<label class="poll-opt"><input type="${p.multi ? 'checkbox' : 'radio'}" name="opt" value="${o.id}"><span>${esc(o.label)}</span></label>`).join('')}
+        <button class="btn block" type="submit">صوّت</button><small class="muted">الصوت سري ونهائي</small></form>`
+      : p.showResults ? pollBars(p)
+      : voted ? '<div class="alert ok">✓ صوتك اتسجّل — النتيجة تظهر بعد إقفال الاستطلاع</div>'
+      : `<ul class="poll-ol">${(p.options || []).map(o => `<li>${esc(o.label)}</li>`).join('')}</ul>`}
+    ${mg ? `<div class="poll-acts">${p.status === 'مسودة' ? `<button class="btn sm" data-pollact="pub" data-id="${p.id}">📣 نشر للأعضاء</button>` : ''}
+        ${['مسودة', 'منشور'].includes(p.status) && !+p.voters ? `<button class="btn sm sec" data-pollact="edit" data-id="${p.id}">✏️ تعديل</button>` : ''}
+        ${p.status === 'منشور' ? `<button class="btn sm gold" data-pollact="close" data-id="${p.id}">🔒 إقفال</button>` : ''}
+        ${p.status !== 'مسودة' ? `<button class="btn sm sec" data-pollact="print" data-id="${p.id}">🖨️ النتائج</button>` : ''}
+        ${!+p.voters ? `<button class="btn sm bad" data-pollact="cancel" data-id="${p.id}">إلغاء</button>` : ''}
+        ${(p.byWorkplace || []).length ? `<details class="poll-wp"><summary>المشاركة حسب جهة العمل</summary>${p.byWorkplace.map(w => `<div class="kv"><span>${esc(w.k)}</span><b>${numAr(w.n)}</b></div>`).join('')}</details>` : ''}</div>` : ''}
+  </article>`;
+}
+function pollsView() {
+  const L = S.polls || [], mg = S.pollMg;
+  const open = L.filter(p => p.isOpen), other = L.filter(p => !p.isOpen);
+  return `${mg ? '<div class="card row" style="align-items:center"><div style="flex:1"><b>استطلاعات رأي الأعضاء</b><div class="muted">انشر سؤال واعرف رأي الأعضاء بالنسب — التصويت سري</div></div><button class="btn" data-pollact="new">+ استطلاع جديد</button></div>' : ''}
+    ${open.map(p => pollCard(p, mg)).join('')}
+    ${other.length ? `<div class="m-sec-hd" style="margin:14px 4px 6px"><h3>${mg ? 'المسودات والسابقة' : 'استطلاعات سابقة'}</h3></div>${other.map(p => pollCard(p, mg)).join('')}` : ''}
+    ${L.length ? '' : '<div class="card m-empty"><span>🗳️</span><b>لا توجد استطلاعات حالياً</b><small>أي استطلاع جديد هيوصلك إشعار بيه</small></div>'}`;
+}
+const pollForm = p => { p = p || {}; return `<h3>${p.id ? 'تعديل الاستطلاع' : 'استطلاع رأي جديد'}</h3><form id="pollF">
+  <label class="f"><span>السؤال</span><input class="input" name="title" value="${esc(p.title || '')}" required maxlength="200" placeholder="مثال: تحب الرحلة الجاية تكون فين؟"></label>
+  <label class="f"><span>تفاصيل (اختياري)</span><textarea class="input" name="description" rows="2">${esc(p.description || '')}</textarea></label>
+  <label class="f"><span>الاختيارات (كل اختيار في سطر)</span><textarea class="input" name="options" rows="5" required placeholder="الإسكندرية&#10;الفيوم&#10;الأقصر وأسوان">${esc((p.options || []).map(o => o.label).join('\n'))}</textarea></label>
+  <div class="grid2"><label class="f"><span>يبدأ (اختياري)</span><input class="input" type="datetime-local" name="open_at" value="${pollLocal(p.openAt)}"></label>
+    <label class="f"><span>ينتهي (اختياري)</span><input class="input" type="datetime-local" name="close_at" value="${pollLocal(p.closeAt)}"></label></div>
+  <div class="grid2"><label class="f"><span>النتيجة تظهر للعضو</span><select class="input" name="results_mode"><option value="after_vote" ${p.resultsMode !== 'after_close' ? 'selected' : ''}>بعد ما يصوّت</option><option value="after_close" ${p.resultsMode === 'after_close' ? 'selected' : ''}>بعد إقفال الاستطلاع</option></select></label>
+    <label class="row" style="align-items:center;gap:6px;margin-top:22px"><input type="checkbox" name="multi" ${p.multi ? 'checked' : ''}> يسمح بأكثر من اختيار</label></div>
+  <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ كمسودة</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`; };
+
+function pollResultsHTML(p) {
+  const rows = (p.options || []).map((o, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(o.label)}</b></td><td class="c"><b>${numAr(+o.votes || 0)}</b></td><td class="c">${numAr(+o.pct || 0)}٪</td>
+    <td><div style="height:10px;background:#ede7f6;border-radius:6px"><div style="height:10px;width:${+o.pct || 0}%;background:#5b2a86;border-radius:6px"></div></div></td></tr>`).join('');
+  const part = S.pollElig ? Math.round((+p.voters || 0) * 100 / S.pollElig) : 0;
+  const body = `<div class="ed-kpi4"><div class="ed-kpi"><small>عدد المصوّتين</small><b>${numAr(+p.voters || 0)}</b></div><div class="ed-kpi green"><small>نسبة المشاركة</small><b>${numAr(part)}٪</b></div>
+      <div class="ed-kpi"><small>الأعضاء المستحقون</small><b>${numAr(S.pollElig || 0)}</b></div><div class="ed-kpi amber"><small>نوع الاختيار</small><b>${p.multi ? 'متعدد' : 'واحد'}</b></div></div>
+    ${p.description ? `<div class="ed-box">${esc(p.description)}</div>` : ''}
+    <div class="ed-sec">النتائج</div><table class="ed-tbl"><thead><tr><th class="c" style="width:30px">م</th><th>الاختيار</th><th class="c" style="width:70px">الأصوات</th><th class="c" style="width:60px">النسبة</th><th style="width:30%"></th></tr></thead><tbody>${rows}</tbody></table>
+    ${(p.byWorkplace || []).length ? `<div class="ed-sec">المشاركة حسب جهة العمل</div><table class="ed-tbl"><thead><tr><th>جهة العمل</th><th class="c" style="width:80px">المصوّتون</th></tr></thead><tbody>${p.byWorkplace.map(w => `<tr><td>${esc(w.k)}</td><td class="c">${numAr(w.n)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <div class="ed-box" style="font-size:12px">التصويت سري: النظام لا يعرض من صوّت لأي اختيار.</div>`;
+  return erpDoc({ kind: 'نتيجة استطلاع', code: 'POLL', refLbl: 'الحالة', refNo: p.ended ? 'مقفول' : 'جارٍ', date: todayEg(),
+    ctrl: [['النشر', p.publishedAt ? ymd(new Date(p.publishedAt)) : '—'], ['الإقفال', p.closedAt || p.closeAt ? ymd(new Date(p.closedAt || p.closeAt)) : '—']],
+    title: 'نتيجة استطلاع رأي الأعضاء', sub: esc(p.title), body, status: `${numAr(+p.voters || 0)} صوت`, statusCls: 'ok', style: 'mod' });
+}
+
+function bindPolls() {
+  if (!location.hash.startsWith('#/polls')) return;
+  const app = $('#app'), find = id => (S.polls || []).find(x => x.id === id);
+  app.querySelectorAll('[data-pollf]').forEach(f => f.onsubmit = async e => {
+    e.preventDefault(); const opts = [...f.querySelectorAll('input[name=opt]:checked')].map(i => i.value);
+    if (!opts.length) return toast('اختار إجابة الأول', true);
+    const r = await busy(f.querySelector('[type=submit]'), () => call('POLL_VOTE', { id: f.dataset.pollf, options: opts }));
+    if (!r.success) return toast(r.message, true);
+    S.polls = (S.polls || []).map(x => x.id === r.poll.id ? r.poll : x); S.homePolls = null; toast('شكراً ✓ صوتك اتسجّل'); S.pollNoFetch = 1; render();
+  });
+  const edit = p => openModal(pollForm(p), () => {
+    $('#modal [data-close]').onclick = closeModal;
+    $('#pollF').onsubmit = async e => { e.preventDefault(); const d = formData(e.target), iso = v => v ? new Date(v).toISOString() : '';
+      const r = await busy(e.target.querySelector('[type=submit]'), () => call('POLL_SAVE', { id: p && p.id, title: d.title, description: d.description,
+        options: String(d.options || '').split('\n').map(s => s.trim()).filter(Boolean), multi: !!e.target.multi.checked, results_mode: d.results_mode, open_at: iso(d.open_at), close_at: iso(d.close_at) }));
+      if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+      closeModal(); toast(p && p.status === 'منشور' ? 'اتحفظ ✓' : 'اتحفظ كمسودة ✓ — اضغط «نشر» لما تكون جاهز'); render(); };
+  });
+  app.querySelectorAll('[data-pollact]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.pollact, p = find(b.dataset.id);
+    if (k === 'new') return edit(null);
+    if (k === 'edit') return edit(p);
+    if (k === 'print') return printDoc(pollResultsHTML(p));
+    const conf = { pub: ['نشر الاستطلاع', 'هيوصل إشعار لكل الأعضاء ومش هينفع تغيّر الاختيارات بعد أول صوت.', 'نشر'], close: ['إقفال الاستطلاع', 'التصويت هيقف والنتيجة النهائية تظهر للأعضاء.', 'إقفال'], cancel: ['إلغاء الاستطلاع', 'الاستطلاع هيختفي من عند الأعضاء.', 'إلغاء الاستطلاع'] }[k];
+    if (!conf || !await uiConfirm({ title: conf[0], msg: conf[1], tone: k === 'cancel' ? 'bad' : 'warn', okText: conf[2] })) return;
+    const r = await busy(b, () => call({ pub: 'POLL_PUBLISH', close: 'POLL_CLOSE', cancel: 'POLL_CANCEL' }[k], { id: p.id }));
+    if (!r.success) return toast(r.message, true); toast(k === 'pub' ? 'اتنشر ✓ ووصل إشعار للأعضاء' : 'تم ✓'); render();
+  });
+}
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
 const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
 const PURPOSES = ['منحة', 'عهدة', 'دعم نشاط', 'مصروف', 'أخرى'];
@@ -9800,7 +9899,7 @@ async function render() {
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     if (window.SOC) await window.SOC.loadHome();
     if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
-    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.trackAt = Date.now(); }
+    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp, pl] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE'), call('POLL_LIST')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.homePolls = pl.success ? pl.items : []; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
@@ -9863,6 +9962,11 @@ async function render() {
   else if (h.startsWith('#/trips')) {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
+  }
+  else if (h.startsWith('#/polls')) {
+    title = 'استطلاعات الرأي'; S.quiet || S.pollNoFetch || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    if (!S.pollNoFetch) { const r = await call('POLL_LIST'); if (!r.success) return toast(r.message, true); S.polls = r.items; S.pollMg = r.canManage; S.pollElig = r.eligible; }
+    S.pollNoFetch = 0; body = pollsView();
   }
   else if (h.startsWith('#/checkin/')) {
     title = 'تسجيل حضور الرحلة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
@@ -10101,6 +10205,7 @@ function bindPage(gridOnly) {
   if (location.hash.startsWith('#/joinlinks')) { bindJoinAdmin(); S.joinAdm = null; }
   bindUpdBanner();
   bindCheckin();
+  bindPolls();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {

@@ -2931,3 +2931,17 @@ body.upd-mode .main{margin-inline-start:0!important}
 .att-cam video{width:100%;height:100%;object-fit:cover}
 .att-frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
 .att-res{min-height:54px;margin-top:10px}
+/* استطلاعات الرأي */
+.poll-h{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.poll-h h3{margin:0;font-size:16px;line-height:1.5}
+.poll-d{margin:6px 0;color:#4b5563;font-size:14px}
+.poll-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:#6b5a86;margin:6px 0 10px}
+.poll-f{display:flex;flex-direction:column;gap:8px}
+.poll-opt{display:flex;align-items:center;gap:10px;border:1.5px solid #e4d8f5;border-radius:14px;padding:12px;cursor:pointer;font-size:15px}
+.poll-opt input{width:20px;height:20px;accent-color:#5b2a86}.poll-opt:has(input:checked){border-color:#5b2a86;background:#f5f0fc}
+.poll-res{display:flex;flex-direction:column;gap:10px}
+.poll-bar .pb-l{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:4px}.poll-bar .pb-l small{color:#16a34a;font-weight:700}
+.poll-bar .pb-t{height:12px;background:#f1edf8;border-radius:8px;overflow:hidden}.poll-bar .pb-t i{display:block;height:100%;background:#b9a3d9;border-radius:8px;transition:width .6s}
+.poll-bar.pb-top .pb-t i{background:#5b2a86}.poll-bar.pb-mine .pb-l span{font-weight:700}
+.poll-ol{margin:0;padding-inline-start:20px;color:#4b5563}
+.poll-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;border-top:1px dashed #ece6f5;padding-top:10px}
+.poll-wp{width:100%;font-size:13px}.poll-wp summary{cursor:pointer;color:#5b2a86}
