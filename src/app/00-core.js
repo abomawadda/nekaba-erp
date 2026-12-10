@@ -565,7 +565,7 @@ function loginView() {
           <div class="pw-wrap"><input class="input" name="secret" id="lfSec" type="password" autocomplete="current-password" required placeholder="••••" ${isAdm ? '' : 'inputmode="numeric" maxlength="4"'}>
           <button type="button" class="pw-eye" id="lfEye" aria-label="إظهار" title="إظهار / إخفاء">👁</button></div>${isAdm ? '<small class="lg-caps" id="lfCaps" hidden>⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل</small>' : ''}</label>
         ${isAdm ? '' : `<label class="f"><span>رقم الموبايل المسجّل${t === 'emp' || t === 'retiree' ? '' : ' (للأعضاء)'}</span><input class="input" name="mobile" id="lfMob" inputmode="tel" maxlength="13" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel"></label>`}
-        ${isAdm ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
+        ${isAdm || t === 'emp' || t === 'retiree' ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
         <label class="lf-rem"><input type="checkbox" name="remember" checked> تذكرني على هذا الجهاز</label>
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec" id="actvBtn">🔑 لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
@@ -642,16 +642,17 @@ function bindLogin() {
     if (kind === 'member' && (secret.length !== 4 || mobile.replace(/\D/g, '').length < 10)) return err(t === 'adm' ? 'دخول الأعضاء من «دخول الأعضاء» بالرقم الوظيفي وآخر 4 من القومي والموبايل.' : 'اكتب آخر 4 أرقام من القومي ورقم الموبايل المسجّل (11 رقماً).');
     const btn = $('#lfBtn'); btn.textContent = 'جاري الدخول…';
     const r = await busy(btn, () => call(kind === 'staff' ? 'LOGIN_ADMIN' : kind === 'member' ? 'LOGIN_MEMBER' : 'LOGIN_GUEST',
-      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret, mobile } : { memberNo: id.toUpperCase(), secret }));
+      kind === 'staff' ? { username: id, password: secret, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : kind === 'member' ? { jobId: id, secret, mobile, otp: f.otp ? toEnDigits(f.otp.value.trim()) : '' } : { memberNo: id.toUpperCase(), secret }));
     btn.textContent = 'دخول';
     if (!r.success && r.need2fa) { const bx = $('#lfOtpBox'); if (bx) { bx.hidden = false; setTimeout(() => $('#lfOtp') && $('#lfOtp').focus(), 50); } return err(r.message); }
     if (!r.success) return err(r.message || 'تعذّر الدخول. حاول مرة أخرى.');
     if (r.newDevice) setTimeout(() => toast('⚠️ دخول من جهاز جديد — سُجّل في «حسابي ← الأمان». لو لم تكن أنت غيّر كلمة المرور فوراً.', true), 1500);
     S.need2faSetup = !!r.need2faSetup; S.mfaDeadline = r.mfaDeadline || ''; S.mfaBlocked = !!r.mfaBlocked;
-    saveSession(r.token, kind, remember);
+    const sk = r.kind || kind;   // المسئول المُفعَّل على رقمه الوظيفي يدخل بجلسة إدارة
+    saveSession(r.token, sk, remember);
     S.viewAs = ''; S.lgTab = ''; try { localStorage.removeItem('erp_view'); } catch (_) {}
     let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
-    location.hash = back && !S.mfaBlocked ? back : kind === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    location.hash = back && !S.mfaBlocked ? back : sk === 'staff' ? (S.mfaBlocked ? '#/account' : '#/dash') : kind === 'guest' ? '#/events' : '#/home'; await boot();
     try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }

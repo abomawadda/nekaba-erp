@@ -4,7 +4,7 @@
 // الأولوية لمن لم يستفد سابقاً: تظهر للمسئول والإدارة فقط.
 const DVB_ICON = { mobile: '📱', laptop: '💻', acc: '🎧', gaming: '🎮', cordless: '☎️', router: '📶', mifi: '📡', repeater: '🔁', simrouter: '📲' };
 const dvbIcon = (t, types) => ((types || S.dvbTypes || []).find(x => x.code === t) || {}).icon || DVB_ICON[t] || '📦';
-const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2, useGrouping: false });
 const dvbTs = v => { if (!v) return ''; const d = new Date(v), p = n => String(n).padStart(2, '0');
   return `<span class="dt" dir="ltr">${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}</span>`; };
 
@@ -144,12 +144,14 @@ const DVB_TERMS = [
 ];
 const dvbDisclaimer = () => `<div class="dvd"><div class="dvd-i">ℹ️</div><div><b>تنويه هام</b><div>خدمة حجز الأجهزة مقدَّمة من النقابة لتسهيل حصول الأعضاء على الأجهزة بكل مرونة فقط. النقابة لا علاقة لها بالتسليم والتسلّم أو التسعير أو الضمانات، وكل ما يتعلق بالجهاز يُرجع فيه إلى الشركة.</div></div></div>`;
 const dvbAllItems = () => (S.dvbOffers || []).filter(f => f.status === 'مفتوح للحجز').flatMap(f => f.items.map(i => ({ ...i, offer: f })));
+const dvbSold = i => !!(i.offer && i.offer.until_stock && !i.available);
+const dvbLim = i => Math.max(0, Math.min((i.offer.myLimit || 2) - (i.offer.myCount || 0), i.offer.until_stock && i.left != null ? +i.left : 99));
 const dvbMinInst = i => Math.min(...(i.plans || []).filter(p => p.months > 1).map(p => p.inst));
 function dvbCard(i) {
   const mine = i.offer.mine.find(m => m.item_id === i.id && m.status !== 'ملغى'), pl = i.plans || [], lp = pl[pl.length - 1];
   return `<div class="dvc2" data-act="dvbView" data-id="${i.id}">
     <div class="dvc2-im">${dvbImg(i)}
-      <em class="${mine ? 'mn' : i.available ? 'ok' : 'wt'}">${mine ? (mine.status === 'انتظار' ? '⏳ في الانتظار' : '✓ طلبك مسجّل') + ((n => n > 1 ? ' ×' + n : '')(i.offer.mine.filter(m => m.item_id === i.id && m.status !== 'ملغى').length)) : i.available ? 'متاح للحجز' : 'قائمة انتظار'}</em></div>
+      <em class="${mine ? 'mn' : dvbSold(i) ? 'so' : i.available ? 'ok' : 'wt'}">${!mine && dvbSold(i) ? '⛔ انتهى الحجز' : mine ? (mine.status === 'انتظار' ? '⏳ في الانتظار' : '✓ طلبك مسجّل') + ((n => n > 1 ? ' ×' + n : '')(i.offer.mine.filter(m => m.item_id === i.id && m.status !== 'ملغى').length)) : i.available ? 'متاح للحجز' : 'قائمة انتظار'}</em></div>
     <div class="dvc2-b"><small>${esc(i.brand || '')}</small><b>${esc(i.product)}</b>${i.capacity ? `<span class="dvc2-c">${esc(i.capacity)}</span>` : ''}
       <div class="dvc2-p"><strong>${dvbN(i.total_price)}</strong> <i>ج</i></div>
       ${dvbHasInst(i) ? `<div class="dvc2-q">أو <b>${dvbN(dvbMinInst(i))}</b> ج/شهر · حتى ${lp.months} شهر</div>` : '<div class="dvc2-q cash">💵 نقداً — بدون تقسيط</div>'}</div></div>`;
@@ -168,7 +170,7 @@ function dvbMemberView() {
   const types = (S.dvbTypes || []).filter(t => all.some(i => i.type_code === t.code));
   const mine = (S.dvbOffers || []).flatMap(f => f.mine.filter(m => m.status !== 'ملغى').map(m => ({ ...m, ot: f.title })));
   return `<div class="dvhero"><div class="dvhero-t"><small>متجر الأعضاء</small><h2>حجز الأجهزة</h2>
-      <p>${open.length ? open.map(f => esc(f.title) + (f.close_at ? ` · الحجز حتى ${dvbTs(f.close_at)}` : '')).join('<br>') : 'لا يوجد عرض مفتوح حالياً'}</p></div><div class="dvhero-e">📱💻🎧</div></div>
+      <p>${open.length ? open.map(f => esc(f.title) + (f.until_stock && f.items.length && f.items.every(i => !i.available) ? ' · ⛔ انتهى الحجز بنفاد المخزون — تابعنا للعرض القادم' : (f.close_at ? ` · الحجز حتى ${dvbTs(f.close_at)}` : '') + (f.until_stock ? ' · 📦 حتى نفاد المخزون' : ''))).join('<br>') : 'لا يوجد عرض مفتوح حالياً'}</p></div><div class="dvhero-e">📱💻🎧</div></div>
   ${dvbDisclaimer()}
   ${mine.length ? `<div class="dvsec"><h3>🧾 طلباتي (${mine.length})</h3>${mine.map(dvbMineCard).join('')}</div>` : ''}
   ${all.length ? `<div class="dvbar2"><input class="input" id="dvbQ" placeholder="🔍 ابحث: موبايل، سامسونج، 256GB…" value="${esc(F.q || '')}">
@@ -183,17 +185,18 @@ function dvbBookingHTML(i) {
     <div class="dvbk-im">${dvbImg(i)}</div>
     <div class="dvbk-h"><small>${esc(i.brand || '')}${i.model ? ' · ' + esc(i.model) : ''}</small><b>${esc(i.product)}</b>
       <div class="dvbk-p">${dvbN(i.total_price)} <i>ج</i></div>
-      <span class="dva ${i.available ? 'ok' : 'wt'}">${i.available ? '● متاح للحجز' : '⏳ اكتمل العدد المتاح — سيُسجَّل طلبك في قائمة الانتظار بترتيبك'}</span></div>
+      <span class="dva ${dvbSold(i) ? 'so' : i.available ? 'ok' : 'wt'}">${dvbSold(i) ? '⛔ انتهى الحجز — نفدت الكمية المتاحة' : i.available ? '● متاح للحجز' + (i.offer.until_stock && i.left != null ? ` · المتبقي ${dvbN(i.left)}` : '') : '⏳ اكتمل العدد المتاح — سيُسجَّل طلبك في قائمة الانتظار بترتيبك'}</span></div>
     <table class="dvspec">${i.capacity ? `<tr><th>السعة</th><td>${esc(i.capacity)}</td></tr>` : ''}${specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
     ${i.notes ? `<div class="dvm-note">${esc(i.notes)}</div>` : ''}
     ${mineAll.length ? `<div class="dvbk-t">🧾 حجوزاتي لهذا الجهاز (${mineAll.length})</div>${mineAll.map(dvbMineCard).join('')}` : ''}
-    ${mine && !S.dvbMore ? (Math.max(0, (i.offer.myLimit || 2) - (i.offer.myCount || 0)) ? `<button class="btn sec dvbk-more" data-act="dvbMore" style="width:100%;margin-top:8px">➕ احجز جهازاً إضافياً من نفس النوع</button>
+    ${dvbSold(i) ? `<div class="dvso"><b>⛔ انتهى الحجز لهذا الجهاز</b><span>نفدت الكمية المتاحة في هذا العرض. يمكنك حجزه في المرة القادمة إذا عُرض من جديد 🔔</span></div>`
+    : mine && !S.dvbMore ? (dvbLim(i) ? `<button class="btn sec dvbk-more" data-act="dvbMore" style="width:100%;margin-top:8px">➕ احجز جهازاً إضافياً من نفس النوع</button>
       <div class="mut" style="text-align:center;margin-top:4px">الجهاز الإضافي يأخذ ترتيبه حسب وقت حجزه الآن — بعد من حجزوا قبله</div>` : `<div class="mut" style="text-align:center;margin-top:8px">وصلت للحد الأقصى (${i.offer.myLimit || 2} جهاز) في هذا العرض</div>`)
-    : !Math.max(0, (i.offer.myLimit || 2) - (i.offer.myCount || 0)) ? `<div class="alert bad" style="margin-top:8px">وصلت للحد الأقصى (${i.offer.myLimit || 2} جهاز) في هذا العرض</div>`
+    : !dvbLim(i) ? `<div class="alert bad" style="margin-top:8px">وصلت للحد الأقصى (${i.offer.myLimit || 2} جهاز) في هذا العرض</div>`
     : `<form id="dvbBk" data-again="${mine ? 1 : ''}">${mine ? `<div class="alert" style="margin:8px 0">⏱️ حجز إضافي: يُرتَّب حسب وقت تأكيده الآن، أي بعد حجوزات الأعضاء السابقة لهذا الجهاز.</div>` : ''}
       <div class="dvbk-t">العدد المطلوب</div>
       <div class="dvqty"><button type="button" data-q="-1">−</button><b id="dvbQty">1</b><button type="button" data-q="1">+</button>
-        <span class="mut">يمكنك حجز حتى ${Math.max(0, (i.offer.myLimit || 2) - (i.offer.myCount || 0))} ${mine ? 'إضافية' : ''} في هذا العرض</span></div>
+        <span class="mut">يمكنك حجز حتى ${dvbLim(i)} ${mine ? 'إضافية' : ''} في هذا العرض</span></div>
       <div class="dvbk-t">${dvbHasInst(i) ? 'اختر طريقة السداد' : 'طريقة السداد'}</div>
       <div class="dvplans">${(i.plans || []).map((p, k) => `<label class="dvpl2"><input type="radio" name="months" value="${p.months}" ${k === 0 ? 'checked' : ''}>
         <div>${p.months > 1 ? `<b>${p.months} شهر</b><span>مقدم ${dvbN(p.down)} ج</span><span>+ ${p.months - 1} قسط × <b>${dvbN(p.inst)}</b> ج</span>` : `<b>💵 نقداً</b><span>دفعة واحدة <b>${dvbN(p.down)}</b> ج — بدون تقسيط</span>`}</div></label>`).join('')}</div>
@@ -348,6 +351,7 @@ function dvbOfferForm(o) {
         <div class="dvof-c"><b>▶ بداية الحجز</b><input class="input" type="date" name="open_d" value="${od}">${tsel('open_t', ot, '09:00')}</div>
         <div class="dvof-c"><b>⏹ نهاية الحجز</b><input class="input" type="date" name="close_d" value="${cd}">${tsel('close_t', ct, '15:00')}</div></div>
       <div class="dvof-q"><span class="mut">مدة سريعة:</span>${[[3, '3 أيام'], [7, 'أسبوع'], [14, 'أسبوعان'], [30, 'شهر']].map(([n, l]) => `<button type="button" data-dur="${n}">${l}</button>`).join('')}</div>
+      <label class="dvof-sw" style="margin-top:10px"><input type="checkbox" name="until_stock" ${o.until_stock ? 'checked' : ''}><i></i><span><b>📦 الحجز حتى نفاد المخزون</b><small>يتوقف حجز كل جهاز تلقائياً عند اكتمال كميته (بدون قائمة انتظار)، ويظهر للعضو «انتهى الحجز». تاريخ النهاية يصبح اختيارياً.</small></span></label>
       <div class="dvof-sum" id="dvofSum"></div></div>
     <div class="dvof-s"><div class="dvof-l">⚙️ الإعدادات</div>
       <label class="dvof-sw"><input type="checkbox" name="auto_escalate" ${o.auto_escalate === false ? '' : 'checked'}><i></i><span><b>ترحيل تلقائي من قائمة الانتظار</b><small>عند إلغاء طلب يُرحَّل أول المنتظرين فوراً. ألغِ التحديد ليكون الترحيل يدوياً بيد المسئول.</small></span></label></div>
@@ -359,10 +363,11 @@ function dvbOfferBind(f) {
   const pad = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const at = k => { const d = f.elements[k + '_d'].value; return d ? new Date(d + 'T' + f.elements[k + '_t'].value) : null; };
   const sum = () => { const a = at('open'), b = at('close'), el = f.querySelector('#dvofSum'), fm = d => d.toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-    if (!a && !b) return el.innerHTML = '<span class="mut">بدون تحديد: يُفتح ويُغلق الحجز يدوياً من لوحة العرض.</span>';
+    const us = f.elements.until_stock && f.elements.until_stock.checked, ust = us ? '<div class="dvof-d">📦 يتوقف حجز كل جهاز تلقائياً عند نفاد كميته</div>' : '';
+    if (!a && !b) return el.innerHTML = (us ? '' : '<span class="mut">بدون تحديد: يُفتح ويُغلق الحجز يدوياً من لوحة العرض.</span>') + ust;
     if (a && b && b <= a) return el.innerHTML = '<span class="bad">⚠️ نهاية الحجز يجب أن تكون بعد بدايته</span>';
     const h = a && b ? (b - a) / 36e5 : 0;
-    el.innerHTML = (a ? `<div>يبدأ <b>${fm(a)}</b></div>` : '') + (b ? `<div>ينتهي <b>${fm(b)}</b></div>` : '') + (h ? `<div class="dvof-d">⏱️ مدة الحجز ${h >= 24 ? Math.floor(h / 24) + ' يوم' + (h % 24 ? ' و' + Math.round(h % 24) + ' ساعة' : '') : Math.round(h) + ' ساعة'}</div>` : ''); };
+    el.innerHTML = (a ? `<div>يبدأ <b>${fm(a)}</b></div>` : '') + (b ? `<div>ينتهي <b>${fm(b)}</b></div>` : '') + (h ? `<div class="dvof-d">⏱️ مدة الحجز ${h >= 24 ? Math.floor(h / 24) + ' يوم' + (h % 24 ? ' و' + Math.round(h % 24) + ' ساعة' : '') : Math.round(h) + ' ساعة'}</div>` : '') + ust; };
   f.addEventListener('change', sum); f.addEventListener('input', sum);
   f.querySelectorAll('[data-dur]').forEach(b => b.onclick = () => { let a = at('open'); if (!a) { a = new Date(); f.elements.open_d.value = iso(a); f.elements.open_t.value = pad(a.getHours() + (a.getMinutes() > 30 ? 1 : 0)) + ':00'; a = at('open'); }
     const e = new Date(a.getTime() + b.dataset.dur * 864e5); f.elements.close_d.value = iso(e); f.elements.close_t.value = f.elements.open_t.value; sum(); });
@@ -435,7 +440,7 @@ function bindDvb(app, on) {
     const i = dvbAllItems().find(x => x.id === c.dataset.id); if (!i) return;
     openModal(dvbBookingHTML(i), m => { const mb = m.querySelector('[data-act=dvbMore]'); if (mb) mb.onclick = () => { S.dvbMore = true; closeModal(); view(c); };
       const f = m.querySelector('#dvbBk'); if (!f) return;
-      const qb = f.querySelector('#dvbQty'), mx = Math.max(0, (i.offer.myLimit || 2) - (i.offer.myCount || 0));
+      const qb = f.querySelector('#dvbQty'), mx = dvbLim(i);
       f.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qb.textContent = Math.min(mx, Math.max(1, +qb.textContent + +b.dataset.q)); });
       const go = f.querySelector('.dvbk-go'), terms = [...f.querySelectorAll('[data-term]')];
       terms.forEach(t => t.onchange = () => { go.disabled = !terms.every(x => x.checked); });
@@ -566,7 +571,7 @@ function bindDvb(app, on) {
   on('dvbOffer', b => { const o = (S.dvbAdm || []).find(x => x.id === b.dataset.id);
     openModal(dvbOfferForm(o), m => { const get = dvbOfferBind(m.querySelector('form')); m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
       try { Object.assign(d, get()); } catch (x) { return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; }
-      ['open_d', 'open_t', 'close_d', 'close_t'].forEach(k => delete d[k]); d.auto_escalate = e.target.auto_escalate.checked;
+      ['open_d', 'open_t', 'close_d', 'close_t'].forEach(k => delete d[k]); d.auto_escalate = e.target.auto_escalate.checked; d.until_stock = e.target.until_stock.checked;
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_SAVE_OFFER', { offer: { ...d, id: o && o.id } }));
       if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
       S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); render(); }; }); });

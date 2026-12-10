@@ -948,6 +948,12 @@
 :where(:root[data-theme=dark]) .dvof-sw i{background:#49335e}
 :where(:root[data-theme=dark]) .dvof-sw i:after{background:#1d1526}
 :where(:root[data-theme=dark]) .dvof-sw small{color:var(--mut,#b8b8b8)}
+:where(:root[data-theme=dark]) .dva.so{color:#bec5ce}
+:where(:root[data-theme=dark]) .dvso{background:linear-gradient(135deg,#21242c,#22182c)}
+:where(:root[data-theme=dark]) .dvso span{color:#bec5ce}
+:where(:root[data-theme=dark]) .ofl-it{border:1px solid var(--line,#3c2e52)}
+:where(:root[data-theme=dark]) .ofres button{border:1px solid var(--line,#463259);background:var(--card,#1d1526)}
+:where(:root[data-theme=dark]) .ok-t{color:#aceaca}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
