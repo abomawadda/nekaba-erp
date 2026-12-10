@@ -649,7 +649,7 @@ function officerHomeCard() {
   const sec = sectionPages(); if (!sec.length) return '';
   const tasks = ((S.ntf || {}).tasks || []).reduce((a, t) => a + +t.count, 0);
   return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ قسمي</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
-    <div class="qa-grid qa-home">${sec.filter(n => n[0] !== '#/inbox').map(n => svcTile({ i: n[1], b: n[2], href: n[0] })).join('')}</div></div>`;
+    ${sec.filter(n => n[0] !== '#/inbox').map(n => `<a class="m-note" href="${n[0]}"><span>${n[1]}</span><div><b>${esc(n[2])}</b><small>لوحة إدارة القسم المسند إليك</small></div><i>‹</i></a>`).join('')}</div>`;
 }
 function servicesView() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;

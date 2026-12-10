@@ -954,6 +954,29 @@
 :where(:root[data-theme=dark]) .ofl-it{border:1px solid var(--line,#3c2e52)}
 :where(:root[data-theme=dark]) .ofres button{border:1px solid var(--line,#463259);background:var(--card,#1d1526)}
 :where(:root[data-theme=dark]) .ok-t{color:#aceaca}
+:where(:root[data-theme=dark]) .dvt.dvt-main button.on em{background:#1d1526;color:#c1a4e2}
+:where(:root[data-theme=dark]) .dvfl-s::before{background:#291e3a}
+:where(:root[data-theme=dark]) .dvfl-s i{background:#291e3a;color:#b6b1c2}
+:where(:root[data-theme=dark]) .dvfl-s.on{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvfl-h{color:#b6b1c2;background:#21182e}
+:where(:root[data-theme=dark]) .dvfl-t span{background:#1b3524;color:#b3eacc}
+:where(:root[data-theme=dark]) .dvfl-t span.warn{background:#3a311e;color:#ebd7b1}
+:where(:root[data-theme=dark]) .dvfl-t span.bad{background:#341d1b;color:#e7a59e}
+:where(:root[data-theme=dark]) .dvrt{border:1px solid #392c4e;background:#1d1526}
+:where(:root[data-theme=dark]) .dvrt b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvrt small{color:#bfb4d0}
+:where(:root[data-theme=dark]) .dvrt.g b{color:#aceac7}
+:where(:root[data-theme=dark]) .dvrt.r b{color:#e3968e}
+:where(:root[data-theme=dark]) .dvdocs button{border:1px solid #3d2e52;background:#1e162b}
+:where(:root[data-theme=dark]) .dvdocs button:hover{background:#241a32}
+:where(:root[data-theme=dark]) .dvdocs b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvdocs small{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvtb tbody tr:nth-child(even) td{background:#1c152a}
+:where(:root[data-theme=dark]) .dvrc{border:1px solid #392c4e;background:#1d1526}
+:where(:root[data-theme=dark]) .dvrc-g{background:#21182e}
+:where(:root[data-theme=dark]) .dvrc-f{color:#b6b1c2}
+:where(:root[data-theme=dark]) .dvsc button{border:1px solid #3d2e52;background:#1d1526;color:#bfb4d0}
+:where(:root[data-theme=dark]) .dvsc button b{color:#d6c5eb}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
