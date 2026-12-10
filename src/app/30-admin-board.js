@@ -328,7 +328,7 @@ function requestsView() {
   const items = S.requests || [], ph = S.photoReqs || [];
   return `${ph.length ? `<div class="card"><h2>📸 صور شخصية بانتظار الاعتماد <small class="muted">(${numAr(ph.length)})</small></h2>
     <div class="muted" style="margin-bottom:8px">اعتمد الصورة لو كانت واضحة للوجه، حديثة، بخلفية مناسبة. الصورة المعتمدة تظهر في ملف العضو وعلى بطاقة العضوية.</div>
-    <div class="ph-grid">${ph.map(x => `<div class="ph-it"><img src="${x.url}" alt=""><b>${esc(x.full_name)}</b><small class="muted">${esc(x.job_id || '')}${x.has_old ? ' · تغيير صورة' : ' · أول صورة'}</small>
+    <div class="ph-grid">${ph.map(x => `<div class="ph-it"><img src="${x.url}" alt=""><b>${x.family_id ? esc(x.family_name || '') + ` <small class="muted">(${esc(x.relation || '')})</small>` : esc(x.full_name)}</b><small class="muted">${x.family_id ? 'أسرة ' + esc(x.full_name) + ' · ' : ''}${esc(x.job_id || '')}${x.has_old ? ' · تغيير صورة' : ' · أول صورة'}</small>
       <div class="row"><button class="btn sm" data-act="phOk" data-id="${x.id}">اعتماد</button><button class="btn sm bad" data-act="phNo" data-id="${x.id}">رفض</button></div></div>`).join('')}</div></div>` : ''}
   <div class="card"><h2>📝 طلبات تعديل البيانات</h2>
     <div class="subtabs">${['معلّق', 'معتمد', 'مرفوض'].map(t => `<button data-crst="${t}" class="${(S.crSt || 'معلّق') === t ? 'on' : ''}">${t}</button>`).join('')}</div>

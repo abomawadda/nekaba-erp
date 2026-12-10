@@ -1042,6 +1042,23 @@
 :where(:root[data-theme=dark]) .lg-pi:has(img){background:#1d1526!important}
 :where(:root[data-theme=dark]) .lg-cta i.lg-pi-cta:has(img){background:#1d1526!important}
 :where(:root[data-theme=dark]) .m-av.m-av-ph,:where(:root[data-theme=dark]) .mav:has(img.ph),:where(:root[data-theme=dark]) .fmc-av,:where(:root[data-theme=dark]) .lg-av,:where(:root[data-theme=dark]) .lg-pi:has(img),:where(:root[data-theme=dark]) .mp-av{background:#38284f!important}
+:where(:root[data-theme=dark]) .fam2 .ftrk-sp{background:linear-gradient(180deg,#311923,#2c171e)}
+:where(:root[data-theme=dark]) .fam2 .ftrk-kid{background:linear-gradient(180deg,#1b2834,#171f2c)}
+:where(:root[data-theme=dark]) .fam2 .ftrk-par{background:linear-gradient(180deg,#382e1d,#2f2718)}
+:where(:root[data-theme=dark]) .fam2 .ftrk-oth{background:#1f232b}
+:where(:root[data-theme=dark]) .fam2 .ftrk-h small{background:rgba(27,21,38,.75)}
+:where(:root[data-theme=dark]) .fadd{background:#1d1526;color:#cbb4e5}
+:where(:root[data-theme=dark]) .fmc-cam,:where(:root[data-theme=dark]) .fmc-pend{background:#1d1526}
+:where(:root[data-theme=dark]) .fc.act{background:#1a3224;color:#b6edd6}
+:where(:root[data-theme=dark]) .fmc-ed{background:#231a32;color:#cbb4e5}
+:where(:root[data-theme=dark]) .fmc-pct{background:#251c35}
+:where(:root[data-theme=dark]) .fmc-pct.full{background:#1a3224;color:#b6edd6}
+:where(:root[data-theme=dark]) .fmc-pct.mid s{background:#493d26}
+:where(:root[data-theme=dark]) .fmc-pct.mid{color:#e9c1a9}
+:where(:root[data-theme=dark]) .fmc-pct.low s{background:#412121}
+:where(:root[data-theme=dark]) .fmc-pct.low{color:#e69e99}
+:where(:root[data-theme=dark]) .fmn.bday{background:#352a1b;color:#e7b99e}
+:where(:root[data-theme=dark]) .fmn.up{background:#192130;color:#8687e1}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

@@ -952,6 +952,7 @@ function bindPage(gridOnly) {
     if (pid) S.person = r.profile; else S.me.profile = r.profile; render(); });
   on('mpEdit', b => { const k = b.dataset.sec; openModal(mpForm(k, pr.person), () => bindMpForm(k, pr.person, pid)); });
   on('addFam', b => { const m0 = b.dataset.rel ? { relation: b.dataset.rel } : {}; openModal(famForm(m0), () => bindFamForm({}, pid)); });
+  on('famPhoto', b => { const m = pr.family.find(x => x.id === b.dataset.id); if (m) openModal(photoModal(pr.person, m), () => bindPhotoModal(pr.person, m)); });
   on('editFam', b => { const m = pr.family.find(x => x.id === b.dataset.id); openModal(famForm(m, !pid, !pid), () => bindFamForm(m, pid)); });
   on('request', () => openModal(requestForm(pr.person), () => {
     $('#modal [data-close]').onclick = closeModal;

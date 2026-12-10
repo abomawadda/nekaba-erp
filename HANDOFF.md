@@ -549,3 +549,7 @@
 ## §62 — صور الأشخاص المعتمدة (v2.10.12)
 - صور المستخدم (webp دائرية 320px) في web/img/av: man (موظف/زوج)، woman (موظفة/زوجة، وأيضاً لكبيرات السن)، oldman (معاشات ≥55)، girl/boy (أبناء <16). avSrc يرجع .webp؛ حُذفت svg الكرتونية. الدخول: emp=man، retiree=oldman، outsource=boy، guest=woman.
 - v2.10.13: oldwoman.webp (كبيرات ≥55)، الصور مقصوصة لتملأ الإطار (الأركان ممتدة بلون الخلفية)، كل إطارات الصور دائرية object-fit:cover، نافذة رفع الصورة دائرية والصورة الطولية تبدأ بالوجه في الثلث العلوي.
+
+## §63 — شاشة «أسرتي» + صور أفراد الأسرة (v2.10.14، migration 188)
+- 188: person_photos.family_id + family_members.photo_path/photo_status؛ PHOTO_UPLOAD/GET/REMOVE تقبل familyId؛ PHOTO_PENDING يرجع family_name/relation؛ DECIDE يطبّق على الفرد؛ الحد اليومي 10؛ إصلاح trg_notify_photo (كان يقارن 'معلّق' فلا يُرسل)؛ api.profile.family[].acts_year. مُختبر عبر api.handle (rollback).
+- الواجهة: famImg/data-fphoto، ملخص fsum، كارت مضغوط (اسمان + الباقي صغير، قلم تعديل)، شريط اكتمال البيانات، شارة نشاط السنة، عيد ميلاد ≤7 أيام، انتقال مرحلة دراسية، عدد الأبناء بالكلمات (ولد وبنت).
