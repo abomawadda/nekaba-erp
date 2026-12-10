@@ -935,7 +935,7 @@ function usersView() {
     ${tempRolesCard(users)}
     <div class="card"><div class="rl-hd"><h2>🎭 الأدوار والمهام <span class="pill">${numAr(roles.length)}</span></h2><button class="btn sm" data-act="roleNew">+ دور جديد</button></div>
       <div class="muted" style="font-size:13px">كل مستخدم عضو موظف يدخل باسم مستخدم وكلمة سر، وتُضاف له مهام الدور فوق صلاحياته كعضو. 🔐 = يتطلب تحققاً بخطوتين.</div>
-      <div class="rl-grid">${roles.map(r => `<div class="rl ${r.kind === 'admin' ? 'adm' : ''}"><div class="rl-t"><b>${esc(r.name)}</b>${r.mfa ? '<span class="pill warn" title="يتطلب تحققاً بخطوتين">🔐</span>' : ''}${r.custom ? '<span class="pill">مخصّص</span>' : ''}</div>
+      <div class="rl-grid">${roles.map(r => `<div class="rl ${r.kind === 'admin' ? 'adm' : ''}"><div class="rl-t"><b>${esc(r.name)}</b>${r.mfa ? '<span class="pill warn" title="يتطلب تحققاً بخطوتين">🔐</span>' : ''}${r.custom ? '<span class="pill">مخصّص</span>' : ''}${r.app === 'section' ? '<span class="pill" title="تطبيق العضو + صفحات القسم فقط">📱 قسم</span>' : ''}</div>
         <small class="muted">${esc(r.description || (r.kind === 'admin' ? 'كل الصلاحيات في المنظومة' : ''))}</small>
         <div class="rl-m"><span>👥 ${numAr(r.users || 0)} مستخدم</span><span>🧩 ${r.kind === 'admin' ? 'الكل' : numAr((r.perms || []).length) + ' صلاحية'}</span></div>
         ${r.kind === 'admin' ? '' : `<div class="rl-a"><button class="btn sm sec" data-role="${esc(r.code)}">✏️ تعديل</button>${r.custom && !+r.users ? `<button class="btn sm bad" data-roledel="${esc(r.code)}">🗑️</button>` : ''}</div>`}</div>`).join('')}</div></div>
@@ -1090,6 +1090,9 @@ function roleForm(r) {
     <label class="f"><span>الرمز (إنجليزي)</span><input class="input" name="code" required dir="ltr" pattern="[A-Za-z][A-Za-z0-9_]{2,29}" value="${esc(r.code || '')}" ${isNew ? '' : 'readonly'} placeholder="TRIPS_HEAD"></label>
     <label class="f ja-wide"><span>المهام (وصف مختصر)</span><input class="input" name="description" value="${esc(r.description || '')}"></label></div>
     <label class="rl-mfa"><input type="checkbox" name="mfa" ${r.mfa ? 'checked' : ''}> 🔐 يتطلب تحققاً بخطوتين (للأدوار المالية والإدارية)</label>
+    <div class="rl-app"><span>نوع الواجهة</span>
+      <label><input type="radio" name="app" value="admin" ${r.app !== 'section' ? 'checked' : ''}><b>🏢 لوحة الإدارة</b><small>للأدوار العامة: المجلس، المالية، الأمانة العامة</small></label>
+      <label><input type="radio" name="app" value="section" ${r.app === 'section' ? 'checked' : ''}><b>📱 تطبيق العضو + قسمه</b><small>للمسئول المختص: يرى صفحات قسمه فقط داخل تطبيق العضو</small></label></div>
     <div class="rl-perms">${mods.map(m => `<fieldset><legend>${MOD_LBL[m] || esc(m)}</legend>${perms.filter(p => p.module === m).map(p => { const x = has(p.code), money = /approve|payment|cheque/.test(p.code);
       return `<label class="rl-p"><input type="checkbox" name="perm" value="${esc(p.code)}" ${x ? 'checked' : ''}><span>${esc(p.name)}</span>${money ? `<input class="input rl-max" name="max_${esc(p.code)}" type="number" min="0" inputmode="numeric" placeholder="حد مالي" value="${x && x.max != null ? +x.max : ''}">` : ''}</label>`; }).join('')}</fieldset>`).join('')}</div>
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ الدور</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
@@ -1097,7 +1100,7 @@ function roleForm(r) {
 function bindRoleForm() {
   $('#modal [data-close]').onclick = closeModal;
   $('#rlf').onsubmit = async e => { e.preventDefault(); const f = e.target;
-    const d = { code: f.code.value.trim().toUpperCase(), name: f.name.value.trim(), description: f.description.value.trim(), mfa: f.mfa.checked,
+    const d = { code: f.code.value.trim().toUpperCase(), name: f.name.value.trim(), description: f.description.value.trim(), mfa: f.mfa.checked, app: (f.querySelector('[name=app]:checked') || {}).value || 'admin',
       perms: [...f.querySelectorAll('[name=perm]:checked')].map(i => { const m = f.querySelector(`[name="max_${i.value}"]`); return { code: i.value, max: m && m.value !== '' ? m.value : null }; }) };
     const r = await busy(f.querySelector('[type=submit]'), () => call('SYS_ROLE_SAVE', d));
     if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
@@ -5773,6 +5776,22 @@ function dvbKpis(items) {
     <div class="y"><b>${s('waiting')}</b><small>قائمة انتظار</small></div><div class="r"><b>${Math.max(q - s('booked'), 0)}</b><small>متبقٍ متاح</small></div></div>
     <div class="dvbar"><i style="width:${q ? Math.min(100, Math.round(s('confirmed') * 100 / q)) : 0}%"></i></div>`;
 }
+// رسائل واتساب جاهزة حسب حالة الطلب (تُفتح في واتساب للمراجعة قبل الإرسال)
+const dvbWa = (ph, txt) => { let n = String(ph || '').replace(/\D/g, ''); if (n.startsWith('0')) n = '2' + n; else if (!n.startsWith('20')) n = '20' + n; return esc(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`); };
+function dvbWaText(r) {
+  const nm = (r.person.full_name || '').split(' ')[0], dev = [r.item.brand, r.item.product, r.item.capacity].filter(Boolean).join(' '), pl = r.item.plan ? dvbPlanTxt(r.item.plan) : '';
+  const sig = `\n\nمسئول حجز الأجهزة — ${ORG_COMMITTEE}`, hi = `الأستاذ/ ${nm}، السلام عليكم ورحمة الله.\n`;
+  if (r.price_ack === 'pending') return hi + `تم تحديث سعر جهاز ${dev} إلى ${dvbN(r.item.total_price)} ج. برجاء فتح «حجز الأجهزة» في تطبيق النقابة للموافقة أو الاعتذار حتى نكمل إجراءات طلبك.` + sig;
+  return hi + ({
+    'طلب': `بخصوص حجزك جهاز ${dev} (${pl}) — ترتيبك #${r.rank}.\nبرجاء تأكيد رغبتك في استكمال الطلب بالرد بـ «تأكيد» أو «اعتذار» حتى نرفع الطلبية للشركة.`,
+    'مؤكد': `تم تأكيد طلبك لجهاز ${dev} (${pl}) ورفعه للشركة. سنبلغك فور وصول الجهاز وتحديد موعد الاستلام.`,
+    'جاهز للاستلام': `جهازك ${dev} وصل وجاهز للاستلام ✅\nبرجاء الحضور لمقر اللجنة النقابية ومعك بطاقة الرقم القومي للتوقيع على كشف التسليم.`,
+    'مستلم': `نشكرك على ثقتك؛ تم تسليمك جهاز ${dev}. نتمنى لك استخداماً موفقاً، ولأي ملاحظة نحن في خدمتك.`,
+    'انتظار': `طلبك لجهاز ${dev} في قائمة الانتظار برقم ${r.wait_pos || ''}. سنبلغك فور توفر جهاز لك.`,
+    'ملغى': `نعتذر، تم إلغاء طلب جهاز ${dev}${r.cancel_reason ? ' — ' + r.cancel_reason : ''}.${['supply', 'price'].includes(r.cancel_kind) ? '\nتحتفظ بأولويتك في العرض القادم.' : ''}`,
+  }[r.status] || `بخصوص طلبك لجهاز ${dev}.`) + sig;
+}
+const dvbWaPrio = x => `الأستاذ/ ${(x.person.full_name || '').split(' ')[0]}، السلام عليكم ورحمة الله.\nلديك أولوية في عرض الأجهزة القادم لأنك لم تحصل على جهاز في العروض السابقة. هل ترغب في حجز جهاز؟ أخبرنا بالنوع المطلوب لنسجله لك قبل فتح الحجز للجميع.\n\nمسئول حجز الأجهزة — ${ORG_COMMITTEE}`;
 function dvbReqRow(r) {
   const p = r.person, ph = p.whatsapp || p.phone, act = (to, t, c = '') => `<button class="btn sm ${c}" data-act="dvbAct" data-to="${to}" data-id="${r.id}">${t}</button>`;
   const acts = (S.dvbOffer.status === 'مرحلة التأكيد' ? (r.status === 'طلب' ? act('مؤكد', '✔ تأكيد') : r.status === 'مؤكد' ? act('جاهز للاستلام', 'جاهز') + act('مستلم', 'استلم', 'gold') : r.status === 'جاهز للاستلام' ? act('مستلم', 'استلم', 'gold') : '') : '')
@@ -5788,7 +5807,7 @@ function dvbReqRow(r) {
       <div class="dvr-l">🕒 ${dvbTs(r.requested_at)} · ${esc(r.item.product)} · <span class="mut">${dvbPlanTxt(r.item.plan)}</span></div>
       <div class="dvr-l">💰 <b>${dvbN(r.item.total_price)}</b></div>${pa}
       ${r.by_officer ? '<div class="mut">سجّله المسئول</div>' : ''}${r.cancel_reason ? `<div class="mut">سبب الإلغاء: ${esc(r.cancel_reason)}</div>` : ''}
-      <div class="dvr-f"><div class="dvc">${p.phone ? `<a href="tel:${esc(p.phone)}">📞 <span dir="ltr">${esc(p.phone)}</span></a>` : ''}${ph ? `<a href="https://wa.me/2${esc(String(ph).replace(/\D/g, ''))}" target="_blank" rel="noopener">💬 واتساب</a>` : ''}</div><span class="sp"></span>${acts}</div></div></div>`;
+      <div class="dvr-f"><div class="dvc">${p.phone ? `<a href="tel:${esc(p.phone)}">📞 <span dir="ltr">${esc(p.phone)}</span></a>` : ''}${ph ? `<a href="${dvbWa(ph, dvbWaText(r))}" target="_blank" rel="noopener" title="رسالة جاهزة حسب حالة الطلب">💬 واتساب</a>` : ''}</div><span class="sp"></span>${acts}</div></div></div>`;
 }
 function dvbPriorityList() {
   const l = S.dvbPrio || [];
@@ -5796,7 +5815,7 @@ function dvbPriorityList() {
     <div class="alert warn">هؤلاء لهم أولوية العدالة: تواصل معهم <b>قبل نشر العرض</b> — إن طلب أحدهم جهازاً (أو أي جهاز آخر) سجّل الحجز باسمه من «حجز لعضو». هذه القائمة لا تظهر للأعضاء.</div>
     ${l.map(x => `<div class="dvpl"><div style="flex:1"><b>${esc(x.person.full_name)}</b> <span class="mono">${esc(x.person.job_id || '')}</span>
         <div class="mut">${esc(x.person.workplace || '')}${x.last ? ` · آخر طلب: ${esc(x.last.product)} (${esc(x.last.offer)}) ${dvbTs(x.last.requested_at)}` : ''}</div>
-        <div class="dvc">${x.person.phone ? `<a href="tel:${esc(x.person.phone)}">📞 <span dir="ltr">${esc(x.person.phone)}</span></a>` : ''}${x.person.whatsapp || x.person.phone ? `<a href="https://wa.me/2${esc(String(x.person.whatsapp || x.person.phone).replace(/\D/g, ''))}" target="_blank" rel="noopener">💬 واتساب</a>` : ''}</div>
+        <div class="dvc">${x.person.phone ? `<a href="tel:${esc(x.person.phone)}">📞 <span dir="ltr">${esc(x.person.phone)}</span></a>` : ''}${x.person.whatsapp || x.person.phone ? `<a href="${dvbWa(x.person.whatsapp || x.person.phone, dvbWaPrio(x))}" target="_blank" rel="noopener">💬 واتساب</a>` : ''}</div>
         ${x.contact ? `<div class="mut">آخر تواصل: <b>${esc(x.contact.outcome)}</b>${x.contact.note ? ' — ' + esc(x.contact.note) : ''} · ${dvbTs(x.contact.at)}</div>` : ''}</div>
       <div class="dva2">${x.booked ? '<span class="dvp pg">محجوز له ✓</span>' : `<button class="btn sm" data-act="dvbProxy" data-job="${esc(x.person.job_id || '')}">حجز له</button>`}
         <button class="btn sm sec" data-act="dvbContact" data-pid="${x.person.id}">تسجيل تواصل</button></div></div>`).join('') || '<div class="empty">لا يوجد أعضاء لهم أولوية حالياً</div>'}</div>`;
@@ -6100,7 +6119,7 @@ function bindDvb(app, on) {
       const search = async (v, auto) => { const t = (v || '').trim(); const box = who.querySelector('#dpxRes'); if (!box) return;
         if (t.length < 2) { box.innerHTML = ''; return; }
         box.innerHTML = '<div class="mut dpx-ld">جاري البحث…</div>';
-        const r = await call('SEARCH_PERSONS', { q: t, limit: 8 }); if (!who.querySelector('#dpxRes')) return;
+        const r = await call('DVB_PERSON_SEARCH', { q: t }); if (!who.querySelector('#dpxRes')) return;
         const L = r.success ? r.items || [] : [];
         if (auto && L.length === 1) return pick(L[0]);
         box.innerHTML = L.length ? L.map((x, k) => `<button type="button" class="dpx-it" data-k="${k}">${card(x)}</button>`).join('') : `<div class="mut dpx-ld">${r.success ? 'لا نتائج' : esc(r.message)}</div>`;
