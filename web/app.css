@@ -1027,14 +1027,27 @@ a.kpi:hover,.kpi[data-ptab]:hover{transform:translateY(-1px);box-shadow:0 6px 16
   .gt td,.gt td:has(b){white-space:nowrap}
   .gt td[data-l*="البيان"],.gt td[data-l*="ملاحظ"],.gt td[data-l*="الغرض"],.gt td[data-l*="الوصف"],.gt td[data-l*="المصدر"]{white-space:normal;min-width:200px}
 }
-/* الموبايل: تبويبات المالية والحوكمة صفّان قابلان للتمرير الأفقي بدل كتلة تأخذ نصف الشاشة */
+/* الموبايل: كل شرائط التبويبات شبكة تلتف بلا تمرير أفقي ولا إزاحة (قرار المستخدم 11 ديسمبر):
+   الأيقونة فوق الاسم، والاسم الطويل على سطرين، والأعمدة بعدد ما يتسع */
 @media(max-width:767px){
-  .mn-groups,.mn-items,.mod-nav-dup.subtabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .mn-groups::-webkit-scrollbar,.mn-items::-webkit-scrollbar,.mod-nav-dup.subtabs::-webkit-scrollbar{display:none}
-  .mn-grp,.mn-item,.mod-nav-dup.subtabs>*{flex:none!important;white-space:nowrap}
-  .mn-grp.mn-all-btn{margin-inline-start:0}
-  .mod-nav-dup.subtabs{display:flex!important;gap:6px}
+  .mn-groups,.mn-items,.mod-nav-dup.subtabs,.subtabs,.ptabs,.md-tabs,.dvt{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:5px;overflow:visible!important;flex-wrap:initial}
+  .mn-groups{padding:6px}.mn-items{padding:7px}
+  .mn-grp,.mn-item,.subtabs>button,.ptabs>button,.md-tabs>button,.dvt>button{flex:initial!important;min-width:0!important;width:auto;white-space:normal!important;flex-direction:column;justify-content:center;text-align:center;
+    gap:2px!important;padding:6px 4px!important;font-size:11.5px!important;line-height:1.25;margin:0!important}
+  .mn-grp i,.mn-item i{font-size:16px}
+  .mn-grp.mn-all-btn{grid-column:1/-1;flex-direction:row}
+  .subtabs .st-cnt{font-size:10px;padding:0 6px}
+  /* شرائح التصفية تلتف أيضاً */
+  .dvchips,.md-chips{flex-wrap:wrap;overflow:visible}
 }
+/* شريط الإدارة السفلي: كل العناصر تتسع للشاشة بلا تمرير، والاسم الطويل على سطرين */
+@media(max-width:899px){
+  .nav{overflow:visible}
+  .nav a,.nav button{flex:1 1 0!important;min-width:0!important;white-space:normal!important;font-size:10.5px!important;line-height:1.2;padding:4px 2px!important}
+}
+/* عناوين بطاقات القيمة (التفاصيل، الصفة…) لا تنكسر حرفاً حرفاً */
+.kv span:first-child{overflow-wrap:normal}
+.kv span:last-child{min-width:0}
 @media(max-width:767px){#pf{flex-wrap:wrap}#pf .input{flex:1 1 calc(50% - 6px)!important;min-width:0}#pf .btn{flex:1 1 100%}}
 
 /* قائمة الأنشطة */
