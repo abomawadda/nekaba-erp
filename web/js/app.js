@@ -970,8 +970,9 @@ async function openUserDetail(u) {
 function officersCard() {
   const xs = S.officers || [], roles = ((S.sys || {}).roles || []);
   const rn = c => (roles.find(r => r.code === c) || {}).name || c, mfa = c => !!(roles.find(r => r.code === c) || {}).mfa;
-  return `<div class="card"><div class="rl-hd"><h2>🧑‍💼 تحديد المختصين <span class="pill">${numAr(xs.length)}</span></h2><button class="btn sm" data-act="offNew">+ تحديد مختص</button></div>
-    <div class="muted" style="font-size:13px">تُفعَّل الصلاحيات على <b>الرقم الوظيفي</b> مباشرة بدون إنشاء حساب جديد: يدخل المختص كعادته برقمه الوظيفي فتظهر له لوحة مهامه، ويُنبَّه لتفعيل التحقق بخطوتين.</div>
+  return `<div class="card"><div class="rl-hd"><h2>🧑‍💼 تحديد المختصين <span class="pill">${numAr(xs.length)}</span></h2><div class="row" style="gap:6px"><button class="btn sm sec" data-act="offLog">📜 سجل الإسناد</button><button class="btn sm" data-act="offNew">+ تحديد مختص</button></div></div>
+    <div class="muted" style="font-size:13px">تُفعَّل الصلاحيات على <b>الرقم الوظيفي</b> مباشرة بدون إنشاء حساب جديد: يدخل المختص كعادته برقمه الوظيفي فتظهر له لوحة مهامه، ويُنبَّه لتفعيل التحقق بخطوتين. جلسة المختص تنتهي بعد 12 ساعة بلا استخدام (كالإدارة) حمايةً للبيانات.
+      <br>🔐 لإلزام دور معيّن بالتحقق بخطوتين: «الأدوار والمهام» ← ✏️ تعديل ← «يتطلب تحققاً بخطوتين»؛ وبدونه تتوقف صلاحيات الدور بعد المهلة.</div>
     ${xs.length ? `<div class="ofl">${xs.map(x => `<div class="ofl-it"><div class="ofl-av">${esc((x.full_name || '؟').trim()[0])}</div>
       <div class="ofl-b"><b>${esc(x.full_name)}</b><small class="muted"><span class="mono">${esc(x.job_id || '')}</span>${x.workplace ? ' · ' + esc(x.workplace) : ''}${x.username ? ' · حساب: <span dir="ltr">' + esc(x.username) + '</span>' : ''}</small>
         <div class="ofl-r">${(x.roles || []).map(c => `<span class="pill ${c === 'SYS_ADMIN' ? 'bad' : 'ok'}">${esc(rn(c))}${mfa(c) ? ' 🔐' : ''}</span>`).join(' ')}</div>
@@ -1011,7 +1012,7 @@ function bindOfficerForm(m, x) {
 function myRolesHTML() {
   const x = S.myRoles; if (!x || !(x.items || []).length) return '';
   const d = x.mfaDeadline ? Math.max(0, Math.ceil((new Date(x.mfaDeadline) - Date.now()) / 864e5)) : 0;
-  return `<div class="card myr"><h2>🧑‍💼 صفتي في المنظومة</h2><div class="myr-l">${x.items.map(r => `<div class="myr-it"><b>${esc(r.name)}${r.mfa ? ' 🔐' : ''}</b>${r.description ? `<small>${esc(r.description)}</small>` : ''}<small class="muted">${r.at ? 'منذ ' + dt(String(r.at).slice(0, 10)) : ''}${r.until ? ' · حتى ' + dt(String(r.until).slice(0, 10)) : ''}</small></div>`).join('')}</div>
+  return `<div class="card myr"><h2>🧑‍💼 صفتي في المنظومة</h2><div class="muted" style="font-size:12.5px;margin:-4px 0 8px">⏱️ جلسة المختص تنتهي بعد 12 ساعة بلا استخدام، فتدخل برقمك الوظيفي من جديد.</div><div class="myr-l">${x.items.map(r => `<div class="myr-it"><b>${esc(r.name)}${r.mfa ? ' 🔐' : ''}</b>${r.description ? `<small>${esc(r.description)}</small>` : ''}<small class="muted">${r.at ? 'منذ ' + dt(String(r.at).slice(0, 10)) : ''}${r.until ? ' · حتى ' + dt(String(r.until).slice(0, 10)) : ''}</small></div>`).join('')}</div>
     ${x.totp ? '<div class="alert ok">🔐 التحقق بخطوتين مفعّل — حسابك محمي.</div>'
       : `<div class="alert ${x.mfaOk ? 'warn' : 'bad'}">🔐 <b>مهم:</b> صفتك تتيح لك بيانات وإجراءات حساسة، لذا يجب تفعيل <b>التحقق بخطوتين</b> من قسم «الأمان» بالأسفل.${x.mfaNeeded ? (x.mfaOk ? ` بدونه تتوقف صلاحياتك بعد ${numAr(d)} يوم.` : ' صلاحياتك الحساسة <b>موقوفة</b> حتى التفعيل.') : ''}</div>`}</div>`;
 }
@@ -5716,7 +5717,8 @@ function dvbBookingHTML(i) {
     <table class="dvspec">${i.capacity ? `<tr><th>السعة</th><td>${esc(i.capacity)}</td></tr>` : ''}${specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
     ${i.notes ? `<div class="dvm-note">${esc(i.notes)}</div>` : ''}
     ${mineAll.length ? `<div class="dvbk-t">🧾 حجوزاتي لهذا الجهاز (${mineAll.length})</div>${mineAll.map(dvbMineCard).join('')}` : ''}
-    ${dvbSold(i) ? `<div class="dvso"><b>⛔ انتهى الحجز لهذا الجهاز</b><span>نفدت الكمية المتاحة في هذا العرض. يمكنك حجزه في المرة القادمة إذا عُرض من جديد 🔔</span></div>`
+    ${dvbSold(i) ? `<div class="dvso"><b>⛔ انتهى الحجز لهذا الجهاز</b><span>نفدت الكمية المتاحة في هذا العرض. يمكنك حجزه في المرة القادمة إذا عُرض من جديد.</span>
+      <button type="button" class="btn sm ${i.notifyMe ? 'sec' : 'gold'}" data-act="dvbNtf" data-on="${i.notifyMe ? '' : 1}">${i.notifyMe ? '✓ سننبهك عند عرضه — إلغاء التنبيه' : '🔔 نبّهني عند عرضه من جديد'}</button></div>`
     : mine && !S.dvbMore ? (dvbLim(i) ? `<button class="btn sec dvbk-more" data-act="dvbMore" style="width:100%;margin-top:8px">➕ احجز جهازاً إضافياً من نفس النوع</button>
       <div class="mut" style="text-align:center;margin-top:4px">الجهاز الإضافي يأخذ ترتيبه حسب وقت حجزه الآن — بعد من حجزوا قبله</div>` : `<div class="mut" style="text-align:center;margin-top:8px">وصلت للحد الأقصى (${i.offer.myLimit || 2} جهاز) في هذا العرض</div>`)
     : !dvbLim(i) ? `<div class="alert bad" style="margin-top:8px">وصلت للحد الأقصى (${i.offer.myLimit || 2} جهاز) في هذا العرض</div>`
@@ -5965,7 +5967,11 @@ function bindDvb(app, on) {
     app.querySelectorAll('[data-dvf]').forEach(x => x.classList.toggle('on', x === b)); grid(); });
   const view = c => {
     const i = dvbAllItems().find(x => x.id === c.dataset.id); if (!i) return;
-    openModal(dvbBookingHTML(i), m => { const mb = m.querySelector('[data-act=dvbMore]'); if (mb) mb.onclick = () => { S.dvbMore = true; closeModal(); view(c); };
+    openModal(dvbBookingHTML(i), m => { const nb = m.querySelector('[data-act=dvbNtf]');
+      if (nb) nb.onclick = async () => { const on = !!nb.dataset.on, r = await busy(nb, () => call('DVB_NOTIFY_ME', { itemId: i.id, off: !on }));
+        if (!r.success) return toast(r.message, true); i.notifyMe = on; const src = dvbAllItems().find(x => x.id === i.id); if (src) (i.offer.items.find(x => x.id === i.id) || {}).notifyMe = on;
+        toast(on ? 'تم — سيصلك إشعار عند عرض هذا الجهاز من جديد 🔔' : 'تم إلغاء التنبيه'); closeModal(); view(c); };
+      const mb = m.querySelector('[data-act=dvbMore]'); if (mb) mb.onclick = () => { S.dvbMore = true; closeModal(); view(c); };
       const f = m.querySelector('#dvbBk'); if (!f) return;
       const qb = f.querySelector('#dvbQty'), mx = dvbLim(i);
       f.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qb.textContent = Math.min(mx, Math.max(1, +qb.textContent + +b.dataset.q)); });
@@ -6055,6 +6061,8 @@ function bindDvb(app, on) {
       <div class="dpx-devs">${items.map(pxItem).join('')}</div>
       <div class="dpx-step"><i>٣</i><b>خطة التقسيط</b></div>
       <div id="dpxPlans" class="dpx-plans"><div class="mut">اختر الجهاز أولاً</div></div>
+      <div class="dpx-step"><i>٤</i><b>العدد</b></div>
+      <div class="dvqty"><button type="button" data-q="-1">−</button><b id="dpxQty">1</b><button type="button" data-q="1">+</button><span class="mut">كل جهاز طلب مستقل بترتيبه حسب وقت الحجز</span></div>
       <label class="f"><span>ملاحظة</span><input class="input" name="notes" placeholder="مثال: تم التواصل هاتفياً"></label>
       <div id="dpxSum" class="dpx-sum" hidden></div>
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">تسجيل الحجز</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
@@ -6065,7 +6073,7 @@ function bindDvb(app, on) {
       const sum = () => { const it = items.find(i => i.id === (fm.querySelector('[name=itemId]:checked') || {}).value), mo = (fm.querySelector('[name=months]:checked') || {}).value;
         const pl = it && (it.plansCalc || []).find(p => String(p.months) === mo), box = m.querySelector('#dpxSum');
         box.hidden = !(person && it && pl); if (box.hidden) return;
-        box.innerHTML = `<b>ملخص الحجز</b><div>👤 ${esc(person.full_name)} <span class="mut">(${esc(person.job_id)})</span></div><div>📱 ${esc(it.product)} ${esc(it.capacity || '')}</div><div>💳 ${dvbPlanTxt(pl)}</div>`; };
+        box.innerHTML = `<b>ملخص الحجز</b><div>👤 ${esc(person.full_name)} <span class="mut">(${esc(person.job_id)})</span></div><div>📱 ${esc(it.product)} ${esc(it.capacity || '')}</div><div>💳 ${dvbPlanTxt(pl)}</div>${+fm.querySelector('#dpxQty').textContent > 1 ? `<div>🔢 العدد: <b>${fm.querySelector('#dpxQty').textContent}</b> أجهزة</div>` : ''}`; };
       const pick = x => { person = x; who.innerHTML = `<div class="dpx-sel">${card(x)}<button type="button" class="btn sm sec" id="dpxCh">تغيير</button></div>`;
         who.querySelector('#dpxCh').onclick = () => { person = null; who.innerHTML = `<div class="dpx-q"><input class="input" id="dpxQ" placeholder="ابحث بالاسم أو الرقم الوظيفي أو الرقم القومي" autocomplete="off"><span>🔍</span></div><div id="dpxRes" class="dpx-res"></div>`; wireQ(); sum(); };
         sum(); };
@@ -6080,6 +6088,7 @@ function bindDvb(app, on) {
       const wireQ = () => { const qi = who.querySelector('#dpxQ'); qi.oninput = () => { clearTimeout(tm); tm = setTimeout(() => search(qi.value), 280); };
         qi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); search(qi.value); } }; qi.focus(); };
       wireQ(); if (q.value) search(q.value, true);
+      fm.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const qb = fm.querySelector('#dpxQty'); qb.textContent = Math.min(10, Math.max(1, +qb.textContent + +b.dataset.q)); sum(); });
       fm.querySelectorAll('[name=itemId]').forEach(r => r.onchange = () => { const it = items.find(i => i.id === r.value);
         m.querySelector('#dpxPlans').innerHTML = (it.plansCalc || []).map((p, k) => `<label class="dpx-pl"><input type="radio" name="months" value="${p.months}"${k === 0 ? ' checked' : ''}><span><b>${p.months <= 1 ? 'نقداً' : numAr(p.months) + ' شهر'}</b><small>${p.months <= 1 ? 'دفعة واحدة ' + dvbN(p.down) : dvbPlanTxt(p).replace(/^\d+ شهر · /, '')}</small></span></label>`).join('');
         m.querySelectorAll('[name=months]').forEach(x => x.onchange = sum); sum(); });
@@ -6088,9 +6097,10 @@ function bindDvb(app, on) {
         const itemId = (fm.querySelector('[name=itemId]:checked') || {}).value, months = (fm.querySelector('[name=months]:checked') || {}).value;
         if (!person) return err.innerHTML = '<div class="alert bad">اختر العضو من نتائج البحث.</div>';
         if (!itemId || !months) return err.innerHTML = '<div class="alert bad">اختر الجهاز وخطة التقسيط.</div>';
-        const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_REQUEST', { personId: person.id, itemId, months, notes: fm.notes.value }));
+        const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_REQUEST', { personId: person.id, itemId, months, notes: fm.notes.value, qty: +fm.querySelector('#dpxQty').textContent || 1 }));
         if (!r.success) return err.innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
-        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ترتيبه #${r.request.rank}`); render(); }; }, 'lg'); });
+        const rs = r.requests && r.requests.length ? r.requests : [r.request];
+        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ${rs.length > 1 ? rs.length + ' أجهزة · ترتيب ' : 'ترتيبه '}${rs.map(x => '#' + x.rank).join('، ')}`); render(); }; }, 'lg'); });
   on('dvbContact', b => openModal(`<h3>تسجيل نتيجة التواصل</h3><form><label class="f"><span>النتيجة</span><select class="input" name="outcome">${options(['يريد جهازاً — تم الحجز له', 'يريد جهازاً آخر', 'لا يرغب حالياً', 'لم يرد'], '', false)}</select></label>
       <label class="f"><span>ملاحظة</span><input class="input" name="note"></label><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_CONTACT', { personId: b.dataset.pid, offerId: S.dvbOffer && S.dvbOffer.id, ...formData(e.target) });
@@ -9614,6 +9624,18 @@ function bindPage(gridOnly) {
   const lsr = $('#ldgShowRev'); if (lsr) lsr.onchange = () => { S.ldgShowRev = lsr.checked; paintLdg(); };
   app.querySelectorAll('[data-act=bankRepPrint]').forEach(b => b.onclick = () => printDoc(bankReconReportHTML()));
   app.querySelectorAll('[data-act=userNew]').forEach(b => b.onclick = () => openModal(userForm(null), () => bindUserForm(null)));
+  app.querySelectorAll('[data-act=offLog]').forEach(b => b.onclick = async () => { const r = await busy(b, () => call('SYS_GRANT_LOG', { days: 365 })); if (!r.success) return toast(r.message, true);
+    const A = { INSERT: ['إسناد', 'ok'], DELETE: ['سحب', 'bad'], UPDATE: ['تعديل', 'warn'] }, ts = v => v ? dt(String(v).slice(0, 16).replace('T', ' ')) : '';
+    openModal(`<h3>📜 سجل إسناد الصفات <small class="muted">(آخر سنة · ${numAr(r.items.length)} حركة)</small></h3>
+      <div class="gtw"><table class="pm"><thead><tr><th>التاريخ</th><th>الحركة</th><th>الشخص</th><th>الصفة</th><th>بواسطة</th></tr></thead><tbody>
+      ${r.items.map(x => `<tr><td>${ts(x.at)}</td><td><span class="pill ${(A[x.action] || ['', ''])[1]}">${(A[x.action] || [x.action])[0]}</span></td>
+        <td><b>${esc(x.full_name || '—')}</b>${x.job_id ? `<br><small class="mono">${esc(x.job_id)}</small>` : ''}</td>
+        <td>${esc(x.role)}${x.mfa ? ' 🔐' : ''}${x.until ? `<br><small class="muted">مؤقت حتى ${ts(x.until)}</small>` : ''}${x.note ? `<br><small class="muted">${esc(x.note)}</small>` : ''}</td>
+        <td>${esc(x.by || x.actor || 'النظام')}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">لا حركات</td></tr>'}</tbody></table></div>
+      <div class="acts"><button class="btn sec" type="button" data-glp>🖨️ طباعة</button><button class="btn sec" type="button" data-close>إغلاق</button></div>`, m => {
+      m.querySelector('[data-glp]').onclick = () => { const w = window.open('', '_blank'); if (!w) return toast('اسمح بالنوافذ المنبثقة للطباعة', true);
+        w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>سجل إسناد الصفات</title><style>body{font-family:system-ui;padding:16px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #999;padding:5px;text-align:right}</style></head><body><h2>سجل إسناد الصفات الإدارية</h2>${m.querySelector('table').outerHTML}</body></html>`);
+        w.document.close(); w.print(); }; }, 'lg'); });
   app.querySelectorAll('[data-act=offNew]').forEach(b => b.onclick = () => openModal(officerForm(null), m => bindOfficerForm(m, null)));
   app.querySelectorAll('[data-offedit]').forEach(b => b.onclick = () => { const x = (S.officers || []).find(o => o.person_id === b.dataset.offedit); openModal(officerForm(x), m => bindOfficerForm(m, x)); });
   app.querySelectorAll('[data-act=tempNew]').forEach(b => b.onclick = () => openModal(tempForm(), bindTempForm));
