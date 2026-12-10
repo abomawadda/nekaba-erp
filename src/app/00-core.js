@@ -399,7 +399,7 @@ document.addEventListener('keydown', e => {
 
 // أزواج التواريخ المرتبطة (بداية ⇐ نهاية) داخل النموذج نفسه
 const DP_PAIRS = [['start_date', 'end_date'], ['from', 'to'], ['fromDate', 'toDate'], ['apply_open', 'apply_close'], ['order_open', 'order_close'],
-  ['booking_open', 'booking_close'], ['election_date', 'start_date'], ['election_date', 'approval_date'], ['hire_date', 'retirement_date'], ['effectiveDate', 'expectedReturn'], ['bmfrom', 'bmto']];
+  ['booking_open', 'booking_close'], ['election_date', 'start_date'], ['election_date', 'approval_date'], ['hire_date', 'retirement_date'], ['effectiveDate', 'expectedReturn'], ['bmfrom', 'bmto'], ['open_d', 'close_d']];
 function dpLinked(el) {
   const scope = el.form || el.closest('.card, .modal, form, .row') || document, key = el.name || el.id, out = {};
   const get = k => { const o = scope.querySelector(`[name="${k}"], #${k}`); return o && o !== el ? (o.value || '').slice(0, 10) : ''; };

@@ -399,7 +399,7 @@ document.addEventListener('keydown', e => {
 
 // أزواج التواريخ المرتبطة (بداية ⇐ نهاية) داخل النموذج نفسه
 const DP_PAIRS = [['start_date', 'end_date'], ['from', 'to'], ['fromDate', 'toDate'], ['apply_open', 'apply_close'], ['order_open', 'order_close'],
-  ['booking_open', 'booking_close'], ['election_date', 'start_date'], ['election_date', 'approval_date'], ['hire_date', 'retirement_date'], ['effectiveDate', 'expectedReturn'], ['bmfrom', 'bmto']];
+  ['booking_open', 'booking_close'], ['election_date', 'start_date'], ['election_date', 'approval_date'], ['hire_date', 'retirement_date'], ['effectiveDate', 'expectedReturn'], ['bmfrom', 'bmto'], ['open_d', 'close_d']];
 function dpLinked(el) {
   const scope = el.form || el.closest('.card, .modal, form, .row') || document, key = el.name || el.id, out = {};
   const get = k => { const o = scope.querySelector(`[name="${k}"], #${k}`); return o && o !== el ? (o.value || '').slice(0, 10) : ''; };
@@ -5808,14 +5808,42 @@ function dvbOfferDetail(f) {
     <div class="mut" style="margin-top:6px">⭐ = لم يستفد في عرض سابق (يظهر لكم فقط) · 📋 نسخ الرقم الوظيفي لإدخاله على نظام الشركة · ${f.auto_escalate === false ? 'الترحيل من الانتظار يدوي بزر «⬆ ترحيل»' : 'الإلغاء يرحّل أول المنتظرين تلقائياً ويُبلغه'}</div></div>`;
 }
 function dvbOfferForm(o) {
-  o = o || {}; const lv = v => v ? new Date(new Date(v).getTime() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '';
-  return `<h3>${o.id ? 'تعديل العرض' : 'عرض أجهزة جديد'}</h3><form id="dvbOf">
-    <label class="f"><span>عنوان العرض</span><input class="input" name="title" value="${esc(o.title || '')}" required placeholder="مثال: عرض موبايلات ديسمبر 2026"></label>
-    <div class="grid2"><label class="f"><span>بداية الحجز</span><input class="input" type="datetime-local" name="open_at" value="${lv(o.open_at)}"></label>
-      <label class="f"><span>نهاية الحجز</span><input class="input" type="datetime-local" name="close_at" value="${lv(o.close_at)}"></label></div>
-    <label class="dvchk"><input type="checkbox" name="auto_escalate" ${o.auto_escalate === false ? '' : 'checked'}> <span><b>ترحيل تلقائي من قائمة الانتظار</b><br><small class="mut">عند إلغاء طلب يُرحَّل أول المنتظرين فوراً. ألغِ التحديد ليكون الترحيل يدوياً بيد المسئول.</small></span></label>
-    <label class="f"><span>تفاصيل وشروط العرض (تظهر للأعضاء)</span><textarea class="input" name="notes" rows="3">${esc(o.notes || '')}</textarea></label>
-    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+  o = o || {}; const pad = n => String(n).padStart(2, '0');
+  const dt = v => { if (!v) return ['', '']; const d = new Date(v); return [`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(Math.floor(d.getMinutes() / 30) * 30)}`]; };
+  const slots = [...Array(48)].map((_, k) => { const h = Math.floor(k / 2), m = k % 2 ? 30 : 0, h12 = h % 12 || 12;
+    return [`${pad(h)}:${pad(m)}`, `${h12}:${pad(m)} ${h < 12 ? 'صباحاً' : 'مساءً'}`]; });
+  const tsel = (n, v, def) => `<select class="input dvof-t" name="${n}">${slots.map(([k, l]) => `<option value="${k}" ${(v || def) === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const [od, ot] = dt(o.open_at), [cd, ct] = dt(o.close_at);
+  return `<div class="dvof-hd"><span>${o.id ? '✏️' : '🛍️'}</span><div><h3>${o.id ? 'تعديل العرض' : 'عرض أجهزة جديد'}</h3><small>${o.id ? esc(o.code || '') + (o.status ? ' · ' + esc(o.status) : '') : 'حدّد العنوان وفترة الحجز ثم أضف الأجهزة'}</small></div></div>
+  <form id="dvbOf" class="dvof">
+    <div class="dvof-s"><div class="dvof-l">📝 بيانات العرض</div>
+      <label class="f"><span>عنوان العرض *</span><input class="input" name="title" value="${esc(o.title || '')}" required placeholder="مثال: عرض موبايلات ديسمبر 2026"></label></div>
+    <div class="dvof-s"><div class="dvof-l">🗓️ فترة الحجز</div>
+      <div class="dvof-g">
+        <div class="dvof-c"><b>▶ بداية الحجز</b><input class="input" type="date" name="open_d" value="${od}">${tsel('open_t', ot, '09:00')}</div>
+        <div class="dvof-c"><b>⏹ نهاية الحجز</b><input class="input" type="date" name="close_d" value="${cd}">${tsel('close_t', ct, '15:00')}</div></div>
+      <div class="dvof-q"><span class="mut">مدة سريعة:</span>${[[3, '3 أيام'], [7, 'أسبوع'], [14, 'أسبوعان'], [30, 'شهر']].map(([n, l]) => `<button type="button" data-dur="${n}">${l}</button>`).join('')}</div>
+      <div class="dvof-sum" id="dvofSum"></div></div>
+    <div class="dvof-s"><div class="dvof-l">⚙️ الإعدادات</div>
+      <label class="dvof-sw"><input type="checkbox" name="auto_escalate" ${o.auto_escalate === false ? '' : 'checked'}><i></i><span><b>ترحيل تلقائي من قائمة الانتظار</b><small>عند إلغاء طلب يُرحَّل أول المنتظرين فوراً. ألغِ التحديد ليكون الترحيل يدوياً بيد المسئول.</small></span></label></div>
+    <div class="dvof-s"><div class="dvof-l">📋 تفاصيل وشروط العرض <small class="mut">(تظهر للأعضاء)</small></div>
+      <textarea class="input" name="notes" rows="3" placeholder="مثال: الاستلام من مقر المنطقة بعد التأكيد · التقسيط بالاستقطاع عبر الشركة">${esc(o.notes || '')}</textarea></div>
+    <div id="ferr"></div><div class="acts"><button class="btn" type="submit">💾 حفظ العرض</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
+}
+function dvbOfferBind(f) {
+  const pad = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const at = k => { const d = f.elements[k + '_d'].value; return d ? new Date(d + 'T' + f.elements[k + '_t'].value) : null; };
+  const sum = () => { const a = at('open'), b = at('close'), el = f.querySelector('#dvofSum'), fm = d => d.toLocaleString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+    if (!a && !b) return el.innerHTML = '<span class="mut">بدون تحديد: يُفتح ويُغلق الحجز يدوياً من لوحة العرض.</span>';
+    if (a && b && b <= a) return el.innerHTML = '<span class="bad">⚠️ نهاية الحجز يجب أن تكون بعد بدايته</span>';
+    const h = a && b ? (b - a) / 36e5 : 0;
+    el.innerHTML = (a ? `<div>يبدأ <b>${fm(a)}</b></div>` : '') + (b ? `<div>ينتهي <b>${fm(b)}</b></div>` : '') + (h ? `<div class="dvof-d">⏱️ مدة الحجز ${h >= 24 ? Math.floor(h / 24) + ' يوم' + (h % 24 ? ' و' + Math.round(h % 24) + ' ساعة' : '') : Math.round(h) + ' ساعة'}</div>` : ''); };
+  f.addEventListener('change', sum); f.addEventListener('input', sum);
+  f.querySelectorAll('[data-dur]').forEach(b => b.onclick = () => { let a = at('open'); if (!a) { a = new Date(); f.elements.open_d.value = iso(a); f.elements.open_t.value = pad(a.getHours() + (a.getMinutes() > 30 ? 1 : 0)) + ':00'; a = at('open'); }
+    const e = new Date(a.getTime() + b.dataset.dur * 864e5); f.elements.close_d.value = iso(e); f.elements.close_t.value = f.elements.open_t.value; sum(); });
+  sum();
+  return () => { const a = at('open'), b = at('close'); if (a && b && b <= a) throw new Error('نهاية الحجز يجب أن تكون بعد بدايته');
+    return { open_at: a ? a.toISOString() : '', close_at: b ? b.toISOString() : '' }; };
 }
 function dvbItemForm(i, offerId) {
   i = i || { type_code: 'mobile', plans: [{ months: 12 }], specs: {} };
@@ -6011,8 +6039,9 @@ function bindDvb(app, on) {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_CONTACT', { personId: b.dataset.pid, offerId: S.dvbOffer && S.dvbOffer.id, ...formData(e.target) });
         if (!r.success) return toast(r.message, true); closeModal(); toast('تم الحفظ ✓'); render(); }; }));
   on('dvbOffer', b => { const o = (S.dvbAdm || []).find(x => x.id === b.dataset.id);
-    openModal(dvbOfferForm(o), m => { m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
-      ['open_at', 'close_at'].forEach(k => d[k] = d[k] ? new Date(d[k]).toISOString() : ''); d.auto_escalate = e.target.auto_escalate.checked;
+    openModal(dvbOfferForm(o), m => { const get = dvbOfferBind(m.querySelector('form')); m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
+      try { Object.assign(d, get()); } catch (x) { return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; }
+      ['open_d', 'open_t', 'close_d', 'close_t'].forEach(k => delete d[k]); d.auto_escalate = e.target.auto_escalate.checked;
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_SAVE_OFFER', { offer: { ...d, id: o && o.id } }));
       if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
       S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
