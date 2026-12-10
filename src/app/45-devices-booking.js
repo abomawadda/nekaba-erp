@@ -119,6 +119,24 @@ function dvbPriceBox(m) {
   if (Number(now.total) < Number(pv.total)) return `<div class="dvm-note">🎉 انخفض سعر جهازك من ${dvbN(pv.total)} إلى ${dvbN(now.total)}</div>`;
   return '';
 }
+// «حجوزاتي» في تطبيق العضو: الأجهزة المحجوزة (الجارية ثم المستلمة) — من DVB_MY
+function dvbMyTripsHTML() {
+  const l = (S.dvbMy || []).map(m => ({ ...m, ot: m.ot || m.offer_title })), act = l.filter(m => !['ملغى', 'مستلم'].includes(m.status)), got = l.filter(m => m.status === 'مستلم');
+  if (!l.length) return '';
+  return `<div class="act-sec"><h3>📱 الأجهزة المحجوزة <small>${numAr(act.length + got.length)}</small><a href="#/devices" class="btn sm sec" style="margin-inline-start:auto;text-decoration:none">عروض الأجهزة</a></h3>
+    ${act.map(dvbMineCard).join('')}${got.length ? `<details class="dvsec"${act.length ? '' : ' open'}><summary class="mut">✅ أجهزة استلمتها (${numAr(got.length)})</summary>${got.map(dvbMineCard).join('')}</details>` : ''}
+    ${act.length || got.length ? '' : '<div class="tk-empty"><i>📱</i><b>لا توجد أجهزة محجوزة حالياً</b></div>'}</div>`;
+}
+// بطاقة حجز الأجهزة في رئيسية العضو: طلباتي الجارية أو العرض المفتوح
+function dvbHomeCard() {
+  const of = S.homeDvb; if (!of) return '';
+  const open = of.filter(f => f.status === 'مفتوح للحجز'), mine = of.flatMap(f => (f.mine || []).filter(m => !['ملغى', 'مستلم'].includes(m.status)).map(m => ({ ...m, ot: f.title })));
+  const lbl = { 'طلب': 'طلبك مسجّل', 'مؤكد': 'تم تأكيد حجزك ✅', 'جاهز للاستلام': 'جاهز للاستلام 📦', 'انتظار': 'في قائمة الانتظار' };
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>📱 حجز الأجهزة</h3><a href="#/devices">${open.length ? 'تصفّح العروض' : 'الأجهزة'}</a></div>
+    ${mine.slice(0, 3).map(m => `<a class="m-note" href="#/mytrips"><span>${dvbIcon(m.item.type_code)}</span><div><b>${dvbName(m.item)}</b><small>${lbl[m.status] || esc(m.status)} · ترتيبك #${m.rank}${m.ot ? ' · ' + esc(m.ot) : ''}</small></div><i>‹</i></a>`).join('')}
+    ${open.length ? open.map(f => `<a class="m-note" href="#/devices"><span>🛍️</span><div><b>${esc(f.title)} — الحجز مفتوح</b><small>${numAr((f.items || []).length)} جهاز متاح بالتقسيط${f.close_at ? ' · الحجز حتى ' + esc(String(f.close_at).slice(0, 10)) : ''}</small></div><i>‹</i></a>`).join('')
+      : mine.length ? '' : '<a class="m-note" href="#/devices"><span>📱</span><div><b>لا يوجد عرض مفتوح الآن</b><small>نبلغك فور فتح الحجز على عروض الأجهزة</small></div><i>‹</i></a>'}</div>`;
+}
 function dvbMineCard(m) {
   const k = DVB_STEPS.indexOf(m.status);
   const head = `<div class="dvm-t">${dvbIcon(m.item.type_code)} <b>${dvbName(m.item)}</b>${m.ot ? ` <small class="mut">· ${esc(m.ot)}</small>` : ''}</div>`;
@@ -134,6 +152,8 @@ function dvbMineCard(m) {
     <div class="dvm-st">${DVB_STEPS.map((s, i) => `<span class="${i <= k ? 'on' : ''}"></span>`).join('')}</div>
     <div class="dvm-lb"><span>تم الطلب</span><span>تم التأكيد</span><span>جاهز للاستلام</span><span>استُلم</span></div>
     ${m.status === 'طلب' ? '<div class="dvm-note">⏳ بعد غلق الحجز يُسجَّل طلبك على نظام الشركة ويصلك إشعار التأكيد.</div>' : ''}
+    ${m.status === 'جاهز للاستلام' ? '<div class="dvm-note">📦 جهازك جاهز — توجّه للاستلام ومعك بطاقة الرقم القومي.</div>' : ''}
+    ${m.status === 'مستلم' ? `<div class="dvm-note">✅ استلمت الجهاز${m.delivered_at ? ' في ' + dvbTs(m.delivered_at) : ''}${m.imei ? ` · IMEI <bdi class="mono">${esc(m.imei)}</bdi>` : ''}</div>` : ''}
     ${['طلب', 'مؤكد'].includes(m.status) ? `<button class="btn sm sec" data-act="dvbCancel" data-id="${m.id}">إلغاء الطلب</button>` : ''}</div>`;
 }
 const DVB_TERMS = [
@@ -435,8 +455,15 @@ function dvbCalc(total, plans) {
 }
 
 function bindDvb(app, on) {
-  const reload = async () => { render(); };
-  const run = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) { toast(r.message, true); return false; } toast(msg); render(); return true; };
+  // بعد إجراء على طلب: تحديث الصف محلياً فوراً بنفس الموضع، ثم مزامنة هادئة للأعداد والترتيب
+  const refresh = async x => {
+    const rq = x && x.request, l = S.dvbReqs || [], k = rq ? l.findIndex(z => z.id === rq.id) : -1;
+    if (k >= 0 && location.hash.startsWith('#/dvbadmin')) { l[k] = { ...l[k], ...rq, person: rq.person || l[k].person }; S.dvbNoFetch = true;
+      try { await softRender(); } finally { S.dvbNoFetch = false; } }
+    return softRender(); };
+  const reload = async () => { softRender(); };
+  const repaint = async () => { S.dvbNoFetch = true; try { await softRender(); } finally { S.dvbNoFetch = false; } };
+  const run = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) { toast(r.message, true); return false; } toast(msg); refresh(r); return true; };
   const grid = () => { const g = $('#dvbGrid'); if (g) { g.innerHTML = dvbGridHTML(); cards(); } };
   S.dvbF = S.dvbF || {};
   const q = $('#dvbQ'); if (q) q.oninput = () => { S.dvbF.q = q.value; grid(); };
@@ -461,13 +488,13 @@ function bindDvb(app, on) {
         const r = await busy(go, () => call('DVB_REQUEST', { itemId: i.id, months: f.querySelector('[name=months]:checked').value, agree: true, qty, again: !!f.dataset.again }));
         if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
         const rs = r.requests && r.requests.length ? r.requests : [r.request], ranks = rs.map(x => '#' + x.rank).join('، ');
-        S.dvbMore = false; closeModal(); toast(rs.some(x => x.status === 'انتظار') ? `تم تسجيل ${rs.length > 1 ? rs.length + ' أجهزة' : 'طلبك'} — ترتيبك ${ranks} (يشمل قائمة انتظار)` : `تم تأكيد حجز ${rs.length > 1 ? rs.length + ' أجهزة' : 'جهازك'} ✓ — ترتيبك ${ranks}`); render(); }; }, 'dvbm');};
+        S.dvbMore = false; closeModal(); toast(rs.some(x => x.status === 'انتظار') ? `تم تسجيل ${rs.length > 1 ? rs.length + ' أجهزة' : 'طلبك'} — ترتيبك ${ranks} (يشمل قائمة انتظار)` : `تم تأكيد حجز ${rs.length > 1 ? rs.length + ' أجهزة' : 'جهازك'} ✓ — ترتيبك ${ranks}`); softRender(); }; }, 'dvbm');};
   S.dvbMore = false;
   const cards = () => app.querySelectorAll('[data-act=dvbView]').forEach(c => c.onclick = () => view(c)); cards();
   app.querySelectorAll('form[data-dvbreq]').forEach(f => f.onsubmit = async e => { e.preventDefault();
     const b = f.querySelector('button'), r = await busy(b, () => call('DVB_REQUEST', { itemId: f.dataset.dvbreq, ...formData(f) }));
     if (!r.success) return toast(r.message, true);
-    toast(r.request.status === 'انتظار' ? `تم تسجيلك في قائمة الانتظار — ترتيبك #${r.request.rank}` : `تم تسجيل طلبك ✓ — ترتيبك #${r.request.rank}`); render(); });
+    toast(r.request.status === 'انتظار' ? `تم تسجيلك في قائمة الانتظار — ترتيبك #${r.request.rank}` : `تم تسجيل طلبك ✓ — ترتيبك #${r.request.rank}`); softRender(); });
   on('dvbCancel', async b => { if (await uiConfirm({ title: 'إلغاء طلب الجهاز', msg: 'هل تريد إلغاء طلبك؟ سيُعطى مكانك لمن يليك في الترتيب.', tone: 'bad', okText: 'إلغاء الطلب' }))
     run(b, 'DVB_CANCEL_MY', { id: b.dataset.id }, 'تم الإلغاء'); });
   on('dvbTab', b => { S.dvbTab = b.dataset.t; render(); });
@@ -485,14 +512,14 @@ function bindDvb(app, on) {
         if (!x.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`;
         const pr = fm.print.checked; closeModal(); toast('تم التسليم ✓ — أُرسل إشعار للعضو');
         if (pr && x.request) { const rr = { ...r, ...x.request, person: x.request.person || r.person }; printDoc(dvbReceiptHTML(rr), { landscape: false }); }
-        render(); }; }); });
+        refresh(x); }; }); });
   on('dvbImei', async b => { const r = reqOf(b.dataset.id); if (!r) return;
     const v = await uiPrompt({ title: 'IMEI / الرقم التسلسلي', msg: `${r.person.full_name} — ${r.item.product}. اتركه فارغاً لحذفه.`, label: 'IMEI', value: r.imei || '', okText: 'حفظ', required: false });
     if (v == null) return; const x = await busy(b, () => call('DVB_SET_IMEI', { id: r.id, imei: toEnDigits(String(v).trim()).replace(/\s+/g, '') }));
-    if (!x.success) return toast(x.message, true); toast('تم الحفظ ✓'); render(); });
+    if (!x.success) return toast(x.message, true); toast('تم الحفظ ✓'); refresh(x); });
   on('dvbReceipt', b => { const r = reqOf(b.dataset.id); if (r) printDoc(dvbReceiptHTML(r), { landscape: false }); });
-  on('dvbReqSt', b => { S.dvbReqSt = b.dataset.s || ''; render(); });
-  on('dvbItemF', b => { S.dvbItem = b.dataset.id || null; render(); });
+  on('dvbReqSt', b => { S.dvbReqSt = b.dataset.s || ''; repaint(); });
+  on('dvbItemF', b => { S.dvbItem = b.dataset.id || null; repaint(); });
   on('dvbCopy', async b => { try { await navigator.clipboard.writeText(b.dataset.t); toast('نُسخ ' + b.dataset.t); } catch (_) { prompt('الرقم الوظيفي:', b.dataset.t); } });
   on('dvbStatus', async b => {
     const s = b.dataset.s, msg = s === 'مفتوح للحجز' ? 'سيظهر العرض للأعضاء ويبدأ الحجز. هل تواصلت مع أعضاء الأولوية؟' : s === 'مرحلة التأكيد' ? 'سيُغلق الحجز أمام الأعضاء وتبدأ مرحلة التأكيد.' : 'إنهاء العرض نهائياً؟ المنتظرون سيُدرجون في قائمة الأولوية للعرض التالي.';
@@ -504,7 +531,7 @@ function bindDvb(app, on) {
       <label class="f"><span>السبب (يصل للعضو)</span><input class="input" name="reason" required></label>
       <div class="mut">${S.dvbOffer && S.dvbOffer.auto_escalate === false ? 'الترحيل في هذا العرض يدوي: رحّل من قائمة الانتظار بزر «⬆ ترحيل».' : 'سيُرحَّل أول المنتظرين تلقائياً.'}</div><div class="acts"><button class="btn bad" type="submit">إلغاء الطلب</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_ACT', { id: b.dataset.id, to: 'ملغى', ...formData(e.target) });
-        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الإلغاء ✓'); render(); }; }); });
+        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الإلغاء ✓'); refresh(r); }; }); });
   on('dvbPromote', b => {
     const rq = (S.dvbReqs || []).find(x => x.id === b.dataset.id) || {}, it = ((S.dvbOffer && S.dvbOffer.items) || []).find(x => x.id === rq.item_id) || {};
     const free = Math.max(0, Number(it.quantity || 0) - Number(it.booked || 0));
@@ -519,7 +546,7 @@ function bindDvb(app, on) {
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">ترحيل</button><button class="btn sec" type="button" data-close>رجوع</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
         const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_PROMOTE', { id: b.dataset.id, ...d }));
-        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; closeModal(); toast('تم الترحيل ✓ — أُرسل إشعار للعضو'); render(); }; }); });
+        if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; closeModal(); toast('تم الترحيل ✓ — أُرسل إشعار للعضو'); refresh(r); }; }); });
   on('dvbAck', async b => { const ok = b.dataset.ok === '1';
     if (!ok && !await uiConfirm({ title: 'الاعتذار عن الطلب', msg: 'سيُلغى طلبك، وتحتفظ بأولويتك في العرض القادم.', tone: 'bad', okText: 'تأكيد الاعتذار' })) return;
     run(b, 'DVB_PRICE_ACK', { id: b.dataset.id, accept: ok }, ok ? 'تم تسجيل موافقتك ✓' : 'تم إلغاء الطلب'); });
@@ -535,7 +562,7 @@ function bindDvb(app, on) {
       const fm = m.querySelector('form'), upd = () => { const t = +fm.total.value || 0, mo = +fm.months.value || 0; m.querySelector('#dvbCalc').innerHTML = t && mo ? dvbCalc(t, [{ months: mo, down: fm.down.value === '' ? '' : +fm.down.value }]) : ''; };
       fm.oninput = upd; upd();
       fm.onsubmit = async e => { e.preventDefault(); const r2 = await call('DVB_REPRICE', { id: r.id, ...formData(fm) });
-        if (!r2.success) return toast(r2.message, true); closeModal(); toast('تم ✓ — أُبلغ العضو'); render(); }; }); });
+        if (!r2.success) return toast(r2.message, true); closeModal(); toast('تم ✓ — أُبلغ العضو'); softRender(); }; }); });
   on('dvbPriceLog', async b => { const r = await call('DVB_PRICE_LOG', { offerId: b.dataset.id }); if (!r.success) return toast(r.message, true);
     const f = x => x ? (x.total != null ? dvbN(x.total) : '') + (x.months ? ` · ${x.months} شهر` : '') : '';
     openModal(`<h3>سجل الأسعار</h3>${r.items.map(l => `<div class="kv" style="display:block"><b>${esc(l.kind)}</b> — ${esc(l.product)}${l.person ? ' · ' + esc(l.person) : ''}
@@ -599,18 +626,18 @@ function bindDvb(app, on) {
         const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_REQUEST', { personId: person.id, itemId, months, notes: fm.notes.value, qty: +fm.querySelector('#dpxQty').textContent || 1 }));
         if (!r.success) return err.innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
         const rs = r.requests && r.requests.length ? r.requests : [r.request];
-        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ${rs.length > 1 ? rs.length + ' أجهزة · ترتيب ' : 'ترتيبه '}${rs.map(x => '#' + x.rank).join('، ')}`); render(); }; }, 'lg'); });
+        closeModal(); toast(`تم الحجز لـ ${person.full_name} — ${rs.length > 1 ? rs.length + ' أجهزة · ترتيب ' : 'ترتيبه '}${rs.map(x => '#' + x.rank).join('، ')}`); softRender(); }; }, 'lg'); });
   on('dvbContact', b => openModal(`<h3>تسجيل نتيجة التواصل</h3><form><label class="f"><span>النتيجة</span><select class="input" name="outcome">${options(['يريد جهازاً — تم الحجز له', 'يريد جهازاً آخر', 'لا يرغب حالياً', 'لم يرد'], '', false)}</select></label>
       <label class="f"><span>ملاحظة</span><input class="input" name="note"></label><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_CONTACT', { personId: b.dataset.pid, offerId: S.dvbOffer && S.dvbOffer.id, ...formData(e.target) });
-        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الحفظ ✓'); render(); }; }));
+        if (!r.success) return toast(r.message, true); closeModal(); toast('تم الحفظ ✓'); softRender(); }; }));
   on('dvbOffer', b => { const o = (S.dvbAdm || []).find(x => x.id === b.dataset.id);
     openModal(dvbOfferForm(o), m => { const get = dvbOfferBind(m.querySelector('form')); m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
       try { Object.assign(d, get()); } catch (x) { return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; }
       ['open_d', 'open_t', 'close_d', 'close_t'].forEach(k => delete d[k]); d.auto_escalate = e.target.auto_escalate.checked; d.until_stock = e.target.until_stock.checked;
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DVB_SAVE_OFFER', { offer: { ...d, id: o && o.id } }));
       if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
-      S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
+      S.dvbOffer = { id: r.id }; closeModal(); toast('تم الحفظ ✓'); softRender(); }; }); });
   on('dvbItem', b => { const f = (S.dvbAdm || []).find(o => o.id === b.dataset.offer); let i = f && f.items.find(x => x.id === b.dataset.id);
     if (!f) return toast('اختر العرض أولاً', true);
     if (i && b.dataset.copy) i = { ...i, id: null, quantity: '', model: '', capacity: '' };
@@ -651,7 +678,7 @@ function bindDvb(app, on) {
         if (applyTo === 'open' && !await uiConfirm({ title: 'تطبيق السعر على الطلبات القائمة', msg: 'سيُعاد تسعير كل الطلبات غير المستلمة ويُبلَّغ أصحابها؛ من زاد سعره لن يُسلَّم قبل موافقته.', okText: 'تطبيق' })) return;
         const r = await busy(fm.querySelector('[type=submit]'), () => call('DVB_SAVE_ITEM', { item: d, applyTo, priceNote: ap ? fm.priceNote.value.trim() : '' }));
         if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
-        closeModal(); toast('تم الحفظ ✓'); render(); }; }); });
+        closeModal(); toast('تم الحفظ ✓'); softRender(); }; }); });
   on('dvbType', b => { const t = (S.dvbTypes || []).find(x => x.code === b.dataset.code) || {};
     openModal(`<h3>${t.code ? 'تعديل نوع' : 'نوع أجهزة جديد'}</h3><form><div class="grid2"><label class="f"><span>الاسم</span><input class="input" name="name" value="${esc(t.name || '')}" required></label>
       <label class="f"><span>أيقونة</span><input class="input" name="icon" value="${esc(t.icon || '📦')}"></label></div>
@@ -659,11 +686,11 @@ function bindDvb(app, on) {
       <div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
         const r = await call('DVB_SAVE_TYPE', { code: t.code, name: d.name, icon: d.icon, spec_fields: d.spec.split(/[،,]/).map(x => x.trim()).filter(Boolean) });
-        if (!r.success) return toast(r.message, true); closeModal(); toast('تم ✓'); render(); }; }); });
+        if (!r.success) return toast(r.message, true); closeModal(); toast('تم ✓'); softRender(); }; }); });
   app.querySelectorAll('[data-dvrf]').forEach(el => { const k = el.dataset.dvrf, ev = el.tagName === 'INPUT' && el.type !== 'checkbox' ? 'onchange' : 'onchange';
-    el[ev] = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF[k] = el.type === 'checkbox' ? el.checked : el.value; S.dvbRepKeep = 1; render(); }; });
-  app.querySelectorAll('[data-dvst]').forEach(el => el.onclick = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF.st = el.dataset.dvst; S.dvbRepKeep = 1; render(); });
-  const ro = $('#dvbRO'); if (ro) ro.onchange = () => { S.dvbRepOffer = ro.value; S.dvbRF = {}; render(); };
+    el[ev] = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF[k] = el.type === 'checkbox' ? el.checked : el.value; S.dvbRepKeep = 1; softRender(); }; });
+  app.querySelectorAll('[data-dvst]').forEach(el => el.onclick = () => { S.dvbRF = S.dvbRF || {}; S.dvbRF.st = el.dataset.dvst; S.dvbRepKeep = 1; softRender(); });
+  const ro = $('#dvbRO'); if (ro) ro.onchange = () => { S.dvbRepOffer = ro.value; S.dvbRF = {}; softRender(); };
   on('dvbCsv', () => { const rows = dvbRepRows(), c = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = '﻿' + [['الرقم الوظيفي', 'الاسم', 'مكان العمل', 'الهاتف', 'العرض', 'الجهاز', 'الشهور', 'المقدم', 'القسط', 'السعر', 'وقت الطلب', 'الحالة', 'سبب الإلغاء'].map(c).join(',')]
       .concat(rows.map(r => [r.person.job_id, r.person.full_name, r.person.workplace, r.person.phone, r.offer_title, r.item.product, r.item.plan && r.item.plan.months, r.item.plan && r.item.plan.down, r.item.plan && r.item.plan.inst, r.item.total_price, new Date(r.requested_at).toLocaleString('en-GB'), r.status, r.cancel_reason].map(c).join(','))).join('\n');
@@ -672,10 +699,10 @@ function bindDvb(app, on) {
     const keep = [S.dvbRep, S.dvbRepOffer, S.dvbRF]; S.dvbRep = r.items || []; S.dvbRepOffer = b.dataset.id; S.dvbRF = {};
     const d = dvbDocHTML(b.dataset.k); [S.dvbRep, S.dvbRepOffer, S.dvbRF] = keep; printDoc(d.html, { landscape: d.land }); });
   on('dvbDoc', b => { const d = dvbDocHTML(b.dataset.k); printDoc(d.html, { landscape: d.land }); });
-  app.querySelectorAll('[data-dvsf]').forEach(el => el.onchange = () => { S.dvbSF = S.dvbSF || {}; S.dvbSF[el.dataset.dvsf] = el.value; render(); });
-  const setQty = async (b, id, qty) => { const r = await busy(b, () => call('DVB_SET_QTY', { id, qty })); if (!r.success) return toast(r.message, true); toast('تم تحديث الكمية ✓'); render(); };
+  app.querySelectorAll('[data-dvsf]').forEach(el => el.onchange = () => { S.dvbSF = S.dvbSF || {}; S.dvbSF[el.dataset.dvsf] = el.value; repaint(); });
+  const setQty = async (b, id, qty) => { const r = await busy(b, () => call('DVB_SET_QTY', { id, qty })); if (!r.success) return toast(r.message, true); toast('تم تحديث الكمية ✓'); softRender(); };
   on('dvbQty', b => { const it = (S.dvbAdm || []).flatMap(o => o.items).find(x => x.id === b.dataset.id); if (it) setQty(b, it.id, it.quantity + Number(b.dataset.d)); });
   on('dvbQtySet', async b => { const v = await uiPrompt({ title: 'تحديد الكمية', msg: 'الكمية المحجوزة باسم المسئولين على نظام الشركة:', label: 'الكمية', okText: 'حفظ' }); if (v != null && v !== '') setQty(b, b.dataset.id, parseInt(v, 10)); });
-  const lim = $('#dvbLim'); if (lim) lim.onsubmit = async e => { e.preventDefault(); const r = await call('DVB_SET_LIMIT', formData(lim)); if (!r.success) return toast(r.message, true); toast('تم ✓'); render(); };
+  const lim = $('#dvbLim'); if (lim) lim.onsubmit = async e => { e.preventDefault(); const r = await call('DVB_SET_LIMIT', formData(lim)); if (!r.success) return toast(r.message, true); toast('تم ✓'); softRender(); };
   void reload;
 }

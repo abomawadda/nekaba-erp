@@ -89,33 +89,33 @@ async function render() {
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
   if (isOfficer() && !officerAllowed(h)) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) {
-    title = 'لوحة القيادة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'لوحة القيادة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const want = can('reports.view') || can('finance.view');
     const [rep, fin] = await Promise.all([want ? call('REP_OVERVIEW', { year: String(new Date().getFullYear()) }) : null,
       can('finance.view') ? call('FIN_SUMMARY', {}) : null, refreshNtf()]);
     S.dash = { rep: rep && rep.success ? rep.report : null, fin: fin && fin.success ? fin : null }; body = dashView();
   }
   else if (h.startsWith('#/users')) {
-    title = 'المستخدمون والصلاحيات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المستخدمون والصلاحيات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [r, of] = await Promise.all([call('SYS_USERS'), call('SYS_OFFICERS')]); if (!r.success) return toast(r.message, true); S.sys = r; S.officers = of.success ? of.items : []; body = usersView();
   }
   else if (h.startsWith('#/audit')) {
-    title = 'سجل التدقيق'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'سجل التدقيق'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('SYS_AUDIT', S.audF || {}); if (!r.success) return toast(r.message, true); S.audit = r; body = auditView();
   }
   else if (h.startsWith('#/calendar')) {
-    title = 'التقويم'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'التقويم'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const gov = isStaff() && (can('governance.view') || can('governance.manage'));
     const [a, sm, mt] = await Promise.all([call('ACT_LIST', { all: true }), call('SUM_LIST'), gov ? call('GOV_LIST_MEETINGS') : null]);
     S.acts = a.success ? a.items : []; S.seasons = sm.success ? sm.items : []; S.meetings = mt && mt.success ? mt.items : (gov ? S.meetings : []);
     body = calendarView();
   }
   else if (h.startsWith('#/memberlists')) {
-    title = 'كشوف الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'كشوف الأعضاء'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('REP_MEMBERS', S.mlF || {}); if (!r.success) return toast(r.message, true); S.mlist = r.report; body = memberListsView();
   }
   else if (h.startsWith('#/annual')) {
-    title = 'التقرير السنوي'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'التقرير السنوي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const y = S.annY || String(new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0));
     const gov = can('governance.view') || can('governance.manage');
     const [rep, tb, ac, bn, mt, dc, ml] = await Promise.all([call('REP_OVERVIEW', { year: y }), call('FIN_TRIAL_BALANCE', { from: y + '-01-01', to: y + '-12-31' }),
@@ -128,28 +128,28 @@ async function render() {
   }
   else if (h.startsWith('#/help')) { title = 'المساعدة'; body = helpView(); }
   else if (h.startsWith('#/archive')) {
-    title = 'المستندات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المستندات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('DOC_SEARCH', S.arcF || {}); if (!r.success) return toast(r.message, true); S.arc = r.items; body = archiveView();
   }
   else if (h.startsWith('#/inbox')) {
-    title = 'صندوق الاعتمادات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'صندوق الاعتمادات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('NTF_INBOX'); if (!r.success) return toast(r.message, true); S.inbox = r.items; body = inboxView();
   }
   else if (h.startsWith('#/myrequests')) {
-    title = 'طلباتي'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلباتي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('NTF_MINE'); if (!r.success) return toast(r.message, true); S.myReq = r.items; body = myReqView();
   }
   else if (h.startsWith('#/tickets')) {
-    title = isStaff() ? 'شكاوى ومقترحات الأعضاء' : 'الشكاوى والمقترحات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = isStaff() ? 'شكاوى ومقترحات الأعضاء' : 'الشكاوى والمقترحات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('TKT_LIST', { mine: !isStaff() }); if (!r.success) return toast(r.message, true); S.tickets = r; body = ticketsView();
   }
   else if (h.startsWith('#/joinlinks')) {
-    title = 'تسجيل الأعضاء الجدد'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'تسجيل الأعضاء الجدد'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (!S.joinAdm) { const r = await call('JOINADM_LIST'); if (!r.success) return toast(r.message, true); S.joinAdm = r; }
     body = joinAdminView();
   }
   else if (h.startsWith('#/activations')) {
-    title = 'طلبات تفعيل الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلبات تفعيل الأعضاء'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACTV_LIST', {}); if (!r.success) return toast(r.message, true); S.actvs = r; body = activationsView();
   }
   else if (h.startsWith('#/home')) {
@@ -163,22 +163,22 @@ async function render() {
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     if (window.SOC) await window.SOC.loadHome();
     if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
-    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const t = await call('NTF_MINE'); S.homeTrack = t.success ? t.items || [] : []; S.trackAt = Date.now(); }
+    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
-  else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; app.innerHTML = shell(title, '<div class="spin"></div>'); body = await window.SOC.route(); }
+  else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); body = await window.SOC.route(); }
   else if (h.startsWith('#/promotions')) {
-    title = 'الترقيات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الترقيات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('PROMO_ADMIN'); if (!r.success) return toast(r.message, true); S.promoAdm = r; body = `<div id="prV">${promoAdminView()}</div>`;
   }
   else if (h.startsWith('#/medical')) {
-    title = window.MED.titleOf(h); if (!S.medOnce) { app.innerHTML = shell(title, '<div class="spin"></div>'); S.medOnce = 1; }
+    title = window.MED.titleOf(h); if (!S.medOnce) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); S.medOnce = 1; }
     body = await window.MED.route(h);
   }
   else if (h.startsWith('#/news')) {
-    title = 'أخبار النقابة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'أخبار النقابة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('NEWS_LIST', { all: true, limit: 50 }); S.news = r.success ? r.items : []; S.newsManage = r.canManage; body = newsView();
   }
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
@@ -186,18 +186,18 @@ async function render() {
   else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
   else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; if (S.kind === 'staff') { const mr = await call('SYS_MY_ROLES'); S.myRoles = mr.success ? mr : null; } body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { title = 'الأعضاء';
-    if (!S.memAll) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
+    if (!S.memAll) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); const r = await call('REP_MEMBERS', {}); if (!r.success) return toast(r.message, true); S.memAll = (r.report && r.report.items) || []; }
     if (!S.retDue && can('profile.movement')) { const q = await call('PADM_RETIRE_QUEUE'); S.retDue = q.success ? q.items : []; }
     body = adminView(); }
   else if (h.startsWith('#/former')) { title = 'سجل غير العاملين';
-    if (!S.former) { app.innerHTML = shell(title, '<div class="spin"></div>'); const r = await call('REP_MEMBERS', { scope: 'former' }); if (!r.success) return toast(r.message, true); S.former = (r.report && r.report.items) || []; }
+    if (!S.former) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); const r = await call('REP_MEMBERS', { scope: 'former' }); if (!r.success) return toast(r.message, true); S.former = (r.report && r.report.items) || []; }
     body = formerView(); }
   else if (h.startsWith('#/person/')) {
     title = 'ملف عضو'; const id = h.split('/')[2];
     // يُعاد الجلب من الخادم عند كل فتح للملف (لتظهر تعديلات العضو أو غيره)، ويُحتفظ به فقط أثناء إعادة الرسم داخل نفس الشاشة
     const entered = S.personHash !== h; S.personHash = h;
     if (!S.person || S.person.person.id !== id || entered) {
-      app.innerHTML = shell(title, '<div class="spin"></div>');
+      S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
       const r = await call('GET_PERSON', { id }); if (!r.success) return toast(r.message, true);
       const keepTab = S.person && S.person.person.id === id ? S.ptab : 'data';
       S.person = r.profile; S.personUpd = r.updates || []; S.personBen = null; S.ptab = keepTab || 'data';
@@ -206,16 +206,16 @@ async function render() {
     body = personView();
   }
   else if (h.startsWith('#/requests')) {
-    title = 'طلبات التعديل'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلبات التعديل'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [r, pq] = await Promise.all([call('LIST_CHANGE_REQUESTS', { status: S.crSt || 'معلّق' }), call('PHOTO_PENDING')]); S.requests = r.success ? r.items : []; S.photoReqs = pq.success ? pq.items : []; body = requestsView();
   }
   else if (h.startsWith('#/lists')) { title = 'القوائم'; body = listsView(); }
   else if (h.startsWith('#/history')) {
-    title = 'سجلي مع النقابة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'سجلي مع النقابة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (!S.hist || Date.now() - (S.histAt || 0) > 60000) { const r = await call('MY_HISTORY'); S.hist = r.success ? r.items : []; S.histAt = Date.now(); } body = historyView();
   }
   else if (h.startsWith('#/profadmin')) {
-    title = 'جودة ملفات الأعضاء'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'جودة ملفات الأعضاء'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if ((S.paTab || 'comp') === 'comp' && !S.paData) { const r = await call('PADM_COMPLETENESS', S.paWp ? { workplace: S.paWp } : {}); S.paData = r.success ? r : { total: 0, bands: {} }; }
     if (h === '#/profadmin/retire') S.paTab = 'retire';
     if (S.paTab === 'retire' && !S.paRet) { const r = await call('PADM_RETIRE_QUEUE'); S.paRet = r.success ? r.items : []; }
@@ -224,119 +224,121 @@ async function render() {
     body = profAdminView();
   }
   else if (h.startsWith('#/trips')) {
-    title = 'الرحلات والفعاليات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
   }
   else if (h.startsWith('#/trip/')) {
-    title = 'الرحلة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الرحلة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_GET', { activityId: h.split('/')[2] }); if (!r.success) return toast(r.message, true);
     S.trip = r.activity; body = tripView();
   }
   else if (h.startsWith('#/mytrips')) {
-    title = 'حجوزاتي'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const r = await call('ACT_MY_BOOKINGS'); S.myBk = r.success ? r.items : []; body = myTripsView();
+    title = 'حجوزاتي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const [r, dv] = await Promise.all([call('ACT_MY_BOOKINGS'), call('DVB_MY')]); S.myBk = r.success ? r.items : []; S.dvbMy = dv.success ? dv.items : []; body = myTripsView();
   }
   else if (h.startsWith('#/actadmin/')) {
-    title = 'إدارة النشاط'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'إدارة النشاط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const id = h.split('/')[2];
     const [g, b] = await Promise.all([call('ACT_GET', { activityId: id }), call('ACT_BOOKINGS', { activityId: id })]);
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
     S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; body = actAdminView();
   }
   else if (h.startsWith('#/notifications')) {
-    title = 'الإشعارات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الإشعارات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     await refreshNtf(); body = notificationsView();
     if (+(S.ntf || {}).unread) { await call('NTF_READ'); S.ntf.unread = 0; S.ntfCount = (S.ntf.tasks || []).reduce((a, t) => a + +t.count, 0); }
   }
   else if (h.startsWith('#/reports')) {
-    title = 'التقارير الشاملة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'التقارير الشاملة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     if (S.repYear === undefined) S.repYear = String(new Date().getFullYear());
     const r = await call('REP_OVERVIEW', { year: S.repYear }); if (!r.success) return toast(r.message, true);
     S.rep = r.report; body = reportsView();
   }
   else if (h.startsWith('#/devadmin')) {
-    title = 'عروض الأجهزة والعمرة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'عروض الأجهزة والعمرة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const o = await call('DEV_OFFERS'); S.devOffers = o.success ? o.items : [];
     if (S.devOffer) { const r = await call('DEV_ORDERS', { offerId: S.devOffer.id }); S.devOrders = r.success ? r.items : []; }
     body = devAdminView();
   }
   else if (h.startsWith('#/dvbadmin')) {
-    title = 'حجز الأجهزة — المسئولين'; app.innerHTML = shell(title, '<div class="spin"></div>');
-    const [a, t, pr] = await Promise.all([call('DVB_ADMIN'), call('DVB_TYPES'), call('DVB_PRIORITY')]);
+    title = 'حجز الأجهزة — المسئولين'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    if (!S.dvbNoFetch) {   // إعادة رسم محلية فورية بعد إجراء (بلا جلب) ثم تحديث هادئ في الخلفية
+    const [a, t, pr, c, rq] = await Promise.all([call('DVB_ADMIN'), call('DVB_TYPES'), call('DVB_PRIORITY'), call('DVB_CATALOG'), S.dvbOffer ? call('DVB_REQUESTS', { offerId: S.dvbOffer.id }) : null]);
     S.dvbAdm = a.success ? a.items : []; S.dvbIsAdmin = a.success && a.isAdmin; S.dvbTypes = t.success ? t.items : []; S.dvbPrio = pr.success ? pr.items : [];
-    { const c = await call('DVB_CATALOG'); S.dvbCat = c.success ? c.items : []; }
-    if (S.dvbOffer) { const r = await call('DVB_REQUESTS', { offerId: S.dvbOffer.id }); S.dvbReqs = r.success ? r.items : []; }
+    S.dvbCat = c.success ? c.items : [];
+    if (S.dvbOffer) S.dvbReqs = rq && rq.success ? rq.items : [];
     if (S.dvbTab === 'reports') { const r = await call('DVB_REQUESTS', { offerId: S.dvbRepOffer || '' }); S.dvbRep = r.success ? r.items : []; }
     if (S.dvbTab === 'limits' && S.dvbIsAdmin) { const l = await call('DVB_LIMITS'); S.dvbLimits = l.success ? l.items : []; }
+    }
     body = dvbAdminView();
   }
   else if (h.startsWith('#/devices')) {
-    title = 'حجز الأجهزة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'حجز الأجهزة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [o, t] = await Promise.all([call('DVB_OFFERS'), call('DVB_TYPES')]);
     S.dvbOffers = o.success ? o.items : []; S.dvbTypes = t.success ? t.items : []; body = dvbMemberView();
   }
   else if (h.startsWith('#/umrah')) {
     S.devPage = h.startsWith('#/umrah') ? 'umrah' : 'devices';
-    title = S.devPage === 'umrah' ? 'العمرة والحج' : 'أجهزة بالتقسيط'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = S.devPage === 'umrah' ? 'العمرة والحج' : 'أجهزة بالتقسيط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const o = await call('DEV_OFFERS');
     S.devOffers = o.success ? o.items : []; body = devicesView();
   }
   else if (h.startsWith('#/grantsadmin')) {
-    title = 'طلبات المنح'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'طلبات المنح'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, l] = await Promise.all([call('GRT_TYPES'), call('GRT_LIST', S.grtF || {})]);
     if (!l.success) return toast(l.message, true);
     S.grtTypes = t.success ? t.items : []; S.grtList = l.items; S.grtCounts = l.counts || {}; body = grantsAdminView();
   }
   else if (h.startsWith('#/grants')) {
-    title = 'الرعاية الاجتماعية'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الرعاية الاجتماعية'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
     S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
   }
   else if (h.startsWith('#/summer')) {
-    title = 'المصايف'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المصايف'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('SUM_LIST'); S.seasons = r.success ? r.items : []; body = summerListView();
   }
   else if (h.startsWith('#/season/')) {
-    title = 'المصيف'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'المصيف'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('SUM_GET', { seasonId: h.split('/')[2] }); if (!r.success) return toast(r.message, true);
     S.season = r.season; body = seasonView();
   }
   else if (h.startsWith('#/sumadmin/')) {
-    title = 'إدارة المصيف'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'إدارة المصيف'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const id = h.split('/')[2];
     const [g, b] = await Promise.all([call('SUM_GET', { seasonId: id }), call('SUM_APPS', { seasonId: id })]);
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
     S.season = g.season; S.sumApps = b.items; S.sumSum = b.summary; S.sumSwaps = b.swaps; body = sumAdminView();
   }
   else if (h.startsWith('#/mybenefits')) {
-    title = 'النقابة جنبك'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'النقابة جنبك'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true);
     body = benefitsBody(r.benefits, '🎁 كل ما استفدت به من النقابة');
   }
   else if (h.startsWith('#/garoster')) {
-    title = 'كشف الجمعية العمومية'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'كشف الجمعية العمومية'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [r, lu] = await Promise.all([call('REP_MEMBERS', { union_org: 'النقابة العامة', member_state: 'نشط' }), call('GA_LASTUPD_GET')]); if (!r.success) return toast(r.message, true);
     S.gaUpd = lu.success ? lu.date : null;
     S.gaData = (r.report && r.report.items) || []; body = gaRosterView();
   }
   else if (h.startsWith('#/benmatrix')) {
-    title = 'كشف الدعم المجمع'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'كشف الدعم المجمع'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MATRIX', {}); if (!r.success) return toast(r.message, true);
     S.bmData = r.rows; body = benMatrixView();
   }
   else if (h.startsWith('#/bendist')) {
-    title = 'توزيع مزايا الأنشطة السابقة'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'توزيع مزايا الأنشطة السابقة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_DIST_LIST', {}); if (!r.success) return toast(r.message, true);
     S.bd = r; body = benDistView();
   }
   else if (h.startsWith('#/benefits')) {
-    title = 'سجل المزايا'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'سجل المزايا'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_REPORT', { year: S.benYear || '' }); if (!r.success) return toast(r.message, true);
     S.benRep = r; body = benefitsReportView();
   }
   else if (['#/finance', '#/payreqs', '#/cheques', '#/cheque/', '#/receipts', '#/trial', '#/statements', '#/budget', '#/bankaccts', '#/bank', '#/chqbooks', '#/settlements', '#/dues', '#/policy', '#/periods', '#/journal', '#/parties', '#/ledger/', '#/entries'].some(x => h.startsWith(x))) {
     title = h.startsWith('#/payreqs') ? 'طلبات الصرف والشيكات' : h.startsWith('#/periods') ? 'إقفال الفترات والسنوات' : 'المالية';
-    app.innerHTML = shell(title, '<div class="spin"></div>');
+    S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const P = S.finP || {};
     if (h.startsWith('#/finance')) { const r = await call('FIN_SUMMARY', P); if (!r.success) return toast(r.message, true); S.fin = r; body = finSummaryView(); }
     else if (h.startsWith('#/payreqs')) { const r = await call('FIN_PAY_LIST', S.payF || {}); if (!r.success) return toast(r.message, true); S.payReqs = r; body = payReqsView(); }
@@ -386,17 +388,17 @@ async function render() {
     else { const r = await call('FIN_ENTRIES', { from: '2000-01-01', ...(S.entF || {}) }); S.entries = r.success ? r.items : []; body = entriesView(); }
   }
   else if (h.startsWith('#/guests')) {
-    title = 'حسابات وطلبات الفعاليات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'حسابات وطلبات الفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('GST_ADM_LIST'); if (!r.success) return toast(r.message, true); S.gstAdm = r; body = guestsAdminView();
   }
   else if (h.startsWith('#/elections')) {
-    title = 'الانتخابات والدورات'; app.innerHTML = shell(title, '<div class="spin"></div>');
+    title = 'الانتخابات والدورات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ELEC_TERMS'); if (!r.success) return toast(r.message, true);
     S.elec = r.items; body = electionsView();
   }
   else if (h.startsWith('#/board') || h.startsWith('#/meetings') || h.startsWith('#/meeting/') || h.startsWith('#/decisions')) {
     title = h.startsWith('#/meetings') ? 'الاجتماعات' : h.startsWith('#/meeting/') ? 'محضر الاجتماع' : h.startsWith('#/decisions') ? 'القرارات' : 'المجلس';
-    if (!S.gov) { app.innerHTML = shell(title, '<div class="spin"></div>'); await loadGov(); }
+    if (!S.gov) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); await loadGov(); }
     if (h.startsWith('#/board')) body = boardView();
     else if (h.startsWith('#/meetings')) {
       if (!S.meetings) { const r = await call('GOV_LIST_MEETINGS'); S.meetings = r.success ? r.items : []; if (r.success) S.govRate = r.allowanceRate; }
@@ -405,7 +407,7 @@ async function render() {
       const id = h.split('/')[2];
       if (!S.meeting || S.meeting.id !== id) {
         S.quickAttOpen = false;
-        app.innerHTML = shell(title, '<div class="spin"></div>');
+        S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
         const r = await call('GOV_GET_MEETING', { id }); if (!r.success) return toast(r.message, true); S.meeting = r.meeting;
       }
       body = meetingView();
@@ -423,6 +425,12 @@ async function render() {
   enhanceUI(app);
 }
 
+// إعادة رسم هادئة: بلا شاشة تحميل وبنفس موضع التمرير (بعد إجراءات داخل الصفحة)
+async function softRender() {
+  const se = document.scrollingElement || document.documentElement, y = se.scrollTop, inner = [...document.querySelectorAll('.main,.content')].map(e => e.scrollTop);
+  S.quiet = true; try { await render(); } finally { S.quiet = false; }
+  se.scrollTop = y; document.querySelectorAll('.main,.content').forEach((e, i) => { if (inner[i]) e.scrollTop = inner[i]; });
+}
 function openBacct(a) {
   openModal(bacctForm(a), () => {
     $('#modal [data-close]').onclick = closeModal;
