@@ -2897,3 +2897,7 @@ body.upd-mode .main{margin-inline-start:0!important}
 .fsum b{display:block;font-size:15px}.fsum small{display:block;font-size:12px;color:#e2d6f3}
 .fam-tip{font-size:12.5px;margin-bottom:6px}
 .fmc-pct{height:auto;min-height:18px;line-height:1.5}.fmc-pct span{white-space:normal;padding:2px 9px}
+/* بطاقة إشعارات الموبايل (Push) */
+.push-card{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f5f0fc;border:1px solid #e4d8f5}
+.push-card .pc-ic{font-size:26px}.push-card .pc-tx{flex:1;min-width:180px}.push-card .pc-tx b{display:block;font-size:14px}
+.push-card .pc-tx small{color:#6b5a86;font-size:12px}.push-card .pc-bt{display:flex;gap:6px}
