@@ -634,7 +634,7 @@ function homeView() {
       <div class="mm-meta">${memberMeta(p)}</div>
       <div class="m-stats"><a href="#/mybenefits"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
-    ${promoBox}
+    ${promoBox}${officerHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
     <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
@@ -644,19 +644,27 @@ function homeView() {
     ${(S.homeNews || []).length ? `<div class="m-sec"><div class="m-sec-hd"><h3>أحدث الأخبار</h3><a href="#/news">الكل</a></div><div class="card" style="margin:0">${S.homeNews.map(n => newsItem(n, false)).join('')}</div></div>` : ''}</div></div>
     ${window.SOC ? window.SOC.homeHTML() : ''}${installed() ? '' : installCard()}`;
 }
+// بطاقة «قسمي» للمسئول المختص في رئيسية تطبيق العضو: صفحات قسمه + عدد المهام المعلّقة
+function officerHomeCard() {
+  const sec = sectionPages(); if (!sec.length) return '';
+  const tasks = ((S.ntf || {}).tasks || []).reduce((a, t) => a + +t.count, 0);
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ قسمي</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
+    <div class="qa-grid qa-home">${sec.filter(n => n[0] !== '#/inbox').map(n => svcTile({ i: n[1], b: n[2], href: n[0] })).join('')}</div></div>`;
+}
 function servicesView() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
 }
 function moreView() {
   const row = (href, ic, t, sub, act) => act ? `<button type="button" class="m-row" data-act="${act}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></button>`
     : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
-  return `<div class="m-list"><div class="m-list-hd">حسابي</div>
+  const sec = sectionPages();
+  return `${sec.length ? `<div class="m-list"><div class="m-list-hd">🛠️ قسمي</div>${sec.map(n => row(n[0], n[1], n[2])).join('')}</div>` : ''}<div class="m-list"><div class="m-list-hd">حسابي</div>
       ${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
       ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
-    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
+    <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', '🚪', 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
 async function reayatiOpen(key) {

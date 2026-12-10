@@ -164,7 +164,9 @@ const listOpts = (key, fallback = []) => (S.lists[key] ? S.lists[key].map(x => x
 const options = (arr, sel, blank = true) => (blank ? '<option value="">— اختر —</option>' : '') +
   arr.map(v => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
 const can = p => !!(S.me && S.me.perms && p in S.me.perms);
-const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member';
+// المسئول المختص (دور «قسم» فقط مثل مسئول حجز الأجهزة): تطبيق العضو وحده + صفحات قسمه، بلا لوحة الإدارة ولا تبديل
+const isOfficer = () => S.kind === 'staff' && !!(S.me && S.me.app === 'section' && S.me.profile && S.me.profile.person);
+const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member' && !isOfficer();
 const hasMemberProfile = () => !!(S.me && S.me.profile && S.me.profile.person);
 
 // ───────── النوافذ المؤسسية والتقويم العربي المخصص (ERP Modal & Custom Calendar) ─────────
