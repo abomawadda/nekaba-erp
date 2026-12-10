@@ -868,10 +868,25 @@ function dashView() {
 
 // ───────── مسارات الاعتماد ─────────
 function stepper(it) {
-  const st = it.stages || [], i = +it.idx, closed = i < 0;
-  return `<div class="steps ${closed ? 'x' : ''}">${st.map((t, k) => `<div class="stp ${!closed && k < i ? 'done' : ''} ${!closed && k === i ? 'cur' : ''}"><span>${!closed && k < i ? '✓' : k + 1}</span><small>${esc(t)}</small></div>`).join('')}</div>`;
+  const st = it.stages || [], fin = +it.idx >= st.length - 1, i = fin ? st.length : +it.idx, closed = +it.idx < 0;   // المكتمل: كل المراحل ✓
+  return `<div class="steps ${closed ? 'x' : ''}">${st.map((t, k) => `<div class="stp ${!closed && k < i ? 'done' : ''} ${!closed && k === i ? 'cur' : ''}"><span>${!closed && k < i ? '✓' : numAr(k + 1)}</span><small>${esc(t)}</small></div>`).join('')}</div>`;
+}
+// بطاقة طلب العضو في «طلباتي»: عنوان مقسوم، مرجع وتاريخ ومبلغ، مراحل، ومن ينتظر
+function mReqCard(it) {
+  const closed = +it.idx < 0, done = !closed && +it.idx >= (it.stages || []).length - 1;
+  const t = String(it.title || '').replace(/^([a-z_0-9]+):/, (m, f) => (FIELD_LBL[f] || f) + ':'), [main, ...rest] = t.split(' — ');
+  const tone = closed ? 'bad' : done ? 'ok' : 'warn';
+  return `<div class="card mrq ${tone}"><div class="mrq-hd"><span class="mrq-ic">${it.icon || '•'}</span>
+      <div class="mrq-t"><small>${esc(it.module)}</small><b>${esc(main)}</b>${rest.length ? `<span>${esc(rest.join(' — '))}</span>` : ''}</div>
+      <span class="pill ${tone}">${esc(it.status)}</span></div>
+    <div class="mrq-meta">${it.ref ? `<span>🔖 <bdi class="mono" dir="ltr">${esc(it.ref)}</bdi></span>` : ''}<span>📅 ${typeof dvbDate === 'function' ? dvbDate(it.at, true) : dt(String(it.at).slice(0, 10))}</span>
+      ${it.amount != null && +it.amount ? `<span>💰 <b>${Number(it.amount).toLocaleString('ar-EG', { maximumFractionDigits: 2 })}</b> ج</span>` : ''}</div>
+    ${stepper(it)}
+    <div class="mrq-ft">${!closed && !done && it.actor ? `<span class="mrq-wait">⏳ عند: <b>${esc(it.actor)}</b></span>` : done ? '<span class="mrq-done">✅ اكتمل الطلب</span>' : ''}
+      ${it.note ? `<span class="muted">${esc(it.note)}</span>` : ''}<a class="btn sm sec" href="${esc(it.mylink)}" style="text-decoration:none;margin-inline-start:auto">التفاصيل ‹</a></div></div>`;
 }
 function wfCard(it, staff) {
+  if (!staff) return mReqCard(it);
   const closed = +it.idx < 0, done = !closed && +it.idx >= (it.stages || []).length - 1;
   return `<div class="card wf"><div class="row"><span class="wfi">${it.icon || '•'}</span>
       <div style="flex:1;min-width:0"><b>${esc(String(it.title).replace(/^([a-z_0-9]+):/, (m, f) => (FIELD_LBL[f] || f) + ':'))}</b><div class="muted">${esc(it.module)}${it.ref ? ' · ' + esc(it.ref) : ''}${staff ? ' · ' + esc(it.person) : ''} · ${dt(String(it.at).slice(0, 10))}</div></div>
@@ -893,7 +908,9 @@ function inboxView() {
 }
 function myReqView() {
   const items = S.myReq || [], open = items.filter(x => +x.idx >= 0 && +x.idx < x.stages.length - 1);
-  return `<div class="card"><h2>📋 طلباتي ومتابعتها</h2><div class="muted">كل طلب قدّمته: وصل لفين ومستني مين.</div></div>
+  const doneN = items.filter(x => +x.idx >= x.stages.length - 1).length;
+  return `<div class="mrq-hero"><div><h2>📋 طلباتي ومتابعتها</h2><small>كل طلب قدّمته: وصل لفين ومستني مين</small></div>
+    <div class="mrq-ks"><div><b>${numAr(open.length)}</b><small>قيد التنفيذ</small></div><div class="ok"><b>${numAr(doneN)}</b><small>مكتمل</small></div><div><b>${numAr(items.length)}</b><small>الإجمالي</small></div></div></div>
     ${open.length ? `<h3 class="sec-h">قيد التنفيذ (${numAr(open.length)})</h3>${open.map(x => wfCard(x, false)).join('')}` : ''}
     ${items.length > open.length ? `<h3 class="sec-h">المنتهية</h3>${items.filter(x => !open.includes(x)).map(x => wfCard(x, false)).join('')}` : ''}
     ${items.length ? '' : '<div class="card empty">لسه ما قدّمتش أي طلب</div>'}`;
@@ -4375,31 +4392,39 @@ function tripsView() {
         .filter(([, l], i) => l.length || i === 0).map(([t, l, e]) => `<div class="act-sec"><h3>${t} <small>${numAr(l.length)}</small></h3>
           <div class="act-grid">${l.map(actCard).join('') || `<div class="card empty">${e}</div>`}</div></div>`).join('')}`;
 }
+// للأعضاء: لا تظهر أرقام القرارات ولا ما يخص المجلس (تظهر للإدارة فقط)
+const govVis = () => isStaff();
+// مبلغ بلا كسور صفرية للعضو: ١٬٩٠٠ بدل ١٬٩٠٠٫٠٠
+const moneyM = v => { const n = +v || 0; return `<span class="dt">${n.toLocaleString('ar-EG', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })}</span>`; };
+const ACT_MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const actIsPast = a => ['انتهى', 'مغلق'].includes(a.status) || (a.status !== 'الحجز مفتوح' && String(a.start_date || '') < new Date().toISOString().slice(0, 10));
 function actCard(a) {
   const stCls = st => st === 'الحجز مفتوح' ? 'ok' : st === 'ملغى' ? 'bad' : st === 'مسودة' ? 'warn' : '';
-  const past = actIsPast(a), used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0);
-  return `<div class="card act-card${past ? ' past' : ''}" data-trip="${a.id}">
-      <div class="row" style="align-items:flex-start;gap:8px"><h3 style="margin:0;flex:1">🚌 ${esc(a.title)}</h3>${a.myStatus ? bkPill(past && a.myStatus !== 'ملغى' ? 'شاركت ✓' : a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(past ? (a.status === 'مغلق' ? 'تم التنفيذ' : a.status) : a.status)}</span>`}</div>
-      <div class="muted" style="margin-top:4px">${[dt(a.start_date), esc(a.location || ''), esc(a.kind || '')].filter(Boolean).join(' · ')}</div>
-      <div class="row" style="margin-top:8px;gap:6px">${past ? `<span class="pill">👥 ${numAr(used)} مشارك</span>`
-        : ''}${a.decision ? `<span class="pill">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}${past ? '' : `${a.memberPrice != null ? `<span class="pill ok">للعضو من ${money(a.memberPrice)} ج</span>` : ''}<span class="pill">${numAr(a.seatsLeft)} / ${numAr(a.capacity)} مقعد متاح</span>`}</div></div>`;
+  const past = actIsPast(a), used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0), d = String(a.start_date || '');
+  const pct = +a.capacity ? Math.min(100, Math.round(used / a.capacity * 100)) : 0;
+  const pill = a.myStatus ? bkPill(past && a.myStatus !== 'ملغى' ? 'شاركت ✓' : a.myStatus) : `<span class="pill ${stCls(a.status)}">${esc(past ? (a.status === 'مغلق' ? 'تم التنفيذ' : a.status) : a.status)}</span>`;
+  return `<div class="card act-card ac2${past ? ' past' : ''}" data-trip="${a.id}">
+      <div class="ac2-top"><div class="ac2-day"><b>${numAr(+d.slice(8, 10) || 0)}</b><span>${ACT_MON[(+d.slice(5, 7) || 1) - 1]}</span><small>${numAr(d.slice(0, 4))}</small></div>
+        <div class="ac2-ttl"><h3>${esc(a.title)}</h3><small>${[a.location ? '📍 ' + esc(a.location) : '', esc(a.kind || '')].filter(Boolean).join(' · ')}</small></div>${pill}</div>
+      <div class="ac2-ft">${past ? `<span class="ac2-chip">👥 ${numAr(used)} مشارك</span>${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}`
+        : `${a.memberPrice != null ? `<span class="ac2-chip ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}
+          <div class="ac2-seat"><div><span>المقاعد المتاحة</span><b>${numAr(a.seatsLeft)} / ${numAr(a.capacity)}</b></div><i><em style="width:${pct}%"></em></i></div>`}<span class="ac2-go">التفاصيل ‹</span></div></div>`;
 }
 function tripView() {
   const a = S.trip; if (!a) return '';
   if (['انتهى', 'مغلق'].includes(a.status)) return doneTripView(a);
   const mb = a.myBooking, fam = (S.me.profile && S.me.profile.family) || [];
   const prices = (a.prices || []).map(p => kvh(`${esc(p.label)} <small class="muted">(${esc(p.applies_to)}${p.max_age != null ? ' حتى ' + p.max_age + ' سنة' : ''}${p.takes_seat ? '' : ' · بدون كرسي'})</small>`,
-    p.applies_to !== 'المرافق' && a.eligible !== false && +p.member_price < +p.full_price ? `${money(p.member_price)} <s class="muted">${money(p.full_price)}</s>` : money(p.full_price))).join('');
+    p.applies_to !== 'المرافق' && a.eligible !== false && +p.member_price < +p.full_price ? `${moneyM(p.member_price)} <s class="muted">${moneyM(p.full_price)}</s>` : moneyM(p.full_price))).join('');
   const pol = (mb ? mb.cancelPolicy : a.cancel_policy) || [];
   return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
   <div class="card"><h2>🚌 ${esc(a.title)}<span class="sp"></span><span class="pill">${esc(a.status)}</span></h2>
     ${kvh('الموعد', dt(a.start_date))}${a.location ? kvh('المكان', esc(a.location)) : ''}${kvh('المقاعد المتاحة', `${a.seatsLeft} من ${a.capacity}`)}
-    ${a.decision ? kvh('القرار', esc(a.decision.decision_no)) : ''}${a.description ? `<p>${esc(a.description)}</p>` : ''}
+    ${a.decision && govVis() ? kvh('القرار', esc(a.decision.decision_no)) : ''}${a.description ? `<p>${esc(a.description)}</p>` : ''}
     ${a.open_to_retired ? '<div class="alert">👴 هذا النشاط مفتوح لأصحاب المعاش بسعر العضو.</div>' : ''}
     ${can('activities.manage') ? `<button class="btn sm ${a.open_to_retired ? 'gold' : 'sec'}" type="button" data-act="actRetired">${a.open_to_retired ? '✓ مفتوح لأصحاب المعاش — اضغط للإغلاق' : '👴 فتح النشاط لأصحاب المعاش'}</button>` : ''}
     ${a.eligible === false ? '<div class="alert warn">بتشارك بالسعر الكامل — الدعم لأعضاء النقابة العامة النشطين.</div>' : ''}</div>
-  ${a.decision ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار مجلس الإدارة رقم ${esc(a.decision.decision_no)}</small>${a.decision.text ? `<div>${esc(a.decision.text)}</div>` : ''}</div>` : ''}
+  ${a.decision && govVis() ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار مجلس الإدارة رقم ${esc(a.decision.decision_no)}</small>${a.decision.text ? `<div>${esc(a.decision.text)}</div>` : ''}</div>` : ''}
   ${(a.program || []).length ? `<div class="card"><h2>🗓️ البرنامج</h2><div class="tl">${a.program.map(x => `<div class="it"><b>${esc(x.time || '')}</b>${esc(x.text || x)}</div>`).join('')}</div></div>` : ''}
   <div class="card"><h2>💵 الأسعار للفرد</h2>${prices}<div class="muted" style="margin-top:6px">حد المرافقين: ${a.max_companions} · مهلة السداد بعد الحجز: ${a.hold_hours} ساعة</div></div>
   <div class="card"><h2>↩️ الإلغاء والاسترداد</h2>${pol.map(x => kvh(+x.days_before ? `قبل الموعد بـ ${x.days_before} أيام أو أكثر` : 'أقل من ذلك', x.refund_pct + '%')).join('')}
@@ -4418,7 +4443,7 @@ function tripView() {
 const bkPaidAll = b => (+b.paid || 0) + (+b.direct_paid || 0);
 const bkRest = b => Math.max(0, (+b.total || 0) - bkPaidAll(b));
 const bkPName = n => /^(فرد أسرة|مرافق) \d+$/.test(n || '') ? `<span class="muted">${esc(n.replace(/ \d+$/, ''))} — غير مسجّل الاسم</span>` : esc(n);
-const bkPPrice = p => +p.price ? (+p.full_price > +p.price ? `<s class="muted" style="font-size:.85em">${money(p.full_price)}</s> ` : '') + money(p.price) : '<em>معفى</em>';
+const bkPPrice = p => +p.price ? (+p.full_price > +p.price ? `<s class="muted" style="font-size:.85em">${moneyM(p.full_price)}</s> ` : '') + moneyM(p.price) : '<em>معفى</em>';
 function doneTripView(a) {
   const mb = a.myBooking, closed = a.status === 'مغلق', used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0);
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
@@ -4430,9 +4455,9 @@ function doneTripView(a) {
       <div class="dt-pax">${ppl.map(p => `<div class="dt-p ${isMem(p) ? 'm' : isComp(p) ? 'c' : 'f'}"><span class="dt-av">${isMem(p) ? '👤' : isComp(p) ? '🧳' : '👪'}</span>
         <div class="dt-pn"><b>${bkPName(p.full_name)}</b><small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}</small></div><span class="dt-pp">${bkPPrice(p)}</span></div>`).join('')}</div>
       <div class="dt-legend"><span class="m">عضو ${cnt(isMem)}</span><span class="f">أسرة ${cnt(p => !isMem(p) && !isComp(p))}</span><span class="c">مرافق ${cnt(isComp)}</span></div>
-      <div class="dt-sum">${+mb.subsidy ? `<div><small>قبل الدعم</small><b>${money(+mb.total + +mb.subsidy)}</b></div><div class="g"><small>دعم النقابة</small><b>${money(mb.subsidy)}</b></div>` : ''}<div><small>المطلوب</small><b>${money(mb.total)}</b></div>
-        <div class="ok"><small>المدفوع</small><b>${money(bkPaidAll(mb))}</b></div>${bkRest(mb) > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${money(bkRest(mb))}</b></div>` : ''}</div>
-      ${+mb.direct_paid > 0 ? `<div class="muted" style="font-size:12px;margin-top:6px">منه ${money(mb.direct_paid)} سُدّد مباشرة خارج صندوق النقابة.</div>` : ''}
+      <div class="dt-sum">${+mb.subsidy ? `<div><small>قبل الدعم</small><b>${moneyM(+mb.total + +mb.subsidy)}</b></div><div class="g"><small>دعم النقابة</small><b>${moneyM(mb.subsidy)}</b></div>` : ''}<div><small>المطلوب</small><b>${moneyM(mb.total)}</b></div>
+        <div class="ok"><small>المدفوع</small><b>${moneyM(bkPaidAll(mb))}</b></div>${bkRest(mb) > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${moneyM(bkRest(mb))}</b></div>` : ''}</div>
+      ${+mb.direct_paid > 0 ? `<div class="muted" style="font-size:12px;margin-top:6px">منه ${moneyM(mb.direct_paid)} سُدّد مباشرة خارج صندوق النقابة.</div>` : ''}
       ${ppl.length > 1 ? `<button class="btn sec block" style="margin-top:12px" data-act="famLink" data-id="${mb.id}">👨‍👩‍👧 ربط أفراد أسرتي بالحجز${ppl.some(famPh) ? ` <small>(${numAr(ppl.filter(famPh).length)} غير مربوط)</small>` : ''}</button>` : ''}
       <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
   })() : `<div class="card dt-none"><i>📭</i><b>لم تشارك في هذا النشاط</b><small>${closed ? 'تم تنفيذ النشاط وإغلاق الحجز' : 'انتهى النشاط'} — تابع «الأنشطة المفتوحة للحجز» لتشارك في القادم.</small><a class="btn sm" href="#/trips" style="text-decoration:none;margin-top:10px">🚌 الأنشطة المتاحة</a></div>`;
@@ -4441,10 +4466,10 @@ function doneTripView(a) {
     <h1>${esc(a.title)}</h1>${a.description ? `<p>${esc(a.description)}</p>` : ''}
     <div class="dt-facts">${fact('📅', 'التاريخ', dt(a.start_date) + (a.end_date && a.end_date !== a.start_date ? ' — ' + dt(a.end_date) : ''))}
       ${a.location ? fact('📍', 'الوجهة', esc(a.location)) : ''}${fact('👥', 'المشاركون', used + ' فرد')}
-      ${a.decision ? fact('📜', 'قرار المجلس', esc(a.decision.decision_no)) : ''}</div></div>
+      ${a.decision && govVis() ? fact('📜', 'قرار المجلس', esc(a.decision.decision_no)) : ''}</div></div>
   ${myCard}
   ${sups.length ? `<div class="card"><h2>🧑‍✈️ مشرفو الرحلة</h2><div class="dt-sups">${sups.map(x => `<span class="dt-sup">${esc(x.full_name)}</span>`).join('')}</div></div>` : ''}
-  ${a.decision && a.decision.text ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار ${esc(a.decision.decision_no)}</small><div>${esc(a.decision.text)}</div></div>` : ''}
+  ${a.decision && a.decision.text && govVis() ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار ${esc(a.decision.decision_no)}</small><div>${esc(a.decision.text)}</div></div>` : ''}
   ${can('activities.manage') ? `<a class="btn" style="display:block;text-align:center;text-decoration:none" href="#/actadmin/${a.id}">⚙️ إدارة النشاط</a>` : ''}`;
 }
 function myBookingCard(b, a) {
@@ -4452,7 +4477,7 @@ function myBookingCard(b, a) {
     ${b.status === 'قائمة انتظار' ? `<div class="alert warn">أنت رقم ${b.waitlistNo} في قائمة الانتظار — هيتأكد لك تلقائياً لو فضي مكان.</div>` : ''}
     ${b.status === 'بانتظار السداد' && b.hold_until ? `<div class="alert warn">ادفع قبل ${dt(String(b.hold_until).slice(0, 16).replace('T', ' '))} وإلا الحجز يسقط ويروح للمنتظرين.</div>` : ''}
     ${b.people.map(p => kvh(`${bkPName(p.full_name)} <small class="muted">(${esc(p.relation)}${p.seat_no ? ' · كرسي ' + p.seat_no : ''})</small>`, bkPPrice(p))).join('')}
-    ${kvh('<b>الإجمالي</b>', `<b>${money(b.total)}</b>`)}${+b.subsidy ? kvh('دعم النقابة', money(b.subsidy)) : ''}${kvh('المدفوع', money(bkPaidAll(b)) + (+b.direct_paid > 0 ? ' <small class="muted">(منه مباشر ' + money(b.direct_paid) + ')</small>' : ''))}${bkRest(b) > 0.01 ? kvh('المتبقي', `<b class="bad-t">${money(bkRest(b))}</b>`) : ''}
+    ${kvh('<b>الإجمالي</b>', `<b>${moneyM(b.total)}</b>`)}${+b.subsidy ? kvh('دعم النقابة', moneyM(b.subsidy)) : ''}${kvh('المدفوع', moneyM(bkPaidAll(b)) + (+b.direct_paid > 0 ? ' <small class="muted">(منه مباشر ' + moneyM(b.direct_paid) + ')</small>' : ''))}${bkRest(b) > 0.01 ? kvh('المتبقي', `<b class="bad-t">${moneyM(bkRest(b))}</b>`) : ''}
     ${['مؤكد', 'بانتظار السداد', 'قائمة انتظار'].includes(b.status) ? `<div class="muted" style="margin-top:6px">لو ألغيت دلوقتي: تسترد ${b.refundPctNow}% من المدفوع.</div>
       <button class="btn bad block" style="margin-top:8px" data-act="myCancel" data-id="${b.id}">إلغاء الحجز</button>` : ''}
     ${b.people.length > 1 && b.status !== 'ملغى' ? `<button class="btn sec block" style="margin-top:8px" data-act="famLink" data-id="${b.id}">👨‍👩‍👧 ربط أفراد أسرتي بالحجز</button>` : ''}
@@ -4765,7 +4790,7 @@ function seasonView() {
   return back('#/summer', 'المصايف') + `<div class="card"><h2>🏖️ ${esc(s.title)}<span class="sp"></span><span class="pill">${esc(s.status)}</span></h2>
     ${kvh('طريقة التوزيع', esc(s.method) + (s.method === 'أولوية لمن لم يستفد' ? ` <small class="muted">(خلال ${s.lookback_years} سنة)</small>` : ''))}
     ${s.apply_close ? kvh('آخر موعد للتقديم', dt(String(s.apply_close).slice(0, 10))) : ''}
-    ${s.decision ? kvh('القرار', esc(s.decision.decision_no)) : ''}
+    ${s.decision && govVis() ? kvh('القرار', esc(s.decision.decision_no)) : ''}
     ${s.lottery_hash ? `<div class="alert" style="font-size:12px;word-break:break-all">🎲 القرعة: البذرة المعلنة «${esc(s.lottery_seed)}» — مفتاح كل طلب = sha256(البذرة|رقم الطلب) بالترتيب التصاعدي.<br>بصمة النتيجة: ${esc(s.lottery_hash)}</div>` : ''}
     ${can('summer.manage') ? `<a class="btn sm gold" href="#/sumadmin/${s.id}" style="display:inline-block;margin-top:8px;text-decoration:none">⚙️ إدارة الموسم</a>` : ''}</div>
   <div class="card"><h2>📅 الأفواج</h2>${s.batches.map(b => kvh(esc(b.name), `${dt(b.start_date)} ← ${dt(b.end_date)}`)).join('')}</div>
@@ -4852,7 +4877,7 @@ function grantCard(g, admin) {
   return `<div class="card"><h2>🎁 ${esc(g.type_name)} <small class="muted">${esc(g.req_no)}</small><span class="sp"></span>${grtPill(g.status)}</h2>
     ${admin ? kvh('العضو', `${esc(g.person.full_name)} <small class="muted">${esc(g.person.job_id || '')}</small>`) : ''}
     ${kvh('المستفيد', `${esc(g.subject_name || '')} <small class="muted">(${esc(g.subject_relation || '')})</small>`)}
-    ${kvh('تاريخ الواقعة', dt(g.event_date))}${kvh('المبلغ', g.amount ? money(g.amount) : '<span class="muted">يحدده المجلس</span>')}
+    ${kvh('تاريخ الواقعة', dt(g.event_date))}${kvh('المبلغ', g.amount ? money(g.amount) : `<span class="muted">${admin ? 'يحدده المجلس' : 'يُحدَّد عند الاعتماد'}</span>`)}
     ${docs.length ? `<div style="margin-top:6px"><b>المستندات</b> ${admin && ['مقدَّم', 'ناقص مستندات', 'مستوفى'].includes(g.status) && can('grants.review')
       ? `<form data-docs="${g.id}">${docs.map((d, i) => `<label class="row"><input type="checkbox" name="d${i}" ${d.received ? 'checked' : ''}> ${esc(d.name)}</label>`).join('')}
          <button class="btn sm" style="margin-top:4px">حفظ المراجعة</button></form>`
@@ -4860,7 +4885,7 @@ function grantCard(g, admin) {
     ${g.status === 'ناقص مستندات' && !admin ? '<div class="alert warn">سلّم أصل المستندات الناقصة لمكتب النقابة.</div>' : ''}
     ${g.reject_reason ? `<div class="alert bad">سبب الرفض: ${esc(g.reject_reason)}</div>` : ''}
     ${g.cheque ? kvh('الشيك', `${esc(g.cheque.cheque_no || 'بدون رقم')} — ${dt(g.cheque.issue_date)}`) : ''}
-    ${g.decision ? kvh('القرار', esc(g.decision.decision_no)) : ''}${g.exception_note ? kvh('استثناء', esc(g.exception_note)) : ''}
+    ${g.decision && (admin || govVis()) ? kvh('القرار', esc(g.decision.decision_no)) : ''}${g.exception_note ? kvh('استثناء', esc(g.exception_note)) : ''}
     <div class="row" style="margin-top:8px">
       ${!admin && ['مقدَّم', 'ناقص مستندات', 'مستوفى'].includes(g.status) ? `<button class="btn sm bad" data-act="grtCancel" data-id="${g.id}">إلغاء الطلب</button>` : ''}
       ${admin && g.status === 'مستوفى' && can('grants.approve') ? `<button class="btn sm" data-act="grtApprove" data-id="${g.id}" data-amt="${g.amount || ''}">اعتماد</button>` : ''}
@@ -7123,7 +7148,7 @@ function grantRequestHTML(g) {
       [4, 'تاريخ الواقعة', dt(g.event_date)],
       [4, 'المستفيد وصلته بالعضو', esc((g.subject_name || p.full_name || '') + (g.subject_relation ? ` (${g.subject_relation})` : ''))],
       [4, 'تاريخ قيد الطلب', dt(String(g.created_at || '').slice(0, 10))],
-      ...(g.decision ? [[4, 'سند الاعتماد', `قرار رقم (${esc(g.decision.decision_no)})`]] : []),
+      ...(g.decision && isStaff() ? [[4, 'سند الاعتماد', `قرار رقم (${esc(g.decision.decision_no)})`]] : []),
       [4, 'بيانات الصرف البنكي', g.cheque ? `شيك رقم ${esc(g.cheque.cheque_no || '—')} بتاريخ ${dt(g.cheque.issue_date)}` : 'لم يُصرف بعد'],
     ]) + `<div class="ed-sec">المستندات المطلوبة وموقف مراجعتها</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:38px">م</th><th>بيان المستند المطلوب</th><th class="c" style="width:150px">موقف الاستيفاء</th></tr></thead><tbody>${docsRows}</tbody></table>`
