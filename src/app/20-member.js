@@ -634,7 +634,7 @@ function homeView() {
       <div class="mm-meta">${memberMeta(p)}</div>
       <div class="m-stats"><a href="#/wallet"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
-    ${promoBox}${pollHomeCard()}${supHomeCard()}${officerHomeCard()}${dvbHomeCard()}
+    ${promoBox}${retHomeCard()}${pollHomeCard()}${supHomeCard()}${officerHomeCard()}${dvbHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
     <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
@@ -663,7 +663,7 @@ function moreView() {
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
-      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${S.me.profile && S.me.profile.boardRoleToday ? row('#/boardreport', '📊', 'تقرير المجلس الشهري', 'لأعضاء المجلس: الإيرادات والمصروفات والمزايا') : ''}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
+      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${S.homeRet && S.homeRet.window ? row('#/myretire', '🎖️', 'خدمات المعاش', 'موعد معاشك والمستندات ومزاياك بعد المعاش') : ''}${S.me.profile && S.me.profile.boardRoleToday ? row('#/boardreport', '📊', 'تقرير المجلس الشهري', 'لأعضاء المجلس: الإيرادات والمصروفات والمزايا') : ''}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
     <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', ICO_OUT, 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──

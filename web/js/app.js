@@ -744,7 +744,7 @@ function navModel() {
   const pay = fin || can('treasury.payment.request') || can('treasury.payment.approve') || can('treasury.cheque.issue');
   if (isStaff()) return [
     ['الرئيسية', [['#/dash', '📊', 'لوحة القيادة', true], ['#/inbox', '📥', 'صندوق الاعتمادات', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/profadmin', '📊', 'جودة ملفات الأعضاء', can('profile.view')], ['#/joinlinks', '🆕', 'تسجيل الأعضاء الجدد', can('profile.edit')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
+    ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/retireadmin', '🎖️', 'خدمات المعاش والتكريم', can('retire.manage')], ['#/profadmin', '📊', 'جودة ملفات الأعضاء', can('profile.view')], ['#/joinlinks', '🆕', 'تسجيل الأعضاء الجدد', can('profile.edit')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
     ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/dvbadmin', '📱', 'حجز الأجهزة', can('devices.manage')], ['#/devadmin', '🕋', 'عروض العمرة والحج', can('umrah.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/bendist', '🎁', 'توزيع مزايا الأنشطة السابقة', can('benefits.manage')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true], ['#/promotions', '📈', 'الترقيات', can('promo.manage')], ['#/occasions', '🎈', 'المناسبات والتهاني', true]]],
@@ -772,19 +772,19 @@ function sectionPages() {
     ['#/trips', '🚌', 'إدارة الرحلات والفعاليات', can('activities.manage')], ['#/summer', '🏖️', 'إدارة المصايف', can('summer.manage')],
     ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'إدارة الرعاية الطبية', can('medical.manage')],
     ['#/admin', '👥', 'الأعضاء', prof], ['#/memberlists', '📋', 'كشوف الأعضاء', prof], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')],
-    ['#/profadmin', '📊', 'جودة ملفات الأعضاء', prof], ['#/joinlinks', '🆕', 'تسجيل الأعضاء الجدد', prof],
+    ['#/profadmin', '📊', 'جودة ملفات الأعضاء', prof], ['#/retireadmin', '🎖️', 'خدمات المعاش والتكريم', can('retire.manage')], ['#/joinlinks', '🆕', 'تسجيل الأعضاء الجدد', prof],
     ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', prof || can('profile.change.approve')], ['#/promotions', '📈', 'الترقيات', can('promo.manage')]]
     .filter(n => n[3]).filter((n, i, a) => a.length > 1);   // «مهام قسمي» وحدها لا تكفي لإظهار القسم
 }
 // المسارات المسموحة للمسئول المختص: صفحات العضو + صفحات قسمه وتفاصيلها
 function officerAllowed(h) {
   const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips', '#/checkin/',
-    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/login'];
+    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/myretire', '#/login'];
   const detail = [['#/actadmin/', can('activities.manage')], ['#/fair/act/', can('activities.manage')], ['#/fair/sum/', can('summer.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
-  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls']]];
+  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls', '#/myretire']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
   const name = p ? p.full_name : (me && me.username) || '';
@@ -2238,7 +2238,7 @@ function homeView() {
       <div class="mm-meta">${memberMeta(p)}</div>
       <div class="m-stats"><a href="#/wallet"><b>${numAr(Math.round(+ms.ben || 0))}<em>ج.م</em></b><small>مزاياك من النقابة</small></a><a href="#/myrequests"><b>${numAr(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${numAr(ms.fam || 0)}</b><small>أفراد الأسرة</small></a></div>
     </div>
-    ${promoBox}${pollHomeCard()}${supHomeCard()}${officerHomeCard()}${dvbHomeCard()}
+    ${promoBox}${retHomeCard()}${pollHomeCard()}${supHomeCard()}${officerHomeCard()}${dvbHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">كل الخدمات</a></div><div class="qa-grid qa-home">${quick.map(svcTile).join('')}</div></div>
     <div class="m-cols"><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
@@ -2267,7 +2267,7 @@ function moreView() {
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
-      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${S.me.profile && S.me.profile.boardRoleToday ? row('#/boardreport', '📊', 'تقرير المجلس الشهري', 'لأعضاء المجلس: الإيرادات والمصروفات والمزايا') : ''}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
+      ${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${S.homeRet && S.homeRet.window ? row('#/myretire', '🎖️', 'خدمات المعاش', 'موعد معاشك والمستندات ومزاياك بعد المعاش') : ''}${S.me.profile && S.me.profile.boardRoleToday ? row('#/boardreport', '📊', 'تقرير المجلس الشهري', 'لأعضاء المجلس: الإيرادات والمصروفات والمزايا') : ''}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
     <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', ICO_OUT, 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 // ── الرعاية الطبية: واجهة جاهزة للربط مع منظومة «رعايتي» عبر js/reayati.js ──
@@ -6941,6 +6941,97 @@ function bindFair() {
   const qi = $('#fairQ'); if (qi) qi.oninput = () => { S.fairQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { S.fairKeep = 1; S.quiet = 1; render().finally(() => { S.quiet = 0; const n = $('#fairQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 300); };
   app.querySelectorAll('[data-act=fairPrint]').forEach(b => b.onclick = () => printDoc(fairHTML()));
 }
+// ───────── خدمات المعاش (migration 197): العضو قبل معاشه بـ 6 شهور يعرف موعده والمستندات المطلوبة ومزاياه بعد المعاش،
+//           والإدارة (retire.manage) تتابع «مهمة التكريم» لكل محال: مطلوب ← مُجدول ← تم / لا يلزم ─────────
+const RET_ST = { 'مطلوب': 'warn', 'مُجدول': 'info', 'تم': 'ok', 'لا يلزم': '' };
+const retD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
+const retLeft = d => { d = +d || 0; if (d <= 0) return 'النهارده'; if (d < 45) return `${numAr(d)} يوم`; const m = Math.round(d / 30.4); return `${numAr(m)} ${m <= 10 ? 'شهور' : 'شهر'} تقريباً`; };
+// كارت الرئيسية: يظهر للعضو النشط داخل فترة الـ 6 شهور فقط
+function retHomeCard() {
+  const r = S.homeRet; if (!r || !r.window || r.state === 'معاش' || !(+r.days > 0)) return '';
+  return `<div class="m-sec"><a class="m-note ret-note" href="#/myretire"><span>🎖️</span><div><b>خدمات المعاش — فاضل ${retLeft(r.days)}</b><small>معاشك يوم ${retD(r.ret_date)} · جهّز مستنداتك واعرف مزاياك بعد المعاش</small></div><i>‹</i></a></div>`;
+}
+function myRetireView() {
+  const r = S.myRet || {}, done = r.docs_done || [], retired = r.state === 'معاش';
+  const docs = (r.docs || []).map((d, i) => `<li class="${done.includes(i) ? 'ret-ok' : ''}"><i>${done.includes(i) ? '✓' : '○'}</i><span>${esc(d)}${done.includes(i) ? ' <small>اتسلّم</small>' : ''}</span></li>`).join('');
+  const ben = (r.benefits || []).map(b => `<li><i>🌿</i><span>${esc(b)}</span></li>`).join('');
+  const head = retired ? `<div class="ret-hero"><span>🎖️</span><div><b>شكراً على سنين عطائك</b><small>أنت دلوقتي عضو معاش في النقابة${r.ret_date ? ' منذ ' + retD(r.ret_date) : ''}</small></div></div>`
+    : r.ret_date ? `<div class="ret-hero"><span>🗓️</span><div><small>موعد معاشك بإذن الله</small><b>${retD(r.ret_date)}</b><small>${+r.days > 0 ? 'فاضل ' + retLeft(r.days) : ''}</small></div></div>`
+    : `<div class="ret-hero"><span>🗓️</span><div><b>تاريخ المعاش غير مسجّل في ملفك</b><small>كلّم شئون الأعضاء لتحديثه</small></div></div>`;
+  const early = !retired && r.ret_date && !r.window ? `<div class="alert">هيوصلك إشعار بالتفاصيل قبل معاشك بـ ${numAr(r.months || 6)} شهور. المعلومات دي للاطلاع من دلوقتي.</div>` : '';
+  const fw = r.farewell ? `<div class="card ret-fw"><h3>🎉 دعوة لحفل تكريمك</h3><div>يوم <b>${retD(r.farewell.date)}</b>${r.farewell.place ? ' في <b>' + esc(r.farewell.place) + '</b>' : ''}</div></div>` : '';
+  return `<div class="card">${head}${early}</div>${fw}
+    ${!retired ? `<div class="card"><h3>📄 المستندات المطلوبة</h3><ul class="ret-list">${docs || '<li><span class="muted">لا يوجد</span></li>'}</ul><small class="muted">سلّم المستندات لشئون الأعضاء في اللجنة النقابية قبل موعد المعاش.</small></div>` : ''}
+    <div class="card"><h3>🌿 مزاياك بعد المعاش</h3><ul class="ret-list">${ben || '<li><span class="muted">لا يوجد</span></li>'}</ul></div>`;
+}
+
+// ── الإدارة ──
+function retireAdminView() {
+  const r = S.retA || {}, F = S.retF || 'open', items = r.items || [];
+  const L = items.filter(x => F === 'all' || (F === 'open' ? ['مطلوب', 'مُجدول'].includes(x.status) : x.status === F));
+  const n = k => items.filter(x => k === 'open' ? ['مطلوب', 'مُجدول'].includes(x.status) : x.status === k).length;
+  const chip = (k, l, c) => `<button class="att-chip ${F === k ? 'on' : ''}" data-retf="${k}">${l} <b>${numAr(c)}</b></button>`;
+  const cfg = r.config || {};
+  return `<div class="card"><h2>🎖️ خدمات المعاش والتكريم</h2>
+      <div class="muted">كل عضو باقي على معاشه ${numAr(cfg.months || 6)} شهور أو أقل يوصله إشعار بالمستندات والمزايا، ويتفتح له هنا مهمة تكريم.</div>
+      <div class="att-chips" style="margin-top:10px">${chip('open', 'مفتوحة', n('open'))}${chip('مطلوب', 'لم يُجدول', n('مطلوب'))}${chip('مُجدول', 'مُجدول', n('مُجدول'))}${chip('تم', 'تم التكريم', n('تم'))}${chip('all', 'الكل', items.length)}</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn sec" data-act="retPrint">🖨️ كشف التكريم</button><button class="btn sec" data-act="retCfg">⚙️ المستندات والمزايا</button></div></div>
+    <div class="card fair-list">${L.map(x => `<div class="fair-it ret-it">
+        <span class="fair-rk">${+x.days > 0 ? numAr(Math.ceil(x.days / 30.4)) + '<small>ش</small>' : '✓'}</span>
+        <div class="fair-b"><b>${esc(x.full_name || '—')}</b><small><span dir="ltr">${esc(x.job_id || '')}</span>${x.workplace ? ' · ' + esc(x.workplace) : ''}${x.job_title ? ' · ' + esc(x.job_title) : ''}</small>
+          <small>المعاش: <b>${retD(x.ret_date)}</b>${+x.days > 0 ? ' (بعد ' + retLeft(x.days) + ')' : ''}${x.farewell_date ? ` · التكريم: <b>${retD(x.farewell_date)}</b>${x.place ? ' ' + esc(x.place) : ''}` : ''} · المستندات ${numAr((x.docs_done || []).length)}/${numAr((cfg.docs || []).length)}</small>
+          ${x.notes ? `<small class="muted">📝 ${esc(x.notes)}</small>` : ''}</div>
+        <div class="ret-acts"><span class="pill ${RET_ST[x.status] || ''}">${esc(x.status)}</span><button class="btn sm sec" data-retedit="${x.personId}">تحديث</button></div></div>`).join('') || '<div class="empty">لا يوجد</div>'}</div>
+    ${(r.upcoming || []).length ? `<div class="card"><h3>⏳ بعدهم (خلال الـ 6 شهور اللي بعد كده)</h3><div class="fair-list">${r.upcoming.map(x => `<div class="fair-it"><div class="fair-b"><b>${esc(x.full_name)}</b><small><span dir="ltr">${esc(x.job_id || '')}</span>${x.workplace ? ' · ' + esc(x.workplace) : ''} · المعاش ${retD(x.ret_date)}</small></div></div>`).join('')}</div></div>` : ''}`;
+}
+function retireHTML() {
+  const r = S.retA || {}, L = (r.items || []).filter(x => x.status !== 'لا يلزم');
+  const rows = L.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><b dir="ltr">${esc(x.job_id || '')}</b></td><td class="nm"><b>${esc(x.full_name || '')}</b></td><td>${esc(x.workplace || '')}</td>
+    <td class="c">${retD(x.ret_date)}</td><td class="c">${retD(x.farewell_date)}</td><td>${esc(x.place || '')}</td><td class="c"><b>${esc(x.status)}</b></td></tr>`).join('');
+  const body = `<table class="ed-tbl"><thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:64px">الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th class="c" style="width:76px">تاريخ المعاش</th><th class="c" style="width:76px">موعد التكريم</th><th>المكان</th><th class="c" style="width:64px">الحالة</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return erpDoc({ kind: 'كشف تكريم المحالين للمعاش', code: 'RETIRE', refLbl: 'العدد', refNo: numAr(L.length), date: todayEg(), title: 'كشف تكريم المحالين للمعاش', body,
+    status: `${numAr(L.filter(x => x.status === 'تم').length)} تم`, statusCls: 'ok', style: 'mod', sigCols: ['شئون الأعضاء', 'الأمين العام', 'رئيس اللجنة'] });
+}
+async function retLoad() { const r = await call('RET_LIST'); if (r.success) S.retA = r; return r; }
+function bindRetire() {
+  const h = location.hash, app = $('#app');
+  if (!h.startsWith('#/retireadmin')) return;
+  app.querySelectorAll('[data-retf]').forEach(b => b.onclick = () => { S.retF = b.dataset.retf; S.retKeep = 1; render(); });
+  app.querySelectorAll('[data-act=retPrint]').forEach(b => b.onclick = () => printDoc(retireHTML()));
+  app.querySelectorAll('[data-act=retCfg]').forEach(b => b.onclick = () => {
+    const c = (S.retA || {}).config || {};
+    openModal(`<h3>⚙️ المستندات والمزايا</h3><form id="retCfgF">
+      <label class="f"><span>التنبيه قبل المعاش بـ (شهور)</span><input class="input" name="months" type="number" min="1" max="24" value="${+c.months || 6}"></label>
+      <label class="f"><span>المستندات المطلوبة (كل مستند في سطر)</span><textarea class="input" name="docs" rows="5">${esc((c.docs || []).join('\n'))}</textarea></label>
+      <label class="f"><span>مزايا ما بعد المعاش (كل ميزة في سطر)</span><textarea class="input" name="benefits" rows="5">${esc((c.benefits || []).join('\n'))}</textarea></label>
+      <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
+      $('#retCfgF').onsubmit = async e => { e.preventDefault(); const d = formData(e.target), lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
+        const r = await busy(e.target.querySelector('[type=submit]'), () => call('RET_CONFIG', { months: d.months, docs: lines(d.docs), benefits: lines(d.benefits) }));
+        if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        closeModal(); toast('اتحفظ ✓'); render(); };
+    });
+  });
+  app.querySelectorAll('[data-retedit]').forEach(b => b.onclick = () => {
+    const x = ((S.retA || {}).items || []).find(i => i.personId === b.dataset.retedit); if (!x) return;
+    const docs = ((S.retA || {}).config || {}).docs || [], done = x.docs_done || [];
+    openModal(`<h3>🎖️ ${esc(x.full_name)}</h3><form id="retF">
+      <div class="muted" style="margin-bottom:8px">المعاش ${retD(x.ret_date)}${x.phone ? ` · <a href="tel:${esc(x.phone)}" dir="ltr">${esc(x.phone)}</a>` : ''}</div>
+      <label class="f"><span>الحالة</span><select class="input" name="status">${Object.keys(RET_ST).map(s => `<option ${x.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <div class="grid2"><label class="f"><span>موعد التكريم</span><input class="input" type="date" name="farewell_date" value="${esc(x.farewell_date || '')}"></label>
+        <label class="f"><span>المكان</span><input class="input" name="place" value="${esc(x.place || '')}" maxlength="120" placeholder="مقر النقابة"></label></div>
+      ${docs.length ? `<div class="f"><span>المستندات المستلمة</span>${docs.map((d, i) => `<label class="row" style="gap:6px;align-items:center;margin:4px 0"><input type="checkbox" data-doc="${i}" ${done.includes(i) ? 'checked' : ''}> ${esc(d)}</label>`).join('')}</div>` : ''}
+      <label class="f"><span>ملاحظات (هدية، شهادة، ...)</span><textarea class="input" name="notes" rows="2">${esc(x.notes || '')}</textarea></label>
+      <label class="row" style="gap:6px;align-items:center"><input type="checkbox" name="notify" ${x.status === 'مُجدول' ? '' : 'checked'}> ابعت للعضو دعوة بموعد التكريم (لو الحالة مُجدول)</label>
+      <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
+      $('#retF').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
+        const dd = [...m.querySelectorAll('[data-doc]')].filter(i => i.checked).map(i => +i.dataset.doc);
+        const r = await busy(e.target.querySelector('[type=submit]'), () => call('RET_SAVE', { personId: x.personId, status: d.status, farewell_date: toEnDigits(d.farewell_date || ''), place: d.place, notes: d.notes, docs_done: dd, notify: d.notify && d.status === 'مُجدول' ? 'true' : '' }));
+        if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+        S.retA.items = S.retA.items.map(i => i.personId === x.personId ? r.item : i);
+        closeModal(); toast(d.notify && d.status === 'مُجدول' ? 'اتحفظ ✓ ووصلت الدعوة للعضو' : 'اتحفظ ✓'); S.retKeep = 1; render(); };
+    });
+  });
+}
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
 const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
 const PURPOSES = ['منحة', 'عهدة', 'دعم نشاط', 'مصروف', 'أخرى'];
@@ -10011,7 +10102,7 @@ async function render() {
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     if (window.SOC) await window.SOC.loadHome();
     if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
-    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp, pl] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE'), call('POLL_LIST')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.homePolls = pl.success ? pl.items : []; S.trackAt = Date.now(); }
+    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp, pl, rt] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE'), call('POLL_LIST'), call('RET_MINE')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.homePolls = pl.success ? pl.items : []; S.homeRet = rt.success ? rt : null; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
@@ -10074,6 +10165,16 @@ async function render() {
   else if (h.startsWith('#/trips')) {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
+  }
+  else if (h.startsWith('#/myretire')) {
+    title = 'خدمات المعاش'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const r = await call('RET_MINE'); if (!r.success) { toast(r.message, true); location.hash = '#/home'; return; }
+    S.myRet = r; S.homeRet = r; body = myRetireView();
+  }
+  else if (h.startsWith('#/retireadmin')) {
+    title = 'خدمات المعاش والتكريم';
+    if (!S.retKeep || !S.retA) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); const r = await retLoad(); if (!r.success) { toast(r.message, true); location.hash = isStaff() ? '#/dash' : '#/home'; return; } }
+    S.retKeep = 0; body = retireAdminView();
   }
   else if (h.startsWith('#/fair/')) {
     title = 'العدالة في التوزيع'; const [, , kind, id] = h.split('/');
@@ -10335,6 +10436,7 @@ function bindPage(gridOnly) {
   bindPolls();
   bindBoardRep();
   bindFair();
+  bindRetire();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
