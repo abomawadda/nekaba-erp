@@ -1105,6 +1105,12 @@
 :where(:root[data-theme=dark]) .fair-it.year .fair-rk{background:#474024;color:#e9c1a9}
 :where(:root[data-theme=dark]) .fair-b small{color:#acb5c3}
 :where(:root[data-theme=dark]) .fair-b small b{color:#c2ccdb}
+:where(:root[data-theme=dark]) .ret-hero b{color:#c8a8e4}
+:where(:root[data-theme=dark]) .ret-hero small{color:#acb5c3}
+:where(:root[data-theme=dark]) .ret-list li{border-bottom:1px dashed #392c4e}
+:where(:root[data-theme=dark]) .ret-list li.ret-ok i{color:#a0e7ba}
+:where(:root[data-theme=dark]) .ret-list li small{color:#a0e7ba}
+:where(:root[data-theme=dark]) .ret-fw{background:#322b1a;border-color:#605536}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

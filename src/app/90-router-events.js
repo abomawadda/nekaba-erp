@@ -210,7 +210,7 @@ async function render() {
     if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     if (window.SOC) await window.SOC.loadHome();
     if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
-    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp, pl] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE'), call('POLL_LIST')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.homePolls = pl.success ? pl.items : []; S.trackAt = Date.now(); }
+    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp, pl, rt] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE'), call('POLL_LIST'), call('RET_MINE')]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.homePolls = pl.success ? pl.items : []; S.homeRet = rt.success ? rt : null; S.trackAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
@@ -273,6 +273,16 @@ async function render() {
   else if (h.startsWith('#/trips')) {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
+  }
+  else if (h.startsWith('#/myretire')) {
+    title = 'خدمات المعاش'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const r = await call('RET_MINE'); if (!r.success) { toast(r.message, true); location.hash = '#/home'; return; }
+    S.myRet = r; S.homeRet = r; body = myRetireView();
+  }
+  else if (h.startsWith('#/retireadmin')) {
+    title = 'خدمات المعاش والتكريم';
+    if (!S.retKeep || !S.retA) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); const r = await retLoad(); if (!r.success) { toast(r.message, true); location.hash = isStaff() ? '#/dash' : '#/home'; return; } }
+    S.retKeep = 0; body = retireAdminView();
   }
   else if (h.startsWith('#/fair/')) {
     title = 'العدالة في التوزيع'; const [, , kind, id] = h.split('/');
@@ -534,6 +544,7 @@ function bindPage(gridOnly) {
   bindPolls();
   bindBoardRep();
   bindFair();
+  bindRetire();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {

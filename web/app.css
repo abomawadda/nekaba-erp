@@ -2959,3 +2959,10 @@ body.upd-mode .main{margin-inline-start:0!important}
 .fair-rk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#f1edf8;font-weight:700;font-size:13px;flex:none}
 .fair-it.never .fair-rk,.fair-it.old .fair-rk{background:#dcfce7;color:#166534}.fair-it.recent .fair-rk{background:#fee2e2;color:#991b1b}.fair-it.year .fair-rk{background:#fef3c7;color:#92400e}
 .fair-b{flex:1;min-width:0}.fair-b b{display:block}.fair-b small{display:block;color:#64748b;font-size:12px;margin-top:2px}.fair-b small b{display:inline;color:#334155}
+/* خدمات المعاش (4b-retire.js) */
+.ret-hero{display:flex;gap:12px;align-items:center}.ret-hero>span{font-size:34px;line-height:1}
+.ret-hero b{display:block;font-size:20px;color:#5b2a86}.ret-hero small{display:block;color:#64748b;font-size:12.5px}
+.ret-list{list-style:none;margin:6px 0 8px;padding:0}.ret-list li{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #ece6f5}
+.ret-list li i{font-style:normal;width:20px;text-align:center;color:#94a3b8;flex:none}.ret-list li.ret-ok i{color:#16a34a;font-weight:700}
+.ret-list li small{color:#16a34a;font-size:11.5px}.ret-fw{background:#fdf8ec;border-color:#f3e2b3}
+.ret-it .fair-rk small{font-size:9px;font-weight:400}.ret-acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex:none}
