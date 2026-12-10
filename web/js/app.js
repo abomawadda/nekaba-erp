@@ -780,7 +780,7 @@ function sectionPages() {
 function officerAllowed(h) {
   const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips', '#/checkin/',
     '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/login'];
-  const detail = [['#/actadmin/', can('activities.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
+  const detail = [['#/actadmin/', can('activities.manage')], ['#/fair/act/', can('activities.manage')], ['#/fair/sum/', can('summer.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
@@ -4646,6 +4646,7 @@ function actAdminView() {
       <button class="btn sm sec" type="button" data-act="actRepFull">🎫 الحجز والمشتركين والدفع</button>
       <button class="btn sm sec" type="button" data-act="actRepBus">🚌 المقاعد وتفقد المشرف</button>
       <a class="btn sm sec" href="#/checkin/${a.id}">📷 تسجيل الحضور بالـ QR</a>
+      <a class="btn sm sec" href="#/fair/act/${a.id}">⚖️ العدالة في التوزيع</a>
       ${closed ? '' : '<button class="btn sm sec" type="button" data-act="actRepUnpaid">⚠️ متابعة المتأخرات</button>'}</div></div>
   ${(a.supervisors || []).length ? `<div class="card"><h2>🧑‍✈️ المشرفون (${a.supervisors.length})<span class="sp"></span>${lock ? '' : '<button class="btn sm sec" type="button" data-act="actSup">تعديل</button>'}</h2>
     <div class="act-sups">${a.supervisors.map(x => `<div class="act-sup"><b>${esc(x.full_name)}</b><small>${esc(x.task)} · إعفاء ${x.self_exempt_pct}%${x.decision_ref ? ' · ' + esc(x.decision_ref) : ''}</small>${lock ? '' : `<button class="act-x" type="button" data-act="actSupDel" data-pid="${x.person_id}" title="إزالة">×</button>`}</div>`).join('')}</div></div>` : ''}
@@ -4896,6 +4897,7 @@ function sumAdminView() {
       <div class="tile"><b>${money(m.collected)}</b><small>محصّل</small></div><div class="tile"><b>${money(m.subsidy)}</b><small>دعم</small></div></div>
     ${+m.depositsHeld ? `<div class="muted" style="margin-top:6px">تأمينات محتجزة: ${money(m.depositsHeld)}</div>` : ''}
     <div class="row" style="margin-top:10px">
+      <a class="btn sm sec" href="#/fair/sum/${s.id}">⚖️ العدالة في التوزيع</a>
       ${['مسودة', 'التقديم مفتوح', 'التقديم مقفول'].includes(st) ? '<button class="btn sm sec" data-act="sumEdit">تعديل الموسم والوحدات</button>' : ''}
       ${['مسودة', 'التقديم مقفول'].includes(st) ? '<button class="btn sm" data-act="sumStatus" data-s="التقديم مفتوح">فتح التقديم</button>' : ''}
       ${st === 'التقديم مفتوح' ? '<button class="btn sm" data-act="sumStatus" data-s="التقديم مقفول">قفل التقديم</button>' : ''}
@@ -6904,6 +6906,40 @@ function bindBoardRep() {
   if (m) m.onchange = () => { if (m.value) location.hash = '#/boardreport/' + m.value; };
   app.querySelectorAll('[data-act=brPrint]').forEach(b => b.onclick = () => printDoc(boardRepHTML()));
   app.querySelectorAll('[data-act=brRefresh]').forEach(b => b.onclick = async () => { if (await busy(b, () => brLoad(S.brep.month, true))) { toast('اتحدّث ✓'); render(); } });
+}
+// ───────── العدالة في التوزيع (migration 196): آخر استفادة ترفيهية لكل متقدم قبل توزيع الرحلة/المصيف، والأولوية لمن لم يستفد ─────────
+const FAIR_TIER = { never: ['لم يستفد', 'ok', '🟢'], old: ['أكثر من سنة', 'ok', '🟢'], year: ['خلال سنة', 'warn', '🟡'], recent: ['خلال 3 شهور', 'bad', '🔴'] };
+const fairD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
+function fairView() {
+  const r = S.fair || {}, sm = r.summary || {}, F = S.fairF || 'all', q = (S.fairQ || '').trim();
+  const L = (r.items || []).filter(x => (F === 'all' || x.tier === F) && (!q || (x.name + ' ' + x.jobId).includes(q)));
+  const chip = (k, l, n) => `<button class="att-chip ${F === k ? 'on' : ''}" data-fairf="${k}">${l} <b>${numAr(n || 0)}</b></button>`;
+  return `<div class="card"><h2>⚖️ العدالة في التوزيع — ${esc(r.title || '')}</h2>
+      <div class="muted">مرتبون مقترحاً: من لم يستفد من رحلة/مصيف أولاً، ثم الأقدم استفادة، ثم الأقل عدداً في 3 سنوات، ثم الأسبق تقديماً. الحساب حتى ${fairD(r.refDate)} وبدون البدلات. للعرض فقط — لا يغيّر أي حجز.</div>
+      <div class="att-chips fair-chips" style="margin-top:10px">${chip('all', 'الكل', sm.total)}${chip('never', '🟢 لم يستفد', sm.never)}${chip('old', '🟢 أكثر من سنة', sm.old)}${chip('year', '🟡 خلال سنة', sm.year)}${chip('recent', '🔴 خلال 3 شهور', sm.recent)}</div>
+      <div class="row" style="margin-top:8px;gap:6px"><input class="input" id="fairQ" placeholder="بحث بالاسم أو الوظيفي" value="${esc(S.fairQ || '')}" style="flex:1"><button class="btn sec" data-act="fairPrint">🖨️ طباعة</button></div></div>
+    <div class="card fair-list">${L.map(x => { const t = FAIR_TIER[x.tier] || FAIR_TIER.never; return `<div class="fair-it ${x.tier}">
+        <span class="fair-rk">${numAr(x.rank)}</span><div class="fair-b"><b>${esc(x.name || '—')}</b><small><span dir="ltr">${esc(x.jobId || '')}</span>${x.workplace ? ' · ' + esc(x.workplace) : ''} · ${esc(x.refNo || '')} · ${esc(x.status || '')}</small>
+        <small>${x.lastFun ? `آخر رحلة/مصيف: <b>${fairD(x.lastFun)}</b>${x.lastLeisureCat ? ' (' + esc(x.lastLeisureCat) + ')' : ''} · ${numAr(x.fun3)} مرة في 3 سنوات` : '<b>لم يستفد من رحلة أو مصيف من قبل</b>'}${x.lastAny ? ` · آخر ميزة: ${fairD(x.lastAny)} ${esc(x.lastAnyCat || '')}` : ''}</small></div>
+        <span class="pill ${t[1]}">${t[2]} ${t[0]}</span></div>`; }).join('') || '<div class="empty">لا يوجد</div>'}</div>`;
+}
+function fairHTML() {
+  const r = S.fair || {}, sm = r.summary || {};
+  const rows = (r.items || []).map(x => `<tr><td class="c">${numAr(x.rank)}</td><td class="c"><b dir="ltr">${esc(x.jobId || '')}</b></td><td class="nm"><b>${esc(x.name || '')}</b></td><td>${esc(x.workplace || '')}</td>
+    <td class="c">${esc(x.refNo || '')}</td><td class="c">${fairD(x.lastFun)}</td><td class="c">${numAr(x.fun3)}</td><td class="c"><b>${(FAIR_TIER[x.tier] || FAIR_TIER.never)[0]}</b></td></tr>`).join('');
+  const body = `<div class="ed-kpi4"><div class="ed-kpi"><small>المتقدمون</small><b>${numAr(sm.total || 0)}</b></div><div class="ed-kpi green"><small>لم يستفد</small><b>${numAr(sm.never || 0)}</b></div>
+      <div class="ed-kpi amber"><small>استفاد خلال سنة</small><b>${numAr((sm.year || 0) + (sm.recent || 0))}</b></div><div class="ed-kpi"><small>أكثر من سنة</small><b>${numAr(sm.old || 0)}</b></div></div>
+    <div class="ed-box" style="font-size:12px">الترتيب المقترح: من لم يستفد من رحلة/مصيف أولاً، ثم الأقدم استفادة، ثم الأقل عدداً في 3 سنوات، ثم الأسبق تقديماً (بدون البدلات).</div>
+    <table class="ed-tbl"><thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:64px">الوظيفي</th><th>الاسم</th><th>جهة العمل</th><th class="c" style="width:70px">الحجز</th><th class="c" style="width:76px">آخر استفادة</th><th class="c" style="width:44px">3 سنوات</th><th class="c" style="width:76px">الفئة</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return erpDoc({ kind: 'كشف العدالة في التوزيع', code: 'FAIR', refLbl: 'النشاط', refNo: r.title || '', date: todayEg(), ctrl: [['حتى تاريخ', fairD(r.refDate)]],
+    title: 'كشف العدالة في التوزيع — ' + esc(r.title || ''), body, status: `${numAr(sm.never || 0)} لم يستفد`, statusCls: 'ok', style: 'mod' });
+}
+function bindFair() {
+  if (!location.hash.startsWith('#/fair/')) return;
+  const app = $('#app');
+  app.querySelectorAll('[data-fairf]').forEach(b => b.onclick = () => { S.fairF = b.dataset.fairf; S.fairKeep = 1; render(); });
+  const qi = $('#fairQ'); if (qi) qi.oninput = () => { S.fairQ = qi.value; clearTimeout(qi._t); qi._t = setTimeout(() => { S.fairKeep = 1; S.quiet = 1; render().finally(() => { S.quiet = 0; const n = $('#fairQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 300); };
+  app.querySelectorAll('[data-act=fairPrint]').forEach(b => b.onclick = () => printDoc(fairHTML()));
 }
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
 const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
@@ -10039,6 +10075,15 @@ async function render() {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
   }
+  else if (h.startsWith('#/fair/')) {
+    title = 'العدالة في التوزيع'; const [, , kind, id] = h.split('/');
+    if (!S.fairKeep || !S.fair || S.fairId !== id) {
+      S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+      const r = await call('BEN_FAIR', kind === 'sum' ? { seasonId: id } : { activityId: id }); if (!r.success) return toast(r.message, true);
+      S.fair = r; if (S.fairId !== id) { S.fairF = 'all'; S.fairQ = ''; } S.fairId = id;
+    }
+    S.fairKeep = 0; body = fairView();
+  }
   else if (h.startsWith('#/boardreport')) {
     title = 'تقرير المجلس الشهري'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const mo = /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
@@ -10289,6 +10334,7 @@ function bindPage(gridOnly) {
   bindCheckin();
   bindPolls();
   bindBoardRep();
+  bindFair();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
