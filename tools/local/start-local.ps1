@@ -8,7 +8,7 @@ function Log($m) { $l = (Get-Date -Format 'yyyy/MM/dd HH:mm:ss') + '  ' + $m; Ad
 $host.UI.RawUI.WindowTitle = 'النقابة المحلية'
 Write-Host '== النقابة المحلية ==' -ForegroundColor Cyan
 
-# 1) تحديث الواجهة والبيانات لو فيه إنترنت (النسخة الجديدة مرة كل 3 ساعات بحد أقصى)
+# 1) تحديث الواجهة والبيانات لو فيه إنترنت (نسخة بيانات جديدة كل أسبوعين)
 Write-Host 'جاري التحديث...' -ForegroundColor Yellow
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'sync.ps1')
 

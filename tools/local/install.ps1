@@ -1,6 +1,6 @@
 ﻿# تثبيت نسخة النقابة المحلية (ويندوز) — يُشغَّل مرة واحدة
 # ينشئ المجلد، يحفظ رابط قاعدة البيانات مشفّراً على الجهاز (DPAPI)، يتأكد من pg_dump 17،
-# ويسجّل مهمة مجدولة "NekabaSync" تعمل عند تسجيل الدخول وكل 3 ساعات.
+# ويسجّل مهمة مجدولة "NekabaSync" تفحص عند تسجيل الدخول ويومياً، وتاخد نسخة كل أسبوعين.
 $ErrorActionPreference = 'Stop'
 $Root = Join-Path $env:USERPROFILE 'nekaba-local'
 foreach ($d in 'backups','logs','config','app') { New-Item -ItemType Directory -Force -Path (Join-Path $Root $d) | Out-Null }
@@ -33,16 +33,16 @@ if (-not (Test-Path $secFile) -or ($args -contains '-ResetDb')) {
   $sec = Read-Host 'الصق الرابط هنا' -AsSecureString
   $sec | ConvertFrom-SecureString | Set-Content -Encoding ASCII $secFile
 }
-@{ pgbin = $bin; keep = 30; minHours = 3; localPort = 54329 } | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $Root 'config\settings.json')
+@{ pgbin = $bin; keep = 12; minHours = 336; localPort = 54329 } | ConvertTo-Json | Set-Content -Encoding UTF8 (Join-Path $Root 'config\settings.json')
 
-# 3) المهمة المجدولة: عند الدخول + كل 3 ساعات + تعويض لو الجهاز كان مقفول
+# 3) المهمة المجدولة: عند الدخول + يومياً + تعويض لو الجهاز كان مقفول (النسخة نفسها كل أسبوعين)
 $ps = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $act = New-ScheduledTaskAction -Execute $ps -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Root\sync.ps1`""
 $t1 = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
-$t2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Hours 3)
+$t2 = New-ScheduledTaskTrigger -Daily -At '10:00'
 $set = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
 Register-ScheduledTask -TaskName 'NekabaSync' -Action $act -Trigger @($t1,$t2) -Settings $set -Description 'نسخ احتياطي وتحديث نسخة النقابة المحلية' -Force | Out-Null
-Write-Host 'تم تسجيل المهمة NekabaSync (عند الدخول + كل 3 ساعات).' -ForegroundColor Green
+Write-Host 'تم تسجيل المهمة NekabaSync (فحص عند الدخول ويومياً، ونسخة كل أسبوعين).' -ForegroundColor Green
 
 # 4) اختصار «النقابة المحلية» على سطح المكتب
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'النقابة المحلية.lnk'))

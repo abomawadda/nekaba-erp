@@ -45,10 +45,10 @@ try {
   }
 } catch { Log "تعذّر تحديث الواجهة: $($_.Exception.Message)" }
 
-# (2) قاعدة البيانات — مرة كل minHours ساعة إلا مع -Force
+# (2) قاعدة البيانات — مرة كل minHours ساعة (أسبوعين = 336) إلا مع -Force
 $bk = Join-Path $Root 'backups'
 $last = Get-ChildItem $bk -Filter 'nekaba-*.dump' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $Force -and $last -and ((Get-Date) - $last.LastWriteTime).TotalHours -lt $cfg.minHours) { Log 'آخر نسخة حديثة — لا حاجة لنسخة جديدة الآن.'; exit 0 }
+if (-not $Force -and $last -and ((Get-Date) - $last.LastWriteTime).TotalHours -lt $cfg.minHours) { Log 'آخر نسخة عمرها أقل من أسبوعين — لا حاجة لنسخة جديدة الآن.'; exit 0 }
 
 $sec = Get-Content (Join-Path $Root 'config/db.sec') | ConvertTo-SecureString
 $uri = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
