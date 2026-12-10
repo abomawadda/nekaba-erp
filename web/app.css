@@ -2901,3 +2901,33 @@ body.upd-mode .main{margin-inline-start:0!important}
 .push-card{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f5f0fc;border:1px solid #e4d8f5}
 .push-card .pc-ic{font-size:26px}.push-card .pc-tx{flex:1;min-width:180px}.push-card .pc-tx b{display:block;font-size:14px}
 .push-card .pc-tx small{color:#6b5a86;font-size:12px}.push-card .pc-bt{display:flex;gap:6px}
+/* حضور الرحلات بالـ QR */
+.att-cta{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;background:linear-gradient(135deg,#f5f0fc,#fff7e6);border:1px solid #e4d8f5}
+.att-cta>span{font-size:28px}.att-cta div{flex:1}.att-cta b{display:block}.att-cta small{color:#6b5a86;font-size:12px}.att-cta i{font-style:normal;font-size:20px;color:#7c3aed}
+.att-hd{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.att-ttl h2{margin:2px 0 0;font-size:17px}.att-ttl small{color:#6b5a86}
+.att-ring{width:74px;height:74px;border-radius:50%;display:grid;place-content:center;text-align:center;background:conic-gradient(#16a34a calc(var(--p)*1%),#ede7f6 0);position:relative}
+.att-ring::before{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
+.att-ring b,.att-ring small{position:relative}.att-ring b{font-size:16px;line-height:1}.att-ring small{font-size:10px;color:#6b5a86}
+.att-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.att-kpis div{background:#f0fdf4;border-radius:12px;padding:6px;text-align:center}.att-kpis div.w{background:#fffbeb}.att-kpis div.x{background:#fef2f2}
+.att-kpis b{display:block;font-size:17px}.att-kpis small{font-size:11px;color:#64748b}
+.att-acts,.att-tools{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.att-tools{flex-direction:row;flex-wrap:wrap}
+.att-scan{font-size:16px;padding:14px;width:100%}
+.att-job{display:flex;gap:6px}.att-job .input{flex:1}
+.att-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.att-chip{border:1px solid #e4d8f5;background:#fff;border-radius:12px;padding:8px 4px;font:inherit;font-size:13px;cursor:pointer}
+.att-chip.on{background:#5b2a86;color:#fff;border-color:#5b2a86}
+.att-bk{border:1px solid #ece6f5;border-radius:14px;padding:10px;margin-bottom:8px;border-inline-start:5px solid #cbd5e1}
+.att-bk.in{border-inline-start-color:#16a34a}.att-bk.part{border-inline-start-color:#f59e0b}.att-bk.out{border-inline-start-color:#dc2626}
+.att-bk-h{display:flex;align-items:center;gap:8px}.att-bk-h>div{flex:1}.att-bk-h b{display:block}.att-bk-h small{color:#64748b;font-size:12px}
+.att-bk-h em{font-style:normal}.att-bk-h em.warn{color:#b45309}.att-bk-h em.bad{color:#dc2626}
+.att-p{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed #ece6f5;margin-top:6px}
+.att-p-n{flex:1;font-size:14px}.att-p-n small{display:block;color:#64748b;font-size:11px}
+.att-tg{display:flex;gap:4px}.att-tg button{width:40px;height:36px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;font-size:16px;cursor:pointer;color:#94a3b8}
+.att-tg button.on.in{background:#16a34a;color:#fff;border-color:#16a34a}.att-tg button.on.out{background:#dc2626;color:#fff;border-color:#dc2626}
+.att-cam{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1;max-height:60vh}
+.att-cam video{width:100%;height:100%;object-fit:cover}
+.att-frame{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.att-res{min-height:54px;margin-top:10px}
