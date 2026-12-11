@@ -552,6 +552,9 @@ function bindPage(gridOnly) {
   bindRetire();
   bindBoardVote();
   bindNtf();
+  app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
+  { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
+    if (el && S.mpScrolled !== location.hash) { S.mpScrolled = location.hash; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } else if (!m) S.mpScrolled = null; }
   app.querySelectorAll('[data-act=hmAll]').forEach(b => b.onclick = () => { S.hmAll = !S.hmAll; softRender(); });
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
