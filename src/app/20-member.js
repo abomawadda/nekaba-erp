@@ -964,21 +964,29 @@ const mpFilled = (p, k) => { const v = p[k]; return Array.isArray(v) ? v.length 
 // نوع المدرسة للمؤهلات المدرسية فقط، والجامعة/الكلية للمؤهل فوق المتوسط فأعلى
 const mpApplies = (p, k) => k === 'school_type' ? QUAL_SCHOOL.includes(p.qualification)
   : k === 'university' || k === 'faculty' ? QUAL_UNI.includes(p.qualification) || !!p.university : true;
-function mpCard(key, p, rows, editable = true) {
+// ── «آخر تحديث» لكل قسم (من سجل التدقيق على الخادم: profile.sec_upd) وتنبيه إن مر عليه أكثر من سنة ──
+const MP_STALE_DAYS = 365;
+const mpUpd = at => { if (!at) return '';
+  const d = String(at).slice(0, 10), old = (Date.now() - new Date(at)) / 864e5 > MP_STALE_DAYS;
+  return `<div class="mp-upd${old ? ' old' : ''}">${old ? '⚠️ آخر تحديث' : '🕓 آخر تحديث'} ${dt(d)}${old ? ' · مر عليها أكثر من سنة، راجعها' : ''}</div>`; };
+// القيمة المكررة: الواتساب = الموبايل ⇒ علامة بدل تكرار الرقم
+const mpRow = (p, k, l) => k === 'whatsapp' && p.whatsapp && p.whatsapp === p.phone ? [l, '<span class="mp-same">✓ نفس رقم الموبايل</span>', 1]
+  : [l, mpVal(p, k), 0, /phone|whatsapp|email/.test(k)];
+function mpCard(key, p, rows, editable = true, upd = null) {
   const S0 = MP_SECS[key] || {}, fs = (S0.f || []).filter(x => mpApplies(p, x[0])), done = fs.filter(x => mpFilled(p, x[0])).length;
   const pct = fs.length ? Math.round(100 * done / fs.length) : 100;
   return `<section class="card mp-sec" id="mp-${key}"><div class="mp-sh"><span class="mp-ic">${S0.i || ''}</span><h2>${esc(S0.t || '')}</h2>
-    ${fs.length ? `<span class="mp-pct ${pct === 100 ? 'ok' : ''}">${numAr(pct)}%</span>` : ''}<span class="sp"></span>
-    ${editable && fs.length ? `<button class="btn sm sec" data-act="mpEdit" data-sec="${key}">✏️ تعديل</button>` : ''}</div>
-    ${pfTiles(rows || fs.map(([k, l]) => [l, mpVal(p, k), 0, /phone|whatsapp|email/.test(k)]))}</section>`;
+    ${fs.length && pct < 100 ? `<span class="mp-pct">${hmN(pct)}%</span>` : ''}<span class="sp"></span>
+    ${editable && fs.length ? `<button class="btn sm sec mp-edb" data-act="mpEdit" data-sec="${key}">✏️ تعديل</button>` : ''}</div>
+    ${pfTiles(rows || fs.map(([k, l]) => mpRow(p, k, l)))}${mpUpd(upd)}</section>`;
 }
 // ── المؤهلات الأعلى (دبلوم دراسات عليا / ماجستير / دكتوراه) — منفصلة عن المؤهل الأساسي ──
 const HQ_DEG = ['دبلوم دراسات عليا', 'ماجستير', 'دكتوراه'], HQ_GRADES = ['امتياز', 'امتياز مع مرتبة الشرف', 'جيد جداً', 'جيد', 'مقبول', 'مرتبة الشرف الأولى', 'مرتبة الشرف الثانية'];
 const HQ_IC = { 'دكتوراه': '🎓', 'ماجستير': '📜', 'دبلوم دراسات عليا': '📘' };
-function hqCard(p, editable = true) {
+function hqCard(p, editable = true, upd = null) {
   const L = p.higher_quals || [];
   return `<section class="card mp-sec hq" id="mp-hq"><div class="mp-sh"><span class="mp-ic">🏅</span><h2>المؤهلات الأعلى</h2><span class="sp"></span>
-    ${editable ? '<button class="btn sm" data-act="hqAdd">➕ إضافة مؤهلات أعلى</button>' : ''}</div>
+    ${editable ? '<button class="btn sm sec mp-edb" data-act="hqAdd" title="إضافة مؤهل أعلى">➕ إضافة</button>' : ''}</div>
     ${L.length ? `<div class="hq-list">${L.map(h => { const miss = !h.university;
       return `<div class="hq-it${miss ? ' miss' : ''}"><div class="hq-t"><b>${HQ_IC[h.degree] || ''} ${esc(h.degree)}${h.track ? ` <span class="pill">${esc(h.track)}</span>` : ''}</b>
         ${editable ? `<span class="sp"></span><button class="btn sm sec" data-hq="${h.id}">✏️</button><button class="btn sm sec" data-hqdel="${h.id}">🗑️</button>` : ''}</div>
@@ -986,7 +994,7 @@ function hqCard(p, editable = true) {
         <div class="hq-d">${[h.university, h.faculty, h.specialization].filter(Boolean).map(esc).join(' · ')}</div>
         ${h.thesis ? `<div class="hq-d">📖 الرسالة: <b>${esc(h.thesis)}</b></div>` : ''}
         ${h.awarded_on || h.grade ? `<div class="hq-d muted">${h.awarded_on ? '📅 ' + dt(h.awarded_on) : ''}${h.awarded_on && h.grade ? ' · ' : ''}${h.grade ? 'التقدير: ' + esc(h.grade) : ''}</div>` : ''}</div>`; }).join('')}</div>`
-      : `<div class="muted" style="font-size:13px">لا توجد مؤهلات أعلى. حاصل على دبلوم دراسات عليا أو ماجستير أو دكتوراه؟ أضفه هنا ولا تغيّر «المؤهل الأساسي».</div>`}</section>`;
+      : `<div class="muted" style="font-size:13px">لا توجد مؤهلات أعلى. حاصل على دبلوم دراسات عليا أو ماجستير أو دكتوراه؟ أضفه هنا ولا تغيّر «المؤهل الأساسي».</div>`}${mpUpd(upd)}</section>`;
 }
 function hqForm(h) {
   h = h || {}; const deg = h.degree || '';
@@ -1025,37 +1033,81 @@ const nameTokens = n => {
   return out;
 };
 const nameParts = n => { const w = nameTokens(n); return { first: w.slice(0, 3).join(' '), rest: w.slice(3).join(' ') }; };
+// مدة بالسنين والشهور بين تاريخين (YYYY-MM-DD) — أرقام لاتينية
+const ymSpan = (from, to) => { const a = String(from).slice(0, 10).split('-').map(Number), b = String(to).slice(0, 10).split('-').map(Number);
+  if (a.length < 3 || b.length < 3 || a.some(isNaN) || b.some(isNaN)) return null;
+  let y = b[0] - a[0], m = b[1] - a[1]; if (b[2] < a[2]) m--; if (m < 0) { y--; m += 12; } return y < 0 ? null : { y, m }; };
+const ymTxt = o => { if (!o) return ''; const y = o.y, m = o.m;
+  const ys = y === 2 ? 'سنتين' : y ? y + (y >= 3 && y <= 10 ? ' سنوات' : ' سنة') : '', ms = m === 2 ? 'شهرين' : m ? m + (m >= 3 && m <= 10 ? ' شهور' : ' شهر') : '';
+  return [ys, ms].filter(Boolean).join(' و') || 'أقل من شهر'; };
+// عداد الخدمة والمعاش: [القيمة، الوصف]
+function mpService(p) {
+  const today = todayEg(), r = legalRetireInfo(p), out = [], rd = r && r.date;
+  if (p.hire_date && p.hire_date <= today) { const s = ymSpan(p.hire_date, rd && rd < today ? rd : today); if (s) out.push(['🕰️', ymTxt(s), 'مدة الخدمة']); }
+  if (rd) out.push(rd > today ? ['⏳', ymTxt(ymSpan(today, rd)), `حتى المعاش (${rd.slice(0, 4)})`] : ['🌅', 'بلغ سن المعاش', fmtDate(rd)]);
+  return out;
+}
+const MP_NAV = [['personal', '👤', 'شخصي'], ['contact', '📞', 'تواصل'], ['job', '💼', 'وظيفي'], ['edu', '🎓', 'مؤهلات'], ['hq', '🏅', 'أعلى'],
+  ['health', '🩺', 'صحة'], ['fam', '👨‍👩‍👧', 'أسرتي'], ['docs', '📎', 'مستنداتي'], ['career', '🕓', 'مسيرتي']];
 function myProfileView(pr) {
-  const p = pr.person, c = pr.pcomp || { pct: 0, missing: [] }, bd = p.birth_date || birthFromNid(p.national_id);
-  const st = p.member_state || '', R = 2 * Math.PI * 34, off = R * (1 - (c.pct || 0) / 100);
+  const p = pr.person, c = pr.pcomp || { pct: 0, missing: [] }, bd = p.birth_date || birthFromNid(p.national_id), U = pr.sec_upd || {};
+  const st = p.member_state || '', pct = Math.max(0, Math.min(100, c.pct || 0)), svc = mpService(p), upd = updActive();
   const secOf = f => Object.keys(MP_SECS).find(k => MP_SECS[k].f.some(x => x[0] === f)) || '';
+  const nav = MP_NAV.filter(([k]) => !(upd && ['docs', 'career'].includes(k)));
   return `<div class="mp">
   <div class="mp-hero mp2">
     <div class="mp2-top">
       <button class="mp-av" data-act="mpPhoto" title="الصورة الشخصية">${mpAvatar(p)}<i class="mp-cam">📷</i>${p.photo_status === 'معلّقة' ? '<i class="mp-phst">⏳</i>' : ''}</button>
       <div class="mp-who">${(() => { const n = nameParts(p.full_name); return `<h1 title="${esc(p.full_name)}"><span>${esc(n.first)}</span>${n.rest ? `<small>${esc(n.rest)}</small>` : ''}</h1>`; })()}
-        <div class="mp-tags"><span class="mp-id">رقم ${esc(p.job_id || '—')}</span>${st ? `<span class="pill ${st === 'نشط' ? 'ok' : 'warn'}">${esc(st)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}</div></div>
+        <div class="mp-tags"><span class="mp-id">رقم ${esc(p.job_id || '—')}</span>${st ? `<span class="pill ${st === 'نشط' ? 'ok' : 'warn'}">${esc(st)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}${pct === 100 ? '<span class="pill ok mp-full">✓ ملف مكتمل</span>' : ''}</div></div>
     </div>
     <div class="mm-meta">${memberMeta(p)}</div>
-    <div class="mp2-prog" title="اكتمال الملف"><div><span>اكتمال الملف</span><b>${numAr(c.pct || 0)}٪</b></div><i><s style="width:${Math.max(0, Math.min(100, c.pct || 0))}%"></s></i></div>
+    ${svc.length && !upd ? `<div class="mp2-svc">${svc.map(([i, v, l]) => `<div><i>${i}</i><span><b>${esc(v)}</b><small>${esc(l)}</small></span></div>`).join('')}</div>` : ''}
+    ${pct < 100 ? `<div class="mp2-prog" title="اكتمال الملف"><div><span>اكتمال الملف</span><b>${hmN(pct)}%</b></div><i><s style="width:${pct}%"></s></i></div>` : ''}
+    ${upd ? '' : `<div class="mp2-acts"><a class="mp2-btn" href="#/card"><i>💳</i>الكارنيه الرقمي</a><button class="mp2-btn" data-act="mpPdf"><i>📄</i>تحميل PDF</button><button class="mp2-btn" data-act="mpShare"><i>📤</i>مشاركة</button></div>`}
   </div>
+  <nav class="mp-nav" aria-label="أقسام الملف">${nav.map(([k, i, t]) => `<button type="button" data-mpgo="mp-${k}"><i>${i}</i>${t}</button>`).join('')}</nav>
   ${c.missing && c.missing.length ? `<div class="card mp-miss"><b>أكمل ملفك:</b> ${c.missing.map(m => secOf(m.field) ? `<button class="chip" data-act="mpEdit" data-sec="${secOf(m.field)}">+ ${esc(m.label)}</button>` : `<span class="chip">${esc(m.label)}</span>`).join('')}</div>` : ''}
   <div class="mp-grid">
-  ${mpCard('personal', p, [['الاسم', p.full_name], ['الرقم القومي', p.national_id, 0, 1], ['تاريخ الميلاد', bd ? dt(bd) : '', 1], ['السن', exactAgeAr(bd), 0],
-    ['النوع', p.gender], ['محافظة الميلاد', p.birth_gov], ['الحالة الاجتماعية', p.marital_status]])}
-  ${mpCard('contact', p)}
+  ${mpCard('personal', p, [['الرقم القومي', p.national_id, 0, 1], ['تاريخ الميلاد', bd ? dt(bd) : '', 1], ['السن', toEnDigits(exactAgeAr(bd)), 0],
+    ['النوع', p.gender], ['محافظة الميلاد', p.birth_gov], ['الحالة الاجتماعية', p.marital_status]], true, U.personal)}
+  ${mpCard('contact', p, null, true, U.contact)}
   ${profileBody(pr, false, 'job').replace('<div class="card pf-inst">', '<div class="card pf-inst mp-sec" id="mp-job">')}
-  ${mpCard('edu', p)}
-  ${hqCard(p)}
-  ${mpCard('health', p)}
+  ${mpCard('edu', p, null, true, U.edu)}
+  ${hqCard(p, true, U.hq)}
+  ${mpCard('health', p, null, true, U.health)}
   </div>
   <div class="mp-note muted">🔒 بياناتك الصحية لا يراها إلا المسؤول المختص. الاسم والرقم القومي وتاريخ الميلاد تُستنتج من الرقم القومي ولا تُعدَّل إلا بطلب.</div>
   ${familyView(pr, false, true)}
-  ${updActive() ? `<div class="card upd-bn upd-end"><b>هل راجعت كل بياناتك وبيانات أسرتك؟</b><p class="muted" style="margin:6px 0 10px">كل تعديل تحفظه يُسجَّل فوراً. اضغط للتأكيد وإنهاء التحديث.</p><button class="btn" data-act="updOk">✅ بياناتي صحيحة ومحدّثة</button></div>` : `${profileBody(pr, false, 'board')}${profileBody(pr, false, 'career')}
-  <a class="card mp-hist-link" href="#/history"><span>🕓</span><div><b>سجلي مع النقابة</b><small>كل ما قدمته لك النقابة ومعاملاتك معها على خط زمني واحد</small></div><i>‹</i></a>
-  ${docsBox('person', p.id, '📎 مستنداتي <small class="muted" style="font-weight:400">(صورة البطاقة، المؤهل، شهادات الميلاد، القرارات…)</small>')}`}
+  ${upd ? `<div class="card upd-bn upd-end"><b>هل راجعت كل بياناتك وبيانات أسرتك؟</b><p class="muted" style="margin:6px 0 10px">كل تعديل تحفظه يُسجَّل فوراً. اضغط للتأكيد وإنهاء التحديث.</p><button class="btn" data-act="updOk">✅ بياناتي صحيحة ومحدّثة</button></div>` : `<div class="mp-sec" id="mp-docs">${docsBox('person', p.id, '📎 مستنداتي <small class="muted" style="font-weight:400">(صورة البطاقة، المؤهلات والشهادات، القرارات…)</small>')}</div>
+  ${profileBody(pr, false, 'board')}<div class="mp-sec" id="mp-career">${profileBody(pr, false, 'career')}</div>
+  <a class="card mp-hist-link" href="#/history"><span>🕓</span><div><b>سجلي مع النقابة</b><small>كل ما قدمته لك النقابة ومعاملاتك معها على خط زمني واحد</small></div><i>‹</i></a>`}
   </div>`;
 }
+// ── ملفي كمستند A4 (طباعة / حفظ PDF) — بلا البيانات الصحية ──
+function myProfileDocHTML(pr) {
+  const p = pr.person, bd = p.birth_date || birthFromNid(p.national_id), r = legalRetireInfo(p), v = x => x ? esc(x) : '—';
+  const sec = (t, rows) => `<div class="ed-sec">${t}</div>` + edGrid(rows);
+  const hq = (p.higher_quals || []).map(h => [12, h.degree, esc([h.university, h.faculty, h.specialization, h.awarded_on ? fmtDate(h.awarded_on) : '', h.grade].filter(Boolean).join(' · '))]);
+  const fam = (pr.family || []);
+  return erpDoc({ kind: 'بيان بيانات عضو', code: 'PRF', refLbl: 'الرقم الوظيفي', refNo: p.job_id || '—',
+    title: 'بيان بيانات العضو', sub: 'صورة من ملف العضو المسجّل لدى اللجنة النقابية',
+    status: p.member_state || '', statusCls: p.member_state === 'نشط' ? 'ok' : 'warn',
+    body: sec('البيانات الشخصية', [[6, 'الاسم', `<b>${v(p.full_name)}</b>`], [3, 'الرقم القومي', `<span class="dt">${v(p.national_id)}</span>`], [3, 'تاريخ الميلاد', `<span class="dt">${bd ? fmtDate(bd) : '—'}</span>`],
+        [3, 'النوع', v(p.gender)], [3, 'الحالة الاجتماعية', v(p.marital_status)], [3, 'محافظة الميلاد', v(p.birth_gov)], [3, 'السن', v(toEnDigits(exactAgeAr(bd)))]])
+      + sec('التواصل والعنوان', [[4, 'الموبايل', `<span class="dt">${v(p.phone)}</span>`], [4, 'موبايل إضافي', `<span class="dt">${v(p.phone2)}</span>`], [4, 'البريد الإلكتروني', `<span class="dt">${v(p.email)}</span>`],
+        [12, 'العنوان', v([p.address, p.district, p.gov].filter(Boolean).join(' — '))]])
+      + sec('البيانات الوظيفية والنقابية', [[6, 'المسمى الوظيفي', v(p.job_title)], [6, 'جهة العمل', v(p.workplace)], [4, 'الدرجة الوظيفية', v(p.grade)], [4, 'التنظيم النقابي', v(p.union_org)],
+        [4, 'الرقم التأميني', `<span class="dt">${v(p.insurance_no)}</span>`], [4, 'تاريخ التعيين', `<span class="dt">${p.hire_date ? fmtDate(p.hire_date) : '—'}</span>`],
+        [4, 'تاريخ المعاش القانوني', `<span class="dt">${r ? fmtDate(r.date) : '—'}</span>`], [4, 'مدة الخدمة', v(p.hire_date ? ymTxt(ymSpan(p.hire_date, todayEg())) : '')]])
+      + sec('المؤهلات', [[6, 'المؤهل', v(p.qualification)], [6, 'التخصص', v(p.specialization)], [6, 'الجامعة / المعهد', v(p.university)], [3, 'الكلية', v(p.faculty)], [3, 'سنة التخرج', v(p.grad_year && String(p.grad_year))],
+        ...hq, [12, 'اللغات', v(mpVal(p, 'languages'))], [12, 'الدورات التدريبية', v(mpVal(p, 'courses'))]])
+      + (fam.length ? `<div class="ed-sec">الأسرة (${fam.length})</div><table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>الاسم</th><th>الصلة</th><th class="c">تاريخ الميلاد</th></tr></thead><tbody>${fam.map((f, i) =>
+        `<tr><td class="c">${i + 1}</td><td>${v(f.full_name)}</td><td>${v(f.relation)}</td><td class="c"><span class="dt">${f.birth_date ? fmtDate(f.birth_date) : '—'}</span></td></tr>`).join('')}</tbody></table>` : '') });
+}
+// نص مختصر للمشاركة (بلا رقم قومي ولا موبايل)
+const myProfileShareText = p => [`${p.full_name}`, `رقم العضوية: ${p.job_id || '—'}`, p.job_title && `الوظيفة: ${p.job_title}`, p.grade && `الدرجة: ${p.grade}`,
+  p.workplace && `جهة العمل: ${p.workplace}`, p.union_org && `التنظيم: ${p.union_org}`, `الحالة: ${p.member_state || '—'}`].filter(Boolean).join('\n');
 const yearOpts = () => { const y = new Date().getFullYear(), a = []; for (let i = y; i >= 1960; i--) a.push(String(i)); return a; };
 function mpField([k, l, t, list], p) {
   const v = p[k], sel = (opts, val, name = k) => `<select class="input" name="${name}"><option value="">— اختر —</option>${opts.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
@@ -1140,6 +1192,19 @@ function bindMpForm(key, p, personId) {
 
 // ───────── ملفي ─────────
 const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${v == null || v === '' ? '<span class="muted">—</span>' : esc(v)}</span></div>`;
+// متابعة طلبات تعديل البيانات الوظيفية (للعضو): كل الطلبات بحالتها وتاريخها وسبب الرفض
+const CR_ST = { 'معلّق': ['warn', '⏳ قيد المراجعة'], 'معتمد': ['ok', '✓ اتقبل واتعدّل'], 'مرفوض': ['bad', '✕ اترفض'] };
+function crTrack(reqs) {
+  const L = (reqs || []).filter(r => (r.entity || 'person') !== 'family').slice(0, S.crAll ? 50 : 4), all = (reqs || []).filter(r => (r.entity || 'person') !== 'family').length;
+  if (!L.length) return '';
+  const pend = L.some(r => r.status === 'معلّق');
+  return `<div class="cr-trk"><div class="cr-trk-h"><b>📨 طلبات التعديل</b><span class="sp"></span>${pend ? '<button class="btn sm sec" data-act="myCrPrint">🖨️ طباعة الطلب</button>' : ''}</div>
+    ${L.map(r => { const [cls, lbl] = CR_ST[r.status] || ['', r.status]; return `<div class="cr-it ${cls}"><div class="cr-it-t"><b>${esc(FIELD_LBL[r.field] || r.field)}</b><span class="pill ${cls}">${lbl}</span></div>
+      <div class="cr-it-v">${r.old_value ? `<s>${esc(r.old_value)}</s> ← ` : ''}<b>${esc(r.new_value || '')}</b></div>
+      <div class="cr-it-m">📅 قُدّم ${dt(String(r.created_at).slice(0, 10))}${r.decided_at ? ` · ${r.status === 'مرفوض' ? 'اترفض' : 'اتقرر'} ${dt(String(r.decided_at).slice(0, 10))}` : ''}</div>
+      ${r.decision_note ? `<div class="cr-it-n">💬 ${esc(r.decision_note)}</div>` : ''}</div>`; }).join('')}
+    ${all > 4 ? `<button class="btn sm sec" data-act="crAll" style="width:100%">${S.crAll ? 'عرض أقل' : `كل الطلبات (${all})`}</button>` : ''}</div>`;
+}
 function profileBody(pr, admin, part) {
   const p = pr.person, c = pr.completeness, em = p.emergency || {};
   const reqPending = (pr.requests || []).filter(r => r.status === 'معلّق');
@@ -1167,14 +1232,15 @@ function profileBody(pr, admin, part) {
       ['المسمى الوظيفي', p.job_title],
       ['جهة العمل', p.workplace],
       ['الدرجة الوظيفية', p.grade],
-      ['الرقم القومي', p.national_id, 0, 1],
+      ...(admin ? [['الرقم القومي', p.national_id, 0, 1]] : []),
       ['الرقم التأميني', p.insurance_no, 0, 1],
       ['تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1],
-      ...(() => { const r = updActive() ? null : legalRetireInfo(p); return r ? [['تاريخ المعاش القانوني', `${dt(r.date)}${r.age ? ` <small class="muted">(سن ${numAr(r.age)} — قانون ١٤٨)</small>` : ''}`, 1]] : []; })(),
+      ...(() => { const r = updActive() ? null : legalRetireInfo(p); return r ? [['تاريخ المعاش القانوني', `${dt(r.date)}${r.age ? ` <small class="muted">(سن ${r.age} — قانون 148)</small>` : ''}`, 1]] : []; })(),
       ...(p.monthly_dues != null && !updActive() ? [['الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])
     ])}
-    ${reqPending.length ? `<div class="alert warn" style="margin-top:10px">طلبات تعديل تحت المراجعة: ${reqPending.map(r => esc(FIELD_LBL[r.field] || r.field) + ' ← ' + esc(r.new_value)).join(' · ')}
-      <button class="btn sm sec" data-act="myCrPrint" style="margin-inline-start:8px">طباعة الطلب</button></div>` : ''}
+    ${admin ? (reqPending.length ? `<div class="alert warn" style="margin-top:10px">طلبات تعديل تحت المراجعة: ${reqPending.map(r => esc(FIELD_LBL[r.field] || r.field) + ' ← ' + esc(r.new_value)).join(' · ')}</div>` : '')
+      : crTrack(pr.requests)}
+    ${admin ? '' : mpUpd((pr.sec_upd || {}).job)}
   </div>`; P.personal = `
   <div class="card pf-inst">
     <div class="pf-inst-hd">
@@ -1204,7 +1270,9 @@ function profileBody(pr, admin, part) {
 }
 // بطاقات بيانات احترافية: [أيقونة، العنوان، القيمة، html؟، أرقام LTR؟، عرض كامل؟]
 function pfTiles(items) {
-  return `<table class="pf-tbl"><tbody>${items.map(([l, v, html, ltr]) => `<tr>
+  // القيمة الطويلة (أكثر من ~18 حرفاً) تأخذ عرض السطر كله في تخطيط الموبايل (العنوان فوق القيمة بعمودين)
+  const wide = v => { const t = String(v || '').replace(/<[^>]+>/g, ''); return t.length > 18 || t.includes('@'); };
+  return `<table class="pf-tbl"><tbody>${items.map(([l, v, html, ltr]) => `<tr${wide(v) ? ' class="w"' : ''}>
     <th>${esc(l)}</th>
     <td${ltr ? ' class="pf-ltr"' : ''}>${v ? (html ? v : esc(v)) : '<span class="pf-na">—</span>'}</td>
   </tr>`).join('')}</tbody></table>`;
