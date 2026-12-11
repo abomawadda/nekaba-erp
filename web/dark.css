@@ -1127,6 +1127,15 @@
 :where(:root[data-theme=dark]) .login .lg-fi .input:focus{background:#1d1526}
 :where(:root[data-theme=dark]) .login label.f>span{color:#cdc1e0}
 :where(:root[data-theme=dark]) .lg2 .lf-rem{color:#c6bcd6}
+}:root[data-theme=dark]:not([data-theme=dark]) .splash{background:radial-gradient(60% 45% at 80% 8%,rgba(249,178,36,.16),transparent 60%),radial-gradient(70% 55% at 10% 95%,rgba(124,75,182,.16),transparent 60%),linear-gradient(160deg,#1b1528,#271b35 60%,#2e2141);color:#d6c3ef}
+:root[data-theme=dark]:not([data-theme=dark]) .splash .sp-slogan{color:#c0a3e2}
+:root[data-theme=dark]:not([data-theme=dark]) .splash .sp-org{color:#b8aec8}
+@media (max-width:899px){:root[data-theme=dark]:not([data-theme=dark]) .login.lg2{background:radial-gradient(60% 40% at 85% 5%,rgba(249,178,36,.14),transparent 60%),radial-gradient(70% 50% at 10% 100%,rgba(124,75,182,.18),transparent 60%),linear-gradient(170deg,#1b1528,#271b35 55%,#2e2141)}
+:root[data-theme=dark]:not([data-theme=dark]) .lg-org{color:#cbb4e5}
+:root[data-theme=dark]:not([data-theme=dark]) .lg-sig small,:root[data-theme=dark]:not([data-theme=dark]) .lg-sig span{color:#b2aabf}
+:root[data-theme=dark]:not([data-theme=dark]) .lg-sig b{color:#e8cca1}
+:root[data-theme=dark]:not([data-theme=dark]) .lg-admin{color:#b8aec8!important}
+:root[data-theme=dark]:not([data-theme=dark]) .lg-theme{background:#1d1526!important;border:1px solid #3d2f54!important}
 }
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
