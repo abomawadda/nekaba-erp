@@ -3055,3 +3055,12 @@ body.is-local{padding-bottom:30px}
   .lg-trust{font-size:11.5px;padding:7px;border-radius:12px}
 }
 html.dark .lg-sig b,[data-theme=dark] .lg-sig b{color:#f9b224}
+/* شعار «نقابتي» المكتوب (v2.10.27) */
+.nk-wm{display:block;height:1.45em;width:auto;margin:0 auto;filter:drop-shadow(0 3px 10px rgba(249,178,36,.28))}
+.lg-mob b .nk-wm{height:clamp(46px,8vh,70px)}
+.sp-name .nk-wm{height:64px;margin-top:4px}
+.lg-brand b .nk-wm{height:62px;margin:0}
+.lg-mob b,.lg-brand b{text-shadow:none!important;line-height:1!important}
+.lg-mob b img.nk-wm,.lg-brand b img.nk-wm,.sp-name img.nk-wm{display:block!important;width:auto!important;border-radius:0!important;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
+.lg-mob b img.nk-wm{height:clamp(46px,8vh,70px)!important}
+.lg-brand b img.nk-wm{height:62px!important}
