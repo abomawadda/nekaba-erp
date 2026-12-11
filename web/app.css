@@ -3037,7 +3037,6 @@ body.is-local{padding-bottom:30px}
   .lg-mob{gap:2px!important}
   .lg-mob small.slogan{margin-top:2px}
   .lg-t-adm .lg-mob small.slogan,.lg-t-emp .lg-mob small.slogan,.lg-t-retiree .lg-mob small.slogan,.lg-t-outsource .lg-mob small.slogan,.lg-t-guest .lg-mob small.slogan{display:none}
-  .lg-t-adm .lg-mob img{display:block!important;width:62px!important;height:62px!important}
   .lg2 .box{border-radius:24px;box-shadow:0 18px 50px rgba(20,6,40,.35)}
   /* رأس دخول الإدارة أنظف وأصغر */
   .lg-adm-hd{padding:12px;gap:10px;border-radius:16px;margin-bottom:12px}
@@ -3064,3 +3063,32 @@ html.dark .lg-sig b,[data-theme=dark] .lg-sig b{color:#f9b224}
 .lg-mob b img.nk-wm,.lg-brand b img.nk-wm,.sp-name img.nk-wm{display:block!important;width:auto!important;border-radius:0!important;background:none!important;padding:0!important;border:0!important;box-shadow:none!important}
 .lg-mob b img.nk-wm{height:clamp(46px,8vh,70px)!important}
 .lg-brand b img.nk-wm{height:62px!important}
+/* ═══ الشعار الكامل بنسختيه (v2.10.28): النهاري (كتابة بنفسجي) والليلي (كتابة بيضاء) ═══ */
+.brand-logo{display:inline-block;line-height:0}
+.brand-logo img{width:auto;height:100%;max-width:100%;border-radius:0!important;background:none!important;padding:0!important;border:0!important;box-shadow:none!important;margin:0 auto}
+.brand-logo .br-l{display:block}
+.brand-logo .br-d{display:none}
+[data-theme=dark] .brand-logo .br-l,.brand-logo.on-dark .br-l{display:none!important}
+[data-theme=dark] .brand-logo .br-d,.brand-logo.on-dark .br-d{display:block!important}
+.lg-mob .brand-logo{height:clamp(130px,25vh,230px);filter:drop-shadow(0 10px 24px rgba(20,6,40,.18))}
+.lg-mob small.slogan{display:none!important}
+.lg-brand{flex-direction:column;align-items:flex-start;gap:8px}
+.lg-brand .brand-logo{height:250px;filter:drop-shadow(0 12px 30px rgba(0,0,0,.35))}
+.sp-brand{margin:0;animation:spIn .7s cubic-bezier(.2,1.4,.4,1) both}
+.sp-brand .brand-logo{height:min(46vh,300px)}
+.upd-hero .sp-brand .brand-logo{height:200px}
+/* الوضع النهاري: خلفية فاتحة لشاشة البداية ودخول الموبايل (الليلي يبقى بنفسجي داكن) */
+html:not([data-theme=dark]) .splash{background:radial-gradient(60% 45% at 80% 8%,rgba(249,178,36,.16),transparent 60%),radial-gradient(70% 55% at 10% 95%,rgba(124,75,182,.16),transparent 60%),linear-gradient(160deg,#fdfcff,#f1ebf9 60%,#e6dcf4);color:#2a1347}
+html:not([data-theme=dark]) .splash .sp-slogan{color:#5b2d91}
+html:not([data-theme=dark]) .splash .sp-org{color:#6b5a85}
+html:not([data-theme=dark]) .splash .sp-bar{background:rgba(70,37,107,.12)}
+@media (max-width:899px){
+  html:not([data-theme=dark]) .login.lg2{background:radial-gradient(60% 40% at 85% 5%,rgba(249,178,36,.14),transparent 60%),radial-gradient(70% 50% at 10% 100%,rgba(124,75,182,.18),transparent 60%),linear-gradient(170deg,#fdfcff,#f1ebf9 55%,#e6dcf4)}
+  html:not([data-theme=dark]) .lg-org{background:rgba(91,45,145,.07);border-color:rgba(91,45,145,.28);color:#46256b}
+  html:not([data-theme=dark]) .lg-sig small,html:not([data-theme=dark]) .lg-sig span{color:#7a6d8f}
+  html:not([data-theme=dark]) .lg-sig b{color:#b56d00;text-shadow:none}
+  html:not([data-theme=dark]) .lg-admin{color:#6b5a85!important}
+  html:not([data-theme=dark]) .lg2 .box{box-shadow:0 16px 40px rgba(70,37,107,.14)}
+  html:not([data-theme=dark]) .lg-theme{background:#fff!important;border:1px solid #e3dcee!important;box-shadow:0 4px 12px rgba(70,37,107,.1)}
+}
+.lg-mob .brand-logo img,.lg-brand .brand-logo img,.sp-brand .brand-logo img{width:auto!important;height:100%!important}

@@ -22,6 +22,9 @@ document.addEventListener('click', async e => {
 // تذييل موحّد: الحقوق ورقم الإصدار (من config.js)
 // شعار «نقابتي» المكتوب (خط Reem Kufi معدّل: إشارة اتصالات فوق الألف) — web/img/nekaba-wordmark.svg
 const wordmark = () => APP_NAME === 'نقابتي' ? '<img class="nk-wm" src="img/nekaba-wordmark.svg" alt="نقابتي">' : esc(APP_NAME);
+// الشعار الكامل (الختم + «نقابتي» + «بوابتك الرقمية للخدمات النقابية»): نسخة للنهاري وأخرى لليلي، والـ CSS يختار حسب data-theme
+// onDark: سطح داكن دائماً (مثل واجهة الكمبيوتر البنفسجية) ⇒ النسخة الليلية في الوضعين
+const brandLogo = (onDark = false) => `<span class="brand-logo${onDark ? ' on-dark' : ''}"><img class="br-l" src="img/brand-light.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"><img class="br-d" src="img/brand-dark.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"></span>`;
 // توقيع شاشات الدخول: الاسم الكامل للنقابة + «تصميم وتطوير» بارز
 const lgOrg = () => `<div class="lg-org"><i aria-hidden="true">🏛️</i><span>${esc(C.ORG_FULL || C.ORG_NAME)}</span></div>`;
 const lgSig = () => `<footer class="lg-sig"><small>تصميم وتطوير</small><b>${esc(C.AUTHOR || 'أ. محمود العراقي')}</b><span>جميع الحقوق محفوظة © ${new Date().getFullYear()} · الإصدار ${esc(C.APP_VERSION || '')}</span></footer>`;
@@ -599,7 +602,7 @@ function loginView() {
   if (!S.lgTab && lgSaved()) S.lgTab = 'quick';
   const t = S.lgTab || 'pick'; if (t === 'quick') return loginQuickView();
   const _t = t, c = ENTRY[t], mode = S.lgMode || 'login';
-  const hero = `<aside class="lg-hero"><div class="lg-brand"><img src="img/logo-union.png" alt=""><div><b>${wordmark()}</b><small>${esc(C.ORG_FULL || C.ORG_NAME)}</small></div></div>
+  const hero = `<aside class="lg-hero"><div class="lg-brand">${brandLogo(true)}<small>${esc(C.ORG_FULL || C.ORG_NAME)}</small></div>
     <h1 class="slogan">${esc(APP_SLOGAN)}</h1>
     <ul class="lg-feat"><li>🎁 المنح والمزايا</li><li>🚌 الرحلات والأنشطة والمصايف</li><li>📚 الكتب بالتقسيط</li><li>🩺 الرعاية الطبية «رعايتي»</li></ul>
     <small class="lg-foot">بوابة واحدة للأعضاء والمعاشات والتعهيد والزوار</small></aside>`;
@@ -634,13 +637,13 @@ function loginView() {
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec lg-ib" id="actvBtn">' + LG_FI.key + ' لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
-  return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel lg-t-${t}"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${wordmark()}</b><small class="slogan">${esc(APP_SLOGAN)}</small>${lgOrg()}</div>
+  return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel lg-t-${t}"><div class="lg-mob">${brandLogo()}<small class="slogan">${esc(APP_SLOGAN)}</small>${lgOrg()}</div>
     <div class="box">${body}<div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div><div class="lg-credit">${esc(C.ORG_FULL || C.ORG_NAME)}</div>${lgSig()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
 }
 function loginQuickView() {
   const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
   return `<div class="login lg2 lg-q"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>
-  <main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${wordmark()}</b></div>
+  <main class="lg-panel"><div class="lg-mob">${brandLogo()}</div>
     <div class="box"><div class="lg-me"><div class="lg-av"><img src="${esc(String(v.av || 'img/av/man.webp').replace(/\.svg$/, '.webp'))}" alt=""></div><small>${gr} ${gi}</small><h2>مرحباً بعودتك، ${esc(nm)}</h2>
       <p>الرقم الوظيفي <b dir="ltr">${esc(v.id)}</b> · الموبايل المنتهي بـ <b dir="ltr">${esc(String(v.mobile).slice(-3))}</b></p></div>
       <form id="lf" novalidate><input type="hidden" name="id" value="${esc(v.id)}"><input type="hidden" name="mobile" value="${esc(v.mobile)}">

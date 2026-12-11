@@ -110,9 +110,8 @@ function bindJoin(token, info) {
 // ── رابط تحديث البيانات (migration 122): العضو المسجّل يتحقق برقمه الوظيفي + قومي كامل فيدخل ملفه ويراجعه ──
 function updView(info) {
   return `<div class="login jn"><div class="box jn-box"><div class="upd-hero"><div class="sp-glow" aria-hidden="true"></div>
-      <div class="sp-logo"><span class="sp-ring" aria-hidden="true"></span><img src="img/logo-union.png" alt=""></div>
-      <h1 class="sp-name">${wordmark()}</h1><p class="sp-slogan slogan">${esc(APP_SLOGAN)}</p>
-      <div class="upd-ttl">📝 تحديث البيانات</div><small class="upd-org">${esc(C.ORG_NAME)}</small></div>
+      <h1 class="sp-brand">${brandLogo()}</h1><p class="sp-slogan slogan">${esc(APP_SLOGAN)}</p>
+      <div class="upd-ttl">📝 تحديث البيانات</div><small class="upd-org">${esc(C.ORG_FULL || C.ORG_NAME)}</small></div>
     <div class="alert" style="margin-bottom:12px">📝 ${esc(info.label)} — راجع ملفك كاملاً (البيانات الشخصية والوظيفية والأسرة): حدّث ما تغيّر، أضف الجديد، أو أكّد أنها صحيحة.</div>
     <form id="upF" class="jn-form" autocomplete="off">
       <label>الرقم الوظيفي <b class="req">*</b><input name="jobId" required inputmode="numeric" dir="ltr"></label>
