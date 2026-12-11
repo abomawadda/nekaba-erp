@@ -6,7 +6,7 @@
   function apply() {
     var p = pref(), d = p === 'dark' || (p === 'auto' && !!(mq && mq.matches));
     de.setAttribute('data-theme', d ? 'dark' : 'light'); de.setAttribute('data-theme-pref', p);
-    var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = d ? '#1b1526' : '#46256b';
+    var ms = document.querySelectorAll('meta[name=theme-color]'); for (var j = 0; j < ms.length; j++) ms[j].content = d ? '#1b1526' : '#46256b';   // الاختيار اليدوي يغلب إعداد الجهاز
     var bs = document.querySelectorAll('[data-theme-btn]');
     for (var i = 0; i < bs.length; i++) { bs[i].textContent = ICON[p]; bs[i].title = 'المظهر: ' + NAME[p] + ' — اضغط للتغيير'; bs[i].setAttribute('aria-label', bs[i].title); }
   }
