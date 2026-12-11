@@ -552,6 +552,7 @@ function bindPage(gridOnly) {
   bindRetire();
   bindBoardVote();
   bindNtf();
+  app.querySelectorAll('[data-act=hmAll]').forEach(b => b.onclick = () => { S.hmAll = !S.hmAll; softRender(); });
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {

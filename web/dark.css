@@ -1170,6 +1170,22 @@
 :where(:root[data-theme=dark]) .nt-phone em{color:#b1aabc}
 :where(:root[data-theme=dark]) .nt-sent{border-bottom:1px solid #3a2b4c}
 :where(:root[data-theme=dark]) .nt-bar{background:#291d38}
+:where(:root[data-theme=dark]) .hm-av{background:#1d1526}
+:where(:root[data-theme=dark]) .hm-stats a{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .hm-stats b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .hm-w{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .hm-w i{background:#241b34}
+:where(:root[data-theme=dark]) .hm-w.b i{background:#1b2234}
+:where(:root[data-theme=dark]) .hm-w.g i{background:#1f3c36}
+:where(:root[data-theme=dark]) .hm-w.y i{background:#3a301e}
+:where(:root[data-theme=dark]) .hm-w.r i{background:#341b1b}
+:where(:root[data-theme=dark]) .hm-ok{background:#1d392a;border:1px solid #335b44}
+:where(:root[data-theme=dark]) .hm-quick a{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .hm-quick i{background:#251a33}
+:where(:root[data-theme=dark]) .hm-news a{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .hm-news i{background:#3a301e}
+:where(:root[data-theme=dark]) .hm-news small{color:#c1bcca}
+:where(:root[data-theme=dark]) .hm-more{border:1px dashed #403259;color:#a986e1}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
