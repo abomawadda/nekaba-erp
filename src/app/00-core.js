@@ -20,6 +20,9 @@ document.addEventListener('click', async e => {
 });
 
 // تذييل موحّد: الحقوق ورقم الإصدار (من config.js)
+// توقيع شاشات الدخول: الاسم الكامل للنقابة + «تصميم وتطوير» بارز
+const lgOrg = () => `<div class="lg-org"><i aria-hidden="true">🏛️</i><span>${esc(C.ORG_FULL || C.ORG_NAME)}</span></div>`;
+const lgSig = () => `<footer class="lg-sig"><small>تصميم وتطوير</small><b>${esc(C.AUTHOR || 'أ. محمود العراقي')}</b><span>جميع الحقوق محفوظة © ${new Date().getFullYear()} · الإصدار ${esc(C.APP_VERSION || '')}</span></footer>`;
 const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>·</span>الإصدار ${esc(C.APP_VERSION || '')}</footer>`;
 
 // ── العمل دون إنترنت: آخر نسخة من بيانات «القراءة» تُحفظ على الجهاز وتُعرض عند الانقطاع.
@@ -65,6 +68,14 @@ function netState(on) {
   document.body.classList.toggle('is-offline', netOff);
   if (!netOff) setTimeout(() => { if (!netOff) bar.className = ''; }, 2500);
 }
+// النسخة المحلية على اللاب توب (tools/local/local-server.ps1): شريط ثابت بتاريخ آخر بيانات
+function localBar() {
+  if (C.LOCAL === undefined || document.getElementById('localBar')) return;
+  const b = document.createElement('div'); b.id = 'localBar'; b.setAttribute('role', 'status');
+  b.textContent = '💻 نسخة محلية للعرض والطباعة' + (C.LOCAL ? ' — بيانات ' + C.LOCAL : '') + ' · الحفظ على المنصة أونلاين فقط';
+  document.body.appendChild(b); document.body.classList.add('is-local');
+}
+if (document.body) localBar(); else addEventListener('DOMContentLoaded', localBar);
 window.addEventListener('offline', () => netState(false));
 window.addEventListener('online', () => { netState(true); if (S.token) { if (!S.me) boot(); else render(); } });
 window.toastTheme = n => toast('المظهر: ' + n);
@@ -446,7 +457,36 @@ function cardifyTables(root) {
 }
 let _cfq = 0;
 new MutationObserver(() => { if (!_cfq) _cfq = requestAnimationFrame(() => { _cfq = 0; cardifyTables(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
+// الموبايل: أي جدول بيانات (خارج المستندات المطبوعة) يتحوّل لكروت — كل خلية بعنوان عمودها، بلا تمرير أفقي
+function mobileTables(root = document) {
+  if (window.innerWidth > 640) return;
+  const isZero = x => /^(0|٠|—|-|·|0[.,]00|٠[.,]٠٠|٠٫٠٠)?$/.test(x.replace(/\s|ج\.?م?|ج/g, ''));
+  root.querySelectorAll('table:not(.mc-done)').forEach(t => {
+    t.classList.add('mc-done');
+    if (t.closest('.erp-doc, .no-mcards, #printArea') || t.classList.contains('no-mcards') || !t.tHead) return;
+    // خريطة الرأس (تدعم rowspan/colspan): عنوان كل عمود = أسفل خلية فوقه، مسبوقاً باسم المجموعة إن وُجدت
+    const grid = [];
+    [...t.tHead.rows].forEach((r, ri) => { let ci = 0; [...r.cells].forEach(c => {
+      while (grid[ri] && grid[ri][ci]) ci++;
+      for (let a = 0; a < c.rowSpan; a++) for (let b = 0; b < c.colSpan; b++) { (grid[ri + a] = grid[ri + a] || [])[ci + b] = c; }
+      ci += c.colSpan; }); });
+    const cols = Math.max(0, ...grid.map(r => r.length)); if (cols < 3) return;
+    const txt = c => c ? c.textContent.replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim() : '';
+    const lbl = [...Array(cols)].map((_, k) => { const bot = grid[grid.length - 1][k];
+      return txt(bot); });
+    t.classList.add('mcards'); if (cols > 8) t.classList.add('mc-many');
+    [...t.tBodies, ...(t.tFoot ? [t.tFoot] : [])].forEach(tb => [...tb.rows].forEach(r => {
+      let k = 0, head = 0; [...r.cells].forEach(c => { if (c.colSpan > 1) { c.classList.add('mc-wide'); k += c.colSpan; return; }
+        const l = lbl[k++] || ''; if (l && !/^(#|م|ت|مسلسل)$/.test(l)) c.dataset.l = l; else { c.classList.add('mc-idx'); return; }
+        // أول خلية فيها اسم (نص طويل) = عنوان الكارت بلا تسمية
+        if (!head && tb !== t.tFoot && /الاسم|العضو|البيان|الفئة|اسم|الوصف|البند/.test(l) && !c.querySelector('input,select')) { head = 1; c.classList.add('mc-head'); }
+        const has = c.querySelector('input,select,textarea,button,img');
+        if (!has && (!c.textContent.trim() || (cols > 8 && c.dataset.l && isZero(c.textContent)))) c.classList.add('mc-empty'); });
+    }));
+  });
+}
 function enhanceUI(root = document) {
+  mobileTables(root);
   root.querySelectorAll('input[type="date"], input[type="month"]').forEach(el => {
     const mode = el.type;
     el.dataset.dp = mode;
@@ -573,7 +613,7 @@ function loginView() {
     const isAdm = t === 'adm', head = isAdm ? { ic: '⚙️', t: 'دخول الإدارة', s: 'اسم المستخدم وكلمة المرور' } : c;
     const tabs = c && c.reg ? `<div class="lg-seg"><button type="button" data-lgm="login" class="${mode === 'login' ? 'on' : ''}">دخول</button><button type="button" data-lgm="register" class="${mode === 'register' ? 'on' : ''}">تسجيل جديد</button></div>` : '';
     const top = isAdm ? `<div class="lg-adm-hd"><i class="lg-adm-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><rect x="9" y="10.5" width="6" height="5" rx="1"/><path d="M10.5 10.5V9a1.5 1.5 0 0 1 3 0v1.5"/></svg></i>
-      <span><b>دخول الإدارة</b><small>للمشرفين وأعضاء اللجنة المصرّح لهم فقط</small></span><button type="button" data-lg="pick" aria-label="رجوع">→ رجوع</button></div>` : `<div class="lg-chosen"><i${LG_PEOPLE[t] ? ` class="lg-pi lg-pi-${t}"` : ''}>${LG_PEOPLE[t] || head.ic}</i><span><b>${head.t}</b></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
+      <span><b>دخول الإدارة</b><small>للمشرفين وأعضاء اللجنة المصرّح لهم فقط</small></span><button type="button" data-lg="pick" aria-label="رجوع" title="رجوع">→</button></div>` : `<div class="lg-chosen"><i${LG_PEOPLE[t] ? ` class="lg-pi lg-pi-${t}"` : ''}>${LG_PEOPLE[t] || head.ic}</i><span><b>${head.t}</b></span><button type="button" data-lg="pick">تغيير ↩</button></div>${tabs}`;
     if (c && c.reg && mode === 'register') body = top + `<div class="lg-note">✨ التسجيل مرة واحدة — يظهر لك <b>رقم عضوية</b> تدخل به بعد ذلك مع آخر 4 أرقام من القومي أو الموبايل.</div>
       <form id="rf" novalidate>
         <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
@@ -592,8 +632,8 @@ function loginView() {
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec lg-ib" id="actvBtn">' + LG_FI.key + ' لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
-  return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small></div>
-    <div class="box">${body}<div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div><div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
+  return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel lg-t-${t}"><div class="lg-mob"><img src="img/logo-union.png" alt=""><b>${esc(APP_NAME)}</b><small class="slogan">${esc(APP_SLOGAN)}</small>${lgOrg()}</div>
+    <div class="box">${body}<div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div><div class="lg-credit">${esc(C.ORG_FULL || C.ORG_NAME)}</div>${lgSig()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
 }
 function loginQuickView() {
   const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
@@ -607,7 +647,7 @@ function loginQuickView() {
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       <button type="button" class="lg-other" data-lgforget>ليس أنت؟ الدخول بحساب آخر</button>
       <div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div>
-    <div class="lg-credit">${esc(C.ORG_NAME)}</div>${appFoot()}</main></div>`;
+    <div class="lg-credit">${esc(C.ORG_FULL || C.ORG_NAME)}</div>${lgSig()}</main></div>`;
 }
 // فقاعة إرشاد تحت زر التبديل العلوي (تظهر حتى 3 مرات على الجهاز أو حتى «فهمت»)
 function roleTip() {

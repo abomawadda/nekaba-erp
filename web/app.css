@@ -1850,7 +1850,7 @@ td.nm{min-width:max-content}
 }
 
 /* ── ضمان اتجاه التاريخ في تقارير PDF + تنسيق كشف الترقيات (عنوان سطرين + شبكة البطاقات 4 أعمدة + جدول عمودي مريح) ── */
-.ed-tbl .dt,.erp-doc .dt{direction:ltr!important;unicode-bidi:bidi-override;white-space:nowrap;display:inline-block}
+.ed-tbl .dt,.erp-doc .dt{direction:ltr!important;unicode-bidi:isolate;white-space:nowrap;display:inline-block}
 .pr-pdf-tbl td,.pr-pdf-tbl th{padding:5px 4px!important;font-size:10.5px!important}
 .pr-pdf-tbl td.nm{font-size:11px!important}
 .pr-ttl-l1{display:block;line-height:1.35}
@@ -2975,3 +2975,83 @@ a.bv-m{color:inherit;text-decoration:none}
 .bv-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:#eef2f7;margin:8px 0 4px}.bv-bar i{display:block;height:100%}.bv-bar .ok{background:#16a34a}.bv-bar .bad{background:#dc2626}.bv-bar .mid{background:#94a3b8}
 .bv-voters{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.bv-voters span{font-size:11.5px;padding:2px 8px;border-radius:12px;background:#f1edf8}
 .bv-voters span.ok{background:#dcfce7;color:#166534}.bv-voters span.bad{background:#fee2e2;color:#991b1b}
+/* ===== الموبايل: الجداول ككروت (mobileTables في 00-core.js) ===== */
+@media (max-width:640px){
+  table.mcards{display:block;width:100%!important;min-width:0!important;border:0!important;background:transparent!important}
+  table.mcards thead{display:none}
+  table.mcards tbody,table.mcards tfoot{display:block}
+  table.mcards tr{display:block;position:relative;background:var(--card,#fff);border:1px solid #ebe5f4!important;border-radius:14px;padding:8px 12px;margin:0 0 10px;box-shadow:0 2px 8px rgba(70,37,107,.06)}
+  table.mcards tfoot tr{background:#f6f1fc}
+  table.mcards td,table.mcards tbody th,table.mcards tfoot th{display:flex!important;align-items:flex-start;justify-content:space-between;gap:12px;border:0!important;border-bottom:1px dashed #eee8f6!important;padding:7px 0!important;text-align:start!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;background:transparent!important;position:static!important}
+  table.mcards td:last-child{border-bottom:0!important}
+  table.mcards tfoot th[data-l]::before{content:attr(data-l);color:#7c6a96;font-size:12px;font-weight:600}
+  table.mcards td[data-l]::before{content:attr(data-l);flex:0 0 auto;max-width:42%;color:#7c6a96;font-size:12px;font-weight:600;line-height:1.5}
+  table.mcards td[data-l]>*{text-align:end}
+  table.mcards td.mc-idx{position:absolute!important;top:8px;inset-inline-end:10px;border:0!important;padding:0!important;font-size:11px;color:#9a8bb3;width:auto!important}
+  table.mcards td.mc-empty,table.mcards td.mc-idx:empty{display:none!important}
+  table.mcards td.mc-wide{display:block!important}
+  table.mcards td .input,table.mcards td select,table.mcards td input:not([type=checkbox]):not([type=radio]){flex:1 1 55%;min-width:0;width:auto!important;max-width:60%}
+  table.mcards td:first-child[data-l],table.mcards td.mc-idx+td[data-l]{font-weight:700;font-size:14.5px}
+  .tbl-wrap:has(table.mcards),div:has(>table.mcards){overflow:visible!important;max-height:none!important;border:0!important}
+  table.mcards td.mc-head{display:block!important;padding-top:2px!important}
+  table.mcards td.mc-head::before{display:none}
+  table.mcards td.mc-head>*{text-align:start}
+}
+/* الموبايل: الصفوف (عضو المجلس، الجلسات، المرشحين…) — المعلومات بعرض كامل والأزرار تحتها */
+@media (max-width:640px){
+  .fam,.list .li{flex-wrap:wrap}
+  .fam>.nm,.list .li>.nm{flex:1 1 0;min-width:0}
+  .fam>.row:last-child,.list .li>.row:last-child{flex:1 1 100%;justify-content:flex-start!important;flex-wrap:wrap}
+  .fam>.av+.nm+.row:last-child{padding-inline-start:56px}
+}
+.act-st{flex:none;white-space:nowrap;overflow:visible}
+@media (max-width:640px){
+  .subtabs:has(>button:nth-child(4):last-child),.ptabs:has(>button:nth-child(4):last-child){grid-template-columns:1fr 1fr!important}
+  .subtabs:has(>button:nth-child(6):last-child){grid-template-columns:repeat(3,1fr)!important}
+}
+@media (max-width:640px){
+  /* جداول الإدخال (أسعار الفئات، لائحة الاسترداد…): حقلين في الصف والتسمية فوق الحقل */
+  table.mcards tr:has(input,select){display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 12px}
+  table.mcards tr:has(input,select)>td{display:flex!important;flex-direction:column;align-items:stretch;gap:3px;border:0!important;padding:2px 0!important}
+  table.mcards tr:has(input,select)>td[data-l]::before{max-width:none}
+  table.mcards tr:has(input,select)>td .input,table.mcards tr:has(input,select)>td select,table.mcards tr:has(input,select)>td input:not([type=checkbox]):not([type=radio]){max-width:none;width:100%!important;flex:none}
+  table.mcards tr:has(input,select)>td:first-child{grid-column:1/-1}
+  table.mcards tr:has(input,select)>td:has(>input[type=checkbox]),table.mcards tr:has(input,select)>td:has(>button){flex-direction:row;align-items:center;justify-content:space-between}
+  .pw-wrap.lg-fi{display:block;width:100%}
+}
+/* النسخة المحلية على اللاب توب */
+#localBar{position:fixed;inset-inline:0;bottom:0;z-index:998;padding:5px 12px calc(5px + env(safe-area-inset-bottom));background:#1d3557;color:#fff;font:600 12px/1.5 inherit;text-align:center;pointer-events:none}
+body.is-local{padding-bottom:30px}
+@media print{#localBar{display:none!important}body.is-local{padding-bottom:0}}
+/* ═══ شاشات الدخول (v2.10.26): الاسم الكامل للنقابة + توقيع «تصميم وتطوير» + إصلاح عرض كلمة المرور ═══ */
+.login #lf:not(:has(#lfMob))>label:has(#lfSec){grid-column:1/-1!important}
+.lg-org{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(249,178,36,.45);color:#fff;font-size:12.5px;font-weight:700;line-height:1.5;max-width:100%;text-align:center}
+.lg-org i{font-style:normal;font-size:14px}
+.lg-sig{display:flex;flex-direction:column;align-items:center;gap:1px;margin:10px auto 0;text-align:center;line-height:1.35}
+.lg-sig small{font-size:10.5px;letter-spacing:.4px;color:rgba(255,255,255,.6);font-weight:600}
+.lg-sig b{font-size:17px;font-weight:800;color:#f9b224;font-family:Cairo,Tajawal,sans-serif!important;text-shadow:0 2px 10px rgba(249,178,36,.25)}
+.lg-sig span{font-size:10.5px;color:rgba(255,255,255,.55)}
+@media(min-width:900px){.lg-sig small,.lg-sig span{color:var(--mute)}.lg-sig b{color:#8a5a00;text-shadow:none}.lg-mob .lg-org{display:none}}
+@media (max-width:899px){
+  .lg-panel .lg-credit{display:none}               /* الاسم الكامل صار تحت الشعار */
+  .lg-mob{gap:2px!important}
+  .lg-mob small.slogan{margin-top:2px}
+  .lg-t-adm .lg-mob small.slogan,.lg-t-emp .lg-mob small.slogan,.lg-t-retiree .lg-mob small.slogan,.lg-t-outsource .lg-mob small.slogan,.lg-t-guest .lg-mob small.slogan{display:none}
+  .lg-t-adm .lg-mob img{display:block!important;width:62px!important;height:62px!important}
+  .lg2 .box{border-radius:24px;box-shadow:0 18px 50px rgba(20,6,40,.35)}
+  /* رأس دخول الإدارة أنظف وأصغر */
+  .lg-adm-hd{padding:12px;gap:10px;border-radius:16px;margin-bottom:12px}
+  .lg-adm-hd b{font-size:16px}.lg-adm-hd small{font-size:11.5px;line-height:1.5}
+  .lg-adm-ic{flex-basis:42px;width:42px;height:42px;border-radius:12px}
+  .lg-adm-hd button{width:38px;height:38px;padding:0;border-radius:50%;font-size:18px;line-height:1;display:grid;place-items:center}
+  /* حقول بارتفاع واحد وعرض كامل */
+  .login .lg-fi,.login .pw-wrap{display:block;width:100%}
+  .login .lg-fi .input{height:52px;border-radius:14px;font-size:16px;background:#faf9fc;border:1.5px solid #e3dcee;transition:border-color .15s,box-shadow .15s}
+  .login .lg-fi .input:focus{background:#fff;border-color:#7b4fb3;box-shadow:0 0 0 4px rgba(123,79,179,.14)}
+  .login label.f>span{font-size:13px;color:#3b2a55;margin-bottom:6px}
+  .lg2 .lf-rem{font-size:13px;color:#4b3d63}
+  .lg2 .lf-rem input{width:18px;height:18px;accent-color:#5b2d91}
+  .login #lfBtn{height:52px;border-radius:14px;font-size:17px;box-shadow:0 10px 24px rgba(91,45,145,.3)}
+  .lg-trust{font-size:11.5px;padding:7px;border-radius:12px}
+}
+html.dark .lg-sig b,[data-theme=dark] .lg-sig b{color:#f9b224}
