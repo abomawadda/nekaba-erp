@@ -1136,7 +1136,41 @@
 :root[data-theme=dark]:not([data-theme=dark]) .lg-sig b{color:#e8cca1}
 :root[data-theme=dark]:not([data-theme=dark]) .lg-admin{color:#b8aec8!important}
 :root[data-theme=dark]:not([data-theme=dark]) .lg-theme{background:#1d1526!important;border:1px solid #3d2f54!important}
-}
+}:where(:root[data-theme=dark]) .g-trips{background:#1f3c36;color:#b3ece7}
+:where(:root[data-theme=dark]) .g-dev{background:#1b2234;color:#8aa1e2}
+:where(:root[data-theme=dark]) .g-ann{background:#3a301e;color:#e7be9e}
+:where(:root[data-theme=dark]) .g-req{background:#241b34;color:#a986e1}
+:where(:root[data-theme=dark]) .g-urg{background:#341b1b;color:#e59696}
+:where(:root[data-theme=dark]) .g-joy{background:#351b26;color:#e595b6}
+:where(:root[data-theme=dark]) .nt-chips button{border:1px solid #3f3055;background:#1d1526;color:#c7bcd7}
+:where(:root[data-theme=dark]) .nt-chips button small{background:#261b35;color:#b8aec8}
+:where(:root[data-theme=dark]) .nt-list{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .nt-it{border-bottom:1px solid #3a2b4c}
+:where(:root[data-theme=dark]) .nt-it:hover{background:#1f172c}
+:where(:root[data-theme=dark]) .nt-it.new{background:#22182e}
+:where(:root[data-theme=dark]) .nt-bd{color:#c1bcca}
+:where(:root[data-theme=dark]) .nt-tk{background:#352d1b;border:1px solid #5f5235;color:#efdfc0}
+:where(:root[data-theme=dark]) .nt-tk.bad{background:#311919;border-color:#573131;color:#e9a7a7}
+:where(:root[data-theme=dark]) .nt-stats>div{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .nt-stats b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .nt-form .f>span,:where(:root[data-theme=dark]) .nt-lbl{color:#c7bcd7}
+:where(:root[data-theme=dark]) .nt-kinds label{border:1.5px solid #3e2e52;color:#c7bcd7;background:#1d1526}
+:where(:root[data-theme=dark]) .nt-kinds label.on{background:#251a33;color:#cbb4e5}
+:where(:root[data-theme=dark]) .nt-seg{background:#231a32}
+:where(:root[data-theme=dark]) .nt-seg button{color:#b8aec8}
+:where(:root[data-theme=dark]) .nt-seg button.on{background:#1d1526;color:#cbb4e5}
+:where(:root[data-theme=dark]) .nt-seg small{background:#2a1e3a}
+:where(:root[data-theme=dark]) .nt-res button{border:1px solid #3e2e52;background:#1d1526}
+:where(:root[data-theme=dark]) .nt-sel span{background:#241b34;color:#cbb4e5}
+:where(:root[data-theme=dark]) .nt-sel button{background:#332649;color:#cbb4e5}
+:where(:root[data-theme=dark]) .nt-aud-ro{color:#c7bcd7}
+:where(:root[data-theme=dark]) .nt-phone{background:rgba(27,21,38,.95);color:#dfd8e9}
+:where(:root[data-theme=dark]) .nt-phone b{color:#dfd8e9}
+:where(:root[data-theme=dark]) .nt-phone span{color:#c8c4d1}
+:where(:root[data-theme=dark]) .nt-phone em{color:#b1aabc}
+:where(:root[data-theme=dark]) .nt-sent{border-bottom:1px solid #3a2b4c}
+:where(:root[data-theme=dark]) .nt-bar{background:#291d38}
+
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
 :where(:root[data-theme=dark]) ::-webkit-scrollbar{background:#100c17} :where(:root[data-theme=dark]) ::-webkit-scrollbar-thumb{background:#3b3050;border-radius:8px}

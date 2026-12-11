@@ -43,7 +43,7 @@ const newsForm = n => { n = n || {}; return `<h3>${n.id ? 'تعديل' : 'خبر
   <div id="ferr"></div><div class="acts"><button class="btn" type="submit">${n.id ? 'حفظ' : 'نشر'}</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`; };
 
 // ───────── الإشعارات ─────────
-const NTF_ICON = { 'رحلة': '🚌', 'activities': '🚌', 'مصيف': '🏖️', 'منحة': '🎁', 'جهاز': '📱', 'devices': '📱', 'عمرة': '🕋', 'بيانات': '🪪', 'طلب تعديل': '🪪', 'إعلان': '📣', 'تهنئة': '💐', 'system': '🛡️' };
+const NTF_ICON = { 'رحلة': '🚌', 'activities': '🚌', 'مصيف': '🏖️', 'منحة': '🎁', 'جهاز': '📱', 'devices': '📱', 'عمرة': '🕋', 'بيانات': '🪪', 'طلب تعديل': '🪪', 'إعلان': '📣', 'تهنئة': '💐', 'system': '🛡️', 'تنبيه': '⚠️', 'تذكير': '⏰', 'عاجل': '🚨' };
 async function refreshNtf() {
   const r = await call('NTF_LIST'); if (!r.success) return;
   const n = (+r.unread || 0) + (r.tasks || []).reduce((a, t) => a + +t.count, 0);
@@ -96,17 +96,6 @@ function pushCard(home) {
   if (st === 'na') return box('ℹ️', 'إشعارات الموبايل', 'المتصفح الحالي مش بيدعمها (غالباً فاتح الرابط من جوه واتساب أو فيسبوك) — افتح المنصة في Chrome أو ثبّتها على الشاشة الرئيسية');
   return box('🔔', 'خلّي الإشعارات توصلك على الموبايل', 'تذكير الرحلة، جهازك جاهز، ردّ المنحة… حتى والتطبيق مقفول', `<button class="btn sm" data-act="pushOn">تفعيل</button>${home ? '<button class="btn sm sec" data-act="pushSkip">لاحقاً</button>' : ''}`);
 }
-function notificationsView() {
-  const r = S.ntf || {}, ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000);
-    return m < 60 ? `من ${Math.max(m, 1)} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : dt(String(d).slice(0, 10)); };
-  const tasks = isStaff() || isOfficer() ? (r.tasks || []) : [];   // مهام الإدارة لا تظهر في تطبيق العضو
-  return `${pushCard(false)}${tasks.length ? `<div class="card"><h2>📌 مهام مستنياك</h2>${tasks.map(t => `<a class="kv task ${t.level || ''}" href="${esc(t.link)}" style="text-decoration:none;color:inherit"><span>${esc(t.title)}</span><span class="pill ${t.level === 'bad' ? 'bad' : 'warn'}">${t.count}</span></a>`).join('')}</div>` : ''}
-    <div class="card list">${(r.items || []).map(n => `<a class="li" href="${esc(n.link || '#/home')}" style="text-decoration:none;color:inherit${n.unread ? ';background:#f7f3fc' : ''}">
-      <div class="av" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f0eaf8;flex:none">${NTF_ICON[n.kind] || '🔔'}</div>
-      <div class="nm"><b>${esc(n.title)}${n.unread ? ' <span class="pill ok" style="font-size:10px">جديد</span>' : ''}</b><span class="muted">${esc(n.body || '')} · ${ago(n.at)}</span></div></a>`).join('')
-      || '<div class="empty">لا إشعارات</div>'}</div>`;
-}
-
 async function boot() {
   if (location.hash.startsWith('#/verify/') || location.hash.startsWith('#/join/')) return render();
   if (!S.token) { location.hash = '#/login'; return render(); }
@@ -275,6 +264,12 @@ async function render() {
     title = 'الرحلات والفعاليات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_LIST'); S.acts = r.success ? r.items : []; body = tripsView();
   }
+  else if (h.startsWith('#/ntfadmin')) {
+    title = 'إرسال الإشعارات'; if (!can('news.manage')) { location.hash = isStaff() ? '#/dash' : '#/home'; return; }
+    if (!S.ntfKeep || !S.ntfAdm) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+      const r = await call('NTF_ADM_LIST'); if (!r.success) { toast(r.message, true); location.hash = '#/notifications'; return; } S.ntfAdm = r; }
+    S.ntfKeep = 0; body = ntfAdminView();
+  }
   else if (h.startsWith('#/boardvote')) {
     title = 'التصويت الإلكتروني للمجلس'; const id = h.split('/')[2] || '';
     if (!S.bvKeep || (id && (!S.bvMeet || S.bvMeet.meeting.id !== id))) {
@@ -337,7 +332,8 @@ async function render() {
   }
   else if (h.startsWith('#/notifications')) {
     title = 'الإشعارات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    await Promise.all([refreshNtf(), pushState().then(v => S.pushSt = v)]); body = notificationsView();
+    if (!S.ntfNoFetch) await Promise.all([refreshNtf(), pushState().then(v => S.pushSt = v)]);
+    S.ntfNoFetch = 0; body = notificationsView();
     if (+(S.ntf || {}).unread) { await call('NTF_READ'); S.ntf.unread = 0; S.ntfCount = (S.ntf.tasks || []).reduce((a, t) => a + +t.count, 0); }
   }
   else if (h.startsWith('#/reports')) {
@@ -555,6 +551,7 @@ function bindPage(gridOnly) {
   bindFair();
   bindRetire();
   bindBoardVote();
+  bindNtf();
   if (!gridOnly) bindGrids();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
