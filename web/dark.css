@@ -1122,6 +1122,11 @@
 :where(:root[data-theme=dark]) table.mcards td,:where(:root[data-theme=dark]) table.mcards tbody th,:where(:root[data-theme=dark]) table.mcards tfoot th{border-bottom:1px dashed #392b4d!important}
 :where(:root[data-theme=dark]) table.mcards tfoot th[data-l]::before{color:#b1a6c1}
 :where(:root[data-theme=dark]) table.mcards td[data-l]::before{color:#b1a6c1}
+}@media(min-width:900px){:where(:root[data-theme=dark]) .lg-sig b{color:#ebd7b1}
+}@media (max-width:899px){:where(:root[data-theme=dark]) .login .lg-fi .input{background:#1e172c;border:1.5px solid #3d2f54}
+:where(:root[data-theme=dark]) .login .lg-fi .input:focus{background:#1d1526}
+:where(:root[data-theme=dark]) .login label.f>span{color:#cdc1e0}
+:where(:root[data-theme=dark]) .lg2 .lf-rem{color:#c6bcd6}
 }
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

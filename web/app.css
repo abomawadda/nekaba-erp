@@ -3023,3 +3023,35 @@ a.bv-m{color:inherit;text-decoration:none}
 #localBar{position:fixed;inset-inline:0;bottom:0;z-index:998;padding:5px 12px calc(5px + env(safe-area-inset-bottom));background:#1d3557;color:#fff;font:600 12px/1.5 inherit;text-align:center;pointer-events:none}
 body.is-local{padding-bottom:30px}
 @media print{#localBar{display:none!important}body.is-local{padding-bottom:0}}
+/* ═══ شاشات الدخول (v2.10.26): الاسم الكامل للنقابة + توقيع «تصميم وتطوير» + إصلاح عرض كلمة المرور ═══ */
+.login #lf:not(:has(#lfMob))>label:has(#lfSec){grid-column:1/-1!important}
+.lg-org{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(249,178,36,.45);color:#fff;font-size:12.5px;font-weight:700;line-height:1.5;max-width:100%;text-align:center}
+.lg-org i{font-style:normal;font-size:14px}
+.lg-sig{display:flex;flex-direction:column;align-items:center;gap:1px;margin:10px auto 0;text-align:center;line-height:1.35}
+.lg-sig small{font-size:10.5px;letter-spacing:.4px;color:rgba(255,255,255,.6);font-weight:600}
+.lg-sig b{font-size:17px;font-weight:800;color:#f9b224;font-family:Cairo,Tajawal,sans-serif!important;text-shadow:0 2px 10px rgba(249,178,36,.25)}
+.lg-sig span{font-size:10.5px;color:rgba(255,255,255,.55)}
+@media(min-width:900px){.lg-sig small,.lg-sig span{color:var(--mute)}.lg-sig b{color:#8a5a00;text-shadow:none}.lg-mob .lg-org{display:none}}
+@media (max-width:899px){
+  .lg-panel .lg-credit{display:none}               /* الاسم الكامل صار تحت الشعار */
+  .lg-mob{gap:2px!important}
+  .lg-mob small.slogan{margin-top:2px}
+  .lg-t-adm .lg-mob small.slogan,.lg-t-emp .lg-mob small.slogan,.lg-t-retiree .lg-mob small.slogan,.lg-t-outsource .lg-mob small.slogan,.lg-t-guest .lg-mob small.slogan{display:none}
+  .lg-t-adm .lg-mob img{display:block!important;width:62px!important;height:62px!important}
+  .lg2 .box{border-radius:24px;box-shadow:0 18px 50px rgba(20,6,40,.35)}
+  /* رأس دخول الإدارة أنظف وأصغر */
+  .lg-adm-hd{padding:12px;gap:10px;border-radius:16px;margin-bottom:12px}
+  .lg-adm-hd b{font-size:16px}.lg-adm-hd small{font-size:11.5px;line-height:1.5}
+  .lg-adm-ic{flex-basis:42px;width:42px;height:42px;border-radius:12px}
+  .lg-adm-hd button{width:38px;height:38px;padding:0;border-radius:50%;font-size:18px;line-height:1;display:grid;place-items:center}
+  /* حقول بارتفاع واحد وعرض كامل */
+  .login .lg-fi,.login .pw-wrap{display:block;width:100%}
+  .login .lg-fi .input{height:52px;border-radius:14px;font-size:16px;background:#faf9fc;border:1.5px solid #e3dcee;transition:border-color .15s,box-shadow .15s}
+  .login .lg-fi .input:focus{background:#fff;border-color:#7b4fb3;box-shadow:0 0 0 4px rgba(123,79,179,.14)}
+  .login label.f>span{font-size:13px;color:#3b2a55;margin-bottom:6px}
+  .lg2 .lf-rem{font-size:13px;color:#4b3d63}
+  .lg2 .lf-rem input{width:18px;height:18px;accent-color:#5b2d91}
+  .login #lfBtn{height:52px;border-radius:14px;font-size:17px;box-shadow:0 10px 24px rgba(91,45,145,.3)}
+  .lg-trust{font-size:11.5px;padding:7px;border-radius:12px}
+}
+html.dark .lg-sig b,[data-theme=dark] .lg-sig b{color:#f9b224}
