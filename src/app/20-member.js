@@ -624,6 +624,15 @@ const HOME_QUICK = [['💳', 'بطاقتي', '#/card'], ['🎁', 'المنح', '
   ['🩺', 'الطبية', '#/medical'], ['🏖️', 'المصايف', '#/summer'], ['📋', 'طلباتي', '#/myrequests'], ['🧩', 'كل الخدمات', '#/services']];
 const hmN = v => Number(v || 0).toLocaleString('en-US');
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
+// قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
+function hmMineSheet() {
+  const c = (S.me.profile || {}).pcomp || {}, row = (h, i, t, sub) => `<a class="hm-mr" href="${h}" data-close><i>${i}</i><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span><em>‹</em></a>`;
+  openModal(`<h3>🪪 بياناتي</h3>
+    <div class="hm-ml">${row('#/card', '💳', 'بطاقتي', 'بطاقة العضوية الرقمية برمز QR')}</div>
+    <div class="hm-mh">بياناتي${c.pct != null ? ` <small>اكتمال الملف ${hmN(c.pct)}%</small>` : ''}</div>
+    <div class="hm-ml">${row('#/profile/personal', '👤', 'البيانات الشخصية')}${row('#/profile/contact', '📞', 'التواصل والعنوان')}${row('#/profile/job', '💼', 'بيانات العمل')}${row('#/profile/edu', '🎓', 'المؤهلات والخبرات')}${row('#/profile/hq', '🏅', 'المؤهلات الأعلى')}${row('#/profile/health', '🩺', 'الصحة والطوارئ')}</div>
+    <div class="hm-ml">${row('#/family', '👨‍👩‍👧', 'أسرتي', `${hmN(((S.me.profile || {}).family || []).length)} من أفراد الأسرة`)}</div>`, null, 'hm-sheet');
+}
 const hmGreet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مساء الخير'; };
 function hmWaiting(pr, open) {
   const L = [], c = pr.completeness || {}, of = S.homeDvb || [];
@@ -647,7 +656,7 @@ function homeView() {
       <a class="hm-av" href="#/profile">${photoImg(p)}</a>
       <div class="hm-who"><small>${hmGreet()} 👋</small><b title="${esc(p.full_name)}">${esc(hmName(p.full_name))}</b>
         <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div></div>
-      <a class="hm-card" href="#/card" aria-label="بطاقة العضوية"><i>💳</i><small>بطاقتي</small></a></div>
+      <button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
     <div class="hm-stats"><a href="#/wallet"><b>${hmN(Math.round(+ms.ben || 0))}<em> ج.م</em></b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
