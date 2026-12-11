@@ -3187,7 +3187,8 @@ function bindPage(gridOnly) {
   on('secSwitch', () => { const sp = sectionPages(), h = location.hash || ''; if (!sp.length) return;
     const inSec = sp.some(n => h.startsWith(n[0])), first = sp.find(n => n[0] !== '#/inbox') || sp[0];
     location.hash = inSec ? '#/home' : first[0]; toast(inSec ? 'تطبيق العضو' : secTitle()); });
-  on('viewSwitch', () => { S.viewAs = isStaff() ? 'member' : ''; try { localStorage.setItem('erp_view', S.viewAs); } catch (_) {}
+  on('viewSwitch', () => { if (!isStaff() && S.kind === 'staff' && adminLocked()) { setAdminLock(false); logout(); return toast('للأمان: مرّت ساعة بدون نشاط. سجّل الدخول تاني لفتح لوحة الإدارة.', true); }
+    S.viewAs = isStaff() ? 'member' : ''; try { localStorage.setItem('erp_view', S.viewAs); } catch (_) {}
     S.mySumAt = 0; S.trackAt = 0; location.hash = isStaff() ? '#/dash' : '#/home'; render(); toast(isStaff() ? 'لوحة الإدارة' : 'تطبيق العضو'); });
   app.querySelectorAll('[data-med]').forEach(b => b.onclick = () => reayatiOpen(b.dataset.med));
   on('prtMemberCert', () => { if (S.me && S.me.profile) printDoc(memberCertHTML(S.me.profile)); });
