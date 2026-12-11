@@ -167,14 +167,14 @@ function personView() {
   const tabs = [['data', '🏢 البيانات'], ['family', `👨‍👩‍👧 الأسرة (${fam.length})`], ['ben', '🏅 المزايا', !!b], ['career', '🕓 المسيرة'], ['board', '🏛️ المجلس', (pr.board || []).length > 0], ['card', '💳 البطاقة'], ['docs', '📎 المستندات']].filter(t => t[2] !== false);
   const kpi = (i, v, l, t) => `<a class="kpi" ${t ? `data-ptab="${t}"` : ''}><i>${i}</i><div><b>${v}</b><small>${l}</small></div></a>`;
   const body = tab === 'docs' ? docsBox('person', p.id, '📎 مستندات العضو (بطاقة، مؤهل، قرارات…)') : tab === 'card' ? cardView(pr, true) : tab === 'family' ? familyView(pr, true) : tab === 'ben' ? benefitsBody(b, '🏅 ما استفاد به من النقابة', can('benefits.manage')) : tab === 'career' ? profileBody(pr, true, 'career')
-    : tab === 'board' ? profileBody(pr, true, 'board') : (() => { const ed = can('profile.edit'), bd = p.birth_date || birthFromNid(p.national_id);
+    : tab === 'board' ? profileBody(pr, true, 'board') : (() => { const ed = can('profile.edit'), bd = p.birth_date || birthFromNid(p.national_id), U = pr.sec_upd || {};
       return `<div class="mp mp-adm"><div class="mp-grid">
-        ${mpCard('personal', p, [['الاسم', p.full_name], ['الرقم القومي', p.national_id, 0, 1], ['تاريخ الميلاد', bd ? dt(bd) : '', 1], ['السن', exactAgeAr(bd), 0], ['النوع', p.gender], ['محافظة الميلاد', p.birth_gov], ['الحالة الاجتماعية', p.marital_status]], ed)}
-        ${mpCard('contact', p, null, ed)}
+        ${mpCard('personal', p, [['الاسم', p.full_name], ['الرقم القومي', p.national_id, 0, 1], ['تاريخ الميلاد', bd ? dt(bd) : '', 1], ['السن', exactAgeAr(bd), 0], ['النوع', p.gender], ['محافظة الميلاد', p.birth_gov], ['الحالة الاجتماعية', p.marital_status]], ed, U.personal)}
+        ${mpCard('contact', p, null, ed, U.contact)}
         ${profileBody(pr, true, 'job')}
-        ${mpCard('edu', p, null, ed)}
-        ${hqCard(p, ed)}
-        ${mpCard('health', p, null, ed)}
+        ${mpCard('edu', p, null, ed, U.edu)}
+        ${hqCard(p, ed, U.hq)}
+        ${mpCard('health', p, null, ed, U.health)}
       </div>${profileBody(pr, true, 'personal')}</div>`; })();
   return `<a href="#/admin" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأعضاء</a>
     <div class="mp mp-adm"><div class="mp-hero mp2">

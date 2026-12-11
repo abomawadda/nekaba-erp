@@ -1268,6 +1268,12 @@ function bindPage(gridOnly) {
     if (!reason) return; const r = await busy(b, () => call('PADM_NID_FIX', { kind: b.dataset.kind, id: b.dataset.id, reason }));
     toast(r.success ? 'اتصحح ✓' : r.message, !r.success); if (r.success) { S.paNid = null; render(); } });
   on('mpPhoto', () => openModal(photoModal(S.me.profile.person), () => bindPhotoModal(S.me.profile.person)));
+  on('mpPdf', () => { const pr = S.me.profile; if (pr) printDoc(myProfileDocHTML(pr)); });
+  on('mpShare', async () => { const p = S.me.profile && S.me.profile.person; if (!p) return; const text = myProfileShareText(p);
+    try { if (navigator.share) { await navigator.share({ title: 'بيانات العضو — ' + p.full_name, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); toast('اتنسخت البيانات ✓ الصقها في أي مكان'); } catch { toast('المشاركة غير مدعومة على الجهاز ده', true); } });
+  on('crAll', () => { S.crAll = !S.crAll; softRender(); });
+  app.querySelectorAll('[data-mpgo]').forEach(b => b.onclick = () => { const el = document.getElementById(b.dataset.mpgo); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   on('reject', async b => {
     const note = await uiPrompt({ title: 'رفض طلب تعديل البيانات', msg: 'أدخل سبب رفض الطلب ليظهر للعضو في ملفه:', label: 'سبب الرفض (إجباري)', tone: 'bad', okText: 'تأكيد الرفض' });
     if (!note) return;

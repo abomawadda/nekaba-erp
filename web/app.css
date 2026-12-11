@@ -3202,3 +3202,53 @@ button.hm-card{border:0;font:inherit;cursor:pointer}
 .hm-mr i{flex:none;font-style:normal;width:36px;height:36px;border-radius:11px;background:#f3edfb;display:grid;place-items:center;font-size:18px}
 .hm-mr span{flex:1;min-width:0;display:flex;flex-direction:column}.hm-mr b{font-size:14.5px}.hm-mr small{font-size:12px;color:var(--mute)}.hm-mr em{font-style:normal;color:#b7aec6;font-size:20px}
 .mp-sec,#mp-fam{scroll-margin-top:80px}
+
+/* ═══ ملفي 2.0 (v2.10.34): العنوان فوق القيمة على الموبايل، شريط أقسام، عداد الخدمة، أزرار موحّدة ═══ */
+.mp-sh h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.mp-sh .mp-ic{flex:none}
+.mp-edb{flex:none;white-space:nowrap;padding:5px 11px!important;font-size:12.5px!important;min-height:0!important;line-height:1.4}
+.mp-upd{margin-top:8px;font-size:11.5px;color:#64748b;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.mp-upd.old{color:#8a5a00;background:#fff8e6;border:1px dashed #f0c96a;border-radius:9px;padding:5px 9px}
+.pf-inst .mp-upd{margin:0;padding:8px 16px 10px}
+.mp-same{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#1c7a3a;background:#e8f7ed;border-radius:99px;padding:2px 10px}
+.mp-full{background:#e3f6e8!important;color:#1c7a3a!important}
+.mp2-svc{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.mp2-svc>div{display:flex;align-items:center;gap:8px;background:rgba(249,178,36,.14);border:1px solid rgba(249,178,36,.3);border-radius:12px;padding:7px 10px;min-width:0}
+.mp2-svc i{font-style:normal;font-size:17px;flex:none}
+.mp2-svc span{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.mp2-svc b{font-size:13px;color:#ffd76a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp2-svc small{font-size:10.5px;opacity:.8}
+.mp2-svc>div:only-child{grid-column:1/-1}
+.mp2-acts{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.mp2-btn{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:12px;font-weight:700;color:#fff;text-decoration:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 4px;cursor:pointer}
+.mp2-btn i{font-style:normal;font-size:18px;line-height:1}
+.mp2-btn:active{transform:scale(.97)}
+.mp-nav{position:sticky;top:56px;z-index:15;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 2px;margin:-4px 0 10px;background:var(--bg,#f6f3fb)}
+.mp-nav::-webkit-scrollbar{display:none}
+.mp-nav button{flex:none;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12.5px;font-weight:700;color:var(--brand,#46256b);background:#fff;border:1px solid #e4dcf2;border-radius:99px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.mp-nav button i{font-style:normal}
+@media(min-width:1024px){.mp-nav{top:0}}
+.mp-sec,#mp-fam,#mp-docs,#mp-career{scroll-margin-top:116px}
+#mp-docs>.card,#mp-career>.card{margin:0}
+/* متابعة طلبات التعديل */
+.cr-trk{margin:10px 16px 4px;display:grid;gap:8px}
+.cr-trk-h{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.cr-it{border:1px solid #eee8f6;border-inline-start:4px solid #cbd5e1;border-radius:10px;padding:8px 10px;background:#fcfbfe}
+.cr-it.warn{border-inline-start-color:#f9b224}.cr-it.ok{border-inline-start-color:#22a05a}.cr-it.bad{border-inline-start-color:#d64545}
+.cr-it-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.cr-it-v{font-size:13px;margin-top:3px}.cr-it-v s{color:#94a3b8}
+.cr-it-m{font-size:11.5px;color:#64748b;margin-top:3px}
+.cr-it-n{font-size:12px;margin-top:4px;color:#7a2020;background:#fdf0f0;border-radius:8px;padding:4px 8px}
+/* العنوان فوق القيمة على الموبايل (عمودان؛ القيمة الطويلة بعرض السطر) */
+@media(max-width:600px){
+  .mp .pf-tbl,.mp .pf-tbl tbody{display:block}
+  .mp .pf-tbl tbody{display:grid;grid-template-columns:1fr 1fr}
+  .mp .pf-tbl tr{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-bottom:1px solid #eee8f6;min-width:0}
+  .mp .pf-tbl tr.w{grid-column:1/-1}
+  .mp .pf-tbl tbody{overflow:hidden}
+  .mp .pf-tbl tr{margin-bottom:-1px}
+  .mp .pf-tbl th{display:block;width:auto!important;padding:0!important;background:none!important;border:0!important;font-size:11.5px!important;font-weight:600;color:#64748b;white-space:normal}
+  .mp .pf-tbl td{display:block;padding:0!important;font-size:14px!important;min-width:0}
+  .mp .pf-tbl td.pf-ltr{text-align:right;direction:ltr}
+  .mp .mp-sec .pf-tbl{margin:0 -4px}
+}
