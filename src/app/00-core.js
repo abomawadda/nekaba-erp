@@ -108,13 +108,20 @@ const lastActivity = () => { try { return +localStorage.getItem('erp_last_act') 
 let _actT = 0;
 // انتهاء رمز الجلسة محلياً (exp داخل الرمز) — يُكتشف قبل أي ضغطة بدل ظهور «انتهت الجلسة» وسط التصفح
 const tokenExp = t => { try { return JSON.parse(atob(String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 || 0; } catch (_) { return 0; } };
-const sessionStale = () => !!S.token && ((S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) || (tokenExp(S.token) && Date.now() > tokenExp(S.token) - 30000));
-function checkStale() { if (!sessionStale()) return false; touchActivity(); logout(true); return true; }
+// حساب إدارة يتصفح «تطبيق العضو» لا يخرج بعد ساعة خمول؛ بل يُقفل فتح لوحة الإدارة حتى يسجّل الدخول من جديد
+const asMemberView = () => S.viewAs === 'member';
+const adminIdle = () => S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS;
+const adminLocked = () => { try { return sessionStorage.getItem('nk_adm_lock') === '1' || localStorage.getItem('nk_adm_lock') === '1'; } catch (_) { return false; } };
+const setAdminLock = v => { try { v ? localStorage.setItem('nk_adm_lock', '1') : (localStorage.removeItem('nk_adm_lock'), sessionStorage.removeItem('nk_adm_lock')); } catch (_) {} };
+const sessionStale = () => !!S.token && ((adminIdle() && !asMemberView()) || (tokenExp(S.token) && Date.now() > tokenExp(S.token) - 30000));
+function checkStale() {
+  if (S.token && adminIdle() && asMemberView()) setAdminLock(true);
+  if (!sessionStale()) return false; touchActivity(); logout(true); return true; }
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; if (!checkStale()) touchActivity(); } }, { passive: true, capture: true }));
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkStale(); });
 addEventListener('pageshow', () => checkStale());
-if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} }
-setInterval(() => { if (S.token && S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط ساعة.', true); } }, 60000);
+if (S.token && adminIdle()) { if (asMemberView()) setAdminLock(true); else { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} } }
+setInterval(() => { if (S.token && adminIdle() && asMemberView()) setAdminLock(true); if (S.token && adminIdle() && !asMemberView()) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط ساعة.', true); } }, 60000);
 
 // ── تحويل الأرقام العربية (٠-٩) والفارسية (۰-۹) إلى إنجليزية فور الكتابة في الحقول الرقمية ──
 const toEnDigits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -738,7 +745,7 @@ function bindLogin() {
     saveSession(r.token, sk, remember);
     // عضو له دور آخر (دخل برقمه الوظيفي) ⇒ يبدأ بتطبيق العضو مع تنبيه أن التبديل من الأيقونة العليا
     const asMember = kind === 'member' && sk === 'staff';
-    S.viewAs = asMember ? 'member' : ''; S.lgTab = ''; try { if (asMember) localStorage.setItem('erp_view', 'member'); else localStorage.removeItem('erp_view'); } catch (_) {}
+    S.viewAs = asMember ? 'member' : ''; S.lgTab = ''; setAdminLock(false); touchActivity(); try { if (asMember) localStorage.setItem('erp_view', 'member'); else localStorage.removeItem('erp_view'); } catch (_) {}
     let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
     location.hash = back && !S.mfaBlocked ? back : S.mfaBlocked ? '#/account' : asMember ? '#/home' : sk === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
     if (asMember && !S.mfaBlocked) setTimeout(roleTip, 900);
