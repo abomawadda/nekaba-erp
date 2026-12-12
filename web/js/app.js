@@ -5583,15 +5583,18 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
 const BM_GROUPS = [
   { g: 'مبالغ منصرفة من صندوق النقابة', cols: [['وفاة', ['منحة وفاة']], ['زواج', ['منحة زواج']], ['وجبة', ['دعم وجبات / إفطار']], ['مسابقة', ['جائزة مسابقة', 'جوائز نقدية']], ['رحلة', ['دعم رحلة']], ['تذاكر', ['دعم تذاكر']], ['زيارة', ['دعم زيارة']]] },
-  { g: 'خدمات خارج الصندوق', cols: [['كتب', ['خصم كتب دراسية', 'دعم كتب خارجية']], ['فودافون', ['دعم فودافون']], ['إقرار', ['إقرار ذمة مالية']]] },
+  { g: 'خدمات خارج الصندوق', cols: [['كتب', ['خصم كتب دراسية', 'دعم كتب خارجية']], ['فودافون', ['دعم فودافون']], ['إقرار', ['إقرار ذمة مالية'], 1]] },
   { g: 'مجلس الإدارة', cols: [['بدلات المجلس', ['بدل جلسات', 'بدل انتقال', 'بدل ضيافة']]] }
 ];
 const BM_KNOWN = new Set(BM_GROUPS.flatMap(g => g.cols.flatMap(c => c[1])));
-const BM_FLAT = BM_GROUPS.flatMap(g => g.cols.map(c => ({ g: g.g, t: c[0], cats: c[1] }))).concat([{ g: 'أخرى', t: 'أخرى', cats: null }]);
-const bmVal = (r, c) => c.cats ? c.cats.reduce((a, k) => a + (+(r.cats || {})[k] || 0), 0) : Object.entries(r.cats || {}).reduce((a, [k, v]) => a + (BM_KNOWN.has(k) ? 0 : +v || 0), 0);
+const BM_FLAT = BM_GROUPS.flatMap(g => g.cols.map(c => ({ g: g.g, t: c[0], cats: c[1], cnt: !!c[2] }))).concat([{ g: 'أخرى', t: 'أخرى', cats: null, cnt: false }]);
+const bmVal = (r, c) => c.cnt
+  ? c.cats.reduce((a, k) => a + (+(r.counts || {})[k] || (Object.prototype.hasOwnProperty.call(r.cats || {}, k) ? 1 : 0)), 0)
+  : c.cats ? c.cats.reduce((a, k) => a + (+(r.cats || {})[k] || 0), 0)
+    : Object.entries(r.cats || {}).reduce((a, [k, v]) => a + (BM_KNOWN.has(k) ? 0 : +v || 0), 0);
 const bmSeg = r => r.state === 'وفاة' ? 'death' : r.state === 'معاش' ? 'pension' : r.union_org === 'نقابة مستقلة' ? 'indep' : r.union_org === 'النقابة العامة' ? 'gen' : 'other';
 const BM_SEGS = [['all', 'الكل'], ['gen', 'النقابة العامة'], ['indep', 'النقابة المستقلة'], ['pension', 'المعاشات'], ['death', 'الوفاة']];
-const bmF = v => v ? Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) : '<span class="bm-z">·</span>';
+const bmF = (v, cnt) => !v ? '<span class="bm-z">·</span>' : cnt ? `<span class="pill ok" style="padding:0 5px;font-size:11px">${v === 1 ? '✓' : '✓ ' + numAr(v)}</span>` : Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 function bmState() { return S.bm = S.bm || { seg: 'all', q: '', wp: '', min: '', sort: 'total', dir: -1, from: '', to: '' }; }
 function bmRows() {
   const st = bmState(), q = st.q.trim().toLowerCase(), data = (S.bmData || []);
@@ -5608,8 +5611,8 @@ function bmTable(rows) {
   const gh = BM_GROUPS.map(g => `<th colspan="${g.cols.length}" class="bm-g">${esc(g.g)}</th>`).join('') + `<th class="bm-g">أخرى</th>`;
   return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم', '', 1)}${th('name', 'الاسم', 'bm-name', 1)}${th('wp', 'الجهة / السنترال', '', 1)}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
     <tr>${BM_FLAT.map((c, i) => th('c' + i, c.t, 'n')).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c))}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map(v => `<td class="n"><b>${bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
+    <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c), c.cnt)}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map((v, i) => `<td class="n"><b>${BM_FLAT[i].cnt ? (v ? numAr(v) + ' إقرار' : '<span class="bm-z">·</span>') : bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
 }
 function benMatrixView() {
   const st = bmState(), data = S.bmData || [];
@@ -5635,15 +5638,15 @@ function benMatrixView() {
 function benMatrixPrintHTML() {
   const rows = bmRows(), st = bmState(), seg = (BM_SEGS.find(x => x[0] === st.seg) || [])[1];
   const tot = BM_FLAT.map(c => rows.reduce((a, r) => a + bmVal(r, c), 0)), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
-  const f = v => v ? Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 }) : '·';
+  const f = (v, cnt) => !v ? '·' : cnt ? (v === 1 ? '✓' : '✓ ' + numAr(v)) : Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
   return erpDoc({
     kind: 'كشف الدعم المجمع', code: 'BEN-MTX', refLbl: 'الفئة', refNo: seg || 'الكل',
     title: 'كشف الدعم والخدمات المقدمة للعاملين', sub: `${seg || ''} — ${numAr(rows.length)} عضو${st.from || st.to ? ` — الفترة ${st.from || '…'} إلى ${st.to || '…'}` : ''}`,
     status: `${numAr(rows.length)} عضو`, statusCls: 'ok',
     body: `<table class="ed-tbl bm-pt"><colgroup><col style="width:3%"><col style="width:5%"><col style="width:21%"><col style="width:9%">${BM_FLAT.map(() => '<col style="width:4.3%">').join('')}<col style="width:8.5%"></colgroup>
       <thead><tr><th rowspan="2">م</th><th rowspan="2">الرقم</th><th rowspan="2">الاسم</th><th rowspan="2">الجهة</th>${BM_GROUPS.map(g => `<th colspan="${g.cols.length}">${esc(g.g)}</th>`).join('')}<th rowspan="2">أخرى</th><th rowspan="2">الإجمالي</th></tr><tr>${BM_GROUPS.flatMap(g => g.cols.map(c => `<th>${esc(c[0])}</th>`)).join('')}</tr></thead>
-      <tbody>${rows.map((r, i) => `<tr><td>${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-pn">${esc(r.name)}</td><td class="bm-pn">${esc(r.workplace || '')}</td>${BM_FLAT.map(c => `<td>${f(bmVal(r, c))}</td>`).join('')}<td><b>${f(r.total)}</b></td></tr>`).join('')}</tbody>
-      <tfoot><tr><th colspan="4">الإجمالي</th>${tot.map(v => `<th>${f(v)}</th>`).join('')}<th>${f(grand)}</th></tr></tfoot></table>`
+      <tbody>${rows.map((r, i) => `<tr><td>${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-pn">${esc(r.name)}</td><td class="bm-pn">${esc(r.workplace || '')}</td>${BM_FLAT.map(c => `<td>${f(bmVal(r, c), c.cnt)}</td>`).join('')}<td><b>${f(r.total)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="4">الإجمالي</th>${tot.map((v, i) => `<th>${BM_FLAT[i].cnt ? (v ? numAr(v) : '·') : f(v)}</th>`).join('')}<th>${f(grand)}</th></tr></tfoot></table>`
   });
 }
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
