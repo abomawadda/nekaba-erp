@@ -998,11 +998,11 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
 const BM_GROUPS = [
   { g: 'مبالغ منصرفة من صندوق النقابة', cols: [['وفاة', ['منحة وفاة']], ['زواج', ['منحة زواج']], ['وجبة', ['دعم وجبات / إفطار']], ['مسابقة', ['جائزة مسابقة', 'جوائز نقدية']], ['رحلة', ['دعم رحلة']], ['تذاكر', ['دعم تذاكر']], ['زيارة', ['دعم زيارة']]] },
-  { g: 'خدمات خارج الصندوق', cols: [['كتب', ['خصم كتب دراسية', 'دعم كتب خارجية']], ['فودافون', ['دعم فودافون']], ['إقرار', ['إقرار ذمة مالية'], 1]] },
+  { g: 'خدمات خارج الصندوق', cols: [['كتب', ['خصم كتب دراسية', 'دعم كتب خارجية']], ['فودافون', ['دعم فودافون'], 'خطاب'], ['إقرار', ['إقرار ذمة مالية'], 'إقرار']] },
   { g: 'مجلس الإدارة', cols: [['بدلات المجلس', ['بدل جلسات', 'بدل انتقال', 'بدل ضيافة']]] }
 ];
 const BM_KNOWN = new Set(BM_GROUPS.flatMap(g => g.cols.flatMap(c => c[1])));
-const BM_FLAT = BM_GROUPS.flatMap(g => g.cols.map(c => ({ g: g.g, t: c[0], cats: c[1], cnt: !!c[2] }))).concat([{ g: 'أخرى', t: 'أخرى', cats: null, cnt: false }]);
+const BM_FLAT = BM_GROUPS.flatMap(g => g.cols.map(c => ({ g: g.g, t: c[0], cats: c[1], cnt: c[2] || '' }))).concat([{ g: 'أخرى', t: 'أخرى', cats: null, cnt: '' }]);
 const bmVal = (r, c) => c.cnt
   ? c.cats.reduce((a, k) => a + (+(r.counts || {})[k] || (Object.prototype.hasOwnProperty.call(r.cats || {}, k) ? 1 : 0)), 0)
   : c.cats ? c.cats.reduce((a, k) => a + (+(r.cats || {})[k] || 0), 0)
@@ -1027,7 +1027,7 @@ function bmTable(rows) {
   return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم', '', 1)}${th('name', 'الاسم', 'bm-name', 1)}${th('wp', 'الجهة / السنترال', '', 1)}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
     <tr>${BM_FLAT.map((c, i) => th('c' + i, c.t, 'n')).join('')}</tr></thead>
     <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c), c.cnt)}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map((v, i) => `<td class="n"><b>${BM_FLAT[i].cnt ? (v ? numAr(v) + ' إقرار' : '<span class="bm-z">·</span>') : bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
+    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map((v, i) => `<td class="n"><b>${BM_FLAT[i].cnt ? (v ? numAr(v) + ' ' + BM_FLAT[i].cnt : '<span class="bm-z">·</span>') : bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
 }
 function benMatrixView() {
   const st = bmState(), data = S.bmData || [];
