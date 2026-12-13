@@ -188,7 +188,7 @@ async function render() {
   }
   else if (h.startsWith('#/card')) { title = 'بطاقة العضوية'; body = S.me.profile ? cardView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
   else if (h.startsWith('#/profile')) { title = 'ملفي'; body = S.me.profile ? updBanner() + myProfileView(S.me.profile) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
-  else if (h.startsWith('#/family')) { title = 'أسرتي'; body = familyView(S.me.profile, false); }
+  else if (h.startsWith('#/family')) { title = 'أسرتي'; body = S.me.profile ? familyView(S.me.profile, false) : '<div class="empty">الحساب مش مربوط بملف عضو</div>'; }
   else if (h.startsWith('#/account')) { title = 'حسابي'; S.sec = null; if (S.kind === 'staff') { const mr = await call('SYS_MY_ROLES'); S.myRoles = mr.success ? mr : null; } body = accountView(); if (isStaff()) setTimeout(loadSec, 0); }
   else if (h.startsWith('#/admin')) { const r = await admRoute('admin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/former')) { const r = await admRoute('former', h, app); if (!r) return; ({ title, body } = r); }
