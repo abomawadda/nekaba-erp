@@ -1201,7 +1201,27 @@
 :where(:root[data-theme=dark]) .cr-it-n{color:#e9acac;background:#301919}
 @media(max-width:600px){:where(:root[data-theme=dark]) .mp .pf-tbl tr{border-bottom:1px solid #392b4d}
 :where(:root[data-theme=dark]) .mp .pf-tbl th{color:#acb5c3}
-}
+}:where(:root[data-theme=dark]) .ma-open{border:1px solid #3b2b4d}
+:where(:root[data-theme=dark]) .ma-kind{color:#b193d3;background:#281c36}
+:where(:root[data-theme=dark]) .ma-tag{background:#251a32}
+:where(:root[data-theme=dark]) .ma-tag.ok{background:#1d3828;color:#b6edcb}
+:where(:root[data-theme=dark]) .ma-tag.warn{background:#3a311e;color:#e9c1a9}
+:where(:root[data-theme=dark]) .ma-seat i{background:#291d38}
+:where(:root[data-theme=dark]) .ma-booked{color:#b6edcb}
+:where(:root[data-theme=dark]) .ma-go{color:#b193d3}
+:where(:root[data-theme=dark]) .ma-soon span{border:1px dashed #44335b}
+:where(:root[data-theme=dark]) .ma-mine{border:1px solid #3b2b4d}
+:where(:root[data-theme=dark]) .ma-sum small{color:#b193d3}
+:where(:root[data-theme=dark]) .ma-mine.past .ma-sum small{color:#b6edcb}
+:where(:root[data-theme=dark]) .ma-det{border-top:1px dashed #3f2e52}
+:where(:root[data-theme=dark]) .ma-ppl>span{background:#231930}
+:where(:root[data-theme=dark]) .ma-money>div{background:#21182f}
+:where(:root[data-theme=dark]) .ma-money .g b{color:#e9cda6}
+:where(:root[data-theme=dark]) .ma-money .ok b{color:#b6edcb}
+:where(:root[data-theme=dark]) .ma-money .bad b{color:#e59696}
+:where(:root[data-theme=dark]) .ma-yr+.ma-yr{border-top:1px solid #3a2a4b}
+:where(:root[data-theme=dark]) .ma-yr>em{color:#b193d3}
+
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
 :where(:root[data-theme=dark]) ::-webkit-scrollbar{background:#100c17} :where(:root[data-theme=dark]) ::-webkit-scrollbar-thumb{background:#3b3050;border-radius:8px}

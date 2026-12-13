@@ -200,7 +200,14 @@ async function render() {
     if (!S.hist || Date.now() - (S.histAt || 0) > 60000) { const r = await call('MY_HISTORY'); S.hist = r.success ? r.items : []; S.histAt = Date.now(); } body = historyView();
   }
   else if (h.startsWith('#/profadmin')) { const r = await admRoute('profadmin', h, app); if (!r) return; ({ title, body } = r); }
-  else if (h.startsWith('#/trips')) { const r = await admRoute('trips', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/trips')) {
+    if (isStaff() || can('activities.manage')) { const r = await admRoute('trips', h, app); if (!r) return; ({ title, body } = r); }
+    else {   // العضو: شاشته في حزمة العضو (مفتوحة للحجز · شاركت فيها · سابقة)
+      title = 'الأنشطة والرحلات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+      const [r, bk] = await Promise.all([call('ACT_LIST'), call('ACT_MY_BOOKINGS')]);
+      S.acts = r.success ? r.items : []; S.myBk = bk.success ? bk.items : []; body = memberActsView();
+    }
+  }
   else if (h.startsWith('#/ntfadmin')) { const r = await admRoute('ntfadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/boardvote')) {
     title = 'التصويت الإلكتروني للمجلس'; const id = h.split('/')[2] || '';
