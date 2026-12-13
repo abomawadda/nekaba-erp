@@ -1617,8 +1617,8 @@ function secView() {
     <h3 class="sec-h">🕓 آخر عمليات دخولك</h3>
     <div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${(x.mine || []).map(row).join('') || '<tr><td colspan="4" class="muted">لا يوجد بعد</td></tr>'}</tbody></table></div>
     ${x.users2fa ? `<h3 class="sec-h">👥 التحقق بخطوتين لحسابات الإدارة</h3><div class="gtw"><table class="bt"><thead><tr><th>المستخدم</th><th>الحالة</th><th>آخر دخول</th><th></th></tr></thead><tbody>
-      ${x.users2fa.map(u => `<tr><td dir="ltr">${esc(u.username)}</td><td>${u.totp ? '<span class="pill ok">مفعّل</span>' : '<span class="pill warn">غير مفعّل</span>'}</td><td>${u.last ? esc(String(u.last).slice(0, 16).replace('T', ' ')) : '—'}</td>
-        <td>${u.totp ? `<button class="btn sm sec" data-secreset="${esc(u.username)}" title="لمن فقد موبايله">إعادة ضبط</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${x.users2fa.map(u => `<tr><td><span dir="ltr">${esc(u.username || '')}</span>${u.name ? `<small class="muted" style="display:block">${esc(u.name)}</small>` : ''}</td><td>${u.totp ? '<span class="pill ok">مفعّل</span>' : '<span class="pill warn">غير مفعّل</span>'}</td><td>${u.last ? esc(String(u.last).slice(0, 16).replace('T', ' ')) : '—'}</td>
+        <td>${u.totp ? `<button class="btn sm sec" data-secreset="${esc(u.username)}" data-uid="${esc(u.id)}" title="لمن فقد موبايله">إعادة ضبط</button>` : `<button class="btn sm${u.need ? ' gold' : ' sec'}" data-secqr="${esc(u.id)}" data-lbl="${esc(u.name || u.username || '')}" title="اعرض الرمز ليمسحه المستخدم من موبايله">🔗 ربط بـ QR</button>`}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${x.all ? `<details class="sec-all"><summary>📜 سجل دخول كل الحسابات (آخر 200)</summary><div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحساب</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${x.all.map(row).join('')}</tbody></table></div></details>` : ''}
   </div>`;
 }
@@ -1647,6 +1647,20 @@ function bindSec() {
     if (await go('SEC_LOGOUT_ALL')) { toast('✅ أُغلقت الجلسات الأخرى'); loadSec(); } });
   document.querySelectorAll('[data-secreset]').forEach(b => b.onclick = async () => {
     if (!await uiConfirm({ title: 'إعادة ضبط التحقق بخطوتين', msg: `سيُلغى التحقق بخطوتين للمستخدم ${b.dataset.secreset} وتُغلق جلساته، ويعيد تفعيله من حسابه. استخدمها فقط لمن فقد موبايله بعد التأكد من هويته.`, tone: 'warn', okText: 'إعادة الضبط' })) return;
-    if (await go('SEC_2FA_RESET', { username: b.dataset.secreset })) { toast('تمت إعادة الضبط'); loadSec(); } });
+    if (await go('SEC_2FA_RESET', b.dataset.uid ? { userId: b.dataset.uid } : { username: b.dataset.secreset })) { toast('تمت إعادة الضبط'); loadSec(); } });
+  // ربط حضوري: المدير يعرض رمز QR على شاشته، والمستخدم يمسحه بتطبيق المصادقة ثم يملي الرمز المكوّن من 6 أرقام
+  document.querySelectorAll('[data-secqr]').forEach(b => b.onclick = async () => {
+    const r = await go('SEC_2FA_ADMIN_SETUP', { userId: b.dataset.secqr }); if (!r) return;
+    openModal(`<h3>🔗 ربط التحقق بخطوتين — ${esc(b.dataset.lbl)}</h3>
+      <ol class="muted" style="font-size:13px"><li>يثبّت المستخدم Google Authenticator أو Microsoft Authenticator على موبايله.</li><li>يمسح الرمز التالي من التطبيق.</li><li>يملي عليك الرمز المكوّن من 6 أرقام، فتكتبه هنا.</li></ol>
+      <div class="sec-qr" id="admQr"></div><div class="docpath" dir="ltr" style="text-align:center;letter-spacing:2px">${esc(r.secret.replace(/(.{4})/g, '$1 ').trim())}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><input class="input" id="admCode" inputmode="numeric" maxlength="6" dir="ltr" placeholder="123456" style="flex:1"><button class="btn" id="admOk">تأكيد الربط</button></div>`, m => {
+      loadQR().then(Q => { try { const q = Q(0, 'M'); q.addData(r.uri); q.make(); m.querySelector('#admQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (_) {} }).catch(() => {});
+      m.querySelector('#admOk').onclick = async e => {
+        const x = await busy(e.target, () => go('SEC_2FA_ADMIN_ENABLE', { userId: b.dataset.secqr, code: toEnDigits(m.querySelector('#admCode').value.trim()) })); if (!x) return;
+        closeModal(); toast('✅ تم ربط التحقق بخطوتين — سيُطلب الرمز من المستخدم عند دخوله القادم'); loadSec();
+      };
+    });
+  });
 }
 

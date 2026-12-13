@@ -1108,7 +1108,7 @@ function userDetailHTML(u, x) {
   return `<h3>👤 ${esc(u.username)}${u.person ? ' — ' + esc(u.person) : ''}</h3>
     <div class="row" style="gap:6px;flex-wrap:wrap">${u.active ? '<span class="pill ok">نشط</span>' : '<span class="pill bad">موقوف</span>'}
       ${x.totp ? '<span class="pill ok">🔐 تحقق بخطوتين</span>' : x.mfaNeeded ? `<span class="pill bad">🔐 مطلوب${x.mfaOk ? ' (مهلة)' : ' — الصلاحيات موقوفة'}</span>` : ''}
-      <span class="pill">📝 ${numAr(x.actionsCount || 0)} عملية / ٩٠ يوماً</span><span style="flex:1"></span><button class="btn sm" data-act="userEdit">✏️ تعديل</button></div>
+      <span class="pill">📝 ${numAr(x.actionsCount || 0)} عملية / ٩٠ يوماً</span><span style="flex:1"></span><button class="btn sm" data-act="userEdit">✏️ تعديل</button><button class="btn sm sec" data-act="userReset">🔑 إعادة تعيين</button><button class="btn sm sec" data-act="userDel">🗑️ حذف</button></div>
     <div class="tabs ud-tabs" style="margin-top:10px"><button class="on" data-udt="g">الأدوار</button><button data-udt="e">ما يراه</button><button data-udt="l">الدخول</button><button data-udt="a">النشاط</button></div>
     <div data-udp="g"><table class="pm"><thead><tr><th>الدور</th><th>أُسند بواسطة</th><th>التاريخ</th><th>ينتهي</th></tr></thead><tbody>
       ${(x.grants || []).map(g => `<tr class="${g.live ? '' : 'old'}"><td><b>${esc(g.name)}</b>${g.note ? `<br><small class="muted">${esc(g.note)}</small>` : ''}</td><td>${esc(g.by || '—')}</td><td>${g.at ? dt(String(g.at).slice(0, 10)) : '—'}</td><td>${g.until ? dt(String(g.until).slice(0, 10)) + (g.live ? '' : ' <span class="pill">منتهٍ</span>') : 'دائم'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">عضو فقط — بلا أدوار إضافية</td></tr>'}</tbody></table></div>
@@ -1122,6 +1122,21 @@ async function openUserDetail(u) {
   openModal(userDetailHTML(u, x), m => {
     m.querySelectorAll('[data-udt]').forEach(b => b.onclick = () => { m.querySelectorAll('[data-udt]').forEach(y => y.classList.toggle('on', y === b)); m.querySelectorAll('[data-udp]').forEach(p => p.hidden = p.dataset.udp !== b.dataset.udt); });
     m.querySelector('[data-act=userEdit]').onclick = () => openModal(userForm(u), () => bindUserForm(u));
+    m.querySelector('[data-act=userReset]').onclick = async () => {
+      const ok = await uiConfirm({ title: 'إعادة تعيين الحساب', msg: `ستُولَّد كلمة مرور مؤقتة جديدة للمستخدم ${u.username} (يُلزم بتغييرها)، ويُفك قفل الدخول، وتُغلق كل جلساته.`, tone: 'warn', okText: 'إعادة التعيين' });
+      if (!ok) return;
+      const two = x.totp && await uiConfirm({ title: 'التحقق بخطوتين', msg: 'هل فقد المستخدم موبايله أيضاً؟ «نعم» تلغي التحقق بخطوتين ليعيد ربطه.', okText: 'نعم، ألغِه', cancelText: 'لا' });
+      const r = await call('SYS_USER_RESET', { userId: u.id, username: u.username, reset2fa: !!two }); if (!r.success) return toast(r.message, true);
+      openModal(`<h3>🔑 كلمة المرور المؤقتة</h3><p>بلّغ <b dir="ltr">${esc(u.username)}</b> بها مباشرة (تظهر مرة واحدة فقط):</p>
+        <div class="docpath" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:2px;user-select:all">${esc(r.password || '')}</div>
+        <div class="acts"><button class="btn" type="button" data-close>تم</button></div>`);
+    };
+    m.querySelector('[data-act=userDel]').onclick = async () => {
+      const reason = await uiPrompt({ title: 'حذف الحساب', msg: `سيُحذف حساب ${u.username} نهائياً (أو يُؤرشف موقوفاً إن كان له أثر في السجلات). لا يمس بيانات العضو المرتبط.`, label: 'سبب الحذف (إجباري)', tone: 'bad', okText: 'حذف' });
+      if (!reason) return;
+      const r = await call('SYS_USER_DELETE', { userId: u.id, username: u.username, reason }); if (!r.success) return toast(r.message, true);
+      closeModal(); toast(r.deleted ? 'حُذف الحساب ✓' : 'أُرشف الحساب موقوفاً (له أثر في السجلات) ✓'); render();
+    };
   });
 }
 // ───────── تحديد المختصين: صلاحيات على الرقم الوظيفي بدون حساب جديد ─────────
@@ -3293,8 +3308,8 @@ function secView() {
     <h3 class="sec-h">🕓 آخر عمليات دخولك</h3>
     <div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${(x.mine || []).map(row).join('') || '<tr><td colspan="4" class="muted">لا يوجد بعد</td></tr>'}</tbody></table></div>
     ${x.users2fa ? `<h3 class="sec-h">👥 التحقق بخطوتين لحسابات الإدارة</h3><div class="gtw"><table class="bt"><thead><tr><th>المستخدم</th><th>الحالة</th><th>آخر دخول</th><th></th></tr></thead><tbody>
-      ${x.users2fa.map(u => `<tr><td dir="ltr">${esc(u.username)}</td><td>${u.totp ? '<span class="pill ok">مفعّل</span>' : '<span class="pill warn">غير مفعّل</span>'}</td><td>${u.last ? esc(String(u.last).slice(0, 16).replace('T', ' ')) : '—'}</td>
-        <td>${u.totp ? `<button class="btn sm sec" data-secreset="${esc(u.username)}" title="لمن فقد موبايله">إعادة ضبط</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${x.users2fa.map(u => `<tr><td><span dir="ltr">${esc(u.username || '')}</span>${u.name ? `<small class="muted" style="display:block">${esc(u.name)}</small>` : ''}</td><td>${u.totp ? '<span class="pill ok">مفعّل</span>' : '<span class="pill warn">غير مفعّل</span>'}</td><td>${u.last ? esc(String(u.last).slice(0, 16).replace('T', ' ')) : '—'}</td>
+        <td>${u.totp ? `<button class="btn sm sec" data-secreset="${esc(u.username)}" data-uid="${esc(u.id)}" title="لمن فقد موبايله">إعادة ضبط</button>` : `<button class="btn sm${u.need ? ' gold' : ' sec'}" data-secqr="${esc(u.id)}" data-lbl="${esc(u.name || u.username || '')}" title="اعرض الرمز ليمسحه المستخدم من موبايله">🔗 ربط بـ QR</button>`}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${x.all ? `<details class="sec-all"><summary>📜 سجل دخول كل الحسابات (آخر 200)</summary><div class="gtw"><table class="bt sec-log"><thead><tr><th>الوقت</th><th>الحساب</th><th>الحدث</th><th>الجهاز</th><th>IP</th></tr></thead><tbody>${x.all.map(row).join('')}</tbody></table></div></details>` : ''}
   </div>`;
 }
@@ -3323,7 +3338,21 @@ function bindSec() {
     if (await go('SEC_LOGOUT_ALL')) { toast('✅ أُغلقت الجلسات الأخرى'); loadSec(); } });
   document.querySelectorAll('[data-secreset]').forEach(b => b.onclick = async () => {
     if (!await uiConfirm({ title: 'إعادة ضبط التحقق بخطوتين', msg: `سيُلغى التحقق بخطوتين للمستخدم ${b.dataset.secreset} وتُغلق جلساته، ويعيد تفعيله من حسابه. استخدمها فقط لمن فقد موبايله بعد التأكد من هويته.`, tone: 'warn', okText: 'إعادة الضبط' })) return;
-    if (await go('SEC_2FA_RESET', { username: b.dataset.secreset })) { toast('تمت إعادة الضبط'); loadSec(); } });
+    if (await go('SEC_2FA_RESET', b.dataset.uid ? { userId: b.dataset.uid } : { username: b.dataset.secreset })) { toast('تمت إعادة الضبط'); loadSec(); } });
+  // ربط حضوري: المدير يعرض رمز QR على شاشته، والمستخدم يمسحه بتطبيق المصادقة ثم يملي الرمز المكوّن من 6 أرقام
+  document.querySelectorAll('[data-secqr]').forEach(b => b.onclick = async () => {
+    const r = await go('SEC_2FA_ADMIN_SETUP', { userId: b.dataset.secqr }); if (!r) return;
+    openModal(`<h3>🔗 ربط التحقق بخطوتين — ${esc(b.dataset.lbl)}</h3>
+      <ol class="muted" style="font-size:13px"><li>يثبّت المستخدم Google Authenticator أو Microsoft Authenticator على موبايله.</li><li>يمسح الرمز التالي من التطبيق.</li><li>يملي عليك الرمز المكوّن من 6 أرقام، فتكتبه هنا.</li></ol>
+      <div class="sec-qr" id="admQr"></div><div class="docpath" dir="ltr" style="text-align:center;letter-spacing:2px">${esc(r.secret.replace(/(.{4})/g, '$1 ').trim())}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><input class="input" id="admCode" inputmode="numeric" maxlength="6" dir="ltr" placeholder="123456" style="flex:1"><button class="btn" id="admOk">تأكيد الربط</button></div>`, m => {
+      loadQR().then(Q => { try { const q = Q(0, 'M'); q.addData(r.uri); q.make(); m.querySelector('#admQr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (_) {} }).catch(() => {});
+      m.querySelector('#admOk').onclick = async e => {
+        const x = await busy(e.target, () => go('SEC_2FA_ADMIN_ENABLE', { userId: b.dataset.secqr, code: toEnDigits(m.querySelector('#admCode').value.trim()) })); if (!x) return;
+        closeModal(); toast('✅ تم ربط التحقق بخطوتين — سيُطلب الرمز من المستخدم عند دخوله القادم'); loadSec();
+      };
+    });
+  });
 }
 
 // ───────── تسجيل الأعضاء الجدد برابط (migration 120) ─────────

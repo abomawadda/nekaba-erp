@@ -297,7 +297,7 @@ function userDetailHTML(u, x) {
   return `<h3>👤 ${esc(u.username)}${u.person ? ' — ' + esc(u.person) : ''}</h3>
     <div class="row" style="gap:6px;flex-wrap:wrap">${u.active ? '<span class="pill ok">نشط</span>' : '<span class="pill bad">موقوف</span>'}
       ${x.totp ? '<span class="pill ok">🔐 تحقق بخطوتين</span>' : x.mfaNeeded ? `<span class="pill bad">🔐 مطلوب${x.mfaOk ? ' (مهلة)' : ' — الصلاحيات موقوفة'}</span>` : ''}
-      <span class="pill">📝 ${numAr(x.actionsCount || 0)} عملية / ٩٠ يوماً</span><span style="flex:1"></span><button class="btn sm" data-act="userEdit">✏️ تعديل</button></div>
+      <span class="pill">📝 ${numAr(x.actionsCount || 0)} عملية / ٩٠ يوماً</span><span style="flex:1"></span><button class="btn sm" data-act="userEdit">✏️ تعديل</button><button class="btn sm sec" data-act="userReset">🔑 إعادة تعيين</button><button class="btn sm sec" data-act="userDel">🗑️ حذف</button></div>
     <div class="tabs ud-tabs" style="margin-top:10px"><button class="on" data-udt="g">الأدوار</button><button data-udt="e">ما يراه</button><button data-udt="l">الدخول</button><button data-udt="a">النشاط</button></div>
     <div data-udp="g"><table class="pm"><thead><tr><th>الدور</th><th>أُسند بواسطة</th><th>التاريخ</th><th>ينتهي</th></tr></thead><tbody>
       ${(x.grants || []).map(g => `<tr class="${g.live ? '' : 'old'}"><td><b>${esc(g.name)}</b>${g.note ? `<br><small class="muted">${esc(g.note)}</small>` : ''}</td><td>${esc(g.by || '—')}</td><td>${g.at ? dt(String(g.at).slice(0, 10)) : '—'}</td><td>${g.until ? dt(String(g.until).slice(0, 10)) + (g.live ? '' : ' <span class="pill">منتهٍ</span>') : 'دائم'}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">عضو فقط — بلا أدوار إضافية</td></tr>'}</tbody></table></div>
@@ -311,6 +311,21 @@ async function openUserDetail(u) {
   openModal(userDetailHTML(u, x), m => {
     m.querySelectorAll('[data-udt]').forEach(b => b.onclick = () => { m.querySelectorAll('[data-udt]').forEach(y => y.classList.toggle('on', y === b)); m.querySelectorAll('[data-udp]').forEach(p => p.hidden = p.dataset.udp !== b.dataset.udt); });
     m.querySelector('[data-act=userEdit]').onclick = () => openModal(userForm(u), () => bindUserForm(u));
+    m.querySelector('[data-act=userReset]').onclick = async () => {
+      const ok = await uiConfirm({ title: 'إعادة تعيين الحساب', msg: `ستُولَّد كلمة مرور مؤقتة جديدة للمستخدم ${u.username} (يُلزم بتغييرها)، ويُفك قفل الدخول، وتُغلق كل جلساته.`, tone: 'warn', okText: 'إعادة التعيين' });
+      if (!ok) return;
+      const two = x.totp && await uiConfirm({ title: 'التحقق بخطوتين', msg: 'هل فقد المستخدم موبايله أيضاً؟ «نعم» تلغي التحقق بخطوتين ليعيد ربطه.', okText: 'نعم، ألغِه', cancelText: 'لا' });
+      const r = await call('SYS_USER_RESET', { userId: u.id, username: u.username, reset2fa: !!two }); if (!r.success) return toast(r.message, true);
+      openModal(`<h3>🔑 كلمة المرور المؤقتة</h3><p>بلّغ <b dir="ltr">${esc(u.username)}</b> بها مباشرة (تظهر مرة واحدة فقط):</p>
+        <div class="docpath" dir="ltr" style="text-align:center;font-size:22px;letter-spacing:2px;user-select:all">${esc(r.password || '')}</div>
+        <div class="acts"><button class="btn" type="button" data-close>تم</button></div>`);
+    };
+    m.querySelector('[data-act=userDel]').onclick = async () => {
+      const reason = await uiPrompt({ title: 'حذف الحساب', msg: `سيُحذف حساب ${u.username} نهائياً (أو يُؤرشف موقوفاً إن كان له أثر في السجلات). لا يمس بيانات العضو المرتبط.`, label: 'سبب الحذف (إجباري)', tone: 'bad', okText: 'حذف' });
+      if (!reason) return;
+      const r = await call('SYS_USER_DELETE', { userId: u.id, username: u.username, reason }); if (!r.success) return toast(r.message, true);
+      closeModal(); toast(r.deleted ? 'حُذف الحساب ✓' : 'أُرشف الحساب موقوفاً (له أثر في السجلات) ✓'); render();
+    };
   });
 }
 // ───────── تحديد المختصين: صلاحيات على الرقم الوظيفي بدون حساب جديد ─────────
