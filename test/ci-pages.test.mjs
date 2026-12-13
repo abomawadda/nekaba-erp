@@ -5,7 +5,9 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 const b = await chromium.launch(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } } : {});
 const errs = [];
-const page = async (vp) => { const p = await b.newPage({ viewport: vp, locale: 'ar-EG' }); p.on('pageerror', e => errs.push(`${p.url().split('#')[1] || '/'} [${vp.width}]: ${e.message}`)); return p; };
+const admReq = [];   // حزمة الإدارة لا تُحمَّل في الشاشات العامة (تحميل كسول لمن له دور إداري فقط)
+const page = async (vp) => { const p = await b.newPage({ viewport: vp, locale: 'ar-EG' }); p.on('pageerror', e => errs.push(`${p.url().split('#')[1] || '/'} [${vp.width}]: ${e.message}`));
+  p.on('request', q => { if (q.url().includes('/js/admin.js')) admReq.push(q.url()); }); return p; };
 const ok = (name, cond) => { console.log(cond ? '✓' : '✗', name); if (!cond) errs.push('فشل: ' + name); };
 
 for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
@@ -23,6 +25,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   ok(`رابط غير صالح [${vp.width}]`, (await p.textContent('#app')).trim().length > 0);
   await p.close();
 }
+ok('حزمة الإدارة لم تُحمَّل في الشاشات العامة', admReq.length === 0);
 await b.close();
 console.log(errs.length ? `\n✗ ${errs.length} خطأ:\n` + errs.join('\n') : '\n✓ لا أخطاء');
 process.exit(errs.length ? 1 : 0);
