@@ -1,11 +1,31 @@
 // نقابتي (منصة النقابة) — الواجهة (بلا إطار عمل). كل اتصال عبر call(action, payload).
-(() => {
+// حزمتان (tools/build_app.py): حزمة العضو web/js/app.js (src/app) + حزمة الإدارة web/js/admin.js (src/admin) تُحمَّل عند الحاجة.
+// الحزمتان سكربتان عاديان يتشاركان النطاق العام (لا غلاف IIFE)؛ حزمة العضو لا تستدعي أي اسم معرّف في حزمة الإدارة إلا عبر ADM (فحص CI).
 'use strict';
 const C = window.ERP_CONFIG;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { token: null, me: null, lists: {}, kind: null };
 try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp_token'); S.kind = localStorage.getItem('erp_kind') || sessionStorage.getItem('erp_kind'); S.viewAs = localStorage.getItem('erp_view') || ''; } catch (_) {}
+
+// ───────── حزمة الإدارة (تحميل كسول) ─────────
+// ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
+// تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
+const ADM = { routes: {}, bind: {}, ready: false };
+const ADMIN_VER = '__ADMIN_VER__';   // بصمة web/js/admin.js — يملؤها build_app.py
+// صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
+const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
+const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
+let admLoading = null;
+function loadAdmin() {
+  if (ADM.ready) return Promise.resolve(true);
+  return admLoading || (admLoading = new Promise(res => {
+    const sc = document.createElement('script'); sc.src = 'js/admin.js?v=' + ADMIN_VER;
+    sc.onload = () => { if (!ADM.ready) admLoading = null; res(ADM.ready); };
+    sc.onerror = () => { admLoading = null; sc.remove(); res(false); };
+    document.head.appendChild(sc);
+  }));
+}
 
 // ───────── الاتصال ─────────
 // بوابة واحدة: فتح منظومة الكتب بجلسة يصدرها الخادم (BOOKS_SSO) دون دخول ثانٍ
@@ -19,9 +39,6 @@ document.addEventListener('click', async e => {
   if (w) { try { w.opener = null; } catch (_) {} w.location.replace(url); } else location.href = url;
 });
 
-// تذييل موحّد: الحقوق ورقم الإصدار (من config.js)
-// شعار «نقابتي» المكتوب (خط Reem Kufi معدّل: إشارة اتصالات فوق الألف) — web/img/nekaba-wordmark.svg
-const wordmark = () => APP_NAME === 'نقابتي' ? '<img class="nk-wm" src="img/nekaba-wordmark.svg" alt="نقابتي">' : esc(APP_NAME);
 // الشعار الكامل (الختم + «نقابتي» + «بوابتك الرقمية للخدمات النقابية»): نسخة للنهاري وأخرى لليلي، والـ CSS يختار حسب data-theme
 // onDark: سطح داكن دائماً (مثل واجهة الكمبيوتر البنفسجية) ⇒ النسخة الليلية في الوضعين
 const brandLogo = (onDark = false) => `<span class="brand-logo${onDark ? ' on-dark' : ''}"><img class="br-l" src="img/brand-light.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"><img class="br-d" src="img/brand-dark.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"></span>`;
@@ -156,8 +173,6 @@ addEventListener('input', e => {
 // ───────── مفردات ─────────
 const RELATIONS = ['زوج', 'زوجة', 'ابن', 'ابنة', 'أب', 'أم', 'أخ', 'أخت', 'حفيد', 'حفيدة', 'أخرى'];
 const MARITAL = ['أعزب', 'متزوج', 'مطلق', 'أرمل'];
-const ORGS = ['النقابة العامة', 'نقابة مستقلة', 'غير منضم'];
-const STATES = ['نشط', 'موقوف', 'إجازة بدون أجر', 'نقل', 'معاش', 'استقالة', 'وفاة', 'انتهاء'];
 const FIELD_LBL = { family: 'بيانات فرد من الأسرة', full_name: 'الاسم', national_id: 'الرقم القومي', job_id: 'الرقم الوظيفي', insurance_no: 'الرقم التأميني',
   hire_date: 'تاريخ التعيين', retirement_date: 'تاريخ المعاش', monthly_dues: 'الاستقطاع الشهري', person_type: 'نوع الشخص',
   job_title: 'الوظيفة', grade: 'الدرجة', workplace: 'جهة العمل', union_org: 'التنظيم النقابي', member_state: 'الحالة',
@@ -172,7 +187,6 @@ const fmtDate = v => {
 };
 // عرض التاريخ بترتيب يوم / شهر / سنة من اليمين لليسار (اليوم أقصى اليمين) مع إبقاء النص المنسوخ dd/mm/yyyy
 const ORG_HEAD = 'النقابة العامة للاتصالات', ORG_COMMITTEE = 'اللجنة النقابية باتصالات الدقهلية';
-const dtHTML = s => esc(s);
 const dt = v => v ? `<span class="dt" dir="ltr">${esc(fmtDate(v))}</span>` : '';
 // اختصار الغرض والبيان وإزالة التكرارات والأوصاف العامة:
 // «منحة زواج — رعاية زواج — رعاية زواج ابنة» ← «رعاية زواج ابنة»
@@ -196,11 +210,6 @@ const _dedupParts = raw => {
   const spec = out.filter(x => !PURPOSE_GENERIC.has(x) && !PURPOSE_GENERIC.has(_normAr(x)));
   return spec.length ? spec : out;
 };
-const purposeLabel = (purpose, notes) => (_dedupParts([purpose, notes].filter(Boolean).join(' — '))[0] || '').slice(0, 70);
-const purposeExtra = (purpose, notes) => _dedupParts([purpose, notes].filter(Boolean).join(' — ')).slice(1).join(' — ').slice(0, 75);
-const purposeCell = (purpose, notes) => { const m = purposeLabel(purpose, notes), x = purposeExtra(purpose, notes);
-  return `<b>${esc(m || '—')}</b>${x ? `<div class="pur-x">${esc(x)}</div>` : ''}`; };
-const relIcon = r => ({ 'ابن': '👦', 'ابنة': '👧', 'زوج': '👨', 'زوجة': '👩', 'أب': '👴', 'أم': '👵', 'حفيد': '🧒', 'حفيدة': '🧒' }[r] || '🧑');
 const ageOf = d => { if (!d) return ''; const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear();
   if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a >= 0 ? a + ' سنة' : ''; };
 const listOpts = (key, fallback = []) => (S.lists[key] ? S.lists[key].map(x => x.value) : fallback);
@@ -386,7 +395,6 @@ function uiDialog(o = {}) {
     }
   });
 }
-const uiAlert = (msg, o = {}) => uiDialog({ mode: 'alert', ...(typeof msg === 'object' ? msg : { msg, ...o }) });
 const uiConfirm = (msg, o = {}) => uiDialog({ mode: 'confirm', ...(typeof msg === 'object' ? msg : { msg, ...o }) });
 const uiPrompt = (msg, o = {}) => uiDialog({ mode: 'prompt', ...(typeof msg === 'object' ? msg : { msg, ...o }) });
 

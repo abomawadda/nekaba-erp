@@ -2,12 +2,6 @@
 const pollD = s => s ? ymd(new Date(s)) + ' ' + hm12(new Date(s)) : '';
 const pollLocal = s => { if (!s) return ''; const d = new Date(s), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const pollPill = p => p.status === 'مسودة' ? '<span class="pill">مسودة</span>' : p.ended ? '<span class="pill">انتهى</span>' : p.isOpen ? '<span class="pill ok">مفتوح للتصويت</span>' : '<span class="pill warn">لم يبدأ</span>';
-// بطاقة الرئيسية: استطلاعات مفتوحة لم يصوّت فيها العضو
-function pollHomeCard() {
-  const L = (S.homePolls || []).filter(p => p.isOpen && !(p.myVote || []).length); if (!L.length) return '';
-  return `<div class="m-sec"><div class="m-sec-hd"><h3>🗳️ رأيك يهمنا</h3><a href="#/polls">الكل</a></div>
-    ${L.slice(0, 2).map(p => `<a class="m-note poll-note" href="#/polls"><span>🗳️</span><div><b>${esc(p.title)}</b><small>${p.closeAt ? 'التصويت حتى ' + pollD(p.closeAt) : 'شارك برأيك في ثواني'}</small></div><i>‹</i></a>`).join('')}</div>`;
-}
 function pollBars(p) {
   const mine = p.myVote || [], mx = Math.max(0, ...(p.options || []).map(o => +o.votes || 0));
   return `<div class="poll-res">${(p.options || []).map(o => `<div class="poll-bar ${mine.includes(o.id) ? 'pb-mine' : ''} ${+o.votes && +o.votes === mx ? 'pb-top' : ''}">
