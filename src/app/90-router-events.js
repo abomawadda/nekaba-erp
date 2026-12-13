@@ -410,6 +410,11 @@ function bindPage(gridOnly) {
 
   // ── الأنشطة ──
   app.querySelectorAll('[data-trip]').forEach(c => c.onclick = () => { location.hash = '#/trip/' + c.dataset.trip; });
+  // شاشة الأنشطة للعضو: إضافة نشاط للتقويم (.ics) وطي/فتح الأنشطة السابقة
+  on('maIcs', b => { const a = (S.acts || []).find(x => x.id === b.dataset.id); if (!a) return;
+    const url = URL.createObjectURL(new Blob([actIcs(a)], { type: 'text/calendar;charset=utf-8' })), l = document.createElement('a');
+    l.href = url; l.download = (a.code || 'nekaba-activity') + '.ics'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); toast('افتح الملف لإضافته للتقويم ✓'); });
+  on('maPastAll', () => { S.maPastAll = !S.maPastAll; softRender(); });
   const compRow = () => `<div data-comp style="margin:6px 0;padding:8px;border:1px dashed var(--line);border-radius:10px">
     <div class="row" style="gap:6px"><input class="input" style="flex:2" name="c_name" placeholder="اسم المرافق">
       <input class="input" style="flex:1" name="c_rel" placeholder="صلته"><input class="input" style="flex:1" name="c_age" inputmode="numeric" placeholder="السن"></div>

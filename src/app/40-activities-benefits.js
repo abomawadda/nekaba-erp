@@ -91,28 +91,31 @@ function memberActsView() {
   const missed = acts.filter(a => actIsPast(a) && !mine.includes(a) && a.status !== 'ملغى').sort((a, b) => String(b.start_date).localeCompare(String(a.start_date)));
   const mineSorted = [...mine].sort((a, b) => (actIsPast(a) - actIsPast(b)) || (actIsPast(a) ? String(b.start_date).localeCompare(String(a.start_date)) : String(a.start_date).localeCompare(String(b.start_date))));
   const n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
-  const day = d => `<div class="ma-day"><b>${+String(d || '').slice(8, 10) || '—'}</b><span>${ACT_MON_M[+String(d || '').slice(5, 7) - 1] || ''}</span><small dir="ltr">${String(d || '').slice(0, 4)}</small></div>`;
+  const day = d => `<div class="ma-day"><b>${numAr(+String(d || '').slice(8, 10)) || '—'}</b><span>${ACT_MON_M[+String(d || '').slice(5, 7) - 1] || ''}</span><small dir="ltr">${String(d || '').slice(0, 4)}</small></div>`;
+  const daysTo = d => Math.round((new Date(String(d).slice(0, 10)) - new Date(today)) / 864e5);
+  const until = a => { const n = daysTo(a.start_date); return n > 1 ? `بعد ${numAr(n)} يوم` : n === 1 ? 'غداً' : n === 0 ? 'اليوم' : ''; };
   const left = a => { if (!a.booking_close) return ''; const ms = new Date(a.booking_close) - Date.now(); if (ms <= 0) return '';
     const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return `<span class="ma-tag warn">⏳ ${d ? `باقي ${numAr(d)} يوم` : `باقي ${numAr(h || 1)} ساعة`} على غلق الحجز</span>`; };
   const openCard = a => { const used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0), pct = +a.capacity ? Math.min(100, Math.round(used / a.capacity * 100)) : 0, b = bkOf[a.id];
     return `<div class="ma-open" data-trip="${a.id}">${day(a.start_date)}
       <div class="ma-body"><div class="ma-kind">${esc(a.kind || 'نشاط')}</div><h3>${esc(a.title)}</h3>
         <div class="ma-meta">${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}${a.end_date && a.end_date !== a.start_date ? `<span>🗓️ حتى ${dt(a.end_date)}</span>` : ''}</div>
-        <div class="ma-tags">${a.memberPrice != null ? `<span class="ma-tag ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${left(a)}</div>
-        ${+a.capacity ? `<div class="ma-seat"><i><em style="width:${pct}%"></em></i><small>${+a.seatsLeft ? `${numAr(a.seatsLeft)} مقعد متاح من ${numAr(a.capacity)}` : 'اكتمل العدد — سجّل في قائمة الانتظار'}</small></div>` : ''}
+        <div class="ma-tags">${a.memberPrice != null ? `<span class="ma-tag ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${+a.seatsLeft > 0 && +a.seatsLeft <= 5 ? `<span class="ma-tag hot">🔥 آخر ${numAr(a.seatsLeft)} مقاعد</span>` : ''}${left(a)}</div>
+        ${+a.capacity ? `<div class="ma-seat"><i><em style="width:${pct}%"></em></i><small>${+a.seatsLeft ? `${numAr(a.seatsLeft)} مقعد متاح من ${numAr(a.capacity)}` : b || a.myStatus ? 'اكتمل العدد' : 'اكتمل العدد — سجّل في قائمة الانتظار'}</small></div>` : ''}
         <div class="ma-cta">${b || a.myStatus ? `<span class="ma-booked">✓ حجزت — ${esc((b && b.status) || a.myStatus)}</span><span class="ma-go">التفاصيل ‹</span>` : '<span class="btn sm gold">احجز الآن ‹</span>'}</div></div></div>`; };
   const mineItem = a => { const b = bkOf[a.id], past = actIsPast(a), ppl = (b && b.people) || [];
     const need = b ? +b.total || 0 : 0, pd = b ? bkPaidAll(b) : 0, rest = b ? bkRest(b) : 0;
     return `<details class="ma-mine${past ? ' past' : ''}"><summary>${day(a.start_date)}
-        <div class="ma-sum"><small>${past ? '✓ شاركت' : '● حجز قادم'}</small><b>${esc(a.title)}</b>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}</div>
+        <div class="ma-sum"><small>${past ? '✓ شاركت' : `● حجز قادم${until(a) ? ' · ' + until(a) : ''}`}</small><b>${esc(a.title)}</b><span>${a.location ? `📍 ${esc(a.location)}` : ''}${!past && rest > 0.01 ? ` <em class="ma-due">متبقٍ ${n0(rest)} ج</em>` : ''}</span></div>
         ${bkPill(past && ((b && b.status) || a.myStatus) !== 'ملغى' ? 'شاركت ✓' : (b && b.status) || a.myStatus)}<i class="ma-car">▾</i></summary>
-      <div class="ma-det">${b ? `
+      <div class="ma-det">${b && b.status === 'قائمة انتظار' ? `<div class="alert warn">أنت ${b.waitlistNo ? `رقم ${numAr(b.waitlistNo)} ` : ''}في قائمة الانتظار — هيتأكد حجزك تلقائياً لو فضي مكان.</div>` : ''}
+        ${b && b.status === 'بانتظار السداد' && b.hold_until ? `<div class="alert warn">⏳ ادفع قبل ${dt(String(b.hold_until).slice(0, 16).replace('T', ' '))} وإلا يسقط الحجز.</div>` : ''}${b ? `
         <div class="ma-kv"><span>رقم الحجز</span><b class="dt" dir="rtl" style="unicode-bidi:plaintext">${esc(b.booking_no)}</b></div>
         <div class="ma-kv"><span>التاريخ</span><b>${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' — ' + dt(a.end_date) : ''}</b></div>
         ${ppl.length ? `<div class="ma-ppl">${ppl.map(p => `<span>${bkPName(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}</small></span>`).join('')}</div>` : ''}
         <div class="ma-money"><div><small>المطلوب</small><b>${n0(need)}</b></div>${+b.subsidy ? `<div class="g"><small>دعم النقابة</small><b>${n0(b.subsidy)}</b></div>` : ''}<div class="ok"><small>المدفوع</small><b>${n0(pd)}</b></div>${rest > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${n0(rest)}</b></div>` : ''}</div>`
         : `<div class="muted">التفاصيل في صفحة النشاط.</div>`}
-        <a class="btn sm sec" href="#/trip/${a.id}" style="text-decoration:none">صفحة النشاط ‹</a></div></details>`; };
+        <div class="ma-acts"><a class="btn sm sec" href="#/trip/${a.id}" style="text-decoration:none">صفحة النشاط ‹</a>${!past ? `<button type="button" class="btn sm sec" data-act="maIcs" data-id="${a.id}">📅 أضف لتقويمي</button>` : ''}</div></div></details>`; };
   const byYear = {}; missed.forEach(a => { const y = String(a.start_date || '').slice(0, 4) || '—'; (byYear[y] = byYear[y] || []).push(a); });
   return `<div class="tkh ma-hero"><div class="tkh-bg"></div>
       <div class="tkh-top"><span class="tkh-ic">🚌</span><div><h2>الأنشطة والرحلات</h2><small>احجز لك ولأسرتك، وتابع ما شاركت فيه</small></div></div>
@@ -124,7 +127,16 @@ function memberActsView() {
     <div class="act-sec"><h3>🎫 أنشطة شاركت فيها <small>${numAr(mine.length)}</small></h3>
       ${mineSorted.map(mineItem).join('') || '<div class="tk-empty"><i>🌱</i><b>لم تشترك في أي نشاط بعد</b><small class="muted">اختار من الأنشطة المفتوحة فوق</small></div>'}</div>
     ${missed.length ? `<div class="act-sec"><h3>🗓️ أنشطة سابقة <small>${numAr(missed.length)}</small></h3>
-      <div class="ma-past">${Object.keys(byYear).sort().reverse().map(y => `<div class="ma-yr"><em>${esc(y)}</em><ul>${byYear[y].map(a => `<li><span>${esc(a.title)}</span><time>${dt(a.start_date)}</time></li>`).join('')}</ul></div>`).join('')}</div></div>` : ''}`;
+      <div class="ma-past${missed.length > 8 && !S.maPastAll ? ' clip' : ''}">${Object.keys(byYear).sort().reverse().map(y => `<div class="ma-yr"><em>${esc(y)}</em><ul>${byYear[y].map(a => `<li><span>${esc(a.title)}</span><time>${dt(a.start_date)}</time></li>`).join('')}</ul></div>`).join('')}</div>
+      ${missed.length > 8 ? `<button type="button" class="ma-more" data-act="maPastAll">${S.maPastAll ? 'إخفاء ▴' : `عرض الكل (${numAr(missed.length)}) ▾`}</button>` : ''}</div>` : ''}`;
+}
+// ملف تقويم (.ics) لنشاط قادم: يُفتح في تقويم الموبايل مع تذكير قبلها بيوم
+function actIcs(a) {
+  const d = x => String(x || '').slice(0, 10).replace(/-/g, ''), end = new Date(String(a.end_date || a.start_date).slice(0, 10)); end.setDate(end.getDate() + 1);
+  const t = s => String(s || '').replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//nekaba//ar', 'BEGIN:VEVENT', `UID:${a.id}@nekaba`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART;VALUE=DATE:${d(a.start_date)}`, `DTEND;VALUE=DATE:${end.toISOString().slice(0, 10).replace(/-/g, '')}`, `SUMMARY:${t(a.title)}`, a.location ? `LOCATION:${t(a.location)}` : '',
+    `DESCRIPTION:${t('نشاط النقابة — ' + (a.kind || ''))}`, 'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${t(a.title)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
 }
 const ACT_MON_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function myTripsView() {
