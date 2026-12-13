@@ -66,3 +66,6 @@ $b$  if p_action = 'ACT_PAY_BATCH' then
     return api.ok(activities.pay_batch(p->'items', coalesce(api.t(p,'cash_account'),'1101'), a));
   end if;
   if p_action = 'ACT_PAY' then$b$);
+
+revoke all on all functions in schema api from public, anon, authenticated;
+revoke all on all functions in schema activities from public, anon, authenticated;
