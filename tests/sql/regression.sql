@@ -169,6 +169,14 @@ begin
      or (select school_type is null and faculty = 'كلية الطب' from core.family_members where id = (r->>'id')::uuid) is not true then
     fails := fails || ('9.4 فرد جامعي: الحفظ أو مسح نوع المدرسة فشل: ' || coalesce(r->>'message',''))::text; end if;
 
+  -- ═════ 15) أدوات مدير المنظومة للحسابات (migration 218) — قبل القسم 10 لأن 10.6 يغيّر mfa_deadline ═════
+  n := n + 1; r := api.handle('SYS_USER_DELETE', jsonb_build_object('userId', sa->>'uid', 'reason', 'اختبار حذف النفس'), sa);
+  if (r->>'success')::boolean or coalesce(r->>'message','') not like '%حسابك%' then fails := fails || ('15.1 حذف المدير لحسابه لم يُرفض كما يجب: ' || coalesce(r->>'message',''))::text; end if;
+  n := n + 1; r := api.handle('SYS_USER_DELETE', jsonb_build_object('userId', sm->>'uid', 'reason', 'اختبار حذف عضو'), sa);
+  if (r->>'success')::boolean or coalesce(r->>'message','') not like '%حساب العضو%' then fails := fails || ('15.2 حذف حساب عضو لم يُرفض كما يجب: ' || coalesce(r->>'message',''))::text; end if;
+  n := n + 1; r := api.handle('SYS_USER_RESET', jsonb_build_object('userId', sa->>'uid'), sm);
+  if (r->>'success')::boolean then fails := fails || ('15.3 العضو العادي أعاد تعيين حساب')::text; end if;
+
   -- ═════ 10) المستخدمون والصلاحيات (migrations 129–130) ═════
   n := n + 1; r := api.handle_system('SYS_ROLE_SAVE', '{"code":"ZZ_ROLE","name":"دور اختبار","perms":[{"code":"users.manage"}]}', (sa->>'uid')::uuid);
   if (r->>'success')::boolean then fails := fails || ('10.1 دور مخصّص مُنح إدارة المستخدمين')::text; end if;
@@ -247,6 +255,36 @@ begin
   r := api.handle('GRT_EXPRESS', jsonb_build_object('personId', pid, 'type', 'MARRIAGE', 'subject_relation', 'العضو', 'event_date', current_date::text, 'cheque_no', 'ZZ-NOT-IN-BOOK'), sa);
   select count(*) into v2 from grants.requests;
   if (r->>'success')::boolean or v2 <> v then fails := fails || format('6b.3 فشل الصرف ترك %s طلباً معلّقاً (لا رجوع كامل)', v2 - v); end if;
+
+  -- ═════ 13) القيود المرحّلة لا تُعدَّل ولا تُحذف (migration 214) ═════
+  select e.id into fid from finance.entries e where e.created_at < now() - interval '1 day'
+    and exists (select 1 from finance.lines l where l.entry_id = e.id and l.debit > 0) order by e.created_at limit 1;
+  n := n + 1;
+  begin
+    update finance.lines set debit = debit + 1 where entry_id = fid and debit > 0;
+    fails := fails || ('13.1 تعديل مبلغ سطر قيد مرحّل نجح')::text;
+  exception when others then null; end;
+  n := n + 1;
+  begin
+    insert into finance.lines(entry_id, account, debit, credit) select fid, account, 0, 0.01 from finance.lines where entry_id = fid limit 1;
+    fails := fails || ('13.2 أُضيف سطر لقيد مرحّل سابق')::text;
+  exception when others then
+    if sqlerrm not like '%مرحّل%' then fails := fails || format('13.2 رسالة رفض غير متوقعة: %s', sqlerrm); end if;
+  end;
+  n := n + 1;
+  begin
+    delete from finance.entries where id = fid;
+    fails := fails || ('13.3 حُذف قيد مرحّل')::text;
+  exception when others then null; end;
+  n := n + 1; select count(*) into v from pg_trigger where tgname in ('entries_no_truncate','lines_no_truncate','lines_guard','lines_audit','entries_stamp') and not tgisinternal;
+  if v <> 5 then fails := fails || format('13.4 مُشغّلات حماية القيود ناقصة (%s من 5)', v); end if;
+
+  -- ═════ 14) منع التحصيل خارج الصندوق للأنشطة الجديدة (migration 216) ═════
+  n := n + 1;
+  if not exists (select 1 from pg_trigger where tgname = 'bookings_direct_paid_guard' and tgrelid = 'activities.bookings'::regclass) then
+    fails := fails || ('14.1 مُشغّل bookings_direct_paid_guard مفقود')::text; end if;
+  n := n + 1; r := api.handle('ACT_PAY_BATCH', jsonb_build_object('activityId', gen_random_uuid(), 'bookingIds', '[]'::jsonb), sm);
+  if (r->>'success')::boolean then fails := fails || ('14.2 العضو العادي نفّذ تحصيلاً مجمّعاً')::text; end if;
 
   -- ═════ 7) الأمان ═════
   n := n + 1;
