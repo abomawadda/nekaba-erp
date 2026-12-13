@@ -2586,14 +2586,14 @@ const bkPPrice = p => +p.price ? (+p.full_price > +p.price ? `<s class="muted" s
 function doneTripView(a) {
   const mb = a.myBooking, closed = a.status === 'مغلق', used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0);
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
-  const sups = a.supervisors || [];
-  const fact = (i, l, v) => `<div class="dt-fact"><i>${i}</i><div><small>${l}</small><b>${v}</b></div></div>`;
+  const pd = d => esc(String(d || '').slice(0, 10).replace(/-/g, '/'));
+  const sups = a.supervisors || [], staffView = isStaff() || can('activities.manage');
   const myCard = mb ? (() => {
     const ppl = mb.people || [], cnt = f => ppl.filter(f).length;
     return `<div class="card dt-my"><div class="dt-my-h"><div><small>حجزي</small><b class="dt">${esc(mb.booking_no)}</b></div>${bkPill(mb.status)}</div>
       <div class="dt-pax">${ppl.map(p => `<div class="dt-p ${isMem(p) ? 'm' : isComp(p) ? 'c' : 'f'}"><span class="dt-av">${isMem(p) ? '👤' : isComp(p) ? '🧳' : '👪'}</span>
         <div class="dt-pn"><b>${bkPName(p.full_name)}</b><small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}${p.notes ? ' · 🎫 ' + esc(p.notes) : ''}</small></div><span class="dt-pp">${bkPPrice(p)}</span></div>`).join('')}</div>
-      <div class="dt-legend"><span class="m">عضو ${cnt(isMem)}</span><span class="f">أسرة ${cnt(p => !isMem(p) && !isComp(p))}</span><span class="c">مرافق ${cnt(isComp)}</span></div>
+      ${ppl.length > 1 ? `<div class="dt-legend">${[['m', 'عضو', cnt(isMem)], ['f', 'أسرة', cnt(p => !isMem(p) && !isComp(p))], ['c', 'مرافق', cnt(isComp)]].filter(x => x[2]).map(x => `<span class="${x[0]}">${x[1]} ${numAr(x[2])}</span>`).join('')}</div>` : ''}
       <div class="dt-sum">${+mb.subsidy ? `<div><small>قبل الدعم</small><b>${moneyM(+mb.total + +mb.subsidy)}</b></div><div class="g"><small>دعم النقابة</small><b>${moneyM(mb.subsidy)}</b></div>` : ''}<div><small>المطلوب</small><b>${moneyM(mb.total)}</b></div>
         <div class="ok"><small>المدفوع</small><b>${moneyM(bkPaidAll(mb))}</b></div>${bkRest(mb) > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${moneyM(bkRest(mb))}</b></div>` : ''}</div>
       ${+mb.direct_paid > 0 ? `<div class="muted" style="font-size:12px;margin-top:6px">منه ${moneyM(mb.direct_paid)} سُدّد مباشرة خارج صندوق النقابة.</div>` : ''}
@@ -2601,11 +2601,11 @@ function doneTripView(a) {
       <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
   })() : `<div class="card dt-none"><i>📭</i><b>لم تشارك في هذا النشاط</b><small>${closed ? 'تم تنفيذ النشاط وإغلاق الحجز' : 'انتهى النشاط'} — تابع «الأنشطة المفتوحة للحجز» لتشارك في القادم.</small><a class="btn sm" href="#/trips" style="text-decoration:none;margin-top:10px">🚌 الأنشطة المتاحة</a></div>`;
   return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
-  <div class="dt-hero"><div class="dt-badge">${closed ? '✅ تم التنفيذ · النشاط مغلق' : '✅ انتهى النشاط'}</div>
-    <h1>${esc(a.title)}</h1>${a.description ? `<p>${esc(a.description)}</p>` : ''}
-    <div class="dt-facts">${fact('📅', 'التاريخ', dt(a.start_date) + (a.end_date && a.end_date !== a.start_date ? ' — ' + dt(a.end_date) : ''))}
-      ${a.location ? fact('📍', 'الوجهة', esc(a.location)) : ''}${fact('👥', 'المشاركون', used + ' فرد')}
-      ${a.decision && govVis() ? fact('📜', 'قرار المجلس', esc(a.decision.decision_no)) : ''}</div></div>
+  <div class="dt-hero"><div class="dt-badge">${mb && mb.status !== 'ملغى' ? '✓ شاركت فيه' : '✅ انتهى النشاط'}</div>
+    <h1>${esc(a.title)}</h1>
+    <div class="dt-chips"><span>📅 <bdi>${pd(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' — ' + pd(a.end_date) : ''}</bdi></span>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}
+      ${staffView ? `<span>👥 ${numAr(used)} فرد</span>${closed ? '<span>🔒 مغلق</span>' : ''}` : ''}${a.decision && govVis() ? `<span>📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}</div></div>
+  ${a.description ? `<details class="card dt-about"><summary>ℹ️ عن النشاط</summary><p>${esc(a.description)}</p></details>` : ''}
   ${myCard}
   ${sups.length ? `<div class="card"><h2>🧑‍✈️ مشرفو الرحلة</h2><div class="dt-sups">${sups.map(x => `<span class="dt-sup">${esc(x.full_name)}</span>`).join('')}</div></div>` : ''}
   ${a.decision && a.decision.text && govVis() ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار ${esc(a.decision.decision_no)}</small><div>${esc(a.decision.text)}</div></div>` : ''}

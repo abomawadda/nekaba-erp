@@ -750,6 +750,7 @@
 :where(:root[data-theme=dark]) .act-pax.m{background:#241931}
 :where(:root[data-theme=dark]) .act-pax.f{border-color:#376249;background:#193021}
 :where(:root[data-theme=dark]) .act-pax.c{border-color:#68593a;background:#2f2818}
+:where(:root[data-theme=dark]) .dt-about summary{color:#b193d3}
 :where(:root[data-theme=dark]) .dt-my-h b{color:#cbb4e5}
 :where(:root[data-theme=dark]) .dt-p{border-inline-start:4px solid #36485d;background:#1d1526}
 :where(:root[data-theme=dark]) .dt-p.m{background:#22182e}
