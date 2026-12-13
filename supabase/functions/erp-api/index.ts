@@ -41,7 +41,9 @@ const sign = async (b: string) => createHmac('sha256', await secret()).update(b)
 async function issue(session: any) {
   const isPureStaff = session.kind === 'staff' && !session.asMember;
   const ttl = session.scope === 'update' ? 2 * 3600 : isPureStaff ? 12 * 3600 : 180 * 24 * 3600;   // العضو والمسئول الداخل برقمه الوظيفي تبقى جلسته، والإدارة المباشرة 12 ساعة منزلقة، ورابط التحديث ساعتان
-  const body = b64(JSON.stringify({ s: session, exp: Math.floor(Date.now() / 1000) + ttl }));
+  const now = Math.floor(Date.now() / 1000);
+  // la = آخر نشاط مُجدِّد للرمز؛ صلاحيات المسئول الداخل برقمه الوظيفي (asMember) تسقط بعد 12 ساعة خمول على الخادم نفسه
+  const body = b64(JSON.stringify({ s: session, exp: now + ttl, la: now }));
   return body + '.' + await sign(body);
 }
 async function verify(token: string) {
@@ -50,8 +52,10 @@ async function verify(token: string) {
   const good = Buffer.from(await sign(body)), got = Buffer.from(sig);
   if (good.length !== got.length || !timingSafeEqual(good, got)) return null;
   const t = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
-  return t.exp > Date.now() / 1000 ? t.s : null;
+  return t.exp > Date.now() / 1000 ? t : null;
 }
+const STAFF_IDLE = 12 * 3600;
+const isAsMember = (s: any) => s && s.kind === 'staff' && s.asMember;
 // الوقت المتبقي في الرمز (ثوانٍ) — لتجديد الجلسة تلقائياً ما دام المستخدم نشطاً
 function remaining(token: string) {
   try { return JSON.parse(Buffer.from(String(token).split('.')[0], 'base64url').toString('utf8')).exp - Date.now() / 1000; } catch { return 0; }
@@ -100,13 +104,21 @@ async function handle(action: string, payload: any, token: string, ip: string, u
     return { success: false, message: 'طلبات كثيرة من نفس الجهاز. حاول بعد 10 دقائق.' };
   // العمليتان العامتان لا تحتاجان جلسة (api.handle يعالجهما قبل التحقق من المستخدم)
   if (RATE[action]) return await run(action, payload, null);
-  const session = await verify(token);
+  const tok = await verify(token);
+  let session = tok ? tok.s : null;
   if (!session) return { success: false, expired: true, message: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' };
+  // المسئول الداخل برقمه الوظيفي: جلسته 180 يوماً كعضو فقط؛ بعد 12 ساعة بلا نشاط تُنزع صلاحيات الإدارة (ومنها المالية) على الخادم
+  // ويُعاد إصدار رمزه كجلسة عضو، ولا تعود الصلاحيات إلا بدخول الإدارة من جديد
+  let downgraded = false;
+  if (isAsMember(session) && session.mo !== '1' && Date.now() / 1000 - (+tok.la || 0) > STAFF_IDLE) {
+    session = { ...session, mo: '1' }; downgraded = true;   // mo=1: الخادم يُسقط الأدوار الإدارية (ترحيل 213)
+  }
   const res = await run(action, payload, session);
   // تغيير كلمة المرور / تفعيل التحقق بخطوتين / الخروج من الأجهزة الأخرى: جلسة جديدة لهذا الجهاز فقط
-  if (res && res.success && res.session && (action === 'CHANGE_PASSWORD' || action.startsWith('SEC_'))) { res.token = await issue(res.session); }
-  // جلسة منزلقة: الإدارة المباشرة تنتهي بعد 12 ساعة خمول ويُجدَّد الرمز بعد ساعة؛ العضو والمسئول الداخل برقمه الوظيفي يُجدَّد بعد 10 أيام
-  else if (res && !res.expired && session.scope !== 'update' && remaining(token) < (session.kind === 'staff' && !session.asMember ? 11 * 3600 : 170 * 24 * 3600)) { res.token = await issue(session); }
+  if (res && res.success && res.session && (action === 'CHANGE_PASSWORD' || action.startsWith('SEC_'))) { res.token = await issue(session.mo === '1' ? { ...res.session, mo: '1' } : res.session); }
+  // جلسة منزلقة: الإدارة المباشرة تنتهي بعد 12 ساعة خمول ويُجدَّد الرمز بعد ساعة؛ المسئول الداخل برقمه الوظيفي يُجدَّد كل ساعة نشاط (لتحديث la)، والعضو بعد 10 أيام
+  else if (res && !res.expired && session.scope !== 'update' && (downgraded || (isAsMember(session) ? Date.now() / 1000 - (+tok.la || 0) > 3600
+    : remaining(token) < (session.kind === 'staff' ? 11 * 3600 : 170 * 24 * 3600)))) { res.token = await issue(session); }
   if (res) delete res.session;
   return res;
 }
