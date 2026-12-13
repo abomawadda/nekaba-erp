@@ -753,6 +753,7 @@
 :where(:root[data-theme=dark]) .bk-ph{background:#21182e;border:1px solid #3d2c4f}
 :where(:root[data-theme=dark]) .bk-ph em{color:#e7cf9f}
 :where(:root[data-theme=dark]) .bk-st{color:#b193d3;background:#281c36}
+:where(:root[data-theme=dark]) .dt-sum .was{background:#2c1717;border-color:#593232}
 :where(:root[data-theme=dark]) .dt-about summary{color:#b193d3}
 :where(:root[data-theme=dark]) .dt-my-h b{color:#cbb4e5}
 :where(:root[data-theme=dark]) .dt-p{border-inline-start:4px solid #36485d;background:#1d1526}

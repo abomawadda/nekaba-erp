@@ -12,7 +12,7 @@ function tripsView() {
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;min-width:180px">🚌 الأنشطة والرحلات</h2>
         <a class="btn sm sec" href="#/mytrips" style="text-decoration:none">🎫 حجوزاتي</a>
-        ${mgr ? '<button class="btn sm" data-act="actNew">+ نشاط جديد</button>' : ''}
+        ${mgr ? '<button class="btn sm sec" data-act="actBooksTerm">📚 نشاط ترم كتب</button><button class="btn sm" data-act="actNew">+ نشاط جديد</button>' : ''}
       </div>
       ${all.length > 1 ? `<div class="fchips" style="margin-top:10px">
         <button class="fchip ${!f.st ? 'on' : ''}" data-actst="">الكل (${numAr(all.length)})</button>
