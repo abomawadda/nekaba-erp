@@ -1870,6 +1870,31 @@ function bindPage(gridOnly) {
     if (!ok) return;
     actDo(b, 'ACT_INVITEE_DEL', { id: b.dataset.id }, () => 'تم حذف المدعو ✓');
   });
+  on('actPayBatch', () => {
+    const a = S.trip, due = (S.actBk || []).filter(bkDue);
+    openModal(`<h3>🧾 تحصيل مجمّع — إيصال قبض واحد</h3>
+      <p class="muted">اختر الحجوزات وعدّل المبلغ عند الحاجة؛ يصدر إيصال قبض مرقّم واحد بأسماء الأعضاء وقيد واحد بالصندوق.</p>
+      <div class="pb-list" style="max-height:55vh;overflow:auto">${due.map(b => `<label class="row" style="gap:8px;align-items:center;margin:4px 0">
+        <input type="checkbox" data-pb="${b.id}"><span style="flex:1"><b>${esc(b.person.full_name)}</b> <small class="muted">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</small></span>
+        <input type="number" step="0.01" min="0" style="width:100px" data-pba="${b.id}" value="${(+b.total - +b.paid).toFixed(2)}"></label>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm sec" type="button" data-pball>تحديد الكل</button><b style="flex:1;text-align:center" id="pbTot">0</b>
+      <button class="btn gold" type="button" data-pbgo>تحصيل وإصدار الإيصال</button></div>`, m => {
+      const sel = () => [...m.querySelectorAll('[data-pb]:checked')].map(c => ({ bookingId: c.dataset.pb, amount: +m.querySelector(`[data-pba="${c.dataset.pb}"]`).value }));
+      const upd = () => { m.querySelector('#pbTot').textContent = money(sel().reduce((t, x) => t + x.amount, 0)); };
+      m.querySelectorAll('input').forEach(i => i.oninput = i.onchange = upd);
+      m.querySelector('[data-pball]').onclick = () => { m.querySelectorAll('[data-pb]').forEach(c => c.checked = true); upd(); };
+      m.querySelector('[data-pbgo]').onclick = async e => {
+        const items = sel(); if (!items.length) return toast('اختر حجزاً واحداً على الأقل', true);
+        const ok = await uiConfirm({ title: 'تأكيد التحصيل المجمّع', msg: `تحصيل ${money(items.reduce((t, x) => t + x.amount, 0))} ج.م من ${items.length} حجز بإيصال واحد؟`, okText: 'تحصيل' });
+        if (!ok) return;
+        const r = await busy(e.target, () => call('ACT_PAY_BATCH', { activityId: a.id, items }));
+        if (!r.success) return toast(r.message, true);
+        const byId = Object.fromEntries(due.map(b => [b.id, b]));
+        const rows = items.map(x => ({ name: byId[x.bookingId].person.full_name, job: byId[x.bookingId].person.job_id, no: byId[x.bookingId].booking_no, amount: x.amount }));
+        closeModal(); toast('اتحصّل — إيصال ' + r.receipt_no); await render(); printDoc(batchReceiptHTML(a, r, rows));
+      };
+    });
+  });
   on('bkPay', async b => {
     const amt = await uiPrompt({ title: 'تحصيل اشتراك حجز رحلة', msg: 'أدخل المبلغ المحصّل من العضو لإصدار سند قبض رسمي:', label: 'المبلغ المحصّل (ج.م)', kind: 'amount', value: b.dataset.rest, okText: 'تحصيل وإصدار إيصال' });
     if (!amt) return;

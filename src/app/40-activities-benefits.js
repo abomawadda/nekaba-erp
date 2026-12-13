@@ -177,7 +177,7 @@ function actAdminView() {
     <tr class="act-det" id="bkd-${b.id}" hidden><td colspan="10"><div class="act-paxs">${(b.people || []).map(p => pax(b, p)).join('')}</div>
       ${+b.direct_paid > 0 || +b.refunded ? `<div class="muted" style="margin-top:6px">${+b.direct_paid > 0 ? 'محصّل خارج الصندوق ' + money(b.direct_paid) : ''}${+b.refunded ? ' · مردود ' + money(b.refunded) : ''}</div>` : ''}
       ${(b.people || []).length > 1 && b.status !== 'ملغى' ? `<div class="row" style="margin-top:8px;gap:6px"><button class="btn sm sec" data-act="famLink" data-id="${b.id}">👨‍👩‍👧 ربط الأسرة${(b.people || []).some(famPh) ? ` (${numAr((b.people || []).filter(famPh).length)} غير مربوط)` : ' ✓'}</button></div>` : ''}
-      ${lock ? '' : `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${b.status !== 'ملغى' ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button><button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
+      ${lock ? '' : `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${b.status !== 'ملغى' ? `${isHistAct(a) ? `<button class="btn sm sec" data-act="bkDirectPay" data-id="${b.id}" data-val="${+b.direct_paid || 0}">💵 تحصيل خارج الصندوق</button>` : ''}<button class="btn sm sec" data-act="bkCompAdd" data-id="${b.id}">+ مرافق</button>` : ''}
         ${!isArchiveAct(a) && ['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total && can('treasury.receipt') ? `<button class="btn sm" data-act="bkPay" data-id="${b.id}" data-rest="${(+b.total - +b.paid).toFixed(2)}">تحصيل</button>` : ''}
         ${['بانتظار السداد', 'مؤكد', 'قائمة انتظار'].includes(b.status) ? `<button class="btn sm bad" data-act="bkCancel" data-id="${b.id}">إلغاء الحجز</button>` : ''}</div>`}</td></tr>`).join('');
   return `<a href="#/trip/${a.id}" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ صفحة النشاط</a>
@@ -201,6 +201,7 @@ function actAdminView() {
       <button class="btn sm sec" data-act="actSeats">💺 توزيع الكراسي</button>
       <button class="btn sm sec" data-act="actInvAdd">🎖️ مدعو للحفل</button>
       <button class="btn sm sec" data-act="actBulkBen">📋 كشف الأعضاء ومزاياهم</button>
+      ${!isArchiveAct(a) && can('treasury.receipt') && items.some(bkDue) ? '<button class="btn sm gold" data-act="actPayBatch">🧾 تحصيل مجمّع</button>' : ''}
       ${['الحجز مفتوح', 'الحجز مقفول'].includes(a.status) ? '<button class="btn sm gold" data-act="actClose">إقفال بعد الرحلة</button>' : ''}
       ${!['انتهى', 'مغلق', 'ملغى'].includes(a.status) ? '<button class="btn sm sec" data-act="actCancelAll">إلغاء النشاط</button>' : ''}
       <span class="sp" style="flex:1"></span><button class="btn sm bad" data-act="actDelete">🗑️ حذف</button></div>`}
@@ -217,6 +218,22 @@ function actAdminView() {
     ${items.length ? `<div class="tbl-wrap"><table class="ed-tbl actbk-tbl"><thead><tr><th class="c">#</th><th>العضو / الحجز</th><th class="c">عضو</th><th class="c">أسرة</th><th class="c">مرافق</th><th class="n">المطلوب</th><th class="n">المدفوع</th><th class="n">الدعم</th><th class="c">الحالة</th><th></th></tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><th colspan="2">الإجمالي</th><th class="c" colspan="3">${tot.n} فرد</th><th class="n">${money(tot.req)}</th><th class="n">${money(tot.paid)}</th><th class="n">${money(tot.sub)}</th><th colspan="2"></th></tr></tfoot></table></div>
       <div class="muted" style="font-size:12px;margin-top:4px">اضغط على أي حجز لعرض أفراده${lock ? '' : ' وأدواته'}.</div>` : '<div class="empty">لا حجوزات بعد</div>'}</div>`;
+}
+// التحصيل خارج الصندوق للأنشطة التاريخية فقط (قبل 13-12-2026) — الجديدة بإيصال قبض مرقّم (ترحيل 216)
+const isHistAct = a => !!(a && a.start_date && String(a.start_date).slice(0, 10) < '2026-12-13');
+const bkDue = b => ['بانتظار السداد', 'مؤكد'].includes(b.status) && +b.paid < +b.total;
+// إيصال قبض مجمّع بأسماء الأعضاء
+function batchReceiptHTML(a, r, rows) {
+  const body = `<table class="ed-tbl"><thead><tr><th style="width:30px">م</th><th style="width:70px">الوظيفي</th><th>العضو</th><th style="width:110px">رقم الحجز</th><th style="width:90px">المبلغ</th></tr></thead>
+    <tbody>${rows.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="c"><b dir="ltr">${esc(x.job || '')}</b></td><td class="nm"><b>${esc(x.name)}</b></td>
+      <td class="c dt">${esc(x.no)}</td><td class="n">${money(x.amount)}</td></tr>`).join('')}
+    <tr><td colspan="4" class="c"><b>الإجمالي</b></td><td class="n"><b>${money(r.total)}</b></td></tr></tbody></table>
+    <div style="margin-top:8px"><b>المبلغ بالحروف:</b> ${esc(tafqeet(+r.total))}</div>`;
+  return erpDoc({ kind: 'إيصال قبض مجمّع', code: 'RCPT', refLbl: 'رقم الإيصال', refNo: r.receipt_no, date: todayEg(),
+    ctrl: [['النشاط', a.code || ''], ['عدد الحجوزات', numAr(rows.length)]],
+    title: 'إيصال قبض مجمّع — اشتراكات ' + esc(a.title || ''), sub: esc(a.location || ''), body,
+    status: 'محصّل ' + money(r.total) + ' ج.م', statusCls: 'ok',
+    sigCols: s => [['المستلم (أمين الصندوق)', s.treasurer || ''], ['رئيس اللجنة النقابية', s.chair]] });
 }
 const isArchiveAct = a => !!(a && String(a.description || '').includes('[أرشيفي]'));
 const stripArchTag = s => String(s || '').replace(/\s*\[أرشيفي\]\s*/g, '').trim();
