@@ -3,6 +3,10 @@ on:
   pull_request:
   push:
     branches: [main]
+# اختبارات الانحدار تعمل على القاعدة الحيّة (بتراجع)؛ تشغيل واحد في كل مرة يمنع تزاحم الأقفال
+concurrency:
+  group: ci-live-db
+  cancel-in-progress: false
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -36,6 +40,4 @@ jobs:
         run: |
           if [ -z "$DB_URL" ]; then echo "::notice::تخطّي: أضف السر SUPABASE_DB_URL لتفعيل اختبارات الانحدار"; exit 0; fi
           command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client >/dev/null
-          out=$(psql "$DB_URL" -X -q -f tests/sql/regression.sql 2>&1 || true)
-          echo "$out"
-          echo "$out" | grep -q 'نجحت كل الاختبارات' || { echo "::error::فشلت اختبارات الانحدار"; exit 1; }
+          ./tools/run_regression.sh
