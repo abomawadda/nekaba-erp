@@ -3030,6 +3030,8 @@ function dvbPriorityList() {
       <div class="dva2">${x.booked ? '<span class="dvp pg">محجوز له ✓</span>' : `<button class="btn sm" data-act="dvbProxy" data-job="${esc(x.person.job_id || '')}">حجز له</button>`}
         <button class="btn sm sec" data-act="dvbContact" data-pid="${x.person.id}">تسجيل تواصل</button></div></div>`).join('') || '<div class="empty">لا يوجد أعضاء لهم أولوية حالياً</div>'}</div>`;
 }
+// مدير المنظومة (SYS_ADMIN): أدوات الحذف النهائي في مرحلة الاختبار
+const isSysAdmin = () => ((S.me || {}).roles || []).includes('SYS_ADMIN');
 function dvbAdminView() {
   const offers = S.dvbAdm || [], f = S.dvbOffer && offers.find(o => o.id === S.dvbOffer.id);
   if (f) S.dvbOffer = f;
@@ -3056,7 +3058,8 @@ function dvbAdminView() {
         ${o.status === 'مسودة' ? `<button class="btn sm gold" data-act="dvbStatus" data-s="مفتوح للحجز" data-id="${o.id}">نشر وفتح الحجز</button>` : ''}
         ${o.status === 'مفتوح للحجز' ? `<button class="btn sm gold" data-act="dvbStatus" data-s="مرحلة التأكيد" data-id="${o.id}">غلق الحجز وبدء التأكيد</button>` : ''}
         ${o.status === 'مرحلة التأكيد' ? `<button class="btn sm sec" data-act="dvbOfferDoc" data-k="calls" data-id="${o.id}">📞 كشف الاتصالات</button><button class="btn sm sec" data-act="dvbOfferDoc" data-k="vendor" data-id="${o.id}">🏭 طلبية الشركة</button><button class="btn sm sec" data-act="dvbOfferDoc" data-k="delivery" data-id="${o.id}">✍️ كشف التسليم</button><button class="btn sm sec" data-act="dvbStatus" data-s="منتهٍ" data-id="${o.id}">إقفال العرض</button>` : ''}
-        ${o.status === 'منتهٍ' ? `<button class="btn sm sec" data-act="dvbOfferDoc" data-k="summary" data-id="${o.id}">📊 التقرير الختامي</button>` : ''}</div></div>`).join('')}
+        ${o.status === 'منتهٍ' ? `<button class="btn sm sec" data-act="dvbOfferDoc" data-k="summary" data-id="${o.id}">📊 التقرير الختامي</button>` : ''}
+        ${isSysAdmin() ? `<button class="btn sm bad" data-act="dvbPurge" data-id="${o.id}" title="لمدير المنظومة: حذف العرض بكل طلباته وإشعاراته">🗑️ حذف نهائي</button>` : ''}</div></div>`).join('')}
     ${f ? dvbOfferDetail(f) : ''}`;
 }
 function dvbRepRows() {
@@ -3281,6 +3284,14 @@ ADM.bind.bindDvb = function ({ app, on, refresh, run, setQty }) {
       <label class="f"><span>ملاحظة</span><input class="input" name="note"></label><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, m => {
       m.querySelector('form').onsubmit = async e => { e.preventDefault(); const r = await call('DVB_CONTACT', { personId: b.dataset.pid, offerId: S.dvbOffer && S.dvbOffer.id, ...formData(e.target) });
         if (!r.success) return toast(r.message, true); closeModal(); toast('تم الحفظ ✓'); softRender(); }; }));
+  // حذف عرض نهائياً بكل طلباته وإشعاراته (مدير المنظومة؛ مرحلة الاختبار) — التأكيد بكتابة اسم العرض، والخادم يرفض إن وُجد أثر مالي
+  on('dvbPurge', async b => { const o = (S.dvbAdm || []).find(x => x.id === b.dataset.id); if (!o) return;
+    const n = o.items.reduce((a, i) => a + (+i.booked || 0) + (+i.waiting || 0), 0);
+    const v = await uiPrompt({ title: '🗑️ حذف العرض نهائياً', tone: 'bad', okText: 'حذف نهائي', label: 'اكتب اسم العرض للتأكيد',
+      msg: `سيُحذف «${o.title}» وأجهزته وكل طلبات الموظفين فيه${n ? ` (${numAr(n)} طلب نشط على الأقل)` : ''} وإشعاراتهم، ولن يظهر لهم بعد ذلك. لا يمكن التراجع (تبقى لقطة في سجل التدقيق).` });
+    if (v == null) return;
+    const r = await busy(b, () => call('DVB_OFFER_PURGE', { offerId: o.id, confirm: v })); if (!r.success) return toast(r.message, true);
+    S.dvbOffer = null; toast(`حُذف العرض ✓ (${numAr(r.requests)} طلب · ${numAr(r.notifications)} إشعار)`); softRender(); });
   on('dvbOffer', b => { const o = (S.dvbAdm || []).find(x => x.id === b.dataset.id);
     openModal(dvbOfferForm(o), m => { const get = dvbOfferBind(m.querySelector('form')); m.querySelector('form').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
       try { Object.assign(d, get()); } catch (x) { return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; }

@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '8cdf134a19b5';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '74686a963bc8';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -2624,6 +2624,52 @@ function myBookingCard(b, a) {
 }
 // مقعد «فرد أسرة N» لم يُربط بعد بفرد مسجّل في ملف العضو
 const famPh = p => !p.family_member_id && /^فرد أسرة \d+$/.test(p.full_name || '');
+// ───────── شاشة الأنشطة للعضو (#/trips): مفتوحة للحجز · شاركت فيها (تفاصيل بالضغط) · سابقة لم أشارك فيها (اسم وتاريخ فقط) ─────────
+function memberActsView() {
+  const today = new Date().toISOString().slice(0, 10), acts = S.acts || [];
+  const bkOf = {}; (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity).forEach(b => { bkOf[b.activity.id] = b; });
+  const mine = acts.filter(a => bkOf[a.id] || a.myStatus);
+  const open = acts.filter(a => a.status === 'الحجز مفتوح' && !actIsPast(a)).sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
+  const soon = acts.filter(a => !actIsPast(a) && !open.includes(a) && !mine.includes(a) && !['ملغى', 'مسودة'].includes(a.status));
+  const missed = acts.filter(a => actIsPast(a) && !mine.includes(a) && a.status !== 'ملغى').sort((a, b) => String(b.start_date).localeCompare(String(a.start_date)));
+  const mineSorted = [...mine].sort((a, b) => (actIsPast(a) - actIsPast(b)) || (actIsPast(a) ? String(b.start_date).localeCompare(String(a.start_date)) : String(a.start_date).localeCompare(String(b.start_date))));
+  const n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
+  const day = d => `<div class="ma-day"><b>${+String(d || '').slice(8, 10) || '—'}</b><span>${ACT_MON_M[+String(d || '').slice(5, 7) - 1] || ''}</span><small dir="ltr">${String(d || '').slice(0, 4)}</small></div>`;
+  const left = a => { if (!a.booking_close) return ''; const ms = new Date(a.booking_close) - Date.now(); if (ms <= 0) return '';
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return `<span class="ma-tag warn">⏳ ${d ? `باقي ${numAr(d)} يوم` : `باقي ${numAr(h || 1)} ساعة`} على غلق الحجز</span>`; };
+  const openCard = a => { const used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0), pct = +a.capacity ? Math.min(100, Math.round(used / a.capacity * 100)) : 0, b = bkOf[a.id];
+    return `<div class="ma-open" data-trip="${a.id}">${day(a.start_date)}
+      <div class="ma-body"><div class="ma-kind">${esc(a.kind || 'نشاط')}</div><h3>${esc(a.title)}</h3>
+        <div class="ma-meta">${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}${a.end_date && a.end_date !== a.start_date ? `<span>🗓️ حتى ${dt(a.end_date)}</span>` : ''}</div>
+        <div class="ma-tags">${a.memberPrice != null ? `<span class="ma-tag ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${left(a)}</div>
+        ${+a.capacity ? `<div class="ma-seat"><i><em style="width:${pct}%"></em></i><small>${+a.seatsLeft ? `${numAr(a.seatsLeft)} مقعد متاح من ${numAr(a.capacity)}` : 'اكتمل العدد — سجّل في قائمة الانتظار'}</small></div>` : ''}
+        <div class="ma-cta">${b || a.myStatus ? `<span class="ma-booked">✓ حجزت — ${esc((b && b.status) || a.myStatus)}</span><span class="ma-go">التفاصيل ‹</span>` : '<span class="btn sm gold">احجز الآن ‹</span>'}</div></div></div>`; };
+  const mineItem = a => { const b = bkOf[a.id], past = actIsPast(a), ppl = (b && b.people) || [];
+    const need = b ? +b.total || 0 : 0, pd = b ? bkPaidAll(b) : 0, rest = b ? bkRest(b) : 0;
+    return `<details class="ma-mine${past ? ' past' : ''}"><summary>${day(a.start_date)}
+        <div class="ma-sum"><small>${past ? '✓ شاركت' : '● حجز قادم'}</small><b>${esc(a.title)}</b>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}</div>
+        ${bkPill(past && ((b && b.status) || a.myStatus) !== 'ملغى' ? 'شاركت ✓' : (b && b.status) || a.myStatus)}<i class="ma-car">▾</i></summary>
+      <div class="ma-det">${b ? `
+        <div class="ma-kv"><span>رقم الحجز</span><b class="dt" dir="rtl" style="unicode-bidi:plaintext">${esc(b.booking_no)}</b></div>
+        <div class="ma-kv"><span>التاريخ</span><b>${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' — ' + dt(a.end_date) : ''}</b></div>
+        ${ppl.length ? `<div class="ma-ppl">${ppl.map(p => `<span>${bkPName(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}</small></span>`).join('')}</div>` : ''}
+        <div class="ma-money"><div><small>المطلوب</small><b>${n0(need)}</b></div>${+b.subsidy ? `<div class="g"><small>دعم النقابة</small><b>${n0(b.subsidy)}</b></div>` : ''}<div class="ok"><small>المدفوع</small><b>${n0(pd)}</b></div>${rest > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${n0(rest)}</b></div>` : ''}</div>`
+        : `<div class="muted">التفاصيل في صفحة النشاط.</div>`}
+        <a class="btn sm sec" href="#/trip/${a.id}" style="text-decoration:none">صفحة النشاط ‹</a></div></details>`; };
+  const byYear = {}; missed.forEach(a => { const y = String(a.start_date || '').slice(0, 4) || '—'; (byYear[y] = byYear[y] || []).push(a); });
+  return `<div class="tkh ma-hero"><div class="tkh-bg"></div>
+      <div class="tkh-top"><span class="tkh-ic">🚌</span><div><h2>الأنشطة والرحلات</h2><small>احجز لك ولأسرتك، وتابع ما شاركت فيه</small></div></div>
+      <div class="tkh-ks"><div><b>${numAr(open.length)}</b><small>مفتوح للحجز</small></div><div><b>${numAr(mine.length)}</b><small>شاركت فيه</small></div><div><b>${numAr(missed.length)}</b><small>نشاط سابق</small></div></div>
+      <a class="ma-hlink" href="#/mytrips">🎫 حجوزاتي والسداد ‹</a></div>
+    <div class="act-sec"><h3>🟢 مفتوحة للحجز الآن <small>${numAr(open.length)}</small></h3>
+      ${open.length ? `<div class="ma-grid">${open.map(openCard).join('')}</div>` : '<div class="tk-empty"><i>🧭</i><b>لا توجد أنشطة مفتوحة للحجز حالياً</b><small class="muted">هيوصلك إشعار أول ما يتفتح حجز جديد</small></div>'}
+      ${soon.length ? `<div class="ma-soon"><b>قريباً</b>${soon.map(a => `<span data-trip="${a.id}">${esc(a.title)} <small>${dt(a.start_date)}</small></span>`).join('')}</div>` : ''}</div>
+    <div class="act-sec"><h3>🎫 أنشطة شاركت فيها <small>${numAr(mine.length)}</small></h3>
+      ${mineSorted.map(mineItem).join('') || '<div class="tk-empty"><i>🌱</i><b>لم تشترك في أي نشاط بعد</b><small class="muted">اختار من الأنشطة المفتوحة فوق</small></div>'}</div>
+    ${missed.length ? `<div class="act-sec"><h3>🗓️ أنشطة سابقة <small>${numAr(missed.length)}</small></h3>
+      <div class="ma-past">${Object.keys(byYear).sort().reverse().map(y => `<div class="ma-yr"><em>${esc(y)}</em><ul>${byYear[y].map(a => `<li><span>${esc(a.title)}</span><time>${dt(a.start_date)}</time></li>`).join('')}</ul></div>`).join('')}</div></div>` : ''}`;
+}
+const ACT_MON_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function myTripsView() {
   const all = (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity);
   const past = all.filter(b => actIsPast(b.activity)), cur = all.filter(b => !past.includes(b));
@@ -4187,7 +4233,14 @@ async function render() {
     if (!S.hist || Date.now() - (S.histAt || 0) > 60000) { const r = await call('MY_HISTORY'); S.hist = r.success ? r.items : []; S.histAt = Date.now(); } body = historyView();
   }
   else if (h.startsWith('#/profadmin')) { const r = await admRoute('profadmin', h, app); if (!r) return; ({ title, body } = r); }
-  else if (h.startsWith('#/trips')) { const r = await admRoute('trips', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/trips')) {
+    if (isStaff() || can('activities.manage')) { const r = await admRoute('trips', h, app); if (!r) return; ({ title, body } = r); }
+    else {   // العضو: شاشته في حزمة العضو (مفتوحة للحجز · شاركت فيها · سابقة)
+      title = 'الأنشطة والرحلات'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+      const [r, bk] = await Promise.all([call('ACT_LIST'), call('ACT_MY_BOOKINGS')]);
+      S.acts = r.success ? r.items : []; S.myBk = bk.success ? bk.items : []; body = memberActsView();
+    }
+  }
   else if (h.startsWith('#/ntfadmin')) { const r = await admRoute('ntfadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/boardvote')) {
     title = 'التصويت الإلكتروني للمجلس'; const id = h.split('/')[2] || '';
