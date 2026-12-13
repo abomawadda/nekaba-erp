@@ -18,7 +18,8 @@ begin
 
   bud := api.handle_reports('REP_BUDGET', jsonb_build_object('year', y::text), a);
   select sum((x->>'actual')::numeric) into w from jsonb_array_elements(bud->'report'->'items') x where x->>'type' like 'مصروف%';
-  select sum(l.debit-l.credit) into v from finance.lines l join finance.entries e on e.id = l.entry_id where l.account like '5%' and e.entry_date between fr::date and tt::date;
+  select sum(l.debit-l.credit) into v from finance.lines l join finance.entries e on e.id = l.entry_id where l.account like '5%' and e.entry_date between fr::date and tt::date
+    and finance.entry_is_effective(e.id);   -- الشيك الملغى وقيد عكسه مستبعدان معاً (يُحسب الإلغاء في سنة الشيك)
   if coalesce(w,0) <> coalesce(v,0) then raise exception 'FAIL الفعلي في الموازنة % ≠ القيود %', w, v; end if;
 
   ops := api.ops_statement(jsonb_build_object('from',fr,'to',tt,'account','1102'));
