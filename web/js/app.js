@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '74686a963bc8';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = 'd06d41512c10';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -2574,7 +2574,7 @@ function tripView() {
   if (['انتهى', 'مغلق'].includes(a.status)) return doneTripView(a);
   const mb = a.myBooking, fam = (S.me.profile && S.me.profile.family) || [];
   const prices = (a.prices || []).map(p => kvh(`${esc(p.label)} <small class="muted">(${esc(p.applies_to)}${p.max_age != null ? ' حتى ' + p.max_age + ' سنة' : ''}${p.takes_seat ? '' : ' · بدون كرسي'})</small>`,
-    p.applies_to !== 'المرافق' && a.eligible !== false && +p.member_price < +p.full_price ? `${moneyM(p.member_price)} <s class="muted">${moneyM(p.full_price)}</s>` : moneyM(p.full_price))).join('');
+    p.applies_to !== 'المرافق' && a.eligible !== false && +p.member_price < +p.full_price ? `${moneyM(p.member_price)} <s class="was" title="السعر قبل دعم النقابة">${moneyM(p.full_price)}</s>` : moneyM(p.full_price))).join('');
   const pol = (mb ? mb.cancelPolicy : a.cancel_policy) || [];
   return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
   <div class="card"><h2>🚌 ${esc(a.title)}<span class="sp"></span><span class="pill">${esc(a.status)}</span></h2>
@@ -2602,21 +2602,26 @@ function tripView() {
 const bkPaidAll = b => (+b.paid || 0) + (+b.direct_paid || 0);
 const bkRest = b => Math.max(0, (+b.total || 0) - bkPaidAll(b));
 const bkPName = n => /^(فرد أسرة|مرافق) \d+$/.test(n || '') ? `<span class="muted">${esc(n.replace(/ \d+$/, ''))} — غير مسجّل الاسم</span>` : esc(n);
-const bkPPrice = p => +p.price ? (+p.full_price > +p.price ? `<s class="muted" style="font-size:.85em">${moneyM(p.full_price)}</s> ` : '') + moneyM(p.price) : '<em>معفى</em>';
+const bkPPrice = p => +p.price ? (+p.full_price > +p.price ? `<s class="was" title="السعر قبل دعم النقابة">${moneyM(p.full_price)}</s> ` : '') + moneyM(p.price) : '<em>معفى</em>';
+// أفراد الحجز وماليّاته — مشتركة بين صفحة النشاط و«شاركت فيها» حتى تتطابق الأرقام والأسماء
+function bkPaxSum(mb) {
+  const ppl = mb.people || [], cnt = f => ppl.filter(f).length;
+  const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
+  return `<div class="dt-pax">${ppl.map(p => `<div class="dt-p ${isMem(p) ? 'm' : isComp(p) ? 'c' : 'f'}"><span class="dt-av">${isMem(p) ? '👤' : isComp(p) ? '🧳' : '👪'}</span>
+        <div class="dt-pn"><b>${bkPName(p.full_name)}</b><small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}${p.notes ? ' · 🎫 ' + esc(p.notes) : ''}</small></div><span class="dt-pp">${bkPPrice(p)}</span></div>`).join('')}</div>
+      ${ppl.length > 1 ? `<div class="dt-legend">${[['m', 'عضو', cnt(isMem)], ['f', 'أسرة', cnt(p => !isMem(p) && !isComp(p))], ['c', 'مرافق', cnt(isComp)]].filter(x => x[2]).map(x => `<span class="${x[0]}">${x[1]} ${numAr(x[2])}</span>`).join('')}</div>` : ''}
+      <div class="dt-sum">${+mb.subsidy ? `<div class="was"><small>قبل الدعم</small><b>${moneyM(+mb.total + +mb.subsidy)}</b></div><div class="g"><small>دعم النقابة</small><b>${moneyM(mb.subsidy)}</b></div>` : ''}<div><small>المطلوب</small><b>${moneyM(mb.total)}</b></div>
+        <div class="ok"><small>المدفوع</small><b>${moneyM(bkPaidAll(mb))}</b></div>${bkRest(mb) > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${moneyM(bkRest(mb))}</b></div>` : ''}</div>
+      ${+mb.direct_paid > 0 ? `<div class="muted" style="font-size:12px;margin-top:6px">منه ${moneyM(mb.direct_paid)} سُدّد مباشرة خارج صندوق النقابة.</div>` : ''}`;
+}
 function doneTripView(a) {
   const mb = a.myBooking, closed = a.status === 'مغلق', used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0);
-  const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
   const pd = d => esc(String(d || '').slice(0, 10).replace(/-/g, '/'));
   const sups = a.supervisors || [], staffView = isStaff() || can('activities.manage');
   const myCard = mb ? (() => {
-    const ppl = mb.people || [], cnt = f => ppl.filter(f).length;
+    const ppl = mb.people || [];
     return `<div class="card dt-my"><div class="dt-my-h"><div><small>حجزي</small><b class="dt">${esc(mb.booking_no)}</b></div>${bkPill(mb.status)}</div>
-      <div class="dt-pax">${ppl.map(p => `<div class="dt-p ${isMem(p) ? 'm' : isComp(p) ? 'c' : 'f'}"><span class="dt-av">${isMem(p) ? '👤' : isComp(p) ? '🧳' : '👪'}</span>
-        <div class="dt-pn"><b>${bkPName(p.full_name)}</b><small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}${p.notes ? ' · 🎫 ' + esc(p.notes) : ''}</small></div><span class="dt-pp">${bkPPrice(p)}</span></div>`).join('')}</div>
-      ${ppl.length > 1 ? `<div class="dt-legend">${[['m', 'عضو', cnt(isMem)], ['f', 'أسرة', cnt(p => !isMem(p) && !isComp(p))], ['c', 'مرافق', cnt(isComp)]].filter(x => x[2]).map(x => `<span class="${x[0]}">${x[1]} ${numAr(x[2])}</span>`).join('')}</div>` : ''}
-      <div class="dt-sum">${+mb.subsidy ? `<div><small>قبل الدعم</small><b>${moneyM(+mb.total + +mb.subsidy)}</b></div><div class="g"><small>دعم النقابة</small><b>${moneyM(mb.subsidy)}</b></div>` : ''}<div><small>المطلوب</small><b>${moneyM(mb.total)}</b></div>
-        <div class="ok"><small>المدفوع</small><b>${moneyM(bkPaidAll(mb))}</b></div>${bkRest(mb) > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${moneyM(bkRest(mb))}</b></div>` : ''}</div>
-      ${+mb.direct_paid > 0 ? `<div class="muted" style="font-size:12px;margin-top:6px">منه ${moneyM(mb.direct_paid)} سُدّد مباشرة خارج صندوق النقابة.</div>` : ''}
+      ${bkPaxSum(mb)}
       ${ppl.length > 1 ? `<button class="btn sec block" style="margin-top:12px" data-act="famLink" data-id="${mb.id}">👨‍👩‍👧 ربط أفراد أسرتي بالحجز${ppl.some(famPh) ? ` <small>(${numAr(ppl.filter(famPh).length)} غير مربوط)</small>` : ''}</button>` : ''}
       <button class="btn sec block" style="margin-top:8px" data-act="bkPrint">🖨️ طباعة إيصال الحجز</button></div>`;
   })() : `<div class="card dt-none"><i>📭</i><b>لم تشارك في هذا النشاط</b><small>${closed ? 'تم تنفيذ النشاط وإغلاق الحجز' : 'انتهى النشاط'} — تابع «الأنشطة المفتوحة للحجز» لتشارك في القادم.</small><a class="btn sm" href="#/trips" style="text-decoration:none;margin-top:10px">🚌 الأنشطة المتاحة</a></div>`;
@@ -2677,8 +2682,7 @@ function memberActsView() {
         <div class="ma-sum">${past ? '' : '<small>📚 حجز كتب جارٍ</small>'}<b>${esc(a.title)}</b><span>${numAr(+mb.books || 0)} كتاب · استلمت ${numAr(+mb.delivered || 0)}${+mb.remaining && !past ? ` <em class="ma-due">متبقٍ ${numAr(+mb.remaining)} كتاب</em>` : ''}</span></div><i class="ma-car">▾</i></summary>
       <div class="ma-det">${booksSum(mb)}${booksPhases(mb)}
         <div class="ma-acts"><a class="btn sm sec" href="#/trip/${a.id}" style="text-decoration:none">صفحة المبادرة ‹</a>${booksBtn('📚 منصة الكتب ‹', 'sec')}</div></div></details>`; };
-  const mineItem = a => { if (a.books) return booksMine(a); const b = bkOf[a.id], past = actIsPast(a), ppl = (b && b.people) || [];
-    const need = b ? +b.total || 0 : 0, pd = b ? bkPaidAll(b) : 0, rest = b ? bkRest(b) : 0;
+  const mineItem = a => { if (a.books) return booksMine(a); const b = bkOf[a.id], past = actIsPast(a), rest = b ? bkRest(b) : 0;
     return `<details class="ma-mine${past ? ' past' : ''}"><summary>${day(a.start_date)}
         <div class="ma-sum">${past ? '' : `<small>● حجز قادم${until(a) ? ' · ' + until(a) : ''}</small>`}<b>${esc(a.title)}</b><span>${a.location ? `📍 ${esc(a.location)}` : ''}${!past && rest > 0.01 ? ` <em class="ma-due">متبقٍ ${n0(rest)} ج</em>` : ''}</span></div>
         ${past && ((b && b.status) || a.myStatus) !== 'ملغى' ? '' : bkPill((b && b.status) || a.myStatus)}<i class="ma-car">▾</i></summary>
@@ -2686,8 +2690,7 @@ function memberActsView() {
         ${b && b.status === 'بانتظار السداد' && b.hold_until ? `<div class="alert warn">⏳ ادفع قبل ${dt(String(b.hold_until).slice(0, 16).replace('T', ' '))} وإلا يسقط الحجز.</div>` : ''}${b ? `
         <div class="ma-kv"><span>رقم الحجز</span><b class="dt" dir="rtl" style="unicode-bidi:plaintext">${esc(b.booking_no)}</b></div>
         <div class="ma-kv"><span>التاريخ</span><b>${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' — ' + dt(a.end_date) : ''}</b></div>
-        ${ppl.length ? `<div class="ma-ppl">${ppl.map(p => `<span>${bkPName(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''}</small></span>`).join('')}</div>` : ''}
-        <div class="ma-money"><div><small>المطلوب</small><b>${n0(need)}</b></div>${+b.subsidy ? `<div class="g"><small>دعم النقابة</small><b>${n0(b.subsidy)}</b></div>` : ''}<div class="ok"><small>المدفوع</small><b>${n0(pd)}</b></div>${rest > 0.01 ? `<div class="bad"><small>المتبقي</small><b>${n0(rest)}</b></div>` : ''}</div>`
+        ${bkPaxSum(b)}`
         : `<div class="muted">التفاصيل في صفحة النشاط.</div>`}
         <div class="ma-acts"><a class="btn sm sec" href="#/trip/${a.id}" style="text-decoration:none">صفحة النشاط ‹</a>${!past ? `<button type="button" class="btn sm sec" data-act="maIcs" data-id="${a.id}">📅 أضف لتقويمي</button>` : ''}</div></div></details>`; };
   const byYear = {}; missed.forEach(a => { const y = String(a.start_date || '').slice(0, 4) || '—'; (byYear[y] = byYear[y] || []).push(a); });

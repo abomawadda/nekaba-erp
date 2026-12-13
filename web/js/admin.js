@@ -2144,7 +2144,7 @@ function tripsView() {
       <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
         <h2 style="margin:0;flex:1;min-width:180px">🚌 الأنشطة والرحلات</h2>
         <a class="btn sm sec" href="#/mytrips" style="text-decoration:none">🎫 حجوزاتي</a>
-        ${mgr ? '<button class="btn sm" data-act="actNew">+ نشاط جديد</button>' : ''}
+        ${mgr ? '<button class="btn sm sec" data-act="actBooksTerm">📚 نشاط ترم كتب</button><button class="btn sm" data-act="actNew">+ نشاط جديد</button>' : ''}
       </div>
       ${all.length > 1 ? `<div class="fchips" style="margin-top:10px">
         <button class="fchip ${!f.st ? 'on' : ''}" data-actst="">الكل (${numAr(all.length)})</button>
@@ -7352,6 +7352,26 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         closeModal(); toast('اتحفظ ✓'); location.hash = '#/actadmin/' + r.activity.id; render(); };
     }, 'lg'); };
   on('actNew', () => actFormOpen(null));
+  // مبادرة الكتب: نشاط واحد لترم من أترام منصة الكتب (مراحله تظهر تحته تلقائياً)
+  on('actBooksTerm', async () => {
+    const r = await call('ACT_BOOKS_TERMS'); if (!r.success) return toast(r.message, true);
+    const free = r.items.filter(t => !t.activity), used = r.items.filter(t => t.activity);
+    openModal(`<h3>📚 نشاط ترم كتب</h3>
+      ${used.map(t => `<div class="muted" style="font-size:12.5px;margin-bottom:4px">✓ ${esc(t.year)} — ${esc(t.termName)}: <a href="#/actadmin/${t.activity.id}" data-close>${esc(t.activity.title)}</a></div>`).join('')}
+      ${free.length ? `<form id="bktf" style="margin-top:8px"><label class="f"><span>الترم في منصة الكتب</span><select class="input" name="term">${free.map(t => `<option value="${esc(t.term)}" data-sug="${esc(t.suggested)}">${esc(t.year)} — ${esc(t.termName)} (${numAr(+t.phases)} مرحلة)</option>`).join('')}</select></label>
+        <label class="f"><span>اسم النشاط</span><input class="input" name="title" value="${esc(free[0].suggested)}" required></label>
+        <div class="muted" style="font-size:12px">كل مراحل الترم في منصة الكتب تظهر تحت هذا النشاط تلقائياً، ويصل الأعضاء إشعار عند فتح كل مرحلة. الحجز والسداد من منصة الكتب.</div>
+        <div id="ferr"></div><button class="btn block" type="submit" style="margin-top:10px">إنشاء النشاط</button></form>`
+      : '<div class="alert">كل الأترام الموجودة في منصة الكتب لها نشاط بالفعل.</div>'}`, m => {
+      const f = m.querySelector('#bktf'); if (!f) return;
+      const term = f.querySelector('[name=term]'), title = f.querySelector('[name=title]');
+      term.onchange = () => { title.value = term.selectedOptions[0].dataset.sug || ''; };
+      f.onsubmit = async e => { e.preventDefault();
+        const x = await busy(f.querySelector('[type=submit]'), () => call('ACT_BOOKS_TERM_CREATE', { term: term.value, title: title.value.trim() }));
+        if (!x.success) { m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(x.message)}</div>`; return; }
+        closeModal(); toast('اتعمل النشاط ✓'); location.hash = '#/actadmin/' + x.activity.id; };
+    });
+  });
   on('actEdit', () => actFormOpen(S.trip));
   on('actBulkBen', () => {
     const a = S.trip; if (!a) return;
@@ -9102,7 +9122,7 @@ ADM.routes['actadmin/'] = async (h, app) => {
     const id = h.split('/')[2];
     const [g, b] = await Promise.all([call('ACT_GET', { activityId: id }), call('ACT_BOOKINGS', { activityId: id })]);
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
-    S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; body = actAdminView();
+    S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; body = S.trip.books ? booksTripView(S.trip) : actAdminView();
   return { title, body };
 };
 // h.startsWith('#/reports')
