@@ -286,6 +286,22 @@ begin
   n := n + 1; r := api.handle('ACT_PAY_BATCH', jsonb_build_object('activityId', gen_random_uuid(), 'bookingIds', '[]'::jsonb), sm);
   if (r->>'success')::boolean then fails := fails || ('14.2 العضو العادي نفّذ تحصيلاً مجمّعاً')::text; end if;
 
+  -- ═════ 16) أرشفة سجل التدقيق (migration 219) ═════
+  n := n + 1;
+  insert into audit.log(at, actor, action, entity, entity_id, reason) values ('2020-01-01', 'zz', 'TEST', 'zz.test', '1', 'اختبار أرشفة') returning id into v;
+  r := audit.archive(24);
+  if exists (select 1 from audit.log where id = v) or not exists (select 1 from audit.log_archive where id = v) then fails := fails || ('16.1 الأرشفة لم تنقل السجل القديم')::text; end if;
+  n := n + 1; r := api.handle('SYS_AUDIT_GET', jsonb_build_object('id', v), sa);
+  if r->'item'->>'reason' is distinct from 'اختبار أرشفة' then fails := fails || ('16.2 شاشة التدقيق لا تجد السجل المؤرشف')::text; end if;
+  n := n + 1;
+  begin delete from audit.log_archive where id = v; fails := fails || ('16.3 حُذف سجل من الأرشيف')::text; exception when others then null; end;
+  n := n + 1;
+  begin perform set_config('audit.archiving', 'on', true); delete from audit.log where id = (select max(id) from audit.log);
+    fails := fails || ('16.4 حُذف سجل حديث غير مؤرشف')::text; exception when others then null; end;
+  perform set_config('audit.archiving', 'off', true);
+  n := n + 1;
+  if not exists (select 1 from cron.job where jobname = 'audit-archive-monthly' and active) then fails := fails || ('16.5 جدولة الأرشفة الشهرية مفقودة')::text; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
