@@ -5,9 +5,29 @@ const bkPill = s => `<span class="pill ${BK_PILL[s] ?? ''}">${esc(s)}</span>`;
 const govVis = () => isStaff();
 // مبلغ بلا كسور صفرية للعضو: ١٬٩٠٠ بدل ١٬٩٠٠٫٠٠
 const moneyM = v => { const n = +v || 0; return `<span class="dt">${n.toLocaleString('ar-EG', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })}</span>`; };
-const actIsPast = a => ['انتهى', 'مغلق'].includes(a.status) || (a.status !== 'الحجز مفتوح' && String(a.start_date || '') < new Date().toISOString().slice(0, 10));
+const actIsPast = a => a.books ? a.status === 'انتهى' : ['انتهى', 'مغلق'].includes(a.status) || (a.status !== 'الحجز مفتوح' && String(a.start_date || '') < new Date().toISOString().slice(0, 10));
+// مبادرة الكتب (منصة الكتب): مراحل الترم وتقدّم العضو — قراءة فقط، والحجز من المنصة
+const BK_PH_ST = { Open: 'الحجز مفتوح', Closed: 'الحجز مغلق', Ordered: 'تم الطلب من المورّد', Receiving: 'جاري الاستلام من المورّد', Delivering: 'جاري التسليم', Completed: 'اكتملت' };
+const booksBtn = (lbl = '📚 احجز كتبك ‹', cls = 'gold') => `<a class="btn sm ${cls}" href="#" data-books-sso style="text-decoration:none">${lbl}</a>`;
+const booksPhases = mb => `<div class="bk-phs">${(mb.phases || []).map((p, i) => `<div class="bk-ph"><i>${numAr(i + 1)}</i><div><b>${esc(p.name || 'المرحلة ' + numAr(i + 1))}</b>
+    <small>${numAr(+p.books)} كتاب · استلمت ${numAr(+p.delivered)}${+p.carried ? ` · <em>${numAr(+p.carried)} مرحّل للمرحلة التالية</em>` : ''}</small><span class="bk-st">${esc(BK_PH_ST[p.status] || p.status || '')}</span></div></div>`).join('')}</div>`;
+const booksSum = mb => `<div class="dt-sum"><div><small>الكتب</small><b>${numAr(+mb.books)}</b></div><div class="ok"><small>استلمت</small><b>${numAr(+mb.delivered)}</b></div>${+mb.remaining ? `<div class="bad"><small>متبقٍ</small><b>${numAr(+mb.remaining)}</b></div>` : ''}<div><small>قيمتها</small><b>${moneyM(mb.amount)}</b></div></div>`;
+function booksTripView(a) {
+  const mb = a.myBooks, open = a.status === 'الحجز مفتوح', st = a.booksStats;
+  const close = a.booking_close ? Math.ceil((new Date(a.booking_close) - Date.now()) / 864e5) : null;
+  return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
+  <div class="dt-hero"><div class="dt-badge">${mb ? '✓ حجزت' : open ? '🟢 الحجز مفتوح' : esc(a.status)}</div><h1>${esc(a.title)}</h1>
+    <div class="dt-chips"><span>📚 حجز كتب الترم الثاني</span>${open && close != null && close >= 0 ? `<span>⏳ ${close ? `باقي ${numAr(close)} يوم على غلق المرحلة` : 'آخر يوم في المرحلة'}</span>` : ''}</div></div>
+  ${a.description ? `<details class="card dt-about"><summary>ℹ️ عن المبادرة</summary><p>${esc(a.description)}</p></details>` : ''}
+  ${mb ? `<div class="card"><h2>📦 حجزي من الكتب</h2>${booksSum(mb)}${booksPhases(mb)}
+      <div style="margin-top:12px">${booksBtn('📚 تفاصيل حجزي في منصة الكتب ‹', 'sec block')}</div></div>`
+    : `<div class="card dt-none"><i>📚</i><b>${open ? 'لم تحجز كتبك بعد' : 'لم تحجز في هذه المبادرة'}</b><small>${open ? 'الحجز والسداد والاستلام من منصة الكتب — قد يكون على أكثر من مرحلة.' : 'تابع الإشعارات لفتح المرحلة التالية.'}</small>${open ? `<div style="margin-top:10px">${booksBtn()}</div>` : ''}</div>`}
+  ${st ? `<div class="card"><h2>📊 المبادرة (للإدارة)</h2><div class="dt-sum"><div><small>أعضاء حجزوا</small><b>${numAr(+st.members)}</b></div><div><small>كتب</small><b>${numAr(+st.books)}</b></div><div class="ok"><small>سُلّمت</small><b>${numAr(+st.delivered)}</b></div></div>
+      ${(st.phases || []).map(p => kvh(`${esc(p.name)} <small class="muted">(${esc(BK_PH_ST[p.status] || p.status)})</small>`, `${numAr(+p.members)} عضو · ${numAr(+p.books)} كتاب · سُلّم ${numAr(+p.delivered)}${+p.carried ? ' · مرحّل ' + numAr(+p.carried) : ''}`)).join('')}</div>` : ''}`;
+}
 function tripView() {
   const a = S.trip; if (!a) return '';
+  if (a.books) return booksTripView(a);
   if (['انتهى', 'مغلق'].includes(a.status)) return doneTripView(a);
   const mb = a.myBooking, fam = (S.me.profile && S.me.profile.family) || [];
   const prices = (a.prices || []).map(p => kvh(`${esc(p.label)} <small class="muted">(${esc(p.applies_to)}${p.max_age != null ? ' حتى ' + p.max_age + ' سنة' : ''}${p.takes_seat ? '' : ' · بدون كرسي'})</small>`,
@@ -96,14 +116,25 @@ function memberActsView() {
   const until = a => { const n = daysTo(a.start_date); return n > 1 ? `بعد ${numAr(n)} يوم` : n === 1 ? 'غداً' : n === 0 ? 'اليوم' : ''; };
   const left = a => { if (!a.booking_close) return ''; const ms = new Date(a.booking_close) - Date.now(); if (ms <= 0) return '';
     const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24; return `<span class="ma-tag warn">⏳ ${d ? `باقي ${numAr(d)} يوم` : `باقي ${numAr(h || 1)} ساعة`} على غلق الحجز</span>`; };
-  const openCard = a => { const used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0), pct = +a.capacity ? Math.min(100, Math.round(used / a.capacity * 100)) : 0, b = bkOf[a.id];
+  const booksOpen = a => { const mb = a.myBooks;
+    return `<div class="ma-open" data-trip="${a.id}">${day(a.start_date)}
+      <div class="ma-body"><div class="ma-kind">📚 مبادرة الكتب</div><h3>${esc(a.title)}</h3>
+        <div class="ma-meta"><span>حجز كتب الترم الثاني لأبناء الأعضاء</span></div>
+        <div class="ma-tags">${left(a)}</div>
+        <div class="ma-cta">${mb ? `<span class="ma-booked">✓ حجزت ${numAr(+mb.books)} كتاب</span><span class="ma-go">التفاصيل ‹</span>` : booksBtn()}</div></div></div>`; };
+  const openCard = a => { if (a.books) return booksOpen(a); const used = Math.max((+a.capacity || 0) - (+a.seatsLeft || 0), 0), pct = +a.capacity ? Math.min(100, Math.round(used / a.capacity * 100)) : 0, b = bkOf[a.id];
     return `<div class="ma-open" data-trip="${a.id}">${day(a.start_date)}
       <div class="ma-body"><div class="ma-kind">${esc(a.kind || 'نشاط')}</div><h3>${esc(a.title)}</h3>
         <div class="ma-meta">${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}${a.end_date && a.end_date !== a.start_date ? `<span>🗓️ حتى ${dt(a.end_date)}</span>` : ''}</div>
         <div class="ma-tags">${a.memberPrice != null ? `<span class="ma-tag ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${+a.seatsLeft > 0 && +a.seatsLeft <= 5 ? `<span class="ma-tag hot">🔥 آخر ${numAr(a.seatsLeft)} مقاعد</span>` : ''}${left(a)}</div>
         ${+a.capacity ? `<div class="ma-seat"><i><em style="width:${pct}%"></em></i><small>${+a.seatsLeft ? `${numAr(a.seatsLeft)} مقعد متاح من ${numAr(a.capacity)}` : b || a.myStatus ? 'اكتمل العدد' : 'اكتمل العدد — سجّل في قائمة الانتظار'}</small></div>` : ''}
         <div class="ma-cta">${b || a.myStatus ? `<span class="ma-booked">✓ حجزت — ${esc((b && b.status) || a.myStatus)}</span><span class="ma-go">التفاصيل ‹</span>` : '<span class="btn sm gold">احجز الآن ‹</span>'}</div></div></div>`; };
-  const mineItem = a => { const b = bkOf[a.id], past = actIsPast(a), ppl = (b && b.people) || [];
+  const booksMine = a => { const mb = a.myBooks || {}, past = actIsPast(a);
+    return `<details class="ma-mine${past ? ' past' : ''}"><summary>${day(a.start_date)}
+        <div class="ma-sum">${past ? '' : '<small>📚 حجز كتب جارٍ</small>'}<b>${esc(a.title)}</b><span>${numAr(+mb.books || 0)} كتاب · استلمت ${numAr(+mb.delivered || 0)}${+mb.remaining && !past ? ` <em class="ma-due">متبقٍ ${numAr(+mb.remaining)} كتاب</em>` : ''}</span></div><i class="ma-car">▾</i></summary>
+      <div class="ma-det">${booksSum(mb)}${booksPhases(mb)}
+        <div class="ma-acts"><a class="btn sm sec" href="#/trip/${a.id}" style="text-decoration:none">صفحة المبادرة ‹</a>${booksBtn('📚 منصة الكتب ‹', 'sec')}</div></div></details>`; };
+  const mineItem = a => { if (a.books) return booksMine(a); const b = bkOf[a.id], past = actIsPast(a), ppl = (b && b.people) || [];
     const need = b ? +b.total || 0 : 0, pd = b ? bkPaidAll(b) : 0, rest = b ? bkRest(b) : 0;
     return `<details class="ma-mine${past ? ' past' : ''}"><summary>${day(a.start_date)}
         <div class="ma-sum">${past ? '' : `<small>● حجز قادم${until(a) ? ' · ' + until(a) : ''}</small>`}<b>${esc(a.title)}</b><span>${a.location ? `📍 ${esc(a.location)}` : ''}${!past && rest > 0.01 ? ` <em class="ma-due">متبقٍ ${n0(rest)} ج</em>` : ''}</span></div>

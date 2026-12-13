@@ -409,7 +409,7 @@ function bindPage(gridOnly) {
   // ── المجلس ──
 
   // ── الأنشطة ──
-  app.querySelectorAll('[data-trip]').forEach(c => c.onclick = () => { location.hash = '#/trip/' + c.dataset.trip; });
+  app.querySelectorAll('[data-trip]').forEach(c => c.onclick = e => { if (e.target.closest('[data-books-sso]')) return; location.hash = '#/trip/' + c.dataset.trip; });
   // شاشة الأنشطة للعضو: إضافة نشاط للتقويم (.ics) وطي/فتح الأنشطة السابقة
   on('maIcs', b => { const a = (S.acts || []).find(x => x.id === b.dataset.id); if (!a) return;
     const url = URL.createObjectURL(new Blob([actIcs(a)], { type: 'text/calendar;charset=utf-8' })), l = document.createElement('a');
