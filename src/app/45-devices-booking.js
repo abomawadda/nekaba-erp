@@ -102,7 +102,9 @@ function dvbArt(i) {
   }[kind];
   return `<div class="dvart" style="--c1:${c1};--c2:${c2}"><svg viewBox="0 0 160 120" aria-hidden="true">${defs}${art}</svg>${name ? `<b class="dvart-b" style="font-weight:${fw}">${esc(name)}</b>` : ''}</div>`;
 }
-const dvbImg = i => /^https:\/\//i.test(i.image_url || '') ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" onerror="this.hidden=1;this.nextElementSibling.hidden=false"><div class="dvfb" hidden>${dvbArt(i)}</div>` : dvbArt(i);
+// بديل الصورة عند فشل تحميلها (بلا معالج مضمّن، متوافق مع CSP)
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.hasAttribute('data-imgfb')) { t.hidden = true; if (t.nextElementSibling) t.nextElementSibling.hidden = false; } }, true);
+const dvbImg = i => /^https:\/\//i.test(i.image_url || '') ? `<img src="${esc(i.image_url)}" alt="" loading="lazy" data-imgfb><div class="dvfb" hidden>${dvbArt(i)}</div>` : dvbArt(i);
 const DVB_STEPS = ['طلب', 'مؤكد', 'جاهز للاستلام', 'مستلم'];
 const DVB_PILL = { 'طلب': 'pv', 'انتظار': 'py', 'مؤكد': 'pg', 'جاهز للاستلام': 'pb', 'مستلم': 'pg', 'ملغى': 'pr' };
 const dvbPill = (s, w) => `<span class="dvp ${DVB_PILL[s] || ''}">${s === 'انتظار' && w ? 'انتظار ' + w : esc(s)}</span>`;
