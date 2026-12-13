@@ -39,7 +39,8 @@ const secret = () => (secretP ||= sql`select value from core.secrets where key =
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
 const sign = async (b: string) => createHmac('sha256', await secret()).update(b).digest('base64url');
 async function issue(session: any) {
-  const ttl = session.scope === 'update' ? 2 * 3600 : session.kind === 'staff' ? 12 * 3600 : 180 * 24 * 3600;   // العضو تبقى جلسته على جهازه، وجلسة رابط التحديث ساعتان فقط
+  const isPureStaff = session.kind === 'staff' && !session.asMember;
+  const ttl = session.scope === 'update' ? 2 * 3600 : isPureStaff ? 12 * 3600 : 180 * 24 * 3600;   // العضو والمسئول الداخل برقمه الوظيفي تبقى جلسته، والإدارة المباشرة 12 ساعة منزلقة، ورابط التحديث ساعتان
   const body = b64(JSON.stringify({ s: session, exp: Math.floor(Date.now() / 1000) + ttl }));
   return body + '.' + await sign(body);
 }
@@ -104,8 +105,8 @@ async function handle(action: string, payload: any, token: string, ip: string, u
   const res = await run(action, payload, session);
   // تغيير كلمة المرور / تفعيل التحقق بخطوتين / الخروج من الأجهزة الأخرى: جلسة جديدة لهذا الجهاز فقط
   if (res && res.success && res.session && (action === 'CHANGE_PASSWORD' || action.startsWith('SEC_'))) { res.token = await issue(res.session); }
-  // جلسة منزلقة: الإدارة تنتهي بعد 12 ساعة خمول لا 12 ساعة من الدخول؛ يُجدَّد الرمز بعد ساعة من إصداره
-  else if (res && !res.expired && session.scope !== 'update' && remaining(token) < (session.kind === 'staff' ? 11 * 3600 : 170 * 24 * 3600)) { res.token = await issue(session); }
+  // جلسة منزلقة: الإدارة المباشرة تنتهي بعد 12 ساعة خمول ويُجدَّد الرمز بعد ساعة؛ العضو والمسئول الداخل برقمه الوظيفي يُجدَّد بعد 10 أيام
+  else if (res && !res.expired && session.scope !== 'update' && remaining(token) < (session.kind === 'staff' && !session.asMember ? 11 * 3600 : 170 * 24 * 3600)) { res.token = await issue(session); }
   if (res) delete res.session;
   return res;
 }

@@ -55,10 +55,13 @@ async function call(action, payload = {}) {
     return { success: false, offline: true, message: read ? 'لا يوجد اتصال بالإنترنت، وهذه الصفحة لم تُفتح من قبل على هذا الجهاز.' : 'لا يوجد اتصال بالإنترنت — لا يمكن تنفيذ هذه العملية الآن. ستعمل فور عودة الاتصال.' };
   }
   netState(true);
-  if (r && r.expired) { ocClear(); logout(true); }
+  if (r && r.expired) { if (S.token) { ocClear(); logout(true); } }
   if (r && r.success && /^LOGIN_/.test(action)) ocClear();
   if (r && r.success && read) ocPut(ocKey(action, payload), r);
-  if (r && r.success && r.token && !/^LOGIN_/.test(action)) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
+  if (r && r.success && !/^LOGIN_/.test(action)) {
+    touchActivity();
+    if (r.token) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
+  }
   return r || { success: false, message: 'رد غير متوقع.' };
 }
 // شريط حالة الاتصال + تحديث تلقائي عند العودة
@@ -93,12 +96,14 @@ function saveSession(token, kind, remember = true) {
   try { const st = remember ? localStorage : sessionStorage, other = remember ? sessionStorage : localStorage;
     st.setItem('erp_token', token); st.setItem('erp_kind', kind); other.removeItem('erp_token'); other.removeItem('erp_kind'); } catch (_) {}
 }
-function logout(expired) {
-  S.token = null; S.me = null;
+function logout(expired, msg) {
+  const had = !!S.token || !!S.me;
+  S.token = null; S.me = null; S.kind = null; S.viewAs = '';
   ocClear(); if (!expired && window.nkDraftsClear) nkDraftsClear();   // انتهاء الجلسة لا يمسح ما كتبه المستخدم
-  try { localStorage.removeItem('erp_token'); sessionStorage.removeItem('erp_token'); localStorage.removeItem('erp_view'); } catch (_) {} S.viewAs = '';
-  if (expired) { toast('انتهت الجلسة. سجّل الدخول تاني — ما كتبته محفوظ.', true); try { if (!/^#\/login/.test(location.hash)) sessionStorage.setItem('nk_back', location.hash); } catch (_) {} }
-  location.hash = '#/login'; render();
+  try { ['erp_token', 'erp_kind', 'erp_view'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (_) {}
+  if (expired && had) { toast(msg || 'انتهت الجلسة. سجّل الدخول تاني — ما كتبته محفوظ.', true); try { if (!/^#\/login/.test(location.hash)) sessionStorage.setItem('nk_back', location.hash); } catch (_) {} }
+  if (location.hash !== '#/login') location.hash = '#/login';
+  render();
 }
 
 // ── خروج تلقائي لحسابات الإدارة بعد ساعة بلا نشاط (مشترك بين التبويبات عبر localStorage) ──
@@ -108,20 +113,35 @@ const lastActivity = () => { try { return +localStorage.getItem('erp_last_act') 
 let _actT = 0;
 // انتهاء رمز الجلسة محلياً (exp داخل الرمز) — يُكتشف قبل أي ضغطة بدل ظهور «انتهت الجلسة» وسط التصفح
 const tokenExp = t => { try { return JSON.parse(atob(String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 || 0; } catch (_) { return 0; } };
-// حساب إدارة يتصفح «تطبيق العضو» لا يخرج بعد ساعة خمول؛ بل يُقفل فتح لوحة الإدارة حتى يسجّل الدخول من جديد
-const asMemberView = () => S.viewAs === 'member';
+// حساب إدارة أو مختص يتصفح «تطبيق العضو» لا يخرج بعد ساعة خمول؛ بل يُقفل فتح لوحة الإدارة حتى يسجّل الدخول من جديد
+const asMemberView = () => S.viewAs === 'member' || !!(S.me && S.me.app === 'section');
 const adminIdle = () => S.kind === 'staff' && Date.now() - lastActivity() > IDLE_MS;
 const adminLocked = () => { try { return sessionStorage.getItem('nk_adm_lock') === '1' || localStorage.getItem('nk_adm_lock') === '1'; } catch (_) { return false; } };
 const setAdminLock = v => { try { v ? localStorage.setItem('nk_adm_lock', '1') : (localStorage.removeItem('nk_adm_lock'), sessionStorage.removeItem('nk_adm_lock')); } catch (_) {} };
 const sessionStale = () => !!S.token && ((adminIdle() && !asMemberView()) || (tokenExp(S.token) && Date.now() > tokenExp(S.token) - 30000));
 function checkStale() {
-  if (S.token && adminIdle() && asMemberView()) setAdminLock(true);
-  if (!sessionStale()) return false; touchActivity(); logout(true); return true; }
-['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; if (!checkStale()) touchActivity(); } }, { passive: true, capture: true }));
+  if (!S.token) return false;
+  if (adminIdle() && asMemberView()) setAdminLock(true);
+  if (!sessionStale()) return false;
+  const idleMsg = adminIdle() && !asMemberView() ? 'تم تسجيل الخروج تلقائياً لعدم النشاط ساعة — ما كتبته محفوظ.' : '';
+  touchActivity(); logout(true, idleMsg); return true;
+}
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; if (!checkStale()) touchActivity(); } }, { passive: true, capture: true }));
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkStale(); });
 addEventListener('pageshow', () => checkStale());
-if (S.token && adminIdle()) { if (asMemberView()) setAdminLock(true); else { S.token = null; try { localStorage.removeItem('erp_token'); } catch (_) {} } }
-setInterval(() => { if (S.token && adminIdle() && asMemberView()) setAdminLock(true); if (S.token && adminIdle() && !asMemberView()) { touchActivity(); logout(); toast('تم تسجيل الخروج تلقائياً لعدم النشاط ساعة.', true); } }, 60000);
+// مزامنة تجديد الرمز بين التبويبات المفتوحة حتى لا يحمل تبويب رمزاً قديماً
+addEventListener('storage', e => {
+  if (e.key === 'erp_token' && e.newValue && S.token && e.newValue !== S.token) S.token = e.newValue;
+});
+if (S.token && adminIdle()) {
+  if (asMemberView()) setAdminLock(true);
+  else { S.token = null; S.kind = null; try { ['erp_token', 'erp_kind'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (_) {} }
+}
+setInterval(() => {
+  if (!S.token) return;
+  if (adminIdle() && asMemberView()) setAdminLock(true);
+  if (adminIdle() && !asMemberView()) { touchActivity(); logout(true, 'تم تسجيل الخروج تلقائياً لعدم النشاط ساعة — ما كتبته محفوظ.'); }
+}, 60000);
 
 // ── تحويل الأرقام العربية (٠-٩) والفارسية (۰-۹) إلى إنجليزية فور الكتابة في الحقول الرقمية ──
 const toEnDigits = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
