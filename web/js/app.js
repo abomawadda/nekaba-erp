@@ -2649,8 +2649,8 @@ function memberActsView() {
   const mineItem = a => { const b = bkOf[a.id], past = actIsPast(a), ppl = (b && b.people) || [];
     const need = b ? +b.total || 0 : 0, pd = b ? bkPaidAll(b) : 0, rest = b ? bkRest(b) : 0;
     return `<details class="ma-mine${past ? ' past' : ''}"><summary>${day(a.start_date)}
-        <div class="ma-sum"><small>${past ? '✓ شاركت' : `● حجز قادم${until(a) ? ' · ' + until(a) : ''}`}</small><b>${esc(a.title)}</b><span>${a.location ? `📍 ${esc(a.location)}` : ''}${!past && rest > 0.01 ? ` <em class="ma-due">متبقٍ ${n0(rest)} ج</em>` : ''}</span></div>
-        ${bkPill(past && ((b && b.status) || a.myStatus) !== 'ملغى' ? 'شاركت ✓' : (b && b.status) || a.myStatus)}<i class="ma-car">▾</i></summary>
+        <div class="ma-sum">${past ? '' : `<small>● حجز قادم${until(a) ? ' · ' + until(a) : ''}</small>`}<b>${esc(a.title)}</b><span>${a.location ? `📍 ${esc(a.location)}` : ''}${!past && rest > 0.01 ? ` <em class="ma-due">متبقٍ ${n0(rest)} ج</em>` : ''}</span></div>
+        ${past && ((b && b.status) || a.myStatus) !== 'ملغى' ? '' : bkPill((b && b.status) || a.myStatus)}<i class="ma-car">▾</i></summary>
       <div class="ma-det">${b && b.status === 'قائمة انتظار' ? `<div class="alert warn">أنت ${b.waitlistNo ? `رقم ${numAr(b.waitlistNo)} ` : ''}في قائمة الانتظار — هيتأكد حجزك تلقائياً لو فضي مكان.</div>` : ''}
         ${b && b.status === 'بانتظار السداد' && b.hold_until ? `<div class="alert warn">⏳ ادفع قبل ${dt(String(b.hold_until).slice(0, 16).replace('T', ' '))} وإلا يسقط الحجز.</div>` : ''}${b ? `
         <div class="ma-kv"><span>رقم الحجز</span><b class="dt" dir="rtl" style="unicode-bidi:plaintext">${esc(b.booking_no)}</b></div>
@@ -2662,14 +2662,14 @@ function memberActsView() {
   const byYear = {}; missed.forEach(a => { const y = String(a.start_date || '').slice(0, 4) || '—'; (byYear[y] = byYear[y] || []).push(a); });
   return `<div class="tkh ma-hero"><div class="tkh-bg"></div>
       <div class="tkh-top"><span class="tkh-ic">🚌</span><div><h2>الأنشطة والرحلات</h2><small>احجز لك ولأسرتك، وتابع ما شاركت فيه</small></div></div>
-      <div class="tkh-ks"><div><b>${numAr(open.length)}</b><small>مفتوح للحجز</small></div><div><b>${numAr(mine.length)}</b><small>شاركت فيه</small></div><div><b>${numAr(missed.length)}</b><small>نشاط سابق</small></div></div>
+      <div class="tkh-ks"><div><b>${numAr(open.length)}</b><small>مفتوح للحجز</small></div><div><b>${numAr(mine.length)}</b><small>شاركت فيه</small></div><div><b>${numAr(missed.length)}</b><small>لم تشارك فيه</small></div></div>
       <a class="ma-hlink" href="#/mytrips">🎫 حجوزاتي والسداد ‹</a></div>
     <div class="act-sec"><h3>🟢 مفتوحة للحجز الآن <small>${numAr(open.length)}</small></h3>
       ${open.length ? `<div class="ma-grid">${open.map(openCard).join('')}</div>` : '<div class="tk-empty"><i>🧭</i><b>لا توجد أنشطة مفتوحة للحجز حالياً</b><small class="muted">هيوصلك إشعار أول ما يتفتح حجز جديد</small></div>'}
       ${soon.length ? `<div class="ma-soon"><b>قريباً</b>${soon.map(a => `<span data-trip="${a.id}">${esc(a.title)} <small>${dt(a.start_date)}</small></span>`).join('')}</div>` : ''}</div>
     <div class="act-sec"><h3>🎫 أنشطة شاركت فيها <small>${numAr(mine.length)}</small></h3>
       ${mineSorted.map(mineItem).join('') || '<div class="tk-empty"><i>🌱</i><b>لم تشترك في أي نشاط بعد</b><small class="muted">اختار من الأنشطة المفتوحة فوق</small></div>'}</div>
-    ${missed.length ? `<div class="act-sec"><h3>🗓️ أنشطة سابقة <small>${numAr(missed.length)}</small></h3>
+    ${missed.length ? `<div class="act-sec"><h3>🗓️ أنشطة سابقة لم تشارك فيها <small>${numAr(missed.length)}</small></h3>
       <div class="ma-past${missed.length > 8 && !S.maPastAll ? ' clip' : ''}">${Object.keys(byYear).sort().reverse().map(y => `<div class="ma-yr"><em>${esc(y)}</em><ul>${byYear[y].map(a => `<li><span>${esc(a.title)}</span><time>${dt(a.start_date)}</time></li>`).join('')}</ul></div>`).join('')}</div>
       ${missed.length > 8 ? `<button type="button" class="ma-more" data-act="maPastAll">${S.maPastAll ? 'إخفاء ▴' : `عرض الكل (${numAr(missed.length)}) ▾`}</button>` : ''}</div>` : ''}`;
 }
