@@ -27,6 +27,7 @@ function dashView() {
       ${r.benefits ? kpi('🏅', money(b.total), `مزايا ${r.year || y} لـ ${numAr(b.people)} مستفيد`, '#/benefits') : ''}
       ${kpi('📌', numAr(tasks.reduce((a, t) => a + +t.count, 0)), 'مهام تنتظر إجراءك', '#/inbox', tasks.length ? 'warn' : 'ok')}
     </div>
+    ${pulseCard(d.pulse)}
     <div class="dgrid">
       <div class="card"><h2>📌 صندوق المهام<span class="sp"></span><a class="pill" href="#/inbox" style="text-decoration:none">الكل</a></h2>
         ${tasks.map(t => `<a class="task ${t.level || ''}" href="${esc(t.link)}"><span>${esc(t.title)}</span><span class="pill ${t.level === 'bad' ? 'bad' : 'warn'}">${t.level && +t.count === 1 && /لم تُعمل/.test(t.title) ? '!' : numAr(t.count)}</span><em>←</em></a>`).join('') || '<div class="empty">✅ لا مهام معلّقة — كل شيء تمام</div>'}</div>
@@ -41,6 +42,18 @@ function dashView() {
       ${(r.activities || []).length ? `<div class="card"><h2>🚌 الأنشطة ${r.year || y}</h2>${r.activities.slice(0, 6).map(a => kvh(`${esc(a.title)} <small class="muted">${dt(a.date)}</small>`, numAr(a.people) + ' مشارك')).join('')}</div>` : ''}
       ${(n.items || []).length ? `<div class="card"><h2>🕘 آخر الأحداث</h2>${n.items.slice(0, 6).map(x => `<a class="kv" href="${esc(x.link || '#/notifications')}" style="text-decoration:none;color:inherit"><span>${NTF_ICON[x.kind] || '🔔'} ${esc(x.title)}</span><span class="muted">${dt(String(x.at).slice(0, 10))}</span></a>`).join('')}</div>` : ''}
     </div>`;
+}
+
+// نبض المنظومة: سلامة الدفاتر + إشغال الأنشطة المفتوحة + المعاشات القريبة (REP_PULSE)
+function pulseCard(p) {
+  if (!p) return '';
+  const it = p.integrity, acts = p.openActs || [], rows = [];
+  if (it) rows.push(`<div class="kv"><span>${it.ok ? '✅' : '⚠️'} سلامة الدفاتر</span><span class="${it.ok ? 'muted' : 'bad-t'}">${it.ok ? 'سليمة' : numAr(it.issues) + ' مشكلة: ' + esc((it.checks || []).join('، '))} · آخر فحص ${dt(String(it.at).slice(0, 10))}</span></div>`);
+  acts.forEach(a => { const pc = +a.cap ? Math.min(100, Math.round(100 * a.seats / a.cap)) : 0;
+    rows.push(`<a class="kv" href="#/actadmin/${esc(a.id)}" style="text-decoration:none;color:inherit"><span>🚌 ${esc(a.title)} <small class="muted">${dt(a.date)}</small></span><span><b class="${pc >= 90 ? 'bad-t' : ''}">${numAr(a.seats)}/${numAr(a.cap)}</b> مقعد (${numAr(pc)}٪)${+a.wait ? ` · ${numAr(a.wait)} انتظار` : ''}${a.close ? ` · يُغلق ${dt(String(a.close).slice(0, 10))}` : ''}</span></a>`); });
+  if (p.openActs && !acts.length) rows.push('<div class="kv"><span>🚌 الأنشطة المفتوحة للحجز</span><span class="muted">لا يوجد</span></div>');
+  if (p.retire90 != null) rows.push(`<a class="kv" href="#/retireadmin" style="text-decoration:none;color:inherit"><span>🎖️ معاشات خلال 90 يوماً</span><span><b>${numAr(p.retire90)}</b> عضو</span></a>`);
+  return rows.length ? `<div class="card"><h2>🩺 نبض المنظومة</h2>${rows.join('')}</div>` : '';
 }
 
 // ───────── مسارات الاعتماد ─────────

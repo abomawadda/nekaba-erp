@@ -2513,9 +2513,10 @@ ADM.routes['dash'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = 'لوحة القيادة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const want = can('reports.view') || can('finance.view');
-    const [rep, fin] = await Promise.all([want ? call('REP_OVERVIEW', { year: String(new Date().getFullYear()) }) : null,
-      can('finance.view') ? call('FIN_SUMMARY', {}) : null, refreshNtf()]);
-    S.dash = { rep: rep && rep.success ? rep.report : null, fin: fin && fin.success ? fin : null }; body = dashView();
+    const [rep, fin, pulse] = await Promise.all([want ? call('REP_OVERVIEW', { year: String(new Date().getFullYear()) }) : null,
+      can('finance.view') ? call('FIN_SUMMARY', {}) : null, refreshNtf(),
+      want || can('activities.manage') || can('profile.view') ? call('REP_PULSE', {}) : null]);
+    S.dash = { rep: rep && rep.success ? rep.report : null, fin: fin && fin.success ? fin : null, pulse: pulse && pulse.success ? pulse : null }; body = dashView();
   return { title, body };
 };
 // h.startsWith('#/users')
