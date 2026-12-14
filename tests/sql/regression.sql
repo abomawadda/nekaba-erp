@@ -309,6 +309,24 @@ begin
   n := n + 1; r := api.handle('REP_USAGE', '{}', sm);
   if (r->>'success')::boolean then fails := fails || ('17.2 العضو العادي فتح تقرير الاستخدام')::text; end if;
 
+  -- ═════ 18) مراجعة الصلاحيات (migration 236) ═════
+  n := n + 1;
+  if exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace, regexp_matches(p.prosrc, '''([A-Z][A-Z0-9]*_[A-Z0-9_]+)''', 'g') m
+             where s.nspname = 'api' and p.proname like 'handle%'
+               and m[1] !~ '^(LOGIN_|GUEST_REGISTER|JOIN_|VERIFY_CARD|ACTV_REQUEST|IMPORT_|RETIRE_SYNC|SYS_BULK_RETIRE|DUES_|NTF_PUSH_TEST|BOOKS_SSO)'
+               and coalesce((api.handle(m[1], '{}'::jsonb, null)->>'success')::boolean, false)) then
+    fails := fails || ('18.1 إجراء ينجح بلا جلسة')::text; end if;
+  r := api.handle('TKT_CREATE', '{"subject":"اختبار","body":"اختبار"}', sm);
+  select id into fid from core.member_tickets where person_id = pid order by created_at desc limit 1;
+  insert into core.user_roles(user_id, role, granted_by) values ((sm->>'uid')::uuid, 'AUDITOR', 'TEST');
+  n := n + 1; r := api.handle('TKT_REPLY', jsonb_build_object('id', fid, 'reply', 'x'), sm);
+  if (r->>'success')::boolean then fails := fails || ('18.2 دور القراءة فقط (المراجع) ردّ على شكوى')::text; end if;
+  delete from core.user_roles where user_id = (sm->>'uid')::uuid and role = 'AUDITOR';
+  n := n + 1; r := api.handle('TKT_REPLY', jsonb_build_object('id', fid, 'reply', 'x'), sa);
+  if not coalesce((r->>'success')::boolean, false) then fails := fails || ('18.3 المدير لم يستطع الرد على شكوى: ' || coalesce(r->>'message',''))::text; end if;
+  n := n + 1; r := api.handle('SOC_GREET', '{}', sm);
+  if (r->>'success')::boolean or coalesce(r->>'message','') !~ 'غير صالحة' then fails := fails || ('18.4 تهنئة بلا نوع لم تُرفض برسالة')::text; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
