@@ -41,7 +41,7 @@ document.addEventListener('click', async e => {
 
 // الشعار الكامل (الختم + «نقابتي» + «بوابتك الرقمية للخدمات النقابية»): نسخة للنهاري وأخرى لليلي، والـ CSS يختار حسب data-theme
 // onDark: سطح داكن دائماً (مثل واجهة الكمبيوتر البنفسجية) ⇒ النسخة الليلية في الوضعين
-const brandLogo = (onDark = false) => `<span class="brand-logo${onDark ? ' on-dark' : ''}"><img class="br-l" src="img/brand-light.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"><img class="br-d" src="img/brand-dark.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"></span>`;
+const brandLogo = (onDark = false) => `<span class="brand-logo${onDark ? ' on-dark' : ''}"><img class="br-l" loading="lazy" decoding="async" src="img/brand-light.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"><img class="br-d" loading="lazy" decoding="async" src="img/brand-dark.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"></span>`;
 // توقيع شاشات الدخول: الاسم الكامل للنقابة + «تصميم وتطوير» بارز
 const lgOrg = () => `<div class="lg-org"><i aria-hidden="true">🏛️</i><span>${esc(C.ORG_FULL || C.ORG_NAME)}</span></div>`;
 const lgSig = () => `<footer class="lg-sig"><small>تصميم وتطوير</small><b>${esc(C.AUTHOR || 'أ. محمود العراقي')}</b><span>جميع الحقوق محفوظة © ${new Date().getFullYear()} · الإصدار ${esc(C.APP_VERSION || '')}</span></footer>`;
