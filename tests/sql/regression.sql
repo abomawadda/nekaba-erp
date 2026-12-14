@@ -7,7 +7,7 @@
 do $tests$
 declare
   n int := 0; fails text[] := '{}';
-  sa jsonb; sm jsonb; r jsonb; v numeric; v2 numeric; t text; pid uuid; fid uuid;
+  sa jsonb; sm jsonb; sb jsonb; r jsonb; v numeric; v2 numeric; t text; pid uuid; fid uuid;
 
 begin
   select jsonb_build_object('uid', id, 'pid', person_id, 'sv', session_ver) into sa from core.users where username = 'admin';
@@ -347,6 +347,22 @@ begin
   n := n + 1;
   if not exists (select 1 from cron.job where jobname = 'board-watch-daily' and active) or governance.board_watch(false) ? 'items' is not true then
     fails := fails || ('19.4 تنبيهات المجلس اليومية مفقودة')::text; end if;
+
+  -- ═════ 20) وحدة «مجلس الإدارة» لعضو المجلس (migration 238) ═════
+  n := n + 1; r := api.handle('BOARD_ME', '{}', sm);
+  if (r->>'success')::boolean and not exists (select 1 from governance.board_seats s where s.person_id = pid and s.to_date is null) then
+    fails := fails || ('20.1 عضو ليس في المجلس فتح وحدة مجلس الإدارة')::text; end if;
+  select jsonb_build_object('uid', u.id, 'pid', u.person_id, 'sv', u.session_ver) into sb
+    from core.users u join governance.board_seats s on s.person_id = u.person_id
+    where u.active and s.from_date <= current_date and (s.to_date is null or s.to_date >= current_date) limit 1;
+  if sb is not null then
+    n := n + 1; r := api.handle('BOARD_ME', '{}', sb);
+    if not coalesce((r->>'success')::boolean, false) then fails := fails || ('20.2 عضو المجلس لم يفتح وحدته: ' || coalesce(r->>'message',''))::text;
+    elsif exists (select 1 from jsonb_array_elements(r->'board') b, jsonb_object_keys(b) k where k not in ('full_name','role','from_date','join_method','me')) then
+      fails := fails || ('20.3 وحدة المجلس تكشف حقولاً زائدة عن الأعضاء')::text; end if;
+    n := n + 1; r := api.handle('BOARD_DEC_EXEC', jsonb_build_object('id', (select id from governance.decisions where assignee_id is distinct from (sb->>'pid')::uuid limit 1), 'exec_status', 'منفّذ'), sb);
+    if (r->>'success')::boolean then fails := fails || ('20.4 عضو المجلس عدّل تنفيذ قرار غير مكلّف به')::text; end if;
+  end if;
 
   -- ═════ 7) الأمان ═════
   n := n + 1;

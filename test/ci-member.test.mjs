@@ -29,9 +29,9 @@ const ME = {
   success: true, app: 'member', username: null, roles: ['MEMBER'], roleNames: [], mustChange: false,
   perms: { 'grants.request': null, 'profile.self.edit': null, 'profile.self.view': null, 'activities.book.self': null },
   profile: {
-    person: PERSON, family: FAMILY, board: [], periods: [], requests: [], movements: [], fam_pending: [],
+    person: PERSON, family: FAMILY, board: [{ role: 'عضو مجلس إدارة', term: 'دورة تجريبية', from_date: '2022-06-01', to_date: null, join_method: 'انتخاب' }], periods: [], requests: [], movements: [], fam_pending: [],
     pcomp: { pct: 80, missing: [{ field: 'blood_type', label: 'فصيلة الدم' }] }, completeness: { missing: ['فصيلة الدم'], percent: 80 },
-    sec_upd: { edu: D(-30), job: D(-30), health: D(-30), contact: D(-30), personal: D(-30) }, eligibleToday: true, boardRoleToday: null,
+    sec_upd: { edu: D(-30), job: D(-30), health: D(-30), contact: D(-30), personal: D(-30) }, eligibleToday: true, boardRoleToday: 'عضو مجلس إدارة',
   },
 };
 const ACT = { id: U(21), code: 'ACT-1', kind: 'رحلة يوم', books: false, title: 'رحلة تجريبية إلى الإسكندرية', status: 'مفتوح للحجز',
@@ -47,6 +47,20 @@ const BOOKING = { id: U(31), booking_no: 'BK-0001', status: 'مؤكد', total: 3
 const NTF = { success: true, unread: 1, tasks: [], items: [
   { id: 2, at: D(-1) + 'T09:00:00', kind: 'activity', title: 'تم تأكيد حجزك', body: 'حجز رحلة تجريبية مؤكد.', link: '#/mytrips', unread: true },
   { id: 1, at: D(-5) + 'T12:00:00', kind: 'news', title: 'خبر جديد', body: 'نص تجريبي.', link: '#/home', unread: false }] };
+// عضو مجلس الإدارة (وحدة «مجلس الإدارة» — BOARD_ME)
+const BOARD_ME = { success: true,
+  seat: { role: 'عضو مجلس إدارة', from_date: '2022-06-01', join_method: 'انتخاب', cand: { votes: 300, rank: 3, position: 'عضو', result: 'فائز أصلي' } },
+  term: { title: 'دورة تجريبية 2022 - 2027', start_date: '2022-06-01', end_date: D(380), election_date: '2022-05-30', target_seats: 11, days_left: 380 },
+  board: [{ full_name: 'رئيس تجريبي', role: 'رئيس المجلس', from_date: '2022-06-01', join_method: 'انتخاب', me: false },
+    { full_name: PERSON.full_name, role: 'عضو مجلس إدارة', from_date: '2022-06-01', join_method: 'انتخاب', me: true }],
+  meetings: [{ id: U(41), no: 3, title: 'اجتماع قادم', kind: 'عادي', date: D(5), time: '10:00', venue: 'مقر اللجنة', status: 'مجدول', agenda: ['اعتماد المحضر', 'خطة الأنشطة'], present: 0, seats: 10, mine: null, decisions: 0, allowance: null },
+    { id: U(42), no: 2, title: 'اجتماع منعقد', kind: 'عادي', date: D(-20), time: '10:00', venue: 'مقر اللجنة', status: 'منعقد', agenda: null, present: 9, seats: 10, mine: 'حاضر', decisions: 2, allowance: 75 },
+    { id: U(43), no: 1, title: 'اجتماع سابق', kind: 'طارئ', date: D(-60), time: null, venue: null, status: 'منعقد', agenda: null, present: 8, seats: 10, mine: 'غائب بعذر', decisions: 1, allowance: null }],
+  decisions: [{ id: U(51), no: '2/1', date: D(-20), meeting_no: 2, text: 'اعتماد خطة رحلة تجريبية', category: 'دعم نشاط', amount: 5000, for: 9, against: 0, abstain: 0, status: 'معتمد', exec_status: 'قيد التنفيذ', due_date: D(10), executed_at: null, assignee: PERSON.full_name, follow_up: 'جاري الحجز', mine: true },
+    { id: U(52), no: '1/1', date: D(-60), meeting_no: 1, text: 'قرار إداري تجريبي', category: 'إداري', amount: null, for: 8, against: 0, abstain: 0, status: 'معتمد', exec_status: 'منفّذ', due_date: null, executed_at: D(-50), assignee: null, follow_up: null, mine: false }],
+  allowances: [{ year: 2026, count: 1, total: 75 }, { year: 2025, count: 10, total: 750 }],
+  candidates: [{ full_name: 'رئيس تجريبي', position: 'رئيس', votes: 400, rank: 1, result: 'فائز أصلي', me: false },
+    { full_name: PERSON.full_name, position: 'عضو', votes: 300, rank: 3, result: 'فائز أصلي', me: true }] };
 const L = (...v) => v.map(value => ({ value, parent: null }));
 const MOCK = {
   LOGIN_MEMBER: { success: true, token: TOKEN, kind: 'member' },
@@ -67,6 +81,9 @@ const MOCK = {
   NTF_MINE: { success: true, items: [] },
   NTF_LIST: NTF,
   NTF_READ: { success: true },
+  BOARD_ME,
+  BOARD_DEC_EXEC: { success: true },
+  BVOTE_HOME: { success: true, isVoter: true, canManage: false, role: 'عضو مجلس إدارة', pending: 1, meetings: [] },
   DVB_OFFERS: { success: true, items: [] }, DVB_MY: { success: true, items: [] },
   ACT_ATT_MINE: { success: true, items: [] },
   POLL_LIST: { success: true, items: [], eligible: null, canManage: false },
@@ -129,6 +146,7 @@ for (const theme of ['light', 'dark']) try {
   const { ctx, p } = await ctxFor(theme, true);
   await p.goto(BASE + '#/home'); await p.waitForSelector('.hm-who', { timeout: 20000 }); await settle(p);
   ok(`[${theme}] الرئيسية: اسم العضو ظاهر`, (await p.textContent('#app')).includes('عضو'));
+  ok(`[${theme}] الرئيسية: بطاقة مجلس الإدارة لعضو المجلس`, !!(await p.$('a.mb-note[href="#/myboard"]')));
   await noJunk(p, `[${theme}] الرئيسية`); await shot(p, theme, '03-home');
   const screens = [
     ['04-profile', '#/profile', 'ملفي', PERSON.job_id],
@@ -138,6 +156,12 @@ for (const theme of ['light', 'dark']) try {
     ['08-mytrips', '#/mytrips', 'حجوزاتي', 'BK-0001'],
     ['09-notifications', '#/notifications', 'الإشعارات', 'تم تأكيد حجزك'],
     ['10-wallet', '#/wallet', 'المحفظة', ''],
+    ['11-board', '#/myboard', 'مجلس الإدارة: مقعدي', 'الاجتماع القادم'],
+    ['12-board-meetings', '#/myboard/meetings', 'مجلس الإدارة: الاجتماعات', 'اجتماع منعقد'],
+    ['13-board-decisions', '#/myboard/decisions', 'مجلس الإدارة: القرارات', 'تحديث التنفيذ'],
+    ['14-board-money', '#/myboard/money', 'مجلس الإدارة: مستحقاتي', 'بدلات'],
+    ['15-board-elections', '#/myboard/elections', 'مجلس الإدارة: الانتخابات', 'نتيجة الانتخابات'],
+    ['16-board-members', '#/myboard/board', 'مجلس الإدارة: التشكيل', 'رئيس تجريبي'],
   ];
   for (const [file, hash, name, expect] of screens) {
     await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(300); await settle(p);
@@ -145,6 +169,11 @@ for (const theme of ['light', 'dark']) try {
     ok(`[${theme}] ${name}: الشاشة مرسومة${expect ? ' وفيها «' + expect + '»' : ''}`, txt.trim().length > 20 && (!expect || txt.includes(expect)));
     await noJunk(p, `[${theme}] ${name}`); await shot(p, theme, file);
   }
+  // تحديث تنفيذ قرار مكلّف به عضو المجلس: النافذة تفتح والحفظ يستدعي BOARD_DEC_EXEC
+  await p.evaluate(() => { location.hash = '#/myboard/decisions'; }); await p.waitForTimeout(300); await settle(p);
+  await p.click('[data-mbexec]'); await p.waitForSelector('#mbExF', { timeout: 5000 });
+  const sent = p.waitForRequest(q => q.url().includes('/functions/v1/erp-api') && (q.postData() || '').includes('BOARD_DEC_EXEC'), { timeout: 5000 }).then(() => true).catch(() => false);
+  await p.click('#mbExF .btn'); ok(`[${theme}] مجلس الإدارة: حفظ تحديث التنفيذ يستدعي الخادم`, await sent);
   await ctx.close();
 } catch (e) { errs.push(`[${theme}] توقف الاختبار: ${e.message.split('\n')[0]}`); }
 await b.close();

@@ -210,6 +210,18 @@ async function render() {
     }
   }
   else if (h.startsWith('#/ntfadmin')) { const r = await admRoute('ntfadmin', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/myboard')) {
+    title = 'مجلس الإدارة';
+    if (!isBoardToday()) { location.hash = '#/home'; return; }
+    const mbWho = S.me.profile.person.id;   // الكاش لصاحبه فقط (خروج ودخول حساب آخر في نفس التبويب)
+    if (!S.myBoard || S.myBoardFor !== mbWho || Date.now() - (S.myBoardAt || 0) > 60000) {
+      S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+      const [r, bv] = await Promise.all([call('BOARD_ME'), S.homeBv ? Promise.resolve({ success: true, ...S.homeBv }) : call('BVOTE_HOME')]);
+      if (!r.success) { toast(r.message, true); location.hash = '#/home'; return; }
+      S.myBoard = r; S.myBoardAt = Date.now(); S.myBoardFor = mbWho; if (bv.success) S.homeBv = bv;
+    }
+    body = myBoardView(h.split('/')[2] || '');
+  }
   else if (h.startsWith('#/boardvote')) {
     title = 'التصويت الإلكتروني للمجلس'; const id = h.split('/')[2] || '';
     if (!S.bvKeep || (id && (!S.bvMeet || S.bvMeet.meeting.id !== id))) {
@@ -328,6 +340,7 @@ function bindPage(gridOnly) {
   bindCheckin();
   bindPolls();
   bindBoardVote();
+  bindMyBoard();
   bindNtf();
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
