@@ -2696,9 +2696,10 @@ ADM.routes['actadmin/'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = 'إدارة النشاط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const id = h.split('/')[2];
-    const [g, b] = await Promise.all([call('ACT_GET', { activityId: id }), call('ACT_BOOKINGS', { activityId: id })]);
+    const [g, b, fb] = await Promise.all([call('ACT_GET', { activityId: id }), call('ACT_BOOKINGS', { activityId: id }), call('ACT_FEEDBACK_GET', { activityId: id })]);
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
-    S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; body = S.trip.books ? booksTripView(S.trip) : actAdminView();
+    S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; S.actFb = fb.success ? fb.summary : null;
+    body = S.trip.books ? booksTripView(S.trip) : actAdminView() + fbAdminCard(S.actFb);
   return { title, body };
 };
 // h.startsWith('#/reports')

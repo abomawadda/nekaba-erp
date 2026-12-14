@@ -3308,3 +3308,12 @@ button.hm-card{border:0;font:inherit;cursor:pointer}
 .ma-past.clip{max-height:260px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
 .ma-more{display:block;margin:8px auto 0;background:none;border:0;color:var(--brand2);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
 .ma-open:focus-visible,.ma-mine summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* تقييم النشاط (ACT_FEEDBACK) */
+.fb-stars{display:flex;gap:6px;direction:ltr;justify-content:center;margin:6px 0 10px}
+.fb-star{font-size:34px;line-height:1;background:none;border:0;color:#d8d3e6;cursor:pointer;padding:2px;min-width:44px;min-height:44px}
+.fb-star.on{color:#f5a623}
+.fb-star:disabled{cursor:default}
+.fb-card textarea{width:100%}
+.fb-dist{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:13px}
+.fb-bar{height:8px;border-radius:4px;background:#f5a623}
+.fb-cm{border-top:1px solid var(--line);padding:8px 0;font-size:13.5px}

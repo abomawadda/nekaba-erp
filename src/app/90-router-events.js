@@ -239,7 +239,9 @@ async function render() {
   else if (h.startsWith('#/trip/')) {
     title = 'الرحلة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_GET', { activityId: h.split('/')[2] }); if (!r.success) return toast(r.message, true);
-    S.trip = r.activity; body = supCheckinCard(S.trip) + tripView();
+    S.trip = r.activity; S.tripFb = null;
+    if (['انتهى', 'مغلق'].includes(S.trip.status) && !S.trip.books) { const f = await call('ACT_FEEDBACK_GET', { activityId: S.trip.id }); S.tripFb = f.success ? f : null; }
+    body = supCheckinCard(S.trip) + tripView();
   }
   else if (h.startsWith('#/mytrips')) {
     title = 'حجوزاتي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
@@ -347,6 +349,11 @@ function bindPage(gridOnly) {
     const g = [...(S.grtList || []), ...(S.grtMy || []), ...((S.payReqs && S.payReqs.approvedGrants) || [])].find(x => x.id === b.dataset.grtprint);
     if (g) printDoc(grantRequestHTML(g));
   });
+  app.querySelectorAll('[data-fbstar]').forEach(b => b.onclick = () => { S.fbPick = +b.dataset.fbstar; app.querySelectorAll('[data-fbstar]').forEach(x => x.classList.toggle('on', +x.dataset.fbstar <= S.fbPick)); });
+  app.querySelectorAll('[data-act=fbSave]').forEach(b => b.onclick = async () => {
+    const rating = S.fbPick || (S.tripFb && S.tripFb.mine && S.tripFb.mine.rating); if (!rating) return toast('اختر عدد النجوم أولاً', true);
+    const r = await busy(b, () => call('ACT_FEEDBACK', { activityId: S.trip.id, rating, comment: (app.querySelector('#fbComment') || {}).value || '' }));
+    if (!r.success) return toast(r.message, true); S.tripFb = r; S.fbPick = 0; toast('شكراً على تقييمك ⭐'); render(); });
   app.querySelectorAll('[data-act=bkPrint]').forEach(b => b.onclick = () => { const a = S.trip, mb = a && a.myBooking; if (mb) printDoc(bookingHTML(mb, a, (S.me.profile || {}).person || {})); });
   app.querySelectorAll('[data-act=myCrPrint]').forEach(b => b.onclick = () => { const pr = S.me.profile; printDoc(changeReqHTML((pr.requests || []).filter(r => r.status === 'معلّق'), pr.person)); });
   loadDocBoxes();

@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = 'f25e641ba74a';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '1ffb3d8a80c8';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -2632,9 +2632,21 @@ function doneTripView(a) {
       ${staffView ? `<span>👥 ${numAr(used)} فرد</span>${closed ? '<span>🔒 مغلق</span>' : ''}` : ''}${a.decision && govVis() ? `<span>📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}</div></div>
   ${a.description ? `<details class="card dt-about"><summary>ℹ️ عن النشاط</summary><p>${esc(a.description)}</p></details>` : ''}
   ${myCard}
+  ${fbMemberCard()}
   ${sups.length ? `<div class="card"><h2>🧑‍✈️ مشرفو الرحلة</h2><div class="dt-sups">${sups.map(x => `<span class="dt-sup">${esc(x.full_name)}</span>`).join('')}</div></div>` : ''}
   ${a.decision && a.decision.text && govVis() ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار ${esc(a.decision.decision_no)}</small><div>${esc(a.decision.text)}</div></div>` : ''}
   ${can('activities.manage') ? `<a class="btn" style="display:block;text-align:center;text-decoration:none" href="#/actadmin/${a.id}">⚙️ إدارة النشاط</a>` : ''}`;
+}
+// تقييم النشاط بعد انتهائه (ACT_FEEDBACK) — للمشارك فقط خلال 30 يوماً
+function fbMemberCard() {
+  const f = S.tripFb; if (!f || (!f.canRate && !f.mine)) return '';
+  const cur = S.fbPick || (f.mine && f.mine.rating) || 0;
+  const stars = [1, 2, 3, 4, 5].map(n => `<button type="button" class="fb-star ${n <= cur ? 'on' : ''}" data-fbstar="${n}" aria-label="${n} من 5" ${f.canRate ? '' : 'disabled'}>★</button>`).join('');
+  return `<div class="card fb-card"><h2>⭐ ${f.mine ? 'تقييمك للنشاط' : 'قيّم النشاط'}</h2>
+    <div class="fb-stars" role="group" aria-label="التقييم">${stars}</div>
+    ${f.canRate ? `<textarea id="fbComment" maxlength="500" rows="2" placeholder="رأيك أو اقتراحك (اختياري)">${esc((f.mine && f.mine.comment) || '')}</textarea>
+      <button class="btn block" style="margin-top:8px" data-act="fbSave">${f.mine ? 'تحديث التقييم' : 'إرسال التقييم'}</button>
+      <small class="muted">التقييم يظهر للإدارة بدون اسمك.</small>` : (f.mine && f.mine.comment ? `<p class="muted">${esc(f.mine.comment)}</p>` : '')}</div>`;
 }
 function myBookingCard(b, a) {
   return `<div class="card"><h2>🎫 حجزي <span class="dt">${esc(b.booking_no)}</span><span class="sp"></span>${bkPill(b.status)}</h2>
@@ -4318,7 +4330,9 @@ async function render() {
   else if (h.startsWith('#/trip/')) {
     title = 'الرحلة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('ACT_GET', { activityId: h.split('/')[2] }); if (!r.success) return toast(r.message, true);
-    S.trip = r.activity; body = supCheckinCard(S.trip) + tripView();
+    S.trip = r.activity; S.tripFb = null;
+    if (['انتهى', 'مغلق'].includes(S.trip.status) && !S.trip.books) { const f = await call('ACT_FEEDBACK_GET', { activityId: S.trip.id }); S.tripFb = f.success ? f : null; }
+    body = supCheckinCard(S.trip) + tripView();
   }
   else if (h.startsWith('#/mytrips')) {
     title = 'حجوزاتي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
@@ -4426,6 +4440,11 @@ function bindPage(gridOnly) {
     const g = [...(S.grtList || []), ...(S.grtMy || []), ...((S.payReqs && S.payReqs.approvedGrants) || [])].find(x => x.id === b.dataset.grtprint);
     if (g) printDoc(grantRequestHTML(g));
   });
+  app.querySelectorAll('[data-fbstar]').forEach(b => b.onclick = () => { S.fbPick = +b.dataset.fbstar; app.querySelectorAll('[data-fbstar]').forEach(x => x.classList.toggle('on', +x.dataset.fbstar <= S.fbPick)); });
+  app.querySelectorAll('[data-act=fbSave]').forEach(b => b.onclick = async () => {
+    const rating = S.fbPick || (S.tripFb && S.tripFb.mine && S.tripFb.mine.rating); if (!rating) return toast('اختر عدد النجوم أولاً', true);
+    const r = await busy(b, () => call('ACT_FEEDBACK', { activityId: S.trip.id, rating, comment: (app.querySelector('#fbComment') || {}).value || '' }));
+    if (!r.success) return toast(r.message, true); S.tripFb = r; S.fbPick = 0; toast('شكراً على تقييمك ⭐'); render(); });
   app.querySelectorAll('[data-act=bkPrint]').forEach(b => b.onclick = () => { const a = S.trip, mb = a && a.myBooking; if (mb) printDoc(bookingHTML(mb, a, (S.me.profile || {}).person || {})); });
   app.querySelectorAll('[data-act=myCrPrint]').forEach(b => b.onclick = () => { const pr = S.me.profile; printDoc(changeReqHTML((pr.requests || []).filter(r => r.status === 'معلّق'), pr.person)); });
   loadDocBoxes();

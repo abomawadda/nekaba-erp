@@ -1229,6 +1229,7 @@
 :where(:root[data-theme=dark]) .ma-tag.hot{background:#351b1b;color:#e59696}
 :where(:root[data-theme=dark]) .ma-due{color:#e59696;background:#351b1b}
 :where(:root[data-theme=dark]) .ma-more{color:#b193d3}
+:where(:root[data-theme=dark]) .fb-star.on{color:#dfba7e}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
