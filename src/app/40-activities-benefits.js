@@ -89,9 +89,21 @@ function doneTripView(a) {
       ${staffView ? `<span>👥 ${numAr(used)} فرد</span>${closed ? '<span>🔒 مغلق</span>' : ''}` : ''}${a.decision && govVis() ? `<span>📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}</div></div>
   ${a.description ? `<details class="card dt-about"><summary>ℹ️ عن النشاط</summary><p>${esc(a.description)}</p></details>` : ''}
   ${myCard}
+  ${fbMemberCard()}
   ${sups.length ? `<div class="card"><h2>🧑‍✈️ مشرفو الرحلة</h2><div class="dt-sups">${sups.map(x => `<span class="dt-sup">${esc(x.full_name)}</span>`).join('')}</div></div>` : ''}
   ${a.decision && a.decision.text && govVis() ? `<div class="card dt-dec"><small>📜 سند النشاط — قرار ${esc(a.decision.decision_no)}</small><div>${esc(a.decision.text)}</div></div>` : ''}
   ${can('activities.manage') ? `<a class="btn" style="display:block;text-align:center;text-decoration:none" href="#/actadmin/${a.id}">⚙️ إدارة النشاط</a>` : ''}`;
+}
+// تقييم النشاط بعد انتهائه (ACT_FEEDBACK) — للمشارك فقط خلال 30 يوماً
+function fbMemberCard() {
+  const f = S.tripFb; if (!f || (!f.canRate && !f.mine)) return '';
+  const cur = S.fbPick || (f.mine && f.mine.rating) || 0;
+  const stars = [1, 2, 3, 4, 5].map(n => `<button type="button" class="fb-star ${n <= cur ? 'on' : ''}" data-fbstar="${n}" aria-label="${n} من 5" ${f.canRate ? '' : 'disabled'}>★</button>`).join('');
+  return `<div class="card fb-card"><h2>⭐ ${f.mine ? 'تقييمك للنشاط' : 'قيّم النشاط'}</h2>
+    <div class="fb-stars" role="group" aria-label="التقييم">${stars}</div>
+    ${f.canRate ? `<textarea id="fbComment" maxlength="500" rows="2" placeholder="رأيك أو اقتراحك (اختياري)">${esc((f.mine && f.mine.comment) || '')}</textarea>
+      <button class="btn block" style="margin-top:8px" data-act="fbSave">${f.mine ? 'تحديث التقييم' : 'إرسال التقييم'}</button>
+      <small class="muted">التقييم يظهر للإدارة بدون اسمك.</small>` : (f.mine && f.mine.comment ? `<p class="muted">${esc(f.mine.comment)}</p>` : '')}</div>`;
 }
 function myBookingCard(b, a) {
   return `<div class="card"><h2>🎫 حجزي <span class="dt">${esc(b.booking_no)}</span><span class="sp"></span>${bkPill(b.status)}</h2>

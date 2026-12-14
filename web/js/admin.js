@@ -2186,6 +2186,14 @@ function actCard(a) {
         : `${a.memberPrice != null ? `<span class="ac2-chip ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}
           <div class="ac2-seat"><div><span>المقاعد المتاحة</span><b>${numAr(a.seatsLeft)} / ${numAr(a.capacity)}</b></div><i><em style="width:${pct}%"></em></i></div>`}<span class="ac2-go">التفاصيل ‹</span></div></div>`;
 }
+// ملخص تقييمات المشاركين (بلا أسماء)
+function fbAdminCard(s) {
+  if (!s || !+s.count) return s && ['انتهى', 'مغلق'].includes((S.trip || {}).status) ? '<div class="card"><h2>⭐ تقييم المشاركين</h2><div class="empty">لا تقييمات بعد</div></div>' : '';
+  const mx = Math.max(...s.dist, 1);
+  return `<div class="card"><h2>⭐ تقييم المشاركين <span class="pill ok">${numAr(s.avg)} / ٥</span><span class="sp"></span><small class="muted">${numAr(s.count)} من ${numAr(s.participants)} مشارك</small></h2>
+    <div class="fb-dist">${[5, 4, 3, 2, 1].map(n => `<span>${numAr(n)} ★</span><div><div class="fb-bar" style="width:${Math.round(100 * s.dist[n - 1] / mx)}%"></div></div><span>${numAr(s.dist[n - 1])}</span>`).join('')}</div>
+    ${(s.comments || []).length ? `<details style="margin-top:8px"><summary>💬 التعليقات (${numAr(s.comments.length)})</summary>${s.comments.map(c => `<div class="fb-cm"><b>${'★'.repeat(c.rating)}</b> ${esc(c.comment)} <small class="muted">${dt(String(c.at).slice(0, 10))}</small></div>`).join('')}</details>` : ''}</div>`;
+}
 function actAdminView() {
   const a = S.trip, s = S.actSum || {}, items = S.actBk || [], invs = a?.invitees || []; if (!a) return '';
   const closed = a.status === 'مغلق', isSys = can('users.manage'), lock = closed && !(isSys && S.actUnlock === a.id);
@@ -9134,9 +9142,10 @@ ADM.routes['actadmin/'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = 'إدارة النشاط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const id = h.split('/')[2];
-    const [g, b] = await Promise.all([call('ACT_GET', { activityId: id }), call('ACT_BOOKINGS', { activityId: id })]);
+    const [g, b, fb] = await Promise.all([call('ACT_GET', { activityId: id }), call('ACT_BOOKINGS', { activityId: id }), call('ACT_FEEDBACK_GET', { activityId: id })]);
     if (!g.success) return toast(g.message, true); if (!b.success) return toast(b.message, true);
-    S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; body = S.trip.books ? booksTripView(S.trip) : actAdminView();
+    S.trip = g.activity; S.actBk = b.items; S.actSum = b.summary; S.actFb = fb.success ? fb.summary : null;
+    body = S.trip.books ? booksTripView(S.trip) : actAdminView() + fbAdminCard(S.actFb);
   return { title, body };
 };
 // h.startsWith('#/reports')
