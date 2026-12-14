@@ -413,6 +413,19 @@ begin
   n := n + 1; r := api.handle('GOV_BOARD_DASH', '{}', sm);
   if (r->>'success')::boolean then fails := fails || ('22.3 عضو عادي فتح لوحة المجلس')::text; end if;
 
+  -- ═════ 23) سلامة سجل المجلس بعد التصحيح (migrations 241/242) ═════
+  n := n + 1;
+  if exists (select 1 from governance.decisions x where coalesce(x.votes_for,0) + coalesce(x.votes_against,0) + coalesce(x.votes_abstain,0)
+             > (governance.quorum(x.meeting_id)->>'present')::int) then
+    fails := fails || ('23.1 قرار أصواته أكثر من حاضري اجتماعه')::text; end if;
+  n := n + 1;
+  if exists (select 1 from governance.meetings m where m.status = 'منعقد' and not (governance.quorum(m.id)->>'ok')::boolean) then
+    fails := fails || ('23.2 اجتماع منعقد بلا نصاب')::text; end if;
+  n := n + 1;
+  if exists (select 1 from governance.board_seats s join governance.candidates c on c.term_id = s.term_id and c.person_id = s.person_id
+             where s.election_votes is distinct from c.votes) then
+    fails := fails || ('23.3 أصوات مقعد تخالف سجل المرشحين (المصدر المعتمد)')::text; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
