@@ -399,6 +399,20 @@ begin
     end if;
   end if;
 
+  -- ═════ 22) لوحة المجلس للإدارة (migration 240) ═════
+  n := n + 1; r := api.handle('GOV_BOARD_DASH', '{}', sa);
+  if not coalesce((r->>'success')::boolean, false) then fails := fails || ('22.1 لوحة المجلس فشلت للمدير: ' || coalesce(r->>'message',''))::text;
+  else
+    n := n + 1;
+    if (r->'dash'->'decisions'->>'total')::int is distinct from (select coalesce(sum(value::int), 0)::int from jsonb_each_text(r->'dash'->'decisions'->'byExec'))
+       or jsonb_array_length(r->'dash'->'members') <> (select count(*) from governance.board_seats s where s.term_id = (r->'dash'->'term'->>'id')::uuid)
+       or exists (select 1 from jsonb_array_elements(r->'dash'->'matrix'->'rows') x
+                  where jsonb_array_length(x->'cells') <> jsonb_array_length(r->'dash'->'matrix'->'meetings')) then
+      fails := fails || ('22.2 أرقام لوحة المجلس غير متسقة')::text; end if;
+  end if;
+  n := n + 1; r := api.handle('GOV_BOARD_DASH', '{}', sm);
+  if (r->>'success')::boolean then fails := fails || ('22.3 عضو عادي فتح لوحة المجلس')::text; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace

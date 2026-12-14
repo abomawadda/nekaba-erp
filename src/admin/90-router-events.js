@@ -729,6 +729,9 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   });
   on('termEdit', () => govForm(termForm(S.gov && S.gov.term || {}), '#tf',
     f => ({ term: { ...formData(f), id: S.gov && S.gov.term ? S.gov.term.id : undefined } }), 'GOV_SAVE_TERM', r => { S.gov = null; closeModal(); toast('اتحفظ ✓'); render(); }));
+  on('bdPrint', () => S.bdash && printDoc(boardMatrixHTML(S.bdash), { landscape: true }));
+  { const y = app.querySelector('#bdYear'); if (y) y.onchange = () => { S.bdashYear = +y.value; render(); }; }
+  app.querySelectorAll('[data-bdex]').forEach(a => a.onclick = () => { S.decF = { ...(S.decF || {}), exec_status: a.dataset.bdex }; delete S.decF.alert; S.decisions = null; });
   on('seatAdd', () => govForm(seatAddForm(), '#saf', f => ({ termId: S.gov.term.id, ...formData(f) }), 'GOV_ADD_SEAT', govDone));
   on('seatEnd', b => { const s = S.gov.term.seats.find(x => x.id === b.dataset.id);
     govForm(seatEndForm(s), '#sef', f => ({ seatId: s.id, ...formData(f) }), 'GOV_END_SEAT', govDone); });
@@ -2862,7 +2865,15 @@ ADM.routes['board'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = h.startsWith('#/meetings') ? 'الاجتماعات' : h.startsWith('#/meeting/') ? 'محضر الاجتماع' : h.startsWith('#/decisions') ? 'القرارات' : 'المجلس';
     if (!S.gov) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); await loadGov(); }
-    if (h.startsWith('#/board')) body = boardView();
+    if (h.startsWith('#/boarddash')) {
+      title = 'لوحة المجلس';
+      if (!S.bdash || S.bdashYear !== S.bdash.year || Date.now() - (S.bdashAt || 0) > 60000) {
+        S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+        const r = await call('GOV_BOARD_DASH', S.bdashYear ? { year: S.bdashYear } : {}); if (!r.success) return toast(r.message, true);
+        S.bdash = r.dash; S.bdashYear = r.dash.year; S.bdashAt = Date.now();
+      }
+      body = boardDashView();
+    } else if (h.startsWith('#/board')) body = boardView();
     else if (h.startsWith('#/meetings')) {
       if (!S.meetings) { const r = await call('GOV_LIST_MEETINGS'); S.meetings = r.success ? r.items : []; if (r.success) S.govRate = r.allowanceRate; }
       body = meetingsView();
