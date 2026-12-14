@@ -22,6 +22,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   bindBoardRep();
   bindFair();
   bindRetire();
+  bindUsage();
   if (!gridOnly) { bindBM(); bindGA(); }
   app.querySelectorAll('[data-fgrp]').forEach(b => b.onclick = () => {
     if (b.dataset.fgrp === 'all') S.finAll = !S.finAll;

@@ -3320,3 +3320,12 @@ button.hm-card{border:0;font:inherit;cursor:pointer}
 .pulse .kv{flex-wrap:wrap;gap:2px 10px}
 .pulse .kv>span:first-child{white-space:nowrap}
 .pulse .kv>span:last-child{font-size:13px;margin-inline-start:auto}
+
+/* تقرير الاستخدام: أعمدة الدخول اليومي */
+.usg-bars{display:flex;align-items:flex-end;gap:2px;height:120px;padding-top:6px;border-bottom:1px solid var(--line)}
+.usg-bars span{flex:1;display:flex;flex-direction:column-reverse;height:100%;min-width:3px}
+.usg-bars i{display:block;border-radius:2px 2px 0 0}
+.usg-bars i.m{background:var(--brand2)}.usg-bars i.s{background:var(--gold)}
+.usg-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:6px}
+.usg-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:4px;vertical-align:middle}
+.usg-leg i.m{background:var(--brand2)}.usg-leg i.s{background:var(--gold)}
