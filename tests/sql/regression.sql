@@ -302,6 +302,13 @@ begin
   n := n + 1;
   if not exists (select 1 from cron.job where jobname = 'audit-archive-monthly' and active) then fails := fails || ('16.5 جدولة الأرشفة الشهرية مفقودة')::text; end if;
 
+  -- ═════ 17) تقرير الاستخدام (migration 235): للمدير فقط ═════
+  n := n + 1; r := api.handle('REP_USAGE', '{"days":7}', sa);
+  if not coalesce((r->>'success')::boolean, false) or (r#>>'{report,days}')::int <> 7 or jsonb_array_length(r#>'{report,daily}') <> 7
+    then fails := fails || ('17.1 تقرير الاستخدام للمدير فشل: ' || coalesce(r->>'message',''))::text; end if;
+  n := n + 1; r := api.handle('REP_USAGE', '{}', sm);
+  if (r->>'success')::boolean then fails := fails || ('17.2 العضو العادي فتح تقرير الاستخدام')::text; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace

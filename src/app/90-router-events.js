@@ -138,6 +138,7 @@ async function render() {
   if (h.startsWith('#/dash')) { const r = await admRoute('dash', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/users')) { const r = await admRoute('users', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/audit')) { const r = await admRoute('audit', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/usage')) { const r = await admRoute('usage', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/calendar')) {
     title = 'التقويم'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const gov = isStaff() && (can('governance.view') || can('governance.manage'));
