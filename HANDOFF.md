@@ -320,3 +320,7 @@
 
 ## §92 — مراجعة Supabase Advisors (227)
 - تثبيت search_path لـ 5 دوال مساعدة في core/finance. باقي الملاحظات مقصودة: RLS بلا سياسات = منع كامل (الوصول عبر api فقط)، ودوال public/books/medical/social خارج نطاقنا.
+
+## §93 — خطوط: Amiri لا يحجب العرض (2.10.55)
+- Amiri (الشهادات/النعي/الطباعة فقط) نُقل لرابط `#fontsX` بـ media=print يُفعَّل بعد load في sw-reg.js؛ الطباعة تحمّله تلقائياً. بقية الخطوط كما هي لأنها تظهر في الدخول/الملف (Readex/IBM Plex/Tajawal/Aref Ruqaa/Baloo)؛ حذفها يغيّر التصميم. + preconnect لـ fonts.gstatic.com.
+- جعل المستودع خاصاً: لم يُنفَّذ (الوسيط يمنع تعديل إعدادات المستودع) — يدوياً من Settings.
