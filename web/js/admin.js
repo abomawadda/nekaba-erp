@@ -1651,6 +1651,8 @@ const DEC_CATS = ['صرف', 'دعم نشاط', 'منحة', 'إعفاء', 'تكل
 const govTabs = act => `<div class="subtabs mod-nav-dup">${[['#/boarddash', '📊 لوحة المجلس'], ['#/board', '🏛️ تشكيل المجلس والمقاعد'], ['#/meetings', '🗓️ الجلسات والمحاضر'], ['#/decisions', '⚖️ سجل ومتابعة القرارات'], ['#/elections', '🗳️ الانتخابات والدورات']]
   .map(([h, t]) => `<button data-go="${h}" class="${act === h ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 // ───────── 240: لوحة المجلس للإدارة (GOV_BOARD_DASH) ─────────
+const dmy = v => v ? String(v).slice(0, 10).split('-').reverse().join('/') : '';
+const hhmm = v => v == null ? '' : String(v).replace(/^(\d{1,2}:\d{2}):\d{2}$/, '$1');
 const BD_CELL = { 'حاضر': ['✓', 'ok'], 'غائب': ['✗', 'bad'], 'غائب بعذر': ['ع', 'warn'], '—': ['—', 'na'], '?': ['؟', 'na'] };
 const bdYr = y => (+y).toLocaleString('ar-EG', { useGrouping: false });
 const bdPct = v => v == null ? '—' : numAr(v) + '٪';
@@ -1723,14 +1725,14 @@ function boardView() {
   const cur = sortBoard(t.seats.filter(s => !s.to_date)), old = sortBoard(t.seats.filter(s => s.to_date));
   const seat = s => `<div class="fam"><div class="av">${s.role === 'رئيس المجلس' ? '⭐' : s.role === 'أمين الصندوق' ? '💰' : s.role === 'الأمين العام' ? '📜' : '👤'}</div>
     <div class="nm"><b>${esc(s.full_name)}</b><span class="muted">${esc(s.role)} · من ${dt(s.from_date)}${s.to_date ? ' إلى ' + dt(s.to_date) : ''}
-      · ${esc(s.join_method)}${s.workplace ? ' · ' + esc(s.workplace) : ''}${s.end_reason ? ' · ' + esc(s.end_reason) : ''}</span>${s.to_date ? '' : seatAcct(s.account)}</div>
+      · ${esc(s.join_method)}${s.workplace ? ' · ' + esc(s.workplace) : ''}${s.end_reason ? ' · ' + esc(s.end_reason) : ''}</span>${s.to_date ? '' : `<div class="seat-acct">${seatAcct(s.account)}</div>`}</div>
     <div class="row" style="gap:6px"><button class="btn sm sec" type="button" data-bmrep="${s.person_id}" title="تقرير العضو">🖨️ تقرير</button>${g.canManage && !s.to_date ? `<button class="btn sm sec" data-act="seatEnd" data-id="${s.id}">إنهاء/تغيير</button>` : ''}</div></div>`;
   return govTabs('#/board') + `<div class="card"><h2>🏛️ ${esc(t.title)}<span class="sp"></span>
       ${g.canManage ? '<button class="btn sm sec" data-act="termEdit">تعديل</button>' : ''}</h2>
-    ${kv('المدة', `${t.start_date} ← ${t.end_date || '—'}`)}${kv('قرار الاعتماد', t.approval_ref)}${kv('المقاعد المستهدفة', t.target_seats)}
+    ${kv('المدة', `${dmy(t.start_date)} ← ${t.end_date ? dmy(t.end_date) : '—'}`)}${kv('قرار الاعتماد', t.approval_ref)}${kv('المقاعد المستهدفة', numAr(t.target_seats))}
     ${t.opening_balance != null ? kv('الرصيد الافتتاحي', Number(t.opening_balance).toLocaleString('ar-EG') + ' ج') : ''}
-    <div class="row" style="margin-top:8px"><span class="pill ok">${cur.length} عضواً حالياً</span>
-      <span class="pill">${t.stats.meetings} اجتماعاً</span><span class="pill">${t.stats.decisions} قراراً</span></div></div>
+    <div class="row" style="margin-top:8px"><span class="pill ok">${numAr(cur.length)} عضواً حالياً</span>
+      <span class="pill">${numAr(t.stats.meetings)} اجتماعاً</span><span class="pill">${numAr(t.stats.decisions)} قراراً</span></div></div>
   <div class="card"><h2>👥 المجلس الحالي<span class="sp"></span>${g.canManage ? '<button class="btn sm" data-act="seatAdd">+ مقعد</button>' : ''}</h2>
     ${cur.map(seat).join('') || '<div class="empty">لا مقاعد</div>'}</div>
   ${old.length ? `<div class="card"><h2>📁 مقاعد منتهية</h2>${old.map(seat).join('')}</div>` : ''}
@@ -1831,7 +1833,7 @@ function meetingMinutesHTML(m) {
     body: edGrid([
       [3, 'رقم الجلسة', `جلسة رقم (${numAr(m.meeting_no)})`],
       [3, 'تاريخ الانعقاد', dt(m.meeting_date)],
-      [3, 'وقت الانعقاد', esc(m.meeting_time || '—')],
+      [3, 'وقت الانعقاد', esc(hhmm(m.meeting_time) || '—')],
       [3, 'النصاب القانوني', m.present ? `${numAr(m.present)} من ${numAr(m.seats)} عضو` : 'غير مسجّل'],
       [12, 'مقر الانعقاد', esc(m.venue || 'مقر اللجنة النقابية')],
     ]) + `<div class="ed-sec">أولاً: إثبات حضور أعضاء مجلس الإدارة</div>
@@ -1855,7 +1857,7 @@ function attendanceSheetHTML(m, blank = false) {
     sigs: m.signatories, sigCols: govMinutesSigs,
     body: edGrid([
       [3, 'رقم الجلسة', numAr(m.meeting_no)], [3, 'التاريخ', dt(m.meeting_date)],
-      [3, 'الوقت', esc(m.meeting_time || '—')], [3, 'المقر', esc(m.venue || 'مقر اللجنة')],
+      [3, 'الوقت', esc(hhmm(m.meeting_time) || '—')], [3, 'المقر', esc(m.venue || 'مقر اللجنة')],
     ]) + `<div class="ed-sec">بيان السادة أعضاء مجلس الإدارة والتوقيع بالحضور</div>
       <table class="ed-tbl"><thead><tr><th style="width:34px" class="c">م</th><th>الاسم الرباعي</th><th class="c">الرقم الوظيفي</th><th>الصفة بالمجلس</th><th class="c" style="width:76px">الحالة</th><th>التوقيع الحي بالحضور</th></tr></thead><tbody>${rows}</tbody></table>`
   });
@@ -1924,7 +1926,7 @@ function decisionCardHTML(d, showMeet = true) {
   const over = hasCeil && spent > +d.amount + 0.005;
   const overdue = d.due_date && d.due_date < todayEg() && ['لم يبدأ', 'قيد التنفيذ'].includes(d.exec_status);
   const pct = hasCeil ? Math.min(100, Math.round((spent / +d.amount) * 100)) : 0;
-  const cls = over || overdue ? 'over' : d.exec_status === 'منفّذ' ? 'done' : d.exec_status === 'قيد التنفيذ' ? 'prog' : '';
+  const cls = over || overdue ? 'over' : d.exec_status === 'منفّذ' ? 'done' : d.exec_status === 'قيد التنفيذ' ? 'inprog' : '';
   return `<div class="dec-card ${cls}" data-decopen="${d.id}">
     <div class="row" style="align-items:center;gap:6px;margin-bottom:4px">
       <span class="dec-no">قرار ${esc(d.decision_no)}</span>
@@ -2050,7 +2052,7 @@ function meetingView() {
   <div class="gov-hero">
     <div class="gh-meta">
       <span class="gh-chip gh-gold">جلسة رقم ${numAr(m.meeting_no)} · ${esc(m.kind)}</span>
-      <span class="gh-chip">📅 ${dt(m.meeting_date)}${m.meeting_time ? ' · ' + esc(m.meeting_time) : ''}</span>
+      <span class="gh-chip">📅 ${dt(m.meeting_date)}${m.meeting_time ? ' · ' + esc(hhmm(m.meeting_time)) : ''}</span>
       <span class="gh-chip">📍 ${esc(m.venue || 'مقر اللجنة النقابية')}</span>
       <span class="gh-chip">${esc(m.status)}</span>
     </div>
