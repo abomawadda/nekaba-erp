@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: '17 23 * * *'   # 01:17 بتوقيت القاهرة
   workflow_dispatch:
+    inputs:
+      monthly:
+        description: 'احفظ أيضاً نسخة شهرية (90 يوماً)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -63,3 +68,16 @@ jobs:
           name: erp-backup-${{ github.run_number }}
           path: erp-*.dump.gpg
           retention-days: 30
+      - name: هل هي النسخة الشهرية؟
+        id: m
+        env:
+          MONTHLY: ${{ github.event.inputs.monthly }}
+        run: |
+          # الجدولة 23:17 UTC ⇒ أول الشهر بتوقيت القاهرة يقابل آخر يوم في الشهر UTC
+          if [ "$MONTHLY" = "true" ] || [ "$(date -u -d tomorrow +%d)" = "01" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; echo "tag=$(date -u -d tomorrow +%Y-%m)" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.m.outputs.yes == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: erp-backup-monthly-${{ steps.m.outputs.tag }}-${{ github.run_number }}
+          path: erp-*.dump.gpg
+          retention-days: 90   # الحد الأقصى في المستودع العام
