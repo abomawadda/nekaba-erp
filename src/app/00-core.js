@@ -85,8 +85,9 @@ async function call(action, payload = {}) {
 function ocAge(t) {
   const bar = document.getElementById('netBar'); if (!bar || !t) return;
   const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  const ago = m < 1 ? 'الآن' : m < 60 ? `منذ ${numAr(m)} دقيقة` : m < 1440 ? `منذ ${numAr(Math.round(m / 60))} ساعة` : `منذ ${numAr(Math.round(m / 1440))} يوم`;
-  bar.textContent = `📡 أنت غير متصل بالإنترنت — تعرض بيانات محفوظة (آخر تحديث ${ago})، والعمليات متوقفة حتى عودة الاتصال`;
+  const pl = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${numAr(n)} ${few}` : `${numAr(n)} ${many}`;
+  const ago = m < 1 ? 'الآن' : 'منذ ' + (m < 60 ? pl(m, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة') : m < 1440 ? pl(Math.round(m / 60), 'ساعة', 'ساعتين', 'ساعات', 'ساعة') : pl(Math.round(m / 1440), 'يوم', 'يومين', 'أيام', 'يوماً'));
+  bar.textContent = `📡 غير متصل — بيانات محفوظة ${ago}، والعمليات متوقفة حتى عودة الاتصال`;
 }
 let netOff = false;
 function netState(on) {

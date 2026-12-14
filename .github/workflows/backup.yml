@@ -81,3 +81,10 @@ jobs:
           name: erp-backup-monthly-${{ steps.m.outputs.tag }}-${{ github.run_number }}
           path: erp-*.dump.gpg
           retention-days: 90   # الحد الأقصى في المستودع العام
+      - name: تنبيه المدير عند الفشل
+        if: failure() && env.DB_URL != ''
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "select core.notify_admins(:'t', :'b', '#/users');" | docker run -i --rm --network host postgres:17 \
+            psql "$DB_URL" -v t='⚠️ فشل النسخ الاحتياطي الليلي' -v b="فشلت النسخة الاحتياطية الليلية رقم ${{ github.run_number }}. التفاصيل: $RUN_URL" || true
