@@ -1650,13 +1650,16 @@ const ROLES = ['رئيس المجلس', 'نائب الرئيس', 'الأمين �
 const DEC_CATS = ['صرف', 'دعم نشاط', 'منحة', 'إعفاء', 'تكليف', 'موازنة', 'لائحة', 'إداري', 'أخرى'];
 const govTabs = act => `<div class="subtabs mod-nav-dup">${[['#/board', '🏛️ تشكيل المجلس والمقاعد'], ['#/meetings', '🗓️ الجلسات والمحاضر'], ['#/decisions', '⚖️ سجل ومتابعة القرارات'], ['#/elections', '🗳️ الانتخابات والدورات']]
   .map(([h, t]) => `<button data-go="${h}" class="${act === h ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+// 239: حساب صاحب المقعد يُنشأ تلقائياً بصفته (بلا أدوار إدارية) — هنا حالته فقط
+const seatAcct = a => !a ? '<small class="pill warn">بلا حساب</small>' : !a.active ? '<small class="pill bad">الحساب موقوف</small>'
+  : a.last ? `<small class="pill ok">آخر دخول ${dt(String(a.last).slice(0, 10))}</small>` : '<small class="pill">حساب جاهز — لم يدخل بعد</small>';
 function boardView() {
   const g = S.gov, t = g && g.term;
   if (!t) return govTabs('#/board') + `<div class="card empty">لا توجد دورة جارية${g && g.canManage ? '<br><button class="btn" style="margin-top:10px" data-act="termEdit">+ دورة جديدة</button>' : ''}</div>`;
   const cur = sortBoard(t.seats.filter(s => !s.to_date)), old = sortBoard(t.seats.filter(s => s.to_date));
   const seat = s => `<div class="fam"><div class="av">${s.role === 'رئيس المجلس' ? '⭐' : s.role === 'أمين الصندوق' ? '💰' : s.role === 'الأمين العام' ? '📜' : '👤'}</div>
     <div class="nm"><b>${esc(s.full_name)}</b><span class="muted">${esc(s.role)} · من ${dt(s.from_date)}${s.to_date ? ' إلى ' + dt(s.to_date) : ''}
-      · ${esc(s.join_method)}${s.workplace ? ' · ' + esc(s.workplace) : ''}${s.end_reason ? ' · ' + esc(s.end_reason) : ''}</span></div>
+      · ${esc(s.join_method)}${s.workplace ? ' · ' + esc(s.workplace) : ''}${s.end_reason ? ' · ' + esc(s.end_reason) : ''}</span>${s.to_date ? '' : seatAcct(s.account)}</div>
     <div class="row" style="gap:6px"><button class="btn sm sec" type="button" data-bmrep="${s.person_id}" title="تقرير العضو">🖨️ تقرير</button>${g.canManage && !s.to_date ? `<button class="btn sm sec" data-act="seatEnd" data-id="${s.id}">إنهاء/تغيير</button>` : ''}</div></div>`;
   return govTabs('#/board') + `<div class="card"><h2>🏛️ ${esc(t.title)}<span class="sp"></span>
       ${g.canManage ? '<button class="btn sm sec" data-act="termEdit">تعديل</button>' : ''}</h2>

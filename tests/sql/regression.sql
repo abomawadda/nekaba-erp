@@ -13,7 +13,8 @@ begin
   select jsonb_build_object('uid', id, 'pid', person_id, 'sv', session_ver) into sa from core.users where username = 'admin';
   select jsonb_build_object('uid', u.id, 'pid', u.person_id, 'sv', u.session_ver) into sm
     from core.users u where u.username is null and u.person_id is not null and u.active
-      and not exists (select 1 from core.user_roles x where x.user_id = u.id and x.role not in ('MEMBER','NON_MEMBER')) limit 1;
+      and not exists (select 1 from core.user_roles x where x.user_id = u.id and x.role not in ('MEMBER','NON_MEMBER'))
+      and not exists (select 1 from governance.board_seats s where s.person_id = u.person_id) limit 1;   -- 239: لأصحاب المقاعد حسابات جاهزة
   if sa is null or sm is null then raise exception 'إعداد الاختبار: لا يوجد مستخدم admin أو عضو نشط'; end if;
   pid := (sm->>'pid')::uuid;
 
@@ -362,6 +363,40 @@ begin
       fails := fails || ('20.3 وحدة المجلس تكشف حقولاً زائدة عن الأعضاء')::text; end if;
     n := n + 1; r := api.handle('BOARD_DEC_EXEC', jsonb_build_object('id', (select id from governance.decisions where assignee_id is distinct from (sb->>'pid')::uuid limit 1), 'exec_status', 'منفّذ'), sb);
     if (r->>'success')::boolean then fails := fails || ('20.4 عضو المجلس عدّل تنفيذ قرار غير مكلّف به')::text; end if;
+  end if;
+
+  -- ═════ 21) حسابات أعضاء المجلس جاهزة تلقائياً بلا أدوار إدارية (migration 239) ═════
+  n := n + 1;
+  if exists (select 1 from governance.board_at() b where not exists (select 1 from core.users u where u.person_id = b.person_id)) then
+    fails := fails || ('21.1 صاحب مقعد قائم بلا حساب')::text; end if;
+  select p.id into fid from core.persons p
+   where p.national_id is not null and p.phone is not null and length(core.norm_mobile(p.phone)) = 11 and p.job_id is not null
+     and core.is_union_beneficiary(p.id, current_date)
+     and not exists (select 1 from core.users u where u.person_id = p.id)
+     and not exists (select 1 from governance.board_seats s where s.person_id = p.id) limit 1;
+  if fid is not null then
+    n := n + 1; r := api.handle('GOV_ADD_SEAT', jsonb_build_object('personId', fid, 'role', 'عضو مجلس إدارة', 'fromDate', current_date::text, 'joinMethod', 'تصعيد'), sa);
+    select jsonb_build_object('uid', u.id, 'pid', u.person_id, 'sv', u.session_ver) into sb from core.users u where u.person_id = fid;
+    if not coalesce((r->>'success')::boolean, false) or sb is null then
+      fails := fails || ('21.2 إضافة مقعد لم تُنشئ حساباً لصاحبه: ' || coalesce(r->>'message',''))::text;
+    else
+      n := n + 1;
+      if exists (select 1 from core.user_roles x where x.user_id = (sb->>'uid')::uuid and x.role not in ('MEMBER','NON_MEMBER','FORMER_MEMBER'))
+         or exists (select 1 from core.users u join core.user_roles x on x.user_id = u.id join governance.board_at() b on b.person_id = u.person_id
+                    where x.granted_by = 'BOARD_SYNC' and x.role = 'BOARD' and b.role <> 'أمين الصندوق') then
+        fails := fails || ('21.3 مُنح دور إداري/مالي تلقائياً لعضو مجلس')::text; end if;
+      n := n + 1;
+      if (select last_login from core.users where id = (sb->>'uid')::uuid) is not null
+         or not exists (select 1 from jsonb_array_elements(api.handle('GOV_OVERVIEW', '{}', sa)->'term'->'seats') x
+                        where (x->>'person_id')::uuid = fid and x->'account' ? 'created') then
+        fails := fails || ('21.4 الحساب الجاهز سُجّل كدخول أو لا يظهر في تشكيل المجلس')::text; end if;
+      n := n + 1; r := api.handle('BOARD_ME', '{}', sb);
+      if not coalesce((r->>'success')::boolean, false) then fails := fails || ('21.5 عضو المجلس الجديد لم يفتح وحدته: ' || coalesce(r->>'message',''))::text; end if;
+      n := n + 1;
+      select api.handle('LOGIN_MEMBER', jsonb_build_object('jobId', p.job_id, 'secret', right(p.national_id, 4), 'mobile', p.phone), null) into r from core.persons p where p.id = fid;
+      if not coalesce((r->>'success')::boolean, false) or r->'session'->>'uid' <> sb->>'uid' or r->'session'->>'kind' <> 'member' then
+        fails := fails || ('21.6 دخول عضو المجلس بحسابه الجاهز فشل: ' || coalesce(r->>'message',''))::text; end if;
+    end if;
   end if;
 
   -- ═════ 7) الأمان ═════
