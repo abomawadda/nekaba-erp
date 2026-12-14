@@ -73,7 +73,7 @@ function pulseCard(p) {
     rows.push(`<a class="kv" href="#/actadmin/${esc(a.id)}" style="text-decoration:none;color:inherit"><span>🚌 ${esc(a.title)} <small class="muted">${dt(a.date)}</small></span><span><b class="${pc >= 90 ? 'bad-t' : ''}">${numAr(a.seats)}/${numAr(a.cap)}</b> مقعد (${numAr(pc)}٪)${+a.wait ? ` · ${numAr(a.wait)} انتظار` : ''}${a.close ? ` · يُغلق ${dt(String(a.close).slice(0, 10))}` : ''}</span></a>`); });
   if (p.openActs && !acts.length) rows.push('<div class="kv"><span>🚌 الأنشطة المفتوحة للحجز</span><span class="muted">لا يوجد</span></div>');
   if (p.retire90 != null) rows.push(`<a class="kv" href="#/retireadmin" style="text-decoration:none;color:inherit"><span>🎖️ معاشات خلال 90 يوماً</span><span><b>${numAr(p.retire90)}</b> عضو</span></a>`);
-  return rows.length ? `<div class="card"><h2>🩺 نبض المنظومة</h2>${rows.join('')}</div>` : '';
+  return rows.length ? `<div class="card pulse"><h2>🩺 نبض المنظومة</h2>${rows.join('')}</div>` : '';
 }
 
 // ───────── مسارات الاعتماد ─────────
