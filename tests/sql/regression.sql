@@ -327,6 +327,27 @@ begin
   n := n + 1; r := api.handle('SOC_GREET', '{}', sm);
   if (r->>'success')::boolean or coalesce(r->>'message','') !~ 'غير صالحة' then fails := fails || ('18.4 تهنئة بلا نوع لم تُرفض برسالة')::text; end if;
 
+  -- ═════ 19) سلامة بيانات المجلس (migration 237) ═════
+  select m.id into fid from governance.meetings m where m.status = 'منعقد'
+    and (governance.quorum(m.id)->>'ok')::boolean and (governance.quorum(m.id)->>'recorded')::int > 2
+    and not exists (select 1 from governance.decisions d where d.meeting_id = m.id
+      and coalesce(d.votes_for,0) + coalesce(d.votes_against,0) + coalesce(d.votes_abstain,0) > (governance.quorum(m.id)->>'present')::int)
+    order by m.meeting_date desc limit 1;
+  if fid is not null then
+    n := n + 1; r := api.handle('GOV_SAVE_ATTENDANCE', jsonb_build_object('meetingId', fid, 'attendance',
+      (select jsonb_agg(jsonb_build_object('person_id', a.person_id, 'status', a.status)) from governance.attendance a where a.meeting_id = fid)), sa);
+    if not coalesce((r->>'success')::boolean, false) or exists (select 1 from governance.attendance where meeting_id = fid and seat_id is null) then
+      fails := fails || ('19.1 إعادة حفظ حضور سليم فشلت أو لم يُربط المقعد: ' || coalesce(r->>'message',''))::text; end if;
+    n := n + 1; r := api.handle('GOV_SAVE_ATTENDANCE', jsonb_build_object('meetingId', fid, 'attendance',
+      (select jsonb_agg(jsonb_build_object('person_id', a.person_id, 'status', 'غائب')) from governance.attendance a where a.meeting_id = fid)), sa);
+    if (r->>'success')::boolean or coalesce(r->>'message','') !~ 'النصاب' then fails := fails || ('19.2 اجتماع منعقد بلا نصاب لم يُرفض')::text; end if;
+  end if;
+  n := n + 1; r := api.handle('GOV_SAVE_MEETING', jsonb_build_object('meeting', jsonb_build_object('title', 'اختبار 19', 'meeting_date', (current_date + 10)::text, 'status', 'منعقد')), sa);
+  if (r->>'success')::boolean or exists (select 1 from governance.meetings where title = 'اختبار 19') then fails := fails || ('19.3 اجتماع منعقد بتاريخ قادم لم يُرفض')::text; end if;
+  n := n + 1;
+  if not exists (select 1 from cron.job where jobname = 'board-watch-daily' and active) or governance.board_watch(false) ? 'items' is not true then
+    fails := fails || ('19.4 تنبيهات المجلس اليومية مفقودة')::text; end if;
+
   -- ═════ 7) الأمان ═════
   n := n + 1;
   select count(*) into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
