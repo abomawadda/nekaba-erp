@@ -27,6 +27,18 @@ jobs:
           npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null
           (cd web && python3 -m http.server 8787 >/dev/null 2>&1 &) ; sleep 1
           node test/ci-pages.test.mjs
+      - name: شاشات العضو ببيانات وهمية (فاتح/داكن، موبايل)
+        run: |
+          curl -sf -o /dev/null http://127.0.0.1:8787/ || { (cd web && python3 -m http.server 8787 >/dev/null 2>&1 &) ; sleep 1; }
+          node test/ci-member.test.mjs ui-shots
+      - name: رفع لقطات شاشات العضو
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: member-screens
+          path: ui-shots/
+          retention-days: 14
+          if-no-files-found: ignore
       - name: كل أوامر الواجهة لها معالج على الخادم
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}

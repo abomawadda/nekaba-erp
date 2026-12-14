@@ -1,0 +1,153 @@
+// اختبار شاشات العضو آلياً في CI — بلا خادم حقيقي ولا بيانات شخصية:
+// كل استدعاءات C.API (erp-api) تُعترض وتُرد ببيانات وهمية، وتُفتح أهم شاشات العضو بوضعين (فاتح/داكن) على مقاس موبايل.
+// يفشل عند أي pageerror أو خطأ console، ويحفظ لقطات الشاشة في مجلد OUT (يُرفع artifact في GitHub Actions).
+// التشغيل: cd web && python3 -m http.server 8787 &  ثم  node test/ci-member.test.mjs [مجلد_اللقطات]
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
+const OUT = process.argv[2] || 'ui-shots';
+mkdirSync(OUT, { recursive: true });
+
+// ───── بيانات وهمية (أرقام من النطاقات الآمنة في tools/ci_check.py) ─────
+const D = (n = 0) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const U = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const TOKEN = Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 86400 })).toString('base64url') + '.ci';
+const PERSON = {
+  id: U(1), full_name: 'عضو تجريبي للاختبار الآلي', job_id: '999901', national_id: '29900000001234', insurance_no: '123',
+  phone: '01000000001', phone2: null, whatsapp: null, email: 'test@example.com', address: 'المنصورة', gender: 'ذكر',
+  birth_date: '1990-01-01', birth_gov: 'الدقهلية', hire_date: '2012-03-01', retirement_date: '2050-01-01',
+  job_title: 'مهندس', grade: 'الأولى', workplace: 'سنترال المنصورة', union_org: 'اللجنة النقابية', member_state: 'عامل',
+  person_type: 'عضو', monthly_dues: 10, qualification: 'بكالوريوس', specialization: 'اتصالات', marital_status: 'متزوج',
+  blood_type: null, special_needs: null, chronic: [], courses: [], languages: [], higher_quals: [], has_photo: false,
+  photo_path: null, photo_status: null, photo_note: null, gov: null, district: null, faculty: null, university: null,
+  grad_year: null, school_type: null, emergency: null, created_at: D(-900), updated_at: D(-10),
+};
+const FAMILY = [{ id: U(11), full_name: 'زوجة تجريبية', relation: 'زوجة', birth_date: '1992-05-05', national_id: null, gender: 'أنثى' },
+  { id: U(12), full_name: 'ابن تجريبي', relation: 'ابن', birth_date: '2016-09-01', national_id: null, gender: 'ذكر' }];
+const ME = {
+  success: true, app: 'member', username: null, roles: ['MEMBER'], roleNames: [], mustChange: false,
+  perms: { 'grants.request': null, 'profile.self.edit': null, 'profile.self.view': null, 'activities.book.self': null },
+  profile: {
+    person: PERSON, family: FAMILY, board: [], periods: [], requests: [], movements: [], fam_pending: [],
+    pcomp: { pct: 80, missing: [{ field: 'blood_type', label: 'فصيلة الدم' }] }, completeness: { missing: ['فصيلة الدم'], percent: 80 },
+    sec_upd: { edu: D(-30), job: D(-30), health: D(-30), contact: D(-30), personal: D(-30) }, eligibleToday: true, boardRoleToday: null,
+  },
+};
+const ACT = { id: U(21), code: 'ACT-1', kind: 'رحلة يوم', books: false, title: 'رحلة تجريبية إلى الإسكندرية', status: 'مفتوح للحجز',
+  location: 'الإسكندرية', capacity: 50, seatsLeft: 12, start_date: D(20), end_date: null, booking_close: D(10), decision: null,
+  myBooks: null, myStatus: null, memberPrice: 150 };
+const BOOKING = { id: U(31), booking_no: 'BK-0001', status: 'مؤكد', total: 300, paid: 300, subsidy: 100, refunded: 0, direct_paid: 0,
+  person_id: U(1), activity_id: ACT.id, created_at: D(-3), hold_until: null, waitlistNo: null, waitlist_at: null, priority_at: null,
+  booked_by: null, cancel_reason: null, cancelPolicy: null, refundPctNow: 100, eve_reminded_at: null, eligible: true, payments: [],
+  person: { full_name: PERSON.full_name, job_id: PERSON.job_id, phone: PERSON.phone },
+  activity: { id: ACT.id, title: ACT.title, status: ACT.status, start_date: ACT.start_date, whatsapp_link: null, meeting_points: [] },
+  people: [{ seq: 1, full_name: PERSON.full_name, relation: 'العضو', category: 'عضو', price: 150, full_price: 250, takes_seat: true, seat_no: 7,
+    age: null, notes: '', phone: null, attended: false, attended_at: null, attended_by: null, national_id: null, attend_method: null, family_member_id: null }] };
+const NTF = { success: true, unread: 1, tasks: [], items: [
+  { id: 2, at: D(-1) + 'T09:00:00', kind: 'activity', title: 'تم تأكيد حجزك', body: 'حجز رحلة تجريبية مؤكد.', link: '#/mytrips', unread: true },
+  { id: 1, at: D(-5) + 'T12:00:00', kind: 'news', title: 'خبر جديد', body: 'نص تجريبي.', link: '#/home', unread: false }] };
+const L = (...v) => v.map(value => ({ value, parent: null }));
+const MOCK = {
+  LOGIN_MEMBER: { success: true, token: TOKEN, kind: 'member' },
+  GET_ME: ME,
+  GET_LISTS: { success: true, lists: { relation: L('زوج', 'زوجة', 'ابن', 'ابنة'), marital_status: L('أعزب', 'متزوج'), blood_type: L('A+', 'O+'),
+    grade: L('الأولى'), job_title: L('مهندس'), workplace: L('سنترال المنصورة'), qualification: L('بكالوريوس'), governorate: L('الدقهلية') } },
+  BEN_MY: { success: true, benefits: { total: 450, byKind: { دعم: 450 }, byNature: { نقدي: 450 }, byYear: [{ year: 2026, total: 450 }],
+    items: [{ ref: 'R-1', date: D(-60), kind: 'دعم', nature: 'نقدي', source: 'رحلة', category: 'نشاط', basis: 'عضو', notes: 'دعم رحلة', amount: 450, union_org: '', board_role: '' }] } },
+  ACT_MY_BOOKINGS: { success: true, items: [BOOKING] },
+  ACT_LIST: { success: true, items: [ACT, { ...ACT, id: U(22), title: 'إفطار رمضان التجريبي', kind: 'إفطار', status: 'انتهى', start_date: D(-40), booking_close: D(-45), seatsLeft: 0 }] },
+  ACT_GET: { success: true, activity: { ...ACT, notes: null, description: 'وصف تجريبي للرحلة.', phases: [], program: [], invitees: [], supervisors: [], boardMembers: [],
+    prices: [{ label: 'عضو', applies_to: 'عضو', max_age: null, price: 150, full_price: 250 }], cancel_policy: [{ refund_pct: 100, days_before: 7 }],
+    eligible: true, myBooking: null, max_companions: 3, meeting_points: [], hold_hours: 48, support_amount: 100, no_fund: false, open_to_retired: false,
+    booking_open: D(-5), books_term: '', created_at: D(-10), created_by: 'admin', decision_id: null, whatsapp_link: null, roll_closed_at: null, roll_closed_by: null } },
+  GRT_MY: { success: true, items: [] },
+  NEWS_LIST: { success: true, canManage: false, items: [] },
+  PROMO_MY: { success: true, me: null, won: null, round: null },
+  NTF_MINE: { success: true, items: [] },
+  NTF_LIST: NTF,
+  NTF_READ: { success: true },
+  DVB_OFFERS: { success: true, items: [] }, DVB_MY: { success: true, items: [] },
+  ACT_ATT_MINE: { success: true, items: [] },
+  POLL_LIST: { success: true, items: [], eligible: null, canManage: false },
+  RET_MINE: { success: true, state: 'بعيد', days: 8000, months: 270, window: false, docs: [], docs_done: [], benefits: [], farewell: null, ret_date: PERSON.retirement_date, canManage: false },
+  SOC_HOME: { success: true, mgr: false, feed: [], mates: [], today: D(), pending: null, signers: { chair: '', treasurer: '' },
+    me: { name: PERSON.full_name, wp: PERSON.workplace, job: PERSON.job_title, hire: PERSON.hire_date, bday: false, anniv: null, greets: 0, hidden: false } },
+};
+const unknown = new Set();
+
+// ───── التشغيل ─────
+const b = await chromium.launch();
+const errs = [];
+let pass = 0;
+const ok = (name, cond) => { console.log(cond ? '✓' : '✗', name); if (cond) pass++; else errs.push('فشل: ' + name); };
+
+async function ctxFor(theme, loggedIn) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ar-EG', serviceWorkers: 'block',
+    colorScheme: theme === 'dark' ? 'dark' : 'light' });
+  await ctx.addInitScript(([t, tok, li]) => {
+    try { if (!sessionStorage.getItem('ci_init')) { sessionStorage.setItem('ci_init', '1'); localStorage.clear();
+      localStorage.setItem('nk-theme', t); if (li) { localStorage.setItem('erp_token', tok); localStorage.setItem('erp_kind', 'member'); } } } catch (_) {}
+  }, [theme, TOKEN, loggedIn]);
+  // الخادم الوهمي
+  await ctx.route(u => u.href.includes('/functions/v1/erp-api'), async route => {
+    let action = '?'; try { action = JSON.parse(route.request().postData() || '{}').action; } catch (_) {}
+    if (!MOCK[action]) unknown.add(action);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(MOCK[action] || { success: true, items: [] }) });
+  });
+  // لا شبكة خارجية في الاختبار (الخطوط وغيرها) — رد فارغ بدل الفشل حتى لا تظهر أخطاء تحميل لا علاقة لها بالكود
+  await ctx.route(u => !u.href.startsWith(BASE) && !u.href.includes('/functions/v1/erp-api') && /^https?:/.test(u.href),
+    route => route.fulfill({ status: 200, contentType: /css/.test(route.request().url()) ? 'text/css' : 'text/plain', body: '' }));
+  const p = await ctx.newPage();
+  const tag = () => `${theme} ${(p.url().split('#')[1] || '/')}`;
+  p.on('pageerror', e => errs.push(`[${tag()}] pageerror: ${e.message}`));
+  p.on('console', m => { if (m.type() === 'error') errs.push(`[${tag()}] console: ${m.text()}`); });
+  return { ctx, p };
+}
+// جاهزة = لا مؤشر تحميل ولا شاشة البداية (splash.js) فوق الواجهة
+const settle = p => p.waitForFunction(() => !document.querySelector('#app .spin') && (document.getElementById('nkSplash') || { hidden: true }).hidden, null, { timeout: 15000 }).then(() => p.waitForTimeout(400));
+const shot = (p, theme, name) => p.screenshot({ path: `${OUT}/${theme}-${name}.png`, fullPage: true });
+const noJunk = async (p, name) => { const t = await p.textContent('#app'); ok(`${name}: لا undefined/NaN/[object Object]`, !/undefined|NaN|\[object Object\]/.test(t)); };
+
+for (const theme of ['light', 'dark']) try {
+  // 1) الدخول (من الشاشة الفعلية: رقم وظيفي + آخر 4 من القومي + موبايل)
+  {
+    const { ctx, p } = await ctxFor(theme, false);
+    await p.goto(BASE); await p.waitForSelector('.lg-cta', { timeout: 20000 });
+    ok(`[${theme}] الوضع مطبّق`, (await p.getAttribute('html', 'data-theme')) === theme);
+    await settle(p); await shot(p, theme, '01-entry');
+    await p.click('[data-lg=emp]'); await p.waitForSelector('#lf');
+    await shot(p, theme, '02-login');
+    await p.fill('#lfId', '999901'); await p.fill('#lfSec', '1234');
+    if (await p.$('#lf [name=mobile]')) await p.fill('#lf [name=mobile]', '01000000001');
+    await p.click('#lf [type=submit]');
+    await p.waitForFunction(() => location.hash === '#/home' && document.querySelector('.hm-who'), null, { timeout: 15000 }).catch(() => {});
+    ok(`[${theme}] الدخول يفتح الرئيسية`, (await p.evaluate(() => location.hash)) === '#/home' && !!(await p.$('.hm-who')));
+    await ctx.close();
+  }
+  // 2) الشاشات بعد الدخول
+  const { ctx, p } = await ctxFor(theme, true);
+  await p.goto(BASE + '#/home'); await p.waitForSelector('.hm-who', { timeout: 20000 }); await settle(p);
+  ok(`[${theme}] الرئيسية: اسم العضو ظاهر`, (await p.textContent('#app')).includes('عضو'));
+  await noJunk(p, `[${theme}] الرئيسية`); await shot(p, theme, '03-home');
+  const screens = [
+    ['04-profile', '#/profile', 'ملفي', PERSON.job_id],
+    ['05-family', '#/family', 'أسرتي', 'زوجة تجريبية'],
+    ['06-trips', '#/trips', 'الأنشطة', 'رحلة تجريبية'],
+    ['07-trip', '#/trip/' + ACT.id, 'تفاصيل النشاط', 'رحلة تجريبية'],
+    ['08-mytrips', '#/mytrips', 'حجوزاتي', 'BK-0001'],
+    ['09-notifications', '#/notifications', 'الإشعارات', 'تم تأكيد حجزك'],
+    ['10-wallet', '#/wallet', 'المحفظة', ''],
+  ];
+  for (const [file, hash, name, expect] of screens) {
+    await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(300); await settle(p);
+    const txt = await p.textContent('#app');
+    ok(`[${theme}] ${name}: الشاشة مرسومة${expect ? ' وفيها «' + expect + '»' : ''}`, txt.trim().length > 20 && (!expect || txt.includes(expect)));
+    await noJunk(p, `[${theme}] ${name}`); await shot(p, theme, file);
+  }
+  await ctx.close();
+} catch (e) { errs.push(`[${theme}] توقف الاختبار: ${e.message.split('\n')[0]}`); }
+await b.close();
+if (unknown.size) console.log('ℹ️ إجراءات بلا بيانات وهمية مخصّصة (رُدّ عليها بقائمة فارغة):', [...unknown].join(', '));
+console.log(errs.length ? `\n✗ ${errs.length} خطأ:\n` + errs.join('\n') : `\n✓ ${pass} فحصاً بلا أخطاء — اللقطات في ${OUT}/`);
+process.exit(errs.length ? 1 : 0);
