@@ -67,7 +67,7 @@ async function call(action, payload = {}) {
     r = await res.json();
   } catch (_) { net = false; }
   if (!net) {
-    if (read) { try { const c = JSON.parse(localStorage.getItem(ocKey(action, payload)) || 'null'); if (c && c.r) { netState(false); return Object.assign({}, c.r, { offline: true, cachedAt: c.t }); } } catch (_) {} }
+    if (read) { try { const c = JSON.parse(localStorage.getItem(ocKey(action, payload)) || 'null'); if (c && c.r) { netState(false); ocAge(c.t); return Object.assign({}, c.r, { offline: true, cachedAt: c.t }); } } catch (_) {} }
     netState(false);
     return { success: false, offline: true, message: read ? 'لا يوجد اتصال بالإنترنت، وهذه الصفحة لم تُفتح من قبل على هذا الجهاز.' : 'لا يوجد اتصال بالإنترنت — لا يمكن تنفيذ هذه العملية الآن. ستعمل فور عودة الاتصال.' };
   }
@@ -82,6 +82,12 @@ async function call(action, payload = {}) {
   return r || { success: false, message: 'رد غير متوقع.' };
 }
 // شريط حالة الاتصال + تحديث تلقائي عند العودة
+function ocAge(t) {
+  const bar = document.getElementById('netBar'); if (!bar || !t) return;
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  const ago = m < 1 ? 'الآن' : m < 60 ? `منذ ${numAr(m)} دقيقة` : m < 1440 ? `منذ ${numAr(Math.round(m / 60))} ساعة` : `منذ ${numAr(Math.round(m / 1440))} يوم`;
+  bar.textContent = `📡 أنت غير متصل بالإنترنت — تعرض بيانات محفوظة (آخر تحديث ${ago})، والعمليات متوقفة حتى عودة الاتصال`;
+}
 let netOff = false;
 function netState(on) {
   on = on && navigator.onLine !== false;
