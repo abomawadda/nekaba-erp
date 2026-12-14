@@ -1648,8 +1648,72 @@ function listsView() {
 // ───────── المجلس (الحوكمة) ─────────
 const ROLES = ['رئيس المجلس', 'نائب الرئيس', 'الأمين العام', 'أمين الصندوق', 'عضو مجلس إدارة'];
 const DEC_CATS = ['صرف', 'دعم نشاط', 'منحة', 'إعفاء', 'تكليف', 'موازنة', 'لائحة', 'إداري', 'أخرى'];
-const govTabs = act => `<div class="subtabs mod-nav-dup">${[['#/board', '🏛️ تشكيل المجلس والمقاعد'], ['#/meetings', '🗓️ الجلسات والمحاضر'], ['#/decisions', '⚖️ سجل ومتابعة القرارات'], ['#/elections', '🗳️ الانتخابات والدورات']]
+const govTabs = act => `<div class="subtabs mod-nav-dup">${[['#/boarddash', '📊 لوحة المجلس'], ['#/board', '🏛️ تشكيل المجلس والمقاعد'], ['#/meetings', '🗓️ الجلسات والمحاضر'], ['#/decisions', '⚖️ سجل ومتابعة القرارات'], ['#/elections', '🗳️ الانتخابات والدورات']]
   .map(([h, t]) => `<button data-go="${h}" class="${act === h ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+// ───────── 240: لوحة المجلس للإدارة (GOV_BOARD_DASH) ─────────
+const BD_CELL = { 'حاضر': ['✓', 'ok'], 'غائب': ['✗', 'bad'], 'غائب بعذر': ['ع', 'warn'], '—': ['—', 'na'], '?': ['؟', 'na'] };
+const bdYr = y => (+y).toLocaleString('ar-EG', { useGrouping: false });
+const bdPct = v => v == null ? '—' : numAr(v) + '٪';
+function boardDashView() {
+  const d = S.bdash || {}, t = d.term || {}, se = d.seats || {}, dec = d.decisions || {}, ex = dec.byExec || {}, mx = d.matrix || {};
+  const kpi = (i, v, l, cls = '') => `<div class="kpi ${cls}"><i>${i}</i><div><b>${v}</b><small>${l}</small></div></div>`;
+  const vac = Math.max(0, (+se.target || 0) - (+se.current || 0));
+  const cur = (d.members || []).filter(m => !m.to_date), old = (d.members || []).filter(m => m.to_date);
+  const pctCls = p => p == null ? '' : p >= 90 ? 'ok' : p >= 75 ? 'warn' : 'bad';
+  const mem = m => `<tr><td><b>${esc(m.full_name)}</b><small class="muted bd-role">${esc(m.role)}${m.to_date ? ' · حتى ' + dt(m.to_date) : ''}</small></td>
+      <td class="n">${numAr(m.present)}/${numAr(m.due)}</td><td class="bd-pc"><div class="bd-bar ${pctCls(m.pct)}"><i style="width:${m.pct || 0}%"></i></div><b>${bdPct(m.pct)}</b></td>
+      <td class="n">${numAr(m.excused)}</td><td class="n">${numAr(m.absent)}${m.unrecorded ? ` <small class="pill warn" title="جلسات بلا تسجيل حضور">+${numAr(m.unrecorded)}؟</small>` : ''}</td>
+      <td class="n">${m.last_present ? dt(m.last_present) : '—'}</td></tr>`;
+  const nx = d.next, late = d.late || [];
+  const meet = nx ? `<a class="bd-meet" href="#/meeting/${nx.id}"><b>📅 ${dt(nx.meeting_date)}${nx.meeting_time ? ' · ' + esc(String(nx.meeting_time).slice(0, 5)) : ''}</b>
+      <span>${esc(nx.title || 'اجتماع رقم ' + numAr(nx.meeting_no))}${nx.venue ? ' — ' + esc(nx.venue) : ''}</span>${nx.agenda ? `<small class="muted">${esc(String(nx.agenda).slice(0, 220))}</small>` : ''}</a>`
+    : `<div class="empty">لا يوجد اجتماع مجدول قادم${d.lastHeld ? ` — آخر اجتماع منعقد ${dt(d.lastHeld.meeting_date)}` : ''}</div>`;
+  const lateBox = late.length ? `<div class="alert bad">⚠️ ${late.map(m => `<a href="#/meeting/${m.id}">اجتماع ${numAr(m.meeting_no)} (${dt(m.meeting_date)})</a>`).join('، ')} ما زال «مجدول» وقد فات موعده — سجّل انعقاده وحضوره أو عدّل موعده.</div>` : '';
+  const votes = (d.votes || []).map(v => `<a class="bd-vote" href="#/boardvote/${v.meeting_id}"><span>${esc(v.text)}</span><small>${numAr(v.ballots)}/${numAr(v.seats || se.current || 0)} صوّتوا${v.closes_at ? ' · يُغلق ' + dt(String(v.closes_at).slice(0, 10)) : ''}</small></a>`).join('');
+  const pend = (d.pending || []).map(x => `<tr class="${x.ov ? 'bd-over' : ''}"><td class="n">${esc(x.decision_no || '—')}</td><td>${esc(x.text)}${x.assignee_name ? `<small class="muted bd-role">👤 ${esc(x.assignee_name)}</small>` : ''}</td>
+      <td>${execPill(x.exec_status)}</td><td class="n">${x.due_date ? `<span class="${x.ov ? 'bad-t' : ''}">${dt(x.due_date)}</span>` : '—'}</td></tr>`).join('');
+  const yrs = (d.years || []).slice().sort((a, b) => b - a);
+  const mm = mx.meetings || [], rows = mx.rows || [];
+  const matrix = mm.length ? `<div class="tbl-wrap"><table class="bd-t bd-mx no-mcards"><thead><tr><th>العضو</th>${mm.map(m => `<th class="c" title="${esc(m.date)}">${numAr(m.no)}<small>${esc(String(m.date).slice(5).split('-').reverse().join('/'))}</small></th>`).join('')}<th class="n">حضر</th><th class="n">البدل</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><b>${esc(r.full_name)}</b><small class="muted bd-role">${esc(r.role)}</small></td>${(r.cells || []).map(c => { const z = BD_CELL[c] || [esc(c), '']; return `<td class="c"><span class="bd-c ${z[1]}" title="${esc(c)}">${z[0]}</span></td>`; }).join('')}
+        <td class="n"><b>${numAr(r.present)}</b></td><td class="n">${money(r.allowance)}${+r.allowance > +r.allowancePaid ? `<small class="bd-due" title="لم يُصرف بعد">معلّق ${money(r.allowance - r.allowancePaid)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>
+      <div class="muted bd-leg">✓ حاضر · ع غائب بعذر · ✗ غائب · — ليس عضواً يومها · ؟ لم يُسجَّل · البدل = الحضور × سعر البدل يوم الجلسة (المبلغ المعلّق لم يُصرف بعد)</div>`
+    : '<div class="empty">لا توجد اجتماعات منعقدة في هذه السنة</div>';
+  return govTabs('#/boarddash') + `<div class="kpis">
+      ${kpi('🪑', `${numAr(se.current || 0)}/${numAr(se.target || 0)}`, vac ? `مقاعد مشغولة — <b class="bad-t">${numAr(vac)} شاغر</b>${se.vacantSince ? ' منذ ' + dt(se.vacantSince) : ''}` : 'مقاعد مشغولة — لا شواغر', vac ? 'bad' : 'ok')}
+      ${kpi('🗓️', numAr(d.heldCount || 0), 'اجتماعاً منعقداً في الدورة')}
+      ${kpi('⏳', numAr(d.pendingCount || 0), `قرار لم يُنفّذ${dec.overdue ? ` — <b class="bad-t">${numAr(dec.overdue)} متأخر</b>` : ''}`, dec.overdue ? 'bad' : d.pendingCount ? 'warn' : 'ok')}
+      ${kpi('🗳️', numAr((d.votes || []).length), 'تصويت مفتوح الآن')}</div>
+    ${lateBox}
+    <div class="bd-grid">
+      <div class="card"><h2>📅 الاجتماع القادم<span class="sp"></span><a class="btn sm sec" href="#/meetings">كل الاجتماعات</a></h2>${meet}
+        ${votes ? `<h3 class="bd-h3">🗳️ تصويت مفتوح</h3>${votes}` : ''}</div>
+      <div class="card"><h2>⚖️ تنفيذ القرارات<span class="sp"></span><a class="btn sm sec" href="#/decisions">المتابعة</a></h2>
+        <div class="bd-ex">${EXEC_STATES.map(k => `<a href="#/decisions" data-bdex="${esc(k)}">${execPill(k)}<b>${numAr(ex[k] || 0)}</b></a>`).join('')}</div>
+        ${pend ? `<div class="tbl-wrap"><table class="bt"><thead><tr><th class="n">رقم</th><th>القرار</th><th>التنفيذ</th><th class="n">الموعد</th></tr></thead><tbody>${pend}</tbody></table></div>
+          ${(d.pendingCount || 0) > (d.pending || []).length ? `<div class="muted bd-leg">و${numAr(d.pendingCount - d.pending.length)} قراراً آخر — افتح المتابعة</div>` : ''}` : '<div class="empty">كل القرارات منفّذة أو لا تتطلب تنفيذاً 👌</div>'}</div></div>
+    <div class="card"><h2>👥 حضور الأعضاء في الدورة<span class="sp"></span><small class="muted">${esc(t.title || '')}</small></h2>
+      <div class="tbl-wrap"><table class="bd-t bd-att no-mcards"><thead><tr><th>العضو</th><th class="n">حضر</th><th>النسبة</th><th class="n">بعذر</th><th class="n">غياب</th><th class="n">آخر حضور</th></tr></thead>
+        <tbody>${cur.map(mem).join('')}${old.length ? `<tr class="bg"><td colspan="6">أعضاء انتهت عضويتهم في الدورة</td></tr>${old.map(mem).join('')}` : ''}</tbody></table></div></div>
+    <div class="card"><h2>🧮 مصفوفة الحضور وبدل الجلسات<span class="sp"></span>
+        <select class="input bd-yr" id="bdYear" aria-label="السنة">${yrs.map(y => `<option value="${y}" ${y === d.year ? 'selected' : ''}>${bdYr(y)}</option>`).join('')}</select>
+        <button class="btn sm sec" type="button" data-act="bdPrint">🖨️ طباعة</button></h2>${matrix}</div>`;
+}
+function boardMatrixHTML(d) {
+  const mx = d.matrix || {}, mm = mx.meetings || [], rows = mx.rows || [];
+  const tot = rows.reduce((a, r) => a + (+r.allowance || 0), 0), paid = rows.reduce((a, r) => a + (+r.allowancePaid || 0), 0);
+  return erpDoc({
+    kind: 'مصفوفة حضور مجلس الإدارة وكشف بدل الجلسات', code: 'BRD-ATT', refLbl: 'السنة', refNo: bdYr(d.year), date: todayEg(),
+    ctrl: [['الجلسات المنعقدة', numAr(mm.length)], ['إجمالي البدل', money(tot) + ' ج.م']],
+    title: `مصفوفة حضور جلسات مجلس الإدارة وبدل الجلسات — سنة ${bdYr(d.year)}`,
+    sub: esc((d.term || {}).title || ''), status: paid >= tot ? 'البدلات مصروفة بالكامل' : `غير مصروف: ${money(tot - paid)} ج.م`, statusCls: paid >= tot ? 'ok' : 'warn',
+    body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:22px">م</th><th>العضو / الصفة</th>${mm.map(m => `<th class="c">${numAr(m.no)}<br><small>${esc(String(m.date).slice(5).split('-').reverse().join('/'))}</small></th>`).join('')}<th class="c">حضر</th><th class="n">البدل (ج.م)</th><th class="n">صُرف</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(r.full_name)}</b><br><small>${esc(r.role)}</small></td>${(r.cells || []).map(c => `<td class="c">${(BD_CELL[c] || [esc(c)])[0]}</td>`).join('')}
+        <td class="c"><b>${numAr(r.present)}</b></td><td class="n">${money(r.allowance)}</td><td class="n">${money(r.allowancePaid)}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th colspan="${mm.length + 3}">الإجمالي</th><th class="n">${money(tot)}</th><th class="n">${money(paid)}</th></tr></tfoot></table>
+      <div style="font-size:11px;margin-top:6px">✓ حاضر · ع غائب بعذر · ✗ غائب · — ليس عضواً يوم الجلسة · ؟ لم يُسجَّل الحضور. البدل = عدد جلسات الحضور × سعر البدل المعتمد يوم كل جلسة.</div>`
+  });
+}
 // 239: حساب صاحب المقعد يُنشأ تلقائياً بصفته (بلا أدوار إدارية) — هنا حالته فقط
 const seatAcct = a => !a ? '<small class="pill warn">بلا حساب</small>' : !a.active ? '<small class="pill bad">الحساب موقوف</small>'
   : a.last ? `<small class="pill ok">آخر دخول ${dt(String(a.last).slice(0, 10))}</small>` : '<small class="pill">حساب جاهز — لم يدخل بعد</small>';
@@ -7243,6 +7307,9 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   });
   on('termEdit', () => govForm(termForm(S.gov && S.gov.term || {}), '#tf',
     f => ({ term: { ...formData(f), id: S.gov && S.gov.term ? S.gov.term.id : undefined } }), 'GOV_SAVE_TERM', r => { S.gov = null; closeModal(); toast('اتحفظ ✓'); render(); }));
+  on('bdPrint', () => S.bdash && printDoc(boardMatrixHTML(S.bdash), { landscape: true }));
+  { const y = app.querySelector('#bdYear'); if (y) y.onchange = () => { S.bdashYear = +y.value; render(); }; }
+  app.querySelectorAll('[data-bdex]').forEach(a => a.onclick = () => { S.decF = { ...(S.decF || {}), exec_status: a.dataset.bdex }; delete S.decF.alert; S.decisions = null; });
   on('seatAdd', () => govForm(seatAddForm(), '#saf', f => ({ termId: S.gov.term.id, ...formData(f) }), 'GOV_ADD_SEAT', govDone));
   on('seatEnd', b => { const s = S.gov.term.seats.find(x => x.id === b.dataset.id);
     govForm(seatEndForm(s), '#sef', f => ({ seatId: s.id, ...formData(f) }), 'GOV_END_SEAT', govDone); });
@@ -9376,7 +9443,15 @@ ADM.routes['board'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = h.startsWith('#/meetings') ? 'الاجتماعات' : h.startsWith('#/meeting/') ? 'محضر الاجتماع' : h.startsWith('#/decisions') ? 'القرارات' : 'المجلس';
     if (!S.gov) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); await loadGov(); }
-    if (h.startsWith('#/board')) body = boardView();
+    if (h.startsWith('#/boarddash')) {
+      title = 'لوحة المجلس';
+      if (!S.bdash || S.bdashYear !== S.bdash.year || Date.now() - (S.bdashAt || 0) > 60000) {
+        S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+        const r = await call('GOV_BOARD_DASH', S.bdashYear ? { year: S.bdashYear } : {}); if (!r.success) return toast(r.message, true);
+        S.bdash = r.dash; S.bdashYear = r.dash.year; S.bdashAt = Date.now();
+      }
+      body = boardDashView();
+    } else if (h.startsWith('#/board')) body = boardView();
     else if (h.startsWith('#/meetings')) {
       if (!S.meetings) { const r = await call('GOV_LIST_MEETINGS'); S.meetings = r.success ? r.items : []; if (r.success) S.govRate = r.allowanceRate; }
       body = meetingsView();
