@@ -3454,3 +3454,4 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 .dvbk-bar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:10px -20px calc(-18px - env(safe-area-inset-bottom));padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e4dcf0;box-shadow:0 -8px 20px rgba(45,24,70,.08);display:grid;gap:6px;text-align:center;z-index:2}
 .dvbk-sum{font-size:13px;color:#5b4a75}.dvbk-sum b{font-size:17px;color:#2d1846}.dvbk-sum span{white-space:nowrap}
 .dvbk-bar small{font-size:11px}
+.dvplan-ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}.dvplan-ro div{background:#f6f2fb;border:1px solid #e3d9f1;border-radius:12px;padding:8px 10px;text-align:center}.dvplan-ro span{display:block;font-size:11.5px;color:#7a7090}.dvplan-ro b{font-size:14px;color:#2d1846;white-space:nowrap}

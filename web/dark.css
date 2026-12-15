@@ -1256,6 +1256,9 @@
 :where(:root[data-theme=dark]) .dvbk-bar{background:#1d1526;border-top:1px solid #3d2f53}
 :where(:root[data-theme=dark]) .dvbk-sum{color:#bfb4d0}
 :where(:root[data-theme=dark]) .dvbk-sum b{color:#d6c5eb}
+:where(:root[data-theme=dark]) .dvplan-ro div{background:#231930;border:1px solid #3e2f54}
+:where(:root[data-theme=dark]) .dvplan-ro span{color:#b0aabd}
+:where(:root[data-theme=dark]) .dvplan-ro b{color:#d6c5eb}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
