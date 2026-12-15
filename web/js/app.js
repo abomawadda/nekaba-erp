@@ -4115,7 +4115,7 @@ function bindMyBoard() {
 }
 // ───────── «مجلسك» (#/council): يتعرّف العضو على مجلس الإدارة ويتواصل معه داخل التطبيق ─────────
 // بطاقة لكل عضو مجلس (المنصب، سنوات الخدمة، نبذة، الملفات التي يتولاها، مواعيد التواجد، سرعة الرد، التقييم)
-// + «مين يساعدك؟» يقترح المسئول حسب موضوعك + رسائل خاصة بالرد والتقييم.
+// + رسائل خاصة بالرد والتقييم.
 // بقرار النقابة (248): تظهر بيانات التواصل الرسمية (الموبايل/الواتساب/البريد) بضغطة للاتصال. صندوق الرسائل وملفه في #/council/inbox.
 const CN_TOPIC_IC = { 'الرحلات والأنشطة': '🚌', 'المنح والرعاية الاجتماعية': '🎁', 'الرعاية الطبية': '🩺', 'المصايف': '🏖️', 'حجز الأجهزة': '📱', 'العمرة والحج': '🕋', 'الكتب': '📚', 'الترقيات وشئون العاملين': '📈', 'الاشتراكات والمالية': '💰', 'الشكاوى والمقترحات': '💬', 'أخرى': '✳️' };
 const cnInit = n => nameTokens(n || '').slice(0, 2).map(w => w[0]).join(' ');
@@ -4138,18 +4138,13 @@ function councilCard(b, hl) {
 }
 
 function councilView() {
-  const d = S.council || {}, L = d.items || [], mine = d.mine || [], topic = S.cnTopic || '';
-  const match = topic ? L.filter(b => (b.portfolios || []).includes(topic)) : [];
+  const d = S.council || {}, L = d.items || [], mine = d.mine || [];
   const off = L.filter(b => cnRoleCls(b.role)), rest = L.filter(b => !cnRoleCls(b.role));
   const ago = t => dt(String(t).slice(0, 10));
   return `<div class="tkh cn-hero"><div class="tkh-bg"></div>
       <div class="tkh-top"><span class="tkh-ic">🏛️</span><div><h2>مجلسك</h2><small>تعرّف على مجلس إدارة نقابتك وتواصل معه مباشرة</small></div></div>
       <div class="tkh-ks"><div><b>${numAr(L.length)}</b><small>عضو مجلس</small></div><div><b>${numAr(L.reduce((a, b) => a + (+b.replies || 0), 0))}</b><small>رسالة تم الرد عليها</small></div><div><b>${numAr(mine.length)}</b><small>رسائلك</small></div></div>
       ${d.isBoard ? `<a class="ma-hlink" href="#/council/inbox">📥 صندوق رسائلي كعضو مجلس${+d.unread ? ` (${numAr(d.unread)} بانتظار الرد)` : ''} ‹</a>` : ''}</div>
-    <div class="m-sec cn-help"><div class="m-sec-hd"><h3>🧭 مين يساعدك؟</h3></div>
-      <div class="cn-topics">${(d.topics || []).map(t => `<button type="button" class="${t === topic ? 'on' : ''}" data-cntopic="${esc(t)}">${CN_TOPIC_IC[t] || ''} ${esc(t)}</button>`).join('')}</div>
-      ${topic ? (match.length ? `<div class="cn-grid">${match.map(b => councilCard(b, true)).join('')}</div>`
-        : `<div class="muted cn-nomatch">لم يحدد أحد من المجلس هذا الملف بعد — راسل الأمين العام أو أي عضو وسيوجّه رسالتك.</div>`) : '<div class="muted cn-nomatch">اختر موضوعك ونرشّح لك عضو المجلس المسئول عنه.</div>'}</div>
     <div class="m-sec"><div class="m-sec-hd"><h3>هيئة المكتب</h3></div><div class="cn-grid">${off.map(b => councilCard(b)).join('')}</div></div>
     <div class="m-sec"><div class="m-sec-hd"><h3>أعضاء المجلس</h3></div><div class="cn-grid">${rest.map(b => councilCard(b)).join('')}</div></div>
     ${mine.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>✉️ رسائلي للمجلس</h3></div>${mine.map(m => `<div class="cn-msg">
