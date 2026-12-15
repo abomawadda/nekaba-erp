@@ -384,6 +384,19 @@ function memBenText(x) {
 // طبيعة الميزة: نقدي (صُرف من الصندوق) · عيني (دفعت النقابة ثمنه) · خدمي (توفير بلا صرف)
 const BEN_NAT = { 'نقدي': { ic: '💵', t: 'دعم نقدي', c: 'ok' }, 'عيني': { ic: '📦', t: 'دعم عيني', c: 'info' }, 'خدمي': { ic: '🛠️', t: 'خدمة وتوفير', c: 'warn' } };
 const benNat = x => x.nature || 'نقدي';
+// مخطط «على مدار السنوات/السنة»: أعمدة متدرجة بخطوط شبكة وخط متوسط، الأعلى بالذهبي، والقيمة فوق العمود
+// في وضع «الكل» الضغط على سنة يفتح تفاصيلها، وفي وضع السنة الضغط على شهر يُظهر قيمته
+function walChart(vals, years, y) {
+  const n = vals.length, mx = Math.max(1, ...vals), act = vals.filter(v => v > 0), pk = vals.indexOf(Math.max(...vals));
+  const avg = act.length ? act.reduce((t, v) => t + v, 0) / act.length : 0, few = n <= 7, sel = years ? -1 : S.walM;
+  const lab = i => years ? numAr(years[i]) : numAr(i + 1), full = i => years ? 'سنة ' + numAr(years[i]) : 'شهر ' + numAr(i + 1) + '/' + numAr(y);
+  const h = v => v ? Math.max(3, v / mx * 78) : 0;
+  return `<div class="card wal-c"><div class="wal-chh"><h3>${years ? '📈 على مدار السنوات' : '📈 على مدار السنة'}</h3><small>${years ? 'اضغط سنة لعرض تفاصيلها' : 'اضغط شهراً لعرض قيمته'}</small></div>
+  <div class="wal-ch" style="--n:${n}"><div class="wal-plot">${avg && act.length > 1 ? `<em class="wal-avg" style="bottom:${h(avg).toFixed(1)}%"><span>المتوسط</span></em>` : ''}
+    ${vals.map((v, i) => `<button class="wal-col${i === pk && v ? ' pk' : ''}${i === sel ? ' on' : ''}${few ? ' lb' : ''}" data-act="walPt" data-i="${i}"${years ? ` data-y="${years[i]}"` : ''} title="${full(i)}: ${moneyM(v).replace(/<[^>]+>/g, '')}" style="--d:${i * 50}ms">${v ? `<span class="wal-v">${moneyM(v)}</span>` : ''}<i style="height:${h(v).toFixed(1)}%"></i></button>`).join('')}</div>
+    <div class="wal-xs">${vals.map((v, i) => `<small class="${i === pk && v ? 'pk' : ''}">${lab(i)}</small>`).join('')}</div></div>
+  ${act.length ? `<div class="wal-cst"><div class="g"><small>🏆 الأعلى</small><b>${moneyM(vals[pk])}</b><em>${full(pk)}</em></div><div><small>〰️ المتوسط</small><b>${moneyM(avg)}</b><em>لكل ${years ? 'سنة' : 'شهر'} نشط</em></div><div><small>📅 ${years ? 'سنوات' : 'أشهر'} نشطة</small><b>${numAr(act.length)}</b><em>من ${numAr(n)}</em></div></div>` : ''}</div>`;
+}
 // «محفظة مزاياي»: ما قدمته النقابة للعضو في سنة مختارة — إجمالي، مقارنة بالسنة السابقة، توزيع بالبند والشهر، وخط زمني
 function walletView() {
   const b = S.wallet || {}, all = (b.items || []).filter(x => x.date), yrs = [...new Set(all.map(x => String(x.date).slice(0, 4)))].sort().reverse();
@@ -408,7 +421,7 @@ function walletView() {
       ${isAll ? `<div><b>${numAr(yrs.length)}</b><small>${yrs.length === 1 ? 'سنة' : 'سنوات'}</small></div>` : `<div class="${diff == null ? '' : diff >= 0 ? 'up' : 'dn'}"><b>${diff == null ? '—' : (diff >= 0 ? '▲ ' : '▼ ') + numAr(Math.abs(diff)) + '٪'}</b><small>مقارنة بـ ${numAr(+y - 1)}</small></div>`}</div></div>
   ${inY.length ? `<div class="wal-nat">${['نقدي', 'عيني', 'خدمي'].filter(n => nat[n]).map(n => `<div class="${BEN_NAT[n].c}"><i>${BEN_NAT[n].ic}</i><div><small>${BEN_NAT[n].t}</small><b>${m0(nat[n])}</b></div></div>`).join('')}</div>
   <div class="card wal-c"><h3>📊 حسب البند</h3>${cats.map(([c, v]) => `<div class="wal-bar"><div><span>${esc(c)}</span><b>${m0(v)}</b></div><i><em style="width:${Math.max(4, Math.round(v / mx * 100))}%"></em></i></div>`).join('')}</div>
-  <div class="card wal-c"><h3>🗓️ ${isAll ? 'على مدار السنوات' : 'على مدار السنة'}</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${isAll ? yAsc[i] : y + '/' + String(i + 1).padStart(2, '0')}: ${Math.round(v)}"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${isAll ? numAr(yAsc[i]) : i + 1}</small></div>`).join('')}</div></div>
+  ${walChart(mon, isAll ? yAsc : null, y)}
   <div class="card wal-c"><h3>🧾 سجل ${yTxt}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)}</b></div>`).join('')}</div></div>`
     : `<div class="card tk-empty"><i>🌱</i><b>لا توجد مزايا مسجّلة ${isAll ? 'بعد' : 'في ' + numAr(y)}</b><small>أي منحة أو دعم أو نشاط تستفيد منه يظهر هنا تلقائياً</small></div>`}
   <div class="wal-foot"><span>💜 إجمالي ما قدمته لك النقابة منذ انضمامك: <b>${m0(life)}</b></span>

@@ -671,7 +671,8 @@ function bindPage(gridOnly) {
     S.viewAs = isStaff() ? 'member' : ''; try { localStorage.setItem('erp_view', S.viewAs); } catch (_) {}
     S.mySumAt = 0; S.trackAt = 0; location.hash = isStaff() ? '#/dash' : '#/home'; render(); toast(isStaff() ? 'لوحة الإدارة' : 'تطبيق العضو'); });
   on('prtMemberCert', () => { if (S.me && S.me.profile) printDoc(memberCertHTML(S.me.profile)); });
-  on('walYear', b => { S.walY = b.dataset.y; softRender(); });
+  on('walYear', b => { S.walY = b.dataset.y; S.walM = null; softRender(); });
+  on('walPt', b => { if (b.dataset.y) S.walY = b.dataset.y, S.walM = null; else S.walM = S.walM === +b.dataset.i ? null : +b.dataset.i; softRender(); });
   on('prtMemberBen', async () => {
     const r = await call('BEN_MY');
     if (!r.success) return toast(r.message, true);
