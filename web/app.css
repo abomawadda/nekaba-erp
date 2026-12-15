@@ -3496,3 +3496,4 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 }
 .cn-ct .cn-wp{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;min-width:0}.cn-ct .cn-wp i{font-style:normal}.cn-ct .cn-wp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cn-av{overflow:hidden;padding:0}.cn-av img.ph{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.cn-acts .cn-mail{background:#2563eb;border-color:#2563eb;color:#fff}.cn-acts{flex-wrap:wrap}.cn-acts .btn{min-width:calc(50% - 4px)}

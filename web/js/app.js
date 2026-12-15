@@ -4133,6 +4133,7 @@ function councilCard(b, hl) {
     <div class="cn-meta">${b.hours ? `<span>🕘 ${esc(b.hours)}</span>` : ''}${cnSpeed(b.replyHrs) ? `<span>${cnSpeed(b.replyHrs)}</span>` : ''}${b.stars ? `<span>⭐ ${numAr(b.stars)}</span>` : ''}</div>
     <div class="cn-acts">${b.phone ? `<a class="btn sm" href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 اتصال</a>` : ''}
       ${b.wa ? `<a class="btn sm cn-wa" target="_blank" rel="noopener" href="https://wa.me/2${esc(String(b.wa).replace(/\D/g, '').replace(/^2?0/, '0'))}">🟢 واتساب</a>` : ''}
+      ${b.email ? `<a class="btn sm cn-mail" href="mailto:${esc(b.email)}">✉️ بريد</a>` : ''}
       ${b.accepts && b.id !== S.me.profile.person.id ? `<button type="button" class="btn sm sec" data-cnmsg="${b.id}">💬 رسالة</button>` : ''}</div></div>`;
 }
 
