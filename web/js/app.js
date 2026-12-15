@@ -715,11 +715,11 @@ function bindLogin() {
   const app = $('#app');
   clearInterval(S.lgSlideT); const sl = app.querySelectorAll('.lg-slide'), dots = app.querySelectorAll('.lg-dots s');
   if (sl.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let k = 0; S.lgSlideT = setInterval(() => { if (!document.body.contains(sl[0])) return clearInterval(S.lgSlideT); sl[k].classList.remove('on'); dots[k].classList.remove('on'); k = (k + 1) % sl.length; sl[k].classList.add('on'); dots[k].classList.add('on'); }, 3200); }
-  const fg = app.querySelector('[data-lgforget]'); if (fg) fg.onclick = () => { try { localStorage.removeItem(LG_KEY); } catch (_) {} S.lgTab = 'emp'; S.lgMode = 'login'; render(); };
+  const fg = app.querySelector('[data-lgforget]'); if (fg) fg.onclick = () => { lgPush(); try { localStorage.removeItem(LG_KEY); } catch (_) {} S.lgTab = 'emp'; S.lgMode = 'login'; render(); };
   const q = S.lgTab === 'quick', qs = q && $('#lfSec'); if (qs) { setTimeout(() => qs.focus(), 80); qs.oninput = () => { qs.value = toEnDigits(qs.value).replace(/\D/g, '').slice(0, 4); if (qs.value.length === 4) $('#lf').requestSubmit(); }; }
   if (S.lgPrefill && $('#lfId')) { $('#lfId').value = S.lgPrefill; $('#lfId').dispatchEvent(new Event('input')); S.lgPrefill = null; }
-  app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
-  app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { S.lgMode = b.dataset.lgm; render(); });
+  app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { lgPush(); S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
+  app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { lgPush(); S.lgMode = b.dataset.lgm; render(); });
   const t = S.lgTab === 'quick' ? 'emp' : S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');
   if (idIn) setTimeout(() => idIn.focus(), 50);
   const caps = $('#lfCaps'); if (caps && sec) ['keydown', 'keyup'].forEach(ev => sec.addEventListener(ev, e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); }));
@@ -824,6 +824,19 @@ async function renderGuest() {
   });
 }
 
+
+// زر الرجوع في شاشة الدخول: من أي شاشة فرعية (الإدارة/فئة/تسجيل…) يرجع لاختيار طريقة الدخول،
+// ومن شاشة الاختيار نفسها يخرج من التطبيق (يتخطى صفحات الجلسة السابقة بعد الخروج)
+const lgIsRoot = () => (!S.lgTab || S.lgTab === 'pick' || S.lgTab === 'quick') && (S.lgMode || 'login') === 'login';
+function lgPush() { if (lgIsRoot()) try { history.pushState({ lgSub: 1 }, ''); } catch (_) {} }
+window.addEventListener('popstate', () => {
+  if (S.token) return;
+  if (!lgIsRoot()) { S.lgTab = ''; S.lgMode = 'login'; render(); return; }
+  // في شاشة الاختيار: نكمل الرجوع حتى الخروج من التطبيق (عدا الصفحات العامة: التحقق من البطاقة والانضمام)
+  const h = location.hash || '';
+  if (h.startsWith('#/verify/') || h.startsWith('#/join/')) return;
+  try { history.back(); } catch (_) {}
+});
 // ───────── الهيكل (ERP: قائمة جانبية قابلة للطي ومجموعات قابلة للطي + درج ذكي على التابلت والموبايل) ─────────
 function navModel() {
   const gov = can('governance.view') || can('governance.manage');
