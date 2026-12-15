@@ -226,7 +226,7 @@ function chequeView() {
   return `<a href="#/cheques" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الشيكات</a>
   <div class="card"><h2>شيك ${esc(c.cheque_no || 'بدون رقم')}<span class="sp"></span>${stPill(c.status)}</h2>
     ${kvh('المستفيد', esc(c.payee_name))}${kvh('التاريخ', dt(c.issue_date))}${kvh('المبلغ', money(c.amount))}${kvh('الغرض', esc(purposeLabel(c.purpose, c.notes)))}
-    ${kvh('السند', c.decision ? '⚖️ قرار ' + esc(c.decision.decision_no + ' — ' + c.decision.text) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية (منح الزواج والوفاة والعهد والسلف)' : '<span class="warn-t">⚠️ يحتاج ربطاً بقرار مجلس (أنشطة/رحلات/إفطار/مسابقات)</span>')}
+    ${kvh('السند', c.decision ? '⚖️ قرار ' + esc(c.decision.decision_no + ' — ' + c.decision.text) : c.basis === 'اللائحة المالية' ? '📜 اللائحة المالية (منح الزواج والوفاة والعهد والسلف)' : esc(c.basis || '—'))}
     ${c.notes ? kvh('البيان', esc(c.notes)) : ''}
     ${kvh('تاريخ الصرف', c.status === 'ملغى' ? `<span class="pill bad">ملغى</span> ${esc(c.void_reason || '')}` : c.cleared_date ? `<span class="pill ok">${dt(c.cleared_date)}</span>` : '<span class="pill warn">لم يُصرف بعد</span>')}
     <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap">

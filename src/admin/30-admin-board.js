@@ -672,7 +672,7 @@ function decisionCardHTML(d, showMeet = true) {
     </div>
     ${hasCeil || spent > 0 ? `<div class="pbar-wrap">
       <div class="row" style="justify-content:space-between;font-size:12px">
-        <span>💰 المنصرف الفعلي: ${spent > 0 || d.cheques_count ? `<b>${money(spent)} ج</b>` : '<b class="warn-t">لا شيكات مربوطة بالقرار</b>'}</span>
+        <span>${spent > 0 || d.cheques_count ? `💰 المنصرف الفعلي: <b>${money(spent)} ج</b>` : ''}</span>
         <span>${hasCeil ? `السقف المعتمد: <b>${money(d.amount)} ج</b> (${numAr(pct)}%)` : 'بلا سقف رقمي محدد'}</span>
       </div>
       ${hasCeil && (spent > 0 || d.cheques_count) ? `<div class="pbar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}

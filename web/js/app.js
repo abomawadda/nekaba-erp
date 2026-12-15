@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '2bb51d9f2922';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = 'ab9317cbb4dd';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -4489,6 +4489,7 @@ async function boot() {
   if (!r.success) return;
   S.me = r;
   if (S.kind === 'guest') { if (location.hash !== '#/events') location.hash = '#/events'; return render(); }
+  if (!isStaff() && r.profile && /^(#\/home|#\/login|#?)$/.test(location.hash || '')) homeLoad();   // بيانات الرئيسية بالتوازي مع القوائم
   await Promise.all([loadLists(), isStaff() && (can('governance.view') || can('governance.manage')) ? loadGov() : null]);
   refreshNtf(); pushSync(); if (!S.ntfTimer) S.ntfTimer = setInterval(() => { if (S.token && !document.hidden) refreshNtf(); }, 120000);
   if (isStaff() && r.mustChange) location.hash = '#/account';
@@ -4504,8 +4505,37 @@ async function admRoute(key, h, app) {
   }
   return ADM.routes[key](h, app);
 }
+// بيانات الرئيسية: كل ما انتهت صلاحيته يُطلب في دفعة واحدة متوازية (بدل 4–5 دفعات متتالية)
+const HOME_TTL = 60000;
+const homeStale = () => [S.mySumAt, S.newsAt, S.trackAt].some(t => !t || Date.now() - t > HOME_TTL) || !S.promoAt;
+let homeBusy = null;
+function homeLoad() {
+  if (homeBusy) return homeBusy;
+  const pr = S.me.profile, who = pr.person.id, now = Date.now(), old = t => !t || now - t > HOME_TTL || S.homeFor !== who;
+  const none = Promise.resolve(null), sum = old(S.mySumAt), news = old(S.newsAt), track = old(S.trackAt), promo = !S.promoAt || S.homeFor !== who;
+  const before = JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv, S.socHome]);
+  homeBusy = Promise.all([
+    sum ? call('BEN_MY') : none, sum ? call('ACT_MY_BOOKINGS') : none, sum ? call('GRT_MY') : none,
+    news ? call('NEWS_LIST', { limit: 3 }) : none, window.SOC ? window.SOC.loadHome() : none, promo ? call('PROMO_MY') : none,
+    track ? call('NTF_MINE') : none, track ? call('DVB_OFFERS') : none, track ? call('ACT_ATT_MINE') : none, track ? call('POLL_LIST') : none,
+    track ? call('RET_MINE') : none, track && pr.boardRoleToday ? call('BVOTE_HOME') : none,
+  ]).then(([bn, bk, gr, nw, soc, pm, t, dv, sp, pl, rt, bv]) => {
+    if (!S.me || !S.me.profile || S.me.profile.person.id !== who) return false;   // خرج/تبدّل الحساب أثناء التحميل
+    const at = Date.now(), open = st => !/ملغ|مرفوض|منته|مصروف|مقفل|معتذر/.test(st || '');
+    if (sum) { S.mySum = { ben: bn.success ? bn.benefits.total : 0, bk: bk.success ? bk.items.filter(x => open(x.status)).length : 0,
+      grt: gr.success ? gr.items.filter(x => open(x.status)).length : 0, fam: (pr.family || []).length }; S.mySumAt = at; }
+    if (news) { S.homeNews = nw.success ? nw.items : []; S.newsAt = at; }
+    if (promo) { S.promo = pm.success ? pm : {}; S.promoAt = at; }
+    if (track) { S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : [];
+      S.homePolls = pl.success ? pl.items : []; S.homeRet = rt.success ? rt : null; S.homeBv = bv && bv.success ? bv : null; S.trackAt = at; }
+    if (soc) S.socHome = soc; S.homeFor = who;
+    return JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv, S.socHome]) !== before;
+  }).finally(() => { homeBusy = null; });
+  return homeBusy;
+}
+let renderSeq = 0;
 async function render() {
-  const app = $('#app'), h = location.hash || '#/login';
+  const app = $('#app'), h = location.hash || '#/login', seq = ++renderSeq;
   if (h.startsWith('#/verify/')) { app.innerHTML = verifyView(null); const r = await call('VERIFY_CARD', { token: h.split('/')[2] }); app.innerHTML = verifyView(r); return; }
   if (h.startsWith('#/join/')) return renderJoin(h.split('/')[2]);
   if (!S.token || !S.me || h === '#/login') { app.innerHTML = loginView(); return bindLogin(); }
@@ -4548,16 +4578,12 @@ async function render() {
   else if (h.startsWith('#/activations')) { const r = await admRoute('activations', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/home')) {
     title = 'الرئيسية';
-    if (S.me.profile && (!S.mySumAt || Date.now() - S.mySumAt > 60000)) {
-      const [bn, bk, gr] = await Promise.all([call('BEN_MY'), call('ACT_MY_BOOKINGS'), call('GRT_MY')]);
-      const open = st => !/ملغ|مرفوض|منته|مصروف|مقفل|معتذر/.test(st || '');
-      S.mySum = { ben: bn.success ? bn.benefits.total : 0, bk: bk.success ? bk.items.filter(x => open(x.status)).length : 0,
-        grt: gr.success ? gr.items.filter(x => open(x.status)).length : 0, fam: (S.me.profile.family || []).length }; S.mySumAt = Date.now();
-    }
-    if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
-    if (window.SOC) await window.SOC.loadHome();
-    if (S.me.profile && !S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); }
-    if (S.me.profile && (!S.trackAt || Date.now() - S.trackAt > 60000)) { const [t, dv, sp, pl, rt, bv] = await Promise.all([call('NTF_MINE'), call('DVB_OFFERS'), call('ACT_ATT_MINE'), call('POLL_LIST'), call('RET_MINE'), S.me.profile.boardRoleToday ? call('BVOTE_HOME') : Promise.resolve({})]); S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : []; S.homePolls = pl.success ? pl.items : []; S.homeRet = rt.success ? rt : null; S.homeBv = bv.success ? bv : null; S.trackAt = Date.now(); }
+    if (S.me.profile) {
+      // عرض فوري من آخر بيانات محفوظة ثم تحديث هادئ بالخلفية؛ أول مرة: كل الطلبات دفعة واحدة متوازية
+      const who = S.me.profile.person.id, have = S.homeFor === who && S.mySum && S.homeTrack;
+      if (!have) { S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); await homeLoad(); }
+      else if (homeStale()) homeLoad().then(ch => { if (ch && (location.hash || '').startsWith('#/home') && $('#modal').hidden) softRender(); });
+    } else if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
@@ -4707,6 +4733,7 @@ async function render() {
   else if (h.startsWith('#/elections')) { const r = await admRoute('elections', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/board') || h.startsWith('#/meetings') || h.startsWith('#/meeting/') || h.startsWith('#/decisions')) { const r = await admRoute('board', h, app); if (!r) return; ({ title, body } = r); }
   else { location.hash = isStaff() ? '#/dash' : '#/home'; return; }
+  if (seq !== renderSeq) return;   // انتقل المستخدم لشاشة أخرى أثناء التحميل: لا نرسم فوقها شاشة قديمة
   closeDP();
   app.innerHTML = shell(title, body);
   bindPage();
