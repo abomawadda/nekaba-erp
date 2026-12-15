@@ -3455,3 +3455,7 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 .dvbk-sum{font-size:13px;color:#5b4a75}.dvbk-sum b{font-size:17px;color:#2d1846}.dvbk-sum span{white-space:nowrap}
 .dvbk-bar small{font-size:11px}
 .dvplan-ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}.dvplan-ro div{background:#f6f2fb;border:1px solid #e3d9f1;border-radius:12px;padding:8px 10px;text-align:center}.dvplan-ro span{display:block;font-size:11.5px;color:#7a7090}.dvplan-ro b{font-size:14px;color:#2d1846;white-space:nowrap}
+
+/* كل الكشوف الرسمية: الصف سطر واحد دائماً؛ عمود النص الطويل (.tx) يأخذ المساحة المتبقية ويُختصر بـ «…» */
+.erp-doc .ed-tbl:not(.ga-tbl):not(.tp-tbl) tbody td,.erp-doc .ed-tbl:not(.ga-tbl):not(.tp-tbl) tbody th{white-space:nowrap}
+.erp-doc .ed-tbl td.tx{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
