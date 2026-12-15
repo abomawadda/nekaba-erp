@@ -2793,8 +2793,22 @@ s.was{color:var(--bad);font-size:.85em;text-decoration-thickness:1.5px;margin-in
 .wal-c h3{margin:0 0 10px;font-size:15px;color:#4a1f80}
 .wal-bar{margin-bottom:9px}.wal-bar>div{display:flex;justify-content:space-between;font-size:13px}.wal-bar b{color:#2a1650}
 .wal-bar i{display:block;height:8px;border-radius:9px;background:#f0ebf6;margin-top:4px;overflow:hidden}.wal-bar em{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c4dcc,#b07cf0)}
-.wal-mon{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:120px;align-items:end}.wal-mon>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
-.wal-mon i{display:block;width:70%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#f0b429,#7c4dcc)}.wal-mon small{font-size:9.5px;color:#7a7090;margin-top:4px}
+.wal-chh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}.wal-chh h3{margin:0}.wal-chh small{font-size:11px;color:#8a80a0}
+.wal-ch{--n:12;padding:4px 2px 0}
+.wal-plot{position:relative;height:168px;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-bottom:2px solid #e4dcef;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#f1ecf7 calc(25% - 1px),#f1ecf7 25%)}
+.wal-col{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border:0;background:none;padding:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wal-col i{display:block;width:58%;max-width:46px;min-height:0;border-radius:10px 10px 3px 3px;background:linear-gradient(180deg,#b896f2,#7c4dcc 70%,#5a2ea6);box-shadow:0 6px 14px rgba(124,77,204,.28);transform-origin:bottom;animation:walGrow .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d);transition:filter .2s,transform .2s}
+.wal-col.pk i{background:linear-gradient(180deg,#ffd979,#f0b429 60%,#d48a0f);box-shadow:0 6px 16px rgba(240,180,41,.4)}
+.wal-col:hover i,.wal-col.on i{filter:brightness(1.12) saturate(1.1)}.wal-col.on i{outline:2px solid #7c4dcc;outline-offset:2px}
+.wal-v{display:none;font-size:10.5px;font-weight:700;color:#4a1f80;margin-bottom:4px;white-space:nowrap;background:#f4effb;border-radius:7px;padding:1px 5px;animation:walFade .5s .35s both}
+.wal-col.lb .wal-v,.wal-col.pk .wal-v,.wal-col.on .wal-v{display:block}.wal-col.pk .wal-v{background:#fff4d6;color:#8a5a00}
+.wal-col:not(.lb):not(.on) .wal-v{position:absolute;bottom:calc(100% - 2px);z-index:1}.wal-col.pk:not(.lb):not(.on) .wal-v{position:static}
+.wal-avg{position:absolute;inset-inline:0;height:0;border-top:1.5px dashed #c9a0f7;z-index:1;pointer-events:none}.wal-avg span{position:absolute;inset-inline-end:0;top:-9px;font-size:9.5px;font-style:normal;color:#9a78d6;background:var(--card,#fff);border:1px solid #e4d6f7;border-radius:6px;padding:0 5px;line-height:15px;z-index:2}
+.wal-xs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:6px}.wal-xs small{text-align:center;font-size:11px;color:#7a7090}.wal-xs small.pk{color:#b07a0a;font-weight:700}
+.wal-cst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.wal-cst>div{background:#f8f5fc;border:1px solid #ece6f3;border-radius:14px;padding:8px 6px;text-align:center}.wal-cst>div.g{background:#fff9ea;border-color:#f6e2b0}
+.wal-cst small{display:block;font-size:10.5px;color:#7a7090}.wal-cst b{display:block;font-size:14px;color:#2a1650;margin:2px 0}.wal-cst em{display:block;font-style:normal;font-size:10px;color:#8a80a0}
+@keyframes walGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes walFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wal-col i,.wal-v{animation:none}}
 .wal-tl>div{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #ece6f3}.wal-tl>div:last-child{border:0}
 .wal-ic{flex:none;width:38px;height:38px;border-radius:12px;background:#f4f0fa;display:grid;place-items:center;font-size:19px}.wal-tt{flex:1;min-width:0}.wal-tt b{display:block;font-size:14px;color:#2a1650}.wal-tt small{font-size:11.5px;color:#7a7090}
 .wal-am{color:#1d7a46;white-space:nowrap}
