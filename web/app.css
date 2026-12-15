@@ -3444,3 +3444,13 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 .cn-ct a{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-size:13px;min-width:0}
 .cn-ct a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cn-ct a i{font-style:normal}
 .cn-acts .cn-wa{background:#1fa855;border-color:#1fa855;color:#fff}
+/* حجز الأجهزة للعضو (v2.10.72): شاشة كاملة على الموبايل + موافقة واحدة + شريط تأكيد ثابت */
+@media(max-width:639px){.modal.dvbm .sheet{max-height:100dvh;height:100dvh;border-radius:0;border:0}}
+.dvbk-inst{font-size:13px;color:#1d7a46;margin:-2px 0 6px}.dvbk-inst strong{font-size:15px}
+.dvqty-h{font-size:12px;margin:4px 0 2px}
+.dvterms ul{margin:4px 0 8px;padding-inline-start:18px}.dvterms li{margin:2px 0}
+.dvagree{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #f3d27a;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px;color:#2d1846;cursor:pointer}
+.dvagree input{width:20px;height:20px;accent-color:#4a1f80;flex:none}.dvagree:has(input:checked){border-color:#1d7a46;background:#eefaf3}
+.dvbk-bar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:10px -20px calc(-18px - env(safe-area-inset-bottom));padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e4dcf0;box-shadow:0 -8px 20px rgba(45,24,70,.08);display:grid;gap:6px;text-align:center;z-index:2}
+.dvbk-sum{font-size:13px;color:#5b4a75}.dvbk-sum b{font-size:17px;color:#2d1846}.dvbk-sum span{white-space:nowrap}
+.dvbk-bar small{font-size:11px}
