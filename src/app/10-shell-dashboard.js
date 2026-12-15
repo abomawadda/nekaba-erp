@@ -99,7 +99,7 @@ function shell(title, body) {
 }
 
 // ───────── لوحة القيادة (الإدارة) ─────────
-const numAr = v => Number(v || 0).toLocaleString('ar-EG');
+const numAr = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });   // بلا فواصل آلاف
 const jobSortNum = j => { const d = String(j || '').replace(/\D/g, ''); return d ? parseInt(d, 10) : 999999999999; };
 const boardRoleRank = (role, jobId, fullName) => {
   let r = String(role || '');
@@ -141,7 +141,7 @@ function mReqCard(it) {
       <div class="mrq-t"><small>${esc(it.module)}</small><b>${esc(main)}</b>${rest.length ? `<span>${esc(rest.join(' — '))}</span>` : ''}</div>
       <span class="pill ${tone}">${esc(it.status)}</span></div>
     <div class="mrq-meta">${it.ref ? `<span>🔖 <bdi class="mono" dir="ltr">${esc(it.ref)}</bdi></span>` : ''}<span>📅 ${typeof dvbDate === 'function' ? dvbDate(it.at, true) : dt(String(it.at).slice(0, 10))}</span>
-      ${it.amount != null && +it.amount ? `<span>💰 <b>${Number(it.amount).toLocaleString('ar-EG', { maximumFractionDigits: 2 })}</b> ج</span>` : ''}</div>
+      ${it.amount != null && +it.amount ? `<span>💰 <b>${Number(it.amount).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b></span>` : ''}</div>
     ${stepper(it)}
     <div class="mrq-ft">${!closed && !done && it.actor ? `<span class="mrq-wait">⏳ عند: <b>${esc(it.actor)}</b></span>` : done ? '<span class="mrq-done">✅ اكتمل الطلب</span>' : ''}
       ${it.note ? `<span class="muted">${esc(it.note)}</span>` : ''}<a class="btn sm sec" href="${esc(it.mylink)}" style="text-decoration:none;margin-inline-start:auto">التفاصيل ‹</a></div></div>`;

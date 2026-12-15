@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = 'ab9317cbb4dd';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '50f3ad9b2739';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -801,9 +801,9 @@ function guestView() {
       <h3 class="gst-h">🎟️ الفعاليات المتاحة للحجز</h3>
       ${ev.map(a => { const m = st[a.myStatus];
         return `<article class="card gst-ev"><div class="gst-ev-top"><b>${esc(a.title)}</b><span class="pill">${esc(a.kind || '')}</span></div>
-          <div class="gst-meta"><span>📅 ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''}</span>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}<span>💺 متبقٍ ${numAr(a.seatsLeft)}</span>${a.price != null ? `<span>💵 ${money(a.price)} ج</span>` : ''}</div>
+          <div class="gst-meta"><span>📅 ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''}</span>${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}<span>💺 متبقٍ ${numAr(a.seatsLeft)}</span>${a.price != null ? `<span>💵 ${money(a.price)}</span>` : ''}</div>
           ${a.description ? `<p class="muted gst-desc">${esc(a.description)}</p>` : ''}
-          ${a.bookingNo ? `<div class="gst-pay"><span>رقم الحجز <b class="dt">${esc(a.bookingNo)}</b></span><span>الأفراد <b>${numAr(1 + (+a.companions || 0))}</b></span><span>المطلوب <b>${money(a.amount)} ج</b></span><span>المسدد <b>${money(a.paid)} ج</b></span>${+a.amount > +a.paid ? `<span>المتبقي <b class="gst-due">${money(a.amount - a.paid)} ج</b></span>` : ''}</div>` : ''}
+          ${a.bookingNo ? `<div class="gst-pay"><span>رقم الحجز <b class="dt">${esc(a.bookingNo)}</b></span><span>الأفراد <b>${numAr(1 + (+a.companions || 0))}</b></span><span>المطلوب <b>${money(a.amount)}</b></span><span>المسدد <b>${money(a.paid)}</b></span>${+a.amount > +a.paid ? `<span>المتبقي <b class="gst-due">${money(a.amount - a.paid)}</b></span>` : ''}</div>` : ''}
           <div class="gst-act">${m ? `<span class="pill ${m[0]}">${m[1]}</span>${a.myStatus === 'جديد' ? `<button class="btn sm sec" data-gst="cancel" data-id="${a.id}">إلغاء الطلب</button>` : ''}`
             : `<button class="btn sm" data-gst="req" data-id="${a.id}" ${a.seatsLeft ? '' : 'disabled'}>${a.seatsLeft ? 'اطلب الاشتراك' : 'اكتمل العدد'}</button>`}</div></article>`; }).join('')
         || '<div class="card empty">لا توجد فعاليات مفتوحة للحجز الآن — تابعنا قريباً 🌟</div>'}
@@ -942,7 +942,7 @@ function shell(title, body) {
 }
 
 // ───────── لوحة القيادة (الإدارة) ─────────
-const numAr = v => Number(v || 0).toLocaleString('ar-EG');
+const numAr = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });   // بلا فواصل آلاف
 const jobSortNum = j => { const d = String(j || '').replace(/\D/g, ''); return d ? parseInt(d, 10) : 999999999999; };
 const boardRoleRank = (role, jobId, fullName) => {
   let r = String(role || '');
@@ -984,7 +984,7 @@ function mReqCard(it) {
       <div class="mrq-t"><small>${esc(it.module)}</small><b>${esc(main)}</b>${rest.length ? `<span>${esc(rest.join(' — '))}</span>` : ''}</div>
       <span class="pill ${tone}">${esc(it.status)}</span></div>
     <div class="mrq-meta">${it.ref ? `<span>🔖 <bdi class="mono" dir="ltr">${esc(it.ref)}</bdi></span>` : ''}<span>📅 ${typeof dvbDate === 'function' ? dvbDate(it.at, true) : dt(String(it.at).slice(0, 10))}</span>
-      ${it.amount != null && +it.amount ? `<span>💰 <b>${Number(it.amount).toLocaleString('ar-EG', { maximumFractionDigits: 2 })}</b> ج</span>` : ''}</div>
+      ${it.amount != null && +it.amount ? `<span>💰 <b>${Number(it.amount).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b></span>` : ''}</div>
     ${stepper(it)}
     <div class="mrq-ft">${!closed && !done && it.actor ? `<span class="mrq-wait">⏳ عند: <b>${esc(it.actor)}</b></span>` : done ? '<span class="mrq-done">✅ اكتمل الطلب</span>' : ''}
       ${it.note ? `<span class="muted">${esc(it.note)}</span>` : ''}<a class="btn sm sec" href="${esc(it.mylink)}" style="text-decoration:none;margin-inline-start:auto">التفاصيل ‹</a></div></div>`;
@@ -1308,7 +1308,7 @@ async function promoCardPNG() {
 const HOME_QUICK = [['💳', 'بطاقتي', '#/card', 'بطاقة العضوية الرقمية'], ['🎁', 'المنح', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'], ['📱', 'الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'],
   ['🩺', 'الطبية', '#/medical', 'الأهلية والطلبات الطبية'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📋', 'طلباتي', '#/myrequests', 'متابعة كل طلباتك'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
 const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
-const hmN = v => Number(v || 0).toLocaleString('en-US');
+const hmN = v => Number(v || 0).toLocaleString('en-US', { useGrouping: false });
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
 function hmMineSheet() {
@@ -1343,7 +1343,7 @@ function homeView() {
       <div class="hm-who"><small>${hmGreet()} 👋</small><b title="${esc(p.full_name)}">${esc(hmName(p.full_name))}</b>
         <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div></div>
       <button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
-    <div class="hm-stats"><a href="#/wallet"><b>${hmN(Math.round(+ms.ben || 0))}<em> ج.م</em></b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
+    <div class="hm-stats"><a href="#/wallet"><b>${Number(+ms.ben || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
@@ -1458,7 +1458,7 @@ function memberBenefitsPrintHTML(pr, ben) {
         [3, 'جهة العمل', esc(p.workplace || '—')],
       ])
       + `<div class="ed-sec">بيان الاستفادات المسجّلة بسجل المزايا (${numAr(items.length)} بند)</div>
-        <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:82px">التاريخ</th><th style="width:140px">نوع الاستفادة</th><th>البيان والتفاصيل</th><th class="n" style="width:100px">القيمة (ج.م)</th></tr></thead>
+        <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:82px">التاريخ</th><th style="width:140px">نوع الاستفادة</th><th>البيان والتفاصيل</th><th class="n" style="width:100px">القيمة</th></tr></thead>
         <tbody>${rows}</tbody>
         <tfoot><tr><th colspan="4">الإجمالي العام للاستفادات</th><th class="n">${money(tot)}</th></tr></tfoot></table>`
   });
@@ -1816,7 +1816,7 @@ function profileBody(pr, admin, part) {
       ['الرقم التأميني', p.insurance_no, 0, 1],
       ['تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '', 1],
       ...(() => { const r = updActive() ? null : legalRetireInfo(p); return r ? [['تاريخ المعاش القانوني', `${dt(r.date)}${r.age ? ` <small class="muted">(سن ${r.age} — قانون 148)</small>` : ''}`, 1]] : []; })(),
-      ...(p.monthly_dues != null && !updActive() ? [['الاستقطاع الشهري', p.monthly_dues + ' ج']] : [])
+      ...(p.monthly_dues != null && !updActive() ? [['الاستقطاع الشهري', p.monthly_dues]] : [])
     ])}
     ${admin ? (reqPending.length ? `<div class="alert warn" style="margin-top:10px">طلبات تعديل تحت المراجعة: ${reqPending.map(r => esc(FIELD_LBL[r.field] || r.field) + ' ← ' + esc(r.new_value)).join(' · ')}</div>` : '')
       : crTrack(pr.requests)}
@@ -2535,7 +2535,7 @@ function edSigs(customCols, refCode = '', sigsObj = null) {
     </div></div>`;
 }
 const edMoney = (amt, lbl = 'المبلغ الإجمالي') => `<div class="ed-moneybox">
-  <div class="ed-mnum"><small>${esc(plain(lbl))}</small><b>${money(amt)} ج.م</b></div>
+  <div class="ed-mnum"><small>${esc(plain(lbl))}</small><b>${money(amt)}</b></div>
   <div class="ed-mwords"><small>المبلغ بالحروف العربية (التفقيط المعتمد)</small><b>${esc(tafqeet(amt))}</b></div></div>`;
 const edGrid = cells => `<div class="ed-grid">${cells.map(([sp, lbl, val]) =>
   `<div class="ed-f s${sp}"><span class="ed-fl">${esc(plain(lbl))}</span><div class="ed-fv">${val || '—'}</div></div>`).join('')}</div>`;
@@ -2585,7 +2585,7 @@ const bkPill = s => `<span class="pill ${BK_PILL[s] ?? ''}">${esc(s)}</span>`;
 // للأعضاء: لا تظهر أرقام القرارات ولا ما يخص المجلس (تظهر للإدارة فقط)
 const govVis = () => isStaff();
 // مبلغ بلا كسور صفرية للعضو: ١٬٩٠٠ بدل ١٬٩٠٠٫٠٠
-const moneyM = v => { const n = +v || 0; return `<span class="dt">${n.toLocaleString('ar-EG', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })}</span>`; };
+const moneyM = v => `<span class="dt">${(+v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</span>`;   // المبالغ: رقمان عشريان بلا فواصل آلاف
 const actIsPast = a => a.books ? a.status === 'انتهى' : ['انتهى', 'مغلق'].includes(a.status) || (a.status !== 'الحجز مفتوح' && String(a.start_date || '') < new Date().toISOString().slice(0, 10));
 // مبادرة الكتب (منصة الكتب): مراحل الترم وتقدّم العضو — قراءة فقط، والحجز من المنصة
 const BK_PH_ST = { Open: 'الحجز مفتوح', Closed: 'الحجز مغلق', Ordered: 'تم الطلب من المورّد', Receiving: 'جاري الاستلام من المورّد', Delivering: 'جاري التسليم', Completed: 'اكتملت' };
@@ -2709,7 +2709,7 @@ function memberActsView() {
   const soon = acts.filter(a => !actIsPast(a) && !open.includes(a) && !mine.includes(a) && a.status !== 'مسودة');
   const missed = acts.filter(a => actIsPast(a) && !mine.includes(a) && a.status !== 'مسودة').sort((a, b) => String(b.start_date).localeCompare(String(a.start_date)));
   const mineSorted = [...mine].sort((a, b) => (actIsPast(a) - actIsPast(b)) || (actIsPast(a) ? String(b.start_date).localeCompare(String(a.start_date)) : String(a.start_date).localeCompare(String(b.start_date))));
-  const n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
+  const n0 = v => Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
   const day = d => `<div class="ma-day"><b>${numAr(+String(d || '').slice(8, 10)) || '—'}</b><span>${ACT_MON_M[+String(d || '').slice(5, 7) - 1] || ''}</span><small dir="ltr">${String(d || '').slice(0, 4)}</small></div>`;
   const daysTo = d => Math.round((new Date(String(d).slice(0, 10)) - new Date(today)) / 864e5);
   const until = a => { const n = daysTo(a.start_date); return n > 1 ? `بعد ${numAr(n)} يوم` : n === 1 ? 'غداً' : n === 0 ? 'اليوم' : ''; };
@@ -2725,7 +2725,7 @@ function memberActsView() {
     return `<div class="ma-open" data-trip="${a.id}">${day(a.start_date)}
       <div class="ma-body"><div class="ma-kind">${esc(a.kind || 'نشاط')}</div><h3>${esc(a.title)}</h3>
         <div class="ma-meta">${a.location ? `<span>📍 ${esc(a.location)}</span>` : ''}${a.end_date && a.end_date !== a.start_date ? `<span>🗓️ حتى ${dt(a.end_date)}</span>` : ''}</div>
-        <div class="ma-tags">${a.memberPrice != null ? `<span class="ma-tag ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${+a.seatsLeft > 0 && +a.seatsLeft <= 5 ? `<span class="ma-tag hot">🔥 آخر ${numAr(a.seatsLeft)} مقاعد</span>` : ''}${left(a)}</div>
+        <div class="ma-tags">${a.memberPrice != null ? `<span class="ma-tag ok">💳 للعضو من ${moneyM(a.memberPrice)}</span>` : ''}${+a.seatsLeft > 0 && +a.seatsLeft <= 5 ? `<span class="ma-tag hot">🔥 آخر ${numAr(a.seatsLeft)} مقاعد</span>` : ''}${left(a)}</div>
         ${+a.capacity ? `<div class="ma-seat"><i><em style="width:${pct}%"></em></i><small>${+a.seatsLeft ? `${numAr(a.seatsLeft)} مقعد متاح من ${numAr(a.capacity)}` : b || a.myStatus ? 'اكتمل العدد' : 'اكتمل العدد — سجّل في قائمة الانتظار'}</small></div>` : ''}
         <div class="ma-cta">${b || a.myStatus ? `<span class="ma-booked">✓ حجزت — ${esc((b && b.status) || a.myStatus)}</span><span class="ma-go">التفاصيل ‹</span>` : '<span class="btn sm gold">احجز الآن ‹</span>'}</div></div></div>`; };
   const booksMine = a => { const mb = a.myBooks || {}, past = actIsPast(a);
@@ -2735,7 +2735,7 @@ function memberActsView() {
         <div class="ma-acts"><a class="btn sm sec" href="#/trip/${a.id}" style="text-decoration:none">صفحة المبادرة ‹</a>${booksBtn('📚 منصة الكتب ‹', 'sec')}</div></div></details>`; };
   const mineItem = a => { if (a.books) return booksMine(a); const b = bkOf[a.id], past = actIsPast(a), rest = b ? bkRest(b) : 0;
     return `<details class="ma-mine${past ? ' past' : ''}"><summary>${day(a.start_date)}
-        <div class="ma-sum">${past ? '' : `<small>● حجز قادم${until(a) ? ' · ' + until(a) : ''}</small>`}<b>${esc(a.title)}</b><span>${a.location ? `📍 ${esc(a.location)}` : ''}${!past && rest > 0.01 ? ` <em class="ma-due">متبقٍ ${n0(rest)} ج</em>` : ''}</span></div>
+        <div class="ma-sum">${past ? '' : `<small>● حجز قادم${until(a) ? ' · ' + until(a) : ''}</small>`}<b>${esc(a.title)}</b><span>${a.location ? `📍 ${esc(a.location)}` : ''}${!past && rest > 0.01 ? ` <em class="ma-due">متبقٍ ${n0(rest)}</em>` : ''}</span></div>
         ${past && ((b && b.status) || a.myStatus) !== 'ملغى' ? '' : bkPill((b && b.status) || a.myStatus)}<i class="ma-car">▾</i></summary>
       <div class="ma-det">${b && b.status === 'قائمة انتظار' ? `<div class="alert warn">أنت ${b.waitlistNo ? `رقم ${numAr(b.waitlistNo)} ` : ''}في قائمة الانتظار — هيتأكد حجزك تلقائياً لو فضي مكان.</div>` : ''}
         ${b && b.status === 'بانتظار السداد' && b.hold_until ? `<div class="alert warn">⏳ ادفع قبل ${dt(String(b.hold_until).slice(0, 16).replace('T', ' '))} وإلا يسقط الحجز.</div>` : ''}${b ? `
@@ -2770,7 +2770,7 @@ const ACT_MON_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ما
 function myTripsView() {
   const all = (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity);
   const past = all.filter(b => actIsPast(b.activity)), cur = all.filter(b => !past.includes(b));
-  const sum = f => all.reduce((x, b) => x + f(b), 0), n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
+  const sum = f => all.reduce((x, b) => x + f(b), 0), n0 = v => Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
   const tot = { n: all.length, ppl: sum(b => (b.people || []).length), sub: sum(b => +b.subsidy || 0), paid: sum(bkPaidAll), rest: sum(bkRest) };
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
   const card = b => {
@@ -2792,7 +2792,7 @@ function myTripsView() {
   return `<a href="#/trips" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ الأنشطة</a>
     <div class="tkh"><div class="tkh-bg"></div>
       <div class="tkh-top"><span class="tkh-ic">🎫</span><div><h2>حجوزاتي</h2><small>رحلاتك وأنشطتك ومتابعة السداد</small></div></div>
-      <div class="tkh-big"><small>إجمالي ما قدّمته لك النقابة من دعم</small><b>${n0(tot.sub)} <i>ج.م</i></b></div>
+      <div class="tkh-big"><small>إجمالي ما قدّمته لك النقابة من دعم</small><b>${n0(tot.sub)}</b></div>
       <div class="tkh-ks"><div><b>${numAr(tot.n)}</b><small>حجز</small></div><div><b>${numAr(tot.ppl)}</b><small>فرد شارك</small></div>
         <div class="${tot.rest > 0.01 ? 'bad' : 'ok'}"><b>${tot.rest > 0.01 ? n0(tot.rest) : '✓'}</b><small>${tot.rest > 0.01 ? 'متبقٍ عليك' : 'لا مستحقات عليك'}</small></div></div></div>
     <div class="act-sec"><h3>🟢 حجوزات قادمة <small>${numAr(cur.length)}</small></h3>${cur.map(card).join('') || '<div class="tk-empty"><i>🧭</i><b>لا توجد حجوزات قادمة</b><a class="btn sm" href="#/trips">تصفّح الأنشطة المفتوحة</a></div>'}</div>
@@ -2941,7 +2941,7 @@ function devicesView() {
       <div class="muted">${esc(f.supplier)}${f.contact ? ' · ' + esc(f.contact) : ''}${f.order_close ? ' · آخر حجز ' + dt(f.order_close) : ''}</div>
       ${f.notes ? `<div style="margin-top:6px">${esc(f.notes)}</div>` : ''}
       ${f.items.map(i => `<div class="kv" style="display:block"><div class="row"><b style="flex:1">${esc(i.name)}</b><b>${money(i.offer_price)}</b></div>
-        <div class="muted">${i.market_price ? 'سعر السوق ' + Number(i.market_price).toLocaleString('ar-EG') + ' · ' : ''}تقسيط حتى ${i.max_months} شهر${i.left !== null && i.left !== undefined ? ' · متبقي ' + i.left : ''}${i.notes ? ' · ' + esc(i.notes) : ''}</div>
+        <div class="muted">${i.market_price ? 'سعر السوق ' + Number(i.market_price).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }) + ' · ' : ''}تقسيط حتى ${i.max_months} شهر${i.left !== null && i.left !== undefined ? ' · متبقي ' + i.left : ''}${i.notes ? ' · ' + esc(i.notes) : ''}</div>
         ${f.status === 'الطلب مفتوح' && !f.myOrders.some(o => o.item_id === i.id) && (i.left === null || i.left === undefined || i.left > 0) ? `<form class="row" data-devorder="${i.id}" style="margin-top:4px">
           ${trip ? '<input class="input" name="travelers" inputmode="numeric" value="1" style="width:56px" title="عدد المسافرين">' : ''}
           <select class="input" name="method" style="flex:1"><option>تقسيط</option><option>كاش</option></select>
@@ -2972,7 +2972,7 @@ function walletView() {
   const y = S.walY && yrs.includes(S.walY) ? S.walY : 'all', isAll = y === 'all';
   const inY = isAll ? all : all.filter(x => String(x.date).startsWith(y)), prevY = isAll ? [] : all.filter(x => String(x.date).startsWith(String(+y - 1)));
   const sum = l => l.reduce((t, x) => t + (+x.amount || 0), 0), tot = sum(inY), prev = sum(prevY), life = sum(all);
-  const m0 = v => moneyM(Math.round(v));
+  const m0 = v => moneyM(v);
   const nat = {}; inY.forEach(x => { const n = benNat(x); nat[n] = (nat[n] || 0) + +x.amount; });
   const cats = Object.entries(inY.reduce((o, x) => (o[x.category] = (o[x.category] || 0) + +x.amount, o), {})).sort((a, c) => c[1] - a[1]);
   const mx = Math.max(1, ...cats.map(c => c[1]));
@@ -2984,15 +2984,15 @@ function walletView() {
   const list = inY.slice().sort((a, c) => String(c.date).localeCompare(String(a.date)));
   return `<div class="wal-hero"><div class="wal-top"><div><small>👛 محفظة مزاياي</small><h2>${isAll ? 'كل ما قدمته لك النقابة' : 'ما قدمته لك النقابة في ' + numAr(y)}</h2></div>
       ${yrs.length ? `<div class="wal-yrs"><button class="${isAll ? 'on' : ''}" data-act="walYear" data-y="all">الكل</button>${yrs.slice(0, 6).map(v => `<button class="${v === y ? 'on' : ''}" data-act="walYear" data-y="${v}">${numAr(v)}</button>`).join('')}</div>` : ''}</div>
-    <div class="wal-big">${m0(tot)} <i>ج.م</i></div>
+    <div class="wal-big">${m0(tot)}</div>
     <div class="wal-ks"><div><b>${numAr(inY.length)}</b><small>ميزة</small></div><div><b>${numAr(cats.length)}</b><small>بند</small></div>
       ${isAll ? `<div><b>${numAr(yrs.length)}</b><small>${yrs.length === 1 ? 'سنة' : 'سنوات'}</small></div>` : `<div class="${diff == null ? '' : diff >= 0 ? 'up' : 'dn'}"><b>${diff == null ? '—' : (diff >= 0 ? '▲ ' : '▼ ') + numAr(Math.abs(diff)) + '٪'}</b><small>مقارنة بـ ${numAr(+y - 1)}</small></div>`}</div></div>
-  ${inY.length ? `<div class="wal-nat">${['نقدي', 'عيني', 'خدمي'].filter(n => nat[n]).map(n => `<div class="${BEN_NAT[n].c}"><i>${BEN_NAT[n].ic}</i><div><small>${BEN_NAT[n].t}</small><b>${m0(nat[n])} ج</b></div></div>`).join('')}</div>
-  <div class="card wal-c"><h3>📊 حسب البند</h3>${cats.map(([c, v]) => `<div class="wal-bar"><div><span>${esc(c)}</span><b>${m0(v)} ج</b></div><i><em style="width:${Math.max(4, Math.round(v / mx * 100))}%"></em></i></div>`).join('')}</div>
-  <div class="card wal-c"><h3>🗓️ ${isAll ? 'على مدار السنوات' : 'على مدار السنة'}</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${isAll ? yAsc[i] : y + '/' + String(i + 1).padStart(2, '0')}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${isAll ? numAr(yAsc[i]) : i + 1}</small></div>`).join('')}</div></div>
-  <div class="card wal-c"><h3>🧾 سجل ${yTxt}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)} ج</b></div>`).join('')}</div></div>`
+  ${inY.length ? `<div class="wal-nat">${['نقدي', 'عيني', 'خدمي'].filter(n => nat[n]).map(n => `<div class="${BEN_NAT[n].c}"><i>${BEN_NAT[n].ic}</i><div><small>${BEN_NAT[n].t}</small><b>${m0(nat[n])}</b></div></div>`).join('')}</div>
+  <div class="card wal-c"><h3>📊 حسب البند</h3>${cats.map(([c, v]) => `<div class="wal-bar"><div><span>${esc(c)}</span><b>${m0(v)}</b></div><i><em style="width:${Math.max(4, Math.round(v / mx * 100))}%"></em></i></div>`).join('')}</div>
+  <div class="card wal-c"><h3>🗓️ ${isAll ? 'على مدار السنوات' : 'على مدار السنة'}</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${isAll ? yAsc[i] : y + '/' + String(i + 1).padStart(2, '0')}: ${Math.round(v)}"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${isAll ? numAr(yAsc[i]) : i + 1}</small></div>`).join('')}</div></div>
+  <div class="card wal-c"><h3>🧾 سجل ${yTxt}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)}</b></div>`).join('')}</div></div>`
     : `<div class="card tk-empty"><i>🌱</i><b>لا توجد مزايا مسجّلة ${isAll ? 'بعد' : 'في ' + numAr(y)}</b><small>أي منحة أو دعم أو نشاط تستفيد منه يظهر هنا تلقائياً</small></div>`}
-  <div class="wal-foot"><span>💜 إجمالي ما قدمته لك النقابة منذ انضمامك: <b>${m0(life)} ج</b></span>
+  <div class="wal-foot"><span>💜 إجمالي ما قدمته لك النقابة منذ انضمامك: <b>${m0(life)}</b></span>
     <div class="row"><a class="btn sm sec" href="#/mybenefits" style="text-decoration:none">📋 السجل التفصيلي</a><button class="btn sm sec" data-act="prtMemberBen">🖨️ كشف المزايا</button></div></div>`;
 }
 function benefitsBody(b, title, admin) {
@@ -3004,9 +3004,9 @@ function benefitsBody(b, title, admin) {
   const got = (nat['نقدي'] || 0) + (nat['عيني'] || 0), saved = nat['خدمي'] || 0;
   return `<div class="card"><h2>${title}</h2>${admin ? '<button class="btn sm" style="float:left" data-act="benAdd">+ ميزة مباشرة</button>' : ''}
       <div class="ben-sum">
-        ${got || !saved ? `<div class="ben-sum-box"><span>🎁 ما حصلت عليه</span><b>${money(got)} <small>ج</small></b>
+        ${got || !saved ? `<div class="ben-sum-box"><span>🎁 ما حصلت عليه</span><b>${money(got)}</b>
           <div class="ben-sum-sub">${['نقدي', 'عيني'].filter(n => nat[n]).map(n => `<span>${BEN_NAT[n].ic} ${BEN_NAT[n].t}: ${money(nat[n])}</span>`).join('')}</div></div>` : ''}
-        ${saved ? `<div class="ben-sum-box sv"><span>🛠️ ما وفّرته لك النقابة</span><b>${money(saved)} <small>ج</small></b>
+        ${saved ? `<div class="ben-sum-box sv"><span>🛠️ ما وفّرته لك النقابة</span><b>${money(saved)}</b>
           <div class="ben-sum-sub"><span>خدمات مجمّعة دون صرف نقدي</span></div></div>` : ''}
       </div>
       ${(b.byYear || []).length > 1 ? `<div style="margin-top:10px">${b.byYear.map(y => kvh('سنة ' + y.year, money(y.total))).join('')}</div>` : ''}</div>
@@ -3033,7 +3033,7 @@ function benefitsBody(b, title, admin) {
           </div>
         </div>
         <div class="ben-side">
-          <div class="ben-amt">${money(x.amount)} <small style="font-size:11px;font-weight:700;color:#64748b">ج.م</small></div>
+          <div class="ben-amt">${money(x.amount)}</div>
           <div class="ben-acts">
             <button class="btn sm sec" data-act="benView" data-bidx="${idx}" title="عرض التفاصيل الكاملة">👁️ عرض</button>
             ${canEdit && x.source !== 'الكتب' ? `<button class="btn sm gold" data-act="benEdit" data-bidx="${idx}" title="تعديل المبلغ أو البيانات">✏️ تعديل</button>
@@ -3072,7 +3072,7 @@ function gridView(id) {
 }
 function gridRows(id) {
   const g = G[id], st = S.grid[id], rows = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
-  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? rows.length.toLocaleString('ar-EG') + ' نتيجة' : rows.length.toLocaleString('ar-EG') + (rows.length !== g.rows.length ? ' من ' + g.rows.length.toLocaleString('ar-EG') : '') + ' سجل'; });
+  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? numAr(rows.length) + ' نتيجة' : numAr(rows.length) + (rows.length !== g.rows.length ? ' من ' + numAr(g.rows.length) : '') + ' سجل'; });
   return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, i) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
@@ -3132,7 +3132,7 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
   rows.forEach(row => { body += `<row r="${r}">${row.map((v, i) => cell(v, i, r, 0)).join('')}</row>`; r++; });
   const widths = header.map((h, i) => Math.min(60, Math.max(10, String(h).length + 4, ...rows.slice(0, 200).map(x => String(x[i] ?? '').length + 2))));
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="${hr}" topLeftCell="A${hr + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData><autoFilter ref="A${hr}:${col(header.length - 1)}${r - 1}"/></worksheet>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A5F"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf fontId="0" borderId="1" applyBorder="1"><alignment horizontal="right" vertical="center"/></xf><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf fontId="0" borderId="1" applyBorder="1"/><xf numFmtId="164" fontId="0" borderId="1" applyNumberFormat="1" applyBorder="1"><alignment horizontal="right"/></xf><xf fontId="2" applyFont="1"/></cellXfs></styleSheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.00"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A5F"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf fontId="0" borderId="1" applyBorder="1"><alignment horizontal="right" vertical="center"/></xf><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf fontId="0" borderId="1" applyBorder="1"/><xf numFmtId="164" fontId="0" borderId="1" applyNumberFormat="1" applyBorder="1"><alignment horizontal="right"/></xf><xf fontId="2" applyFont="1"/></cellXfs></styleSheet>`;
   const blob = _zip([
     ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
@@ -3158,7 +3158,7 @@ function bindGrids() {
 // ───────── توزيع مزايا نشاط سابق (migration 136) ─────────
 
 // ───────── حجز الأجهزة (تنظيم ودعم فقط — لا أثر مالي) ─────────
-const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2, useGrouping: false });
+const dvbN = v => Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 // التواريخ موحّدة بصيغة 2026/12/12 (والوقت 04:46 م)
 const ymd = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`; };
 const hm12 = d => { const h = d.getHours(), p = n => String(n).padStart(2, '0'); return `${p(h % 12 || 12)}:${p(d.getMinutes())} ${h < 12 ? 'ص' : 'م'}`; };
@@ -3295,9 +3295,9 @@ function dvbMineCard(m) {
       <div class="dvx-tags">${it.capacity ? `<span>${esc(it.capacity)}</span>` : ''}${m.req_no ? `<span class="mono" dir="ltr">${esc(m.req_no)}</span>` : ''}</div></div>
     ${m.status === 'ملغى' ? '' : `<div class="dvx-rk"><small>${m.status === 'انتظار' ? 'في الانتظار' : 'ترتيبك'}</small><b><bdi dir="ltr">#${numAr(m.status === 'انتظار' && m.wait_pos ? m.wait_pos : m.rank)}</bdi></b></div>`}</div>`;
   if (m.status === 'ملغى') return `<div class="dvx off">${head}<div class="dvx-st r"><i>${st[0]}</i><div><b>الطلب ملغى</b>${m.cancel_reason ? `<small>${esc(m.cancel_reason)}</small>` : ''}</div></div></div>`;
-  const inst = +pl.months > 1, cells = [['💰', 'إجمالي السعر', `${dvbN(it.total_price)} <i>ج</i>`],
+  const inst = +pl.months > 1, cells = [['💰', 'إجمالي السعر', `${dvbN(it.total_price)}`],
     inst ? ['🗓️', 'نظام السداد', `${numAr(pl.months)} شهر`] : ['💵', 'نظام السداد', 'نقداً'],
-    ...(inst ? [['⬇️', 'المقدم', `${dvbN(pl.down)} <i>ج</i>`], ['🔁', 'القسط الشهري', `${dvbN(pl.inst)} <i>ج</i> <small>× ${numAr(pl.months - 1)}</small>`]] : [])];
+    ...(inst ? [['⬇️', 'المقدم', `${dvbN(pl.down)}`], ['🔁', 'القسط الشهري', `${dvbN(pl.inst)} <small>× ${numAr(pl.months - 1)}</small>`]] : [])];
   const dates = [m.requested_at, m.confirmed_at, m.ready_at, m.delivered_at], lbl = ['تم الطلب', 'تم التأكيد', 'جاهز للاستلام', 'استُلم'];
   const steps = m.status === 'انتظار' ? '' : `<div class="dvx-flow">${lbl.map((t, i) => `<div class="${i < k ? 'done' : i === k ? 'cur' : ''}"><i>${i <= k ? '✓' : numAr(i + 1)}</i><b>${t}</b>${i <= k && dates[i] ? `<small>${dvbDate(dates[i], true)}</small>` : ''}</div>`).join('')}</div>`;
   return `<div class="dvx ${st[3]}">${head}
@@ -3327,8 +3327,8 @@ function dvbCard(i) {
     <div class="dvc2-im">${dvbImg(i)}
       <em class="${mine ? 'mn' : dvbSold(i) ? 'so' : i.available ? 'ok' : 'wt'}">${!mine && dvbSold(i) ? '⛔ انتهى الحجز' : mine ? (mine.status === 'انتظار' ? '⏳ في الانتظار' : '✓ طلبك مسجّل') + ((n => n > 1 ? ' ×' + n : '')(i.offer.mine.filter(m => m.item_id === i.id && m.status !== 'ملغى').length)) : i.available ? 'متاح للحجز' : 'قائمة انتظار'}</em></div>
     <div class="dvc2-b"><small>${esc(i.brand || '')}</small><b>${esc(i.product)}</b>${i.capacity ? `<span class="dvc2-c">${esc(i.capacity)}</span>` : ''}
-      <div class="dvc2-p"><strong>${dvbN(i.total_price)}</strong> <i>ج</i></div>
-      ${dvbHasInst(i) ? `<div class="dvc2-q">أو <b>${dvbN(dvbMinInst(i))}</b> ج/شهر · حتى ${lp.months} شهر</div>` : '<div class="dvc2-q cash">💵 نقداً — بدون تقسيط</div>'}</div></div>`;
+      <div class="dvc2-p"><strong>${dvbN(i.total_price)}</strong></div>
+      ${dvbHasInst(i) ? `<div class="dvc2-q">أو <b>${dvbN(dvbMinInst(i))}</b> /شهر · حتى ${lp.months} شهر</div>` : '<div class="dvc2-q cash">💵 نقداً — بدون تقسيط</div>'}</div></div>`;
 }
 function dvbGridHTML() {
   const F = S.dvbF || {}, q = (F.q || '').trim().toLowerCase();
@@ -3358,8 +3358,8 @@ function dvbBookingHTML(i) {
   return `<h3>${esc([i.brand, i.product].filter(Boolean).join(' '))}</h3><div class="dvbk">
     <div class="dvbk-im">${dvbImg(i)}</div>
     <div class="dvbk-h"><small>${esc(i.brand || '')}${i.model ? ' · ' + esc(i.model) : ''}</small><b>${esc(i.product)}</b>
-      <div class="dvbk-p">${dvbN(i.total_price)} <i>ج</i></div>
-      ${dvbHasInst(i) ? `<div class="dvbk-inst">بالتقسيط: قسط <strong>${dvbN(dvbMinInst(i))}</strong> ج/شهر</div>` : ''}
+      <div class="dvbk-p">${dvbN(i.total_price)}</div>
+      ${dvbHasInst(i) ? `<div class="dvbk-inst">بالتقسيط: قسط <strong>${dvbN(dvbMinInst(i))}</strong> /شهر</div>` : ''}
       <span class="dva ${dvbSold(i) ? 'so' : i.available ? 'ok' : 'wt'}">${dvbSold(i) ? '⛔ انتهى الحجز — نفدت الكمية المتاحة' : i.available ? '● متاح للحجز' : '⏳ اكتمل العدد المتاح — سيُسجَّل طلبك في قائمة الانتظار بترتيبك'}</span></div>
     <table class="dvspec">${i.capacity ? `<tr><th>السعة</th><td>${esc(i.capacity)}</td></tr>` : ''}${specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
     ${i.notes ? `<div class="dvm-note">${esc(i.notes)}</div>` : ''}
@@ -3372,9 +3372,9 @@ function dvbBookingHTML(i) {
     : `<form id="dvbBk" data-again="${mine ? 1 : ''}">${mine ? `<div class="alert" style="margin:8px 0">⏱️ حجز إضافي: يُرتَّب حسب وقت تأكيده الآن، أي بعد حجوزات الأعضاء السابقة لهذا الجهاز.</div>` : ''}
       <div class="dvbk-t">العدد المطلوب</div>
       <div class="dvqty"><button type="button" data-q="-1">−</button><b id="dvbQty">1</b><button type="button" data-q="1">+</button></div>
-        <div class="mut dvqty-h">الحد الأقصى ${dvbN(Math.max(1, (i.offer.myLimit || 2) - (i.offer.myCount || 0)))} ${mine ? 'إضافية' : 'أجهزة'} لكل عضو في هذا العرض</div>
+        <div class="mut dvqty-h">الحد الأقصى ${numAr(Math.max(1, (i.offer.myLimit || 2) - (i.offer.myCount || 0)))} ${mine ? 'إضافية' : 'أجهزة'} لكل عضو في هذا العرض</div>
       <div class="dvbk-t">طريقة السداد <small class="mut">(محددة من الإدارة)</small></div>
-      ${(p => `<input type="hidden" name="months" value="${p.months}"><div class="dvplan-ro">${p.months > 1 ? `<div><span>المقدم</span><b>${dvbN(p.down)} ج</b></div><div><span>الأقساط</span><b>${p.months - 1} × ${dvbN(p.inst)} ج</b></div><div><span>المدة</span><b>${p.months} شهر</b></div>` : `<div><span>💵 نقداً</span><b>${dvbN(p.down)} ج</b></div><div><span>بدون تقسيط</span><b>دفعة واحدة</b></div>`}</div>`)((i.plans || [])[0] || { months: 1, down: i.total_price })}
+      ${(p => `<input type="hidden" name="months" value="${p.months}"><div class="dvplan-ro">${p.months > 1 ? `<div><span>المقدم</span><b>${dvbN(p.down)}</b></div><div><span>الأقساط</span><b>${p.months - 1} × ${dvbN(p.inst)}</b></div><div><span>المدة</span><b>${p.months} شهر</b></div>` : `<div><span>💵 نقداً</span><b>${dvbN(p.down)}</b></div><div><span>بدون تقسيط</span><b>دفعة واحدة</b></div>`}</div>`)((i.plans || [])[0] || { months: 1, down: i.total_price })}
       <div class="dvterms"><b>📋 شروط الخدمة</b><ul>${DVB_TERMS.map(t => `<li>${t}</li>`).join('')}</ul>
         <label class="dvagree"><input type="checkbox" data-term="all"><span>قرأت الشروط وأوافق عليها</span></label></div>
       <div id="ferr"></div>
@@ -3410,7 +3410,7 @@ function bindDvb(app, on) {
       const f = m.querySelector('#dvbBk'); if (!f) return;
       const qb = f.querySelector('#dvbQty'), mx = dvbLim(i);
       const sumBox = f.querySelector('#dvbSum'), sum = () => { const mo = +(f.querySelector('[name=months]') || {}).value || 1, p = (i.plans || []).find(x => +x.months === mo) || {}, n = +qb.textContent || 1;
-        sumBox.innerHTML = mo > 1 ? `<b>${dvbN(p.down * n)} ج</b> مقدم <span>+ ${mo - 1} قسط × ${dvbN(p.inst * n)} ج</span>` : `<b>${dvbN(p.down * n)} ج</b> نقداً`; };
+        sumBox.innerHTML = mo > 1 ? `<b>${dvbN(p.down * n)}</b> مقدم <span>+ ${mo - 1} قسط × ${dvbN(p.inst * n)}</span>` : `<b>${dvbN(p.down * n)}</b> نقداً`; };
             f.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qb.textContent = Math.min(mx, Math.max(1, +qb.textContent + +b.dataset.q)); sum(); }); sum();
       const go = f.querySelector('.dvbk-go'), terms = [...f.querySelectorAll('[data-term]')];
       terms.forEach(t => t.onchange = () => { go.disabled = !terms.every(x => x.checked); });
@@ -3437,7 +3437,7 @@ function bindDvb(app, on) {
         <span class="dpx-img">${dvbImg(i)}</span>
         <span class="dpx-dt"><b>${esc(i.brand ? i.brand + ' ' : '')}${esc(i.product)}</b><small>${esc([i.model, i.capacity].filter(Boolean).join(' · '))}</small>
           <small class="mut">${esc(i.ot)}</small>
-          <span class="dpx-tags"><span class="pill">${dvbN(i.total_price)} ج</span>${left > 0 ? `<span class="pill ok">متاح ${numAr(left)} من ${numAr(i.quantity)}</span>` : `<span class="pill warn">مكتمل — قائمة انتظار</span>`}${pl ? (mx => `<span class="pill">${mx <= 1 ? 'نقداً فقط' : 'تقسيط حتى ' + numAr(mx) + ' شهر'}</span>`)(Math.max(...(i.plansCalc || []).map(x => +x.months))) : ''}</span></span></label>`; };
+          <span class="dpx-tags"><span class="pill">${dvbN(i.total_price)}</span>${left > 0 ? `<span class="pill ok">متاح ${numAr(left)} من ${numAr(i.quantity)}</span>` : `<span class="pill warn">مكتمل — قائمة انتظار</span>`}${pl ? (mx => `<span class="pill">${mx <= 1 ? 'نقداً فقط' : 'تقسيط حتى ' + numAr(mx) + ' شهر'}</span>`)(Math.max(...(i.plansCalc || []).map(x => +x.months))) : ''}</span></span></label>`; };
     openModal(`<h3>📲 حجز جهاز لعضو</h3><form id="dvbPx" class="dpx">
       <div class="dpx-step"><i>١</i><b>العضو</b></div>
       <div id="dpxWho"><div class="dpx-q"><input class="input" id="dpxQ" placeholder="ابحث بالاسم أو الرقم الوظيفي أو الرقم القومي" autocomplete="off" value="${esc(b.dataset.job || '')}"><span>🔍</span></div><div id="dpxRes" class="dpx-res"></div></div>
@@ -3537,7 +3537,7 @@ function checkinView() {
         ${closed ? '' : '<button class="btn sm bad" data-act="attClose">🔒 إقفال التفقد</button>'}</div></div>
     <div class="card"><div class="att-chips">${chip('all', 'الكل', (r.items || []).length)}${chip('wait', 'لسه', cnt('wait'))}${chip('in', 'حضر', cnt('in'))}${chip('out', 'غائب', cnt('out'))}</div>
       <input class="input" id="attQ" placeholder="بحث بالاسم أو الوظيفي" value="${esc(S.attQ || '')}" style="margin:8px 0">
-      <div class="att-list">${items.map(b => `<div class="att-bk ${st(b)}"><div class="att-bk-h"><div><b>${esc(b.name || '—')}</b><small><span dir="ltr">${esc(b.jobId || '')}</span>${b.status !== 'مؤكد' ? ` · <em class="warn">${esc(b.status)}</em>` : ''}${+b.due > 0.01 ? ` · <em class="bad">متبقٍ ${money(b.due)} ج</em>` : ''}</small></div>
+      <div class="att-list">${items.map(b => `<div class="att-bk ${st(b)}"><div class="att-bk-h"><div><b>${esc(b.name || '—')}</b><small><span dir="ltr">${esc(b.jobId || '')}</span>${b.status !== 'مؤكد' ? ` · <em class="warn">${esc(b.status)}</em>` : ''}${+b.due > 0.01 ? ` · <em class="bad">متبقٍ ${money(b.due)}</em>` : ''}</small></div>
           ${b.phone ? `<a class="btn sm sec" href="tel:${esc(b.phone)}" title="اتصال">📞</a>` : ''}</div>
         ${(b.people || []).map(p => `<div class="att-p"><span class="att-p-n">${esc(p.name || p.relation)}<small>${esc(p.relation || '')}${p.seat ? ' · كرسي ' + numAr(p.seat) : ''}${p.at ? ' · ' + attT(p.at) : ''}</small></span>
           <span class="att-tg"><button class="${p.attended === true ? 'on in' : ''}" data-attm="${b.bookingId}|${p.seq}|true" title="حاضر">✓</button><button class="${p.attended === false ? 'on out' : ''}" data-attm="${b.bookingId}|${p.seq}|false" title="غائب">✗</button></span></div>`).join('')}</div>`).join('')
@@ -3782,7 +3782,7 @@ function bvItemHTML(it, r) {
   return `<div class="bv-it ${open ? 'open' : ''}">
     <div class="bv-hd"><b>${numAr(it.seq)}.</b><span>${esc(it.text)}</span>
       <em class="pill ${it.status === 'مغلق' ? BV_RES[it.result] || '' : open ? 'info' : ''}">${it.status === 'مغلق' ? esc(it.result) : esc(it.status)}</em></div>
-    <small class="muted">${esc(it.category)}${it.amount != null && +it.amount > 0 ? ' · ' + money(it.amount) + ' ج' : ''}${open ? ` · يقفل ${bvDT(it.closes_at)} · صوّت ${numAr(+it.voted || 0)} من ${numAr(n)}` : ''}</small>
+    <small class="muted">${esc(it.category)}${it.amount != null && +it.amount > 0 ? ' · ' + money(it.amount) : ''}${open ? ` · يقفل ${bvDT(it.closes_at)} · صوّت ${numAr(+it.voted || 0)} من ${numAr(n)}` : ''}</small>
     ${open && r.isVoter ? `<div class="bv-ch">${BV_CH.map(([c, ic, cls]) => `<button class="btn sm ${it.myChoice === c ? 'on ' + cls : 'sec'}" data-bvcast="${it.id}" data-c="${c}">${ic} ${c}</button>`).join('')}</div>
       ${it.myChoice ? '<small class="muted">تقدر تغيّر صوتك لحد ما البند يقفل.</small>' : ''}` : ''}
     ${bar}${voters}
@@ -3811,7 +3811,7 @@ function bvMinutesHTML() {
   const att = (m.attendance || []).length ? `<div class="ed-box"><b>الحضور:</b> ${m.attendance.filter(a => a.status === 'حاضر').map(a => esc(a.full_name)).join('، ') || '—'}</div>` : '';
   const body = `<div class="ed-box">انعقد مجلس إدارة اللجنة النقابية — الجلسة رقم (${numAr(m.meeting_no)}) ${esc(m.term_title || '')} بتاريخ ${bvD(m.meeting_date)}${m.venue ? ' بـ' + esc(m.venue) : ''}، وتم التصويت على بنود جدول الأعمال إلكترونياً عبر منصة النقابة، وجاءت النتائج كالآتي:</div>${att}
     ${items.map(i => `<div class="ed-box"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#46256b">البند (${numAr(i.seq)}) — [${esc(i.category)}]</b><b>${esc(i.result)}${i.decision_no ? ' · قرار رقم ' + esc(i.decision_no) : ''}</b></div>
-      <div>${esc(i.text)}${i.amount != null && +i.amount > 0 ? ` — بمبلغ ${money(i.amount)} ج` : ''}</div>
+      <div>${esc(i.text)}${i.amount != null && +i.amount > 0 ? ` — بمبلغ ${money(i.amount)}` : ''}</div>
       <div style="font-size:11.5px;color:#475569;margin-top:4px;border-top:1px dashed #cbd5e1;padding-top:3px">موافق (${numAr(+i.votes_for || 0)}) · غير موافق (${numAr(+i.votes_against || 0)}) · ممتنع (${numAr(+i.votes_abstain || 0)}) من ${numAr(+i.seats || 0)} مقعد · أُقفل ${bvDT(i.closed_at)}
         ${(i.voters || []).length ? '<br>' + i.voters.map(v => `${esc(v.full_name)}: ${esc(v.choice || '')}`).join(' · ') : ''}</div></div>`).join('')}
     <table class="ed-tbl"><thead><tr><th class="c" style="width:30px">م</th><th>عضو المجلس</th><th>الصفة</th><th class="c">التوقيع الإلكتروني</th><th class="c" style="width:90px">التوقيع</th></tr></thead>
@@ -3831,7 +3831,7 @@ function bindBoardVote() {
   const itemForm = it => openModal(`<h3>${it ? 'تعديل البند' : 'بند جديد للتصويت'}</h3><form id="bvF">
       <label class="f"><span>نص البند / القرار المقترح</span><textarea class="input" name="text" rows="3" required maxlength="1000">${esc(it ? it.text : '')}</textarea></label>
       <div class="grid2"><label class="f"><span>الفئة</span><select class="input" name="category">${['إداري', 'صرف', 'دعم نشاط', 'منحة', 'إعفاء', 'تكليف', 'موازنة', 'لائحة', 'أخرى'].map(c => `<option ${(it ? it.category : 'إداري') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-        <label class="f"><span>المبلغ إن وُجد (ج)</span><input class="input" name="amount" inputmode="decimal" data-num value="${it && it.amount != null ? esc(it.amount) : ''}"></label></div>
+        <label class="f"><span>المبلغ إن وُجد</span><input class="input" name="amount" inputmode="decimal" data-num value="${it && it.amount != null ? esc(it.amount) : ''}"></label></div>
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ كمسودة</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
     $('#bvF').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('BVOTE_SAVE_ITEM', { id: it && it.id, meetingId: mid, text: d.text, category: d.category, amount: toEnDigits(d.amount || '') }));
@@ -4039,7 +4039,7 @@ function mbMeetings(r, st) {
     <div class="muted" style="margin-bottom:6px">حضرت ${numAr(st.pr)} من ${numAr(st.held)} اجتماعاً منذ عضويتي (${numAr(st.rate)}%).</div>
     ${L.map(m => { const a = MB_ATT[m.mine];
       return `<div class="fair-it mb-mt"><span class="fair-rk">${numAr(m.no)}</span>
-        <div class="fair-b"><b>${esc(m.title || 'اجتماع')}</b><small>${mbD(m.date)}${m.time ? ' · ' + esc(m.time) : ''} · ${esc(m.kind || '')}${m.status === 'منعقد' ? ` · حضر ${numAr(m.present)} من ${numAr(m.seats)}` : ''}${+m.decisions ? ` · ${numAr(m.decisions)} قرار` : ''}${m.allowance ? ` · بدل ${moneyM(m.allowance)} ج` : ''}</small></div>
+        <div class="fair-b"><b>${esc(m.title || 'اجتماع')}</b><small>${mbD(m.date)}${m.time ? ' · ' + esc(m.time) : ''} · ${esc(m.kind || '')}${m.status === 'منعقد' ? ` · حضر ${numAr(m.present)} من ${numAr(m.seats)}` : ''}${+m.decisions ? ` · ${numAr(m.decisions)} قرار` : ''}${m.allowance ? ` · بدل ${moneyM(m.allowance)}` : ''}</small></div>
         ${m.status !== 'منعقد' ? `<span class="pill ${String(m.date) < mbToday() ? 'bad' : 'info'}">${esc(m.status)}</span>` : a ? `<span class="pill ${a[0]}">${a[1]}</span>` : '<span class="pill">قبل عضويتي</span>'}</div>`; }).join('') || '<div class="empty">لا اجتماعات</div>'}</div>`;
 }
 
@@ -4050,7 +4050,7 @@ function mbDecisions(r) {
     <div class="chips" style="margin-bottom:8px">${[['all', 'الكل'], ['mine', 'المكلّف بها'], ['open', 'لم تُنفّذ بعد']].map(([k, l]) => `<button type="button" class="btn sm ${f === k ? '' : 'sec'}" data-mbdecf="${k}">${l}</button>`).join('')}</div>
     <input class="input" id="mbDecQ" placeholder="🔎 ابحث في نص القرار أو رقمه…" style="margin-bottom:8px">
     <div id="mbDecL">${rows.map(d => `<div class="mb-dec${d.mine ? ' mine' : ''}" data-q="${esc((d.no + ' ' + d.text + ' ' + (d.category || '')).toLowerCase())}">
-      <div class="mb-dec-hd"><b>قرار ${esc(d.no)}</b><small class="muted">${mbD(d.date)} · ${esc(d.category || '')}${d.amount != null && +d.amount > 0 ? ' · ' + moneyM(d.amount) + ' ج' : ''}</small>
+      <div class="mb-dec-hd"><b>قرار ${esc(d.no)}</b><small class="muted">${mbD(d.date)} · ${esc(d.category || '')}${d.amount != null && +d.amount > 0 ? ' · ' + moneyM(d.amount) : ''}</small>
         <span class="pill ${MB_EX[d.exec_status] || ''}">${esc(d.exec_status || '')}</span></div>
       <div>${esc(d.text)}</div>
       <small class="muted">موافق ${numAr(+d.for || 0)} · غير موافق ${numAr(+d.against || 0)} · ممتنع ${numAr(+d.abstain || 0)}${d.assignee ? ' · التنفيذ: ' + esc(d.assignee) : ''}${d.due_date ? ' · الموعد ' + mbD(d.due_date) : ''}</small>
@@ -4061,9 +4061,9 @@ function mbDecisions(r) {
 function mbMoney(r) {
   const A = r.allowances || [], tot = A.reduce((s, x) => s + (+x.total || 0), 0), n = A.reduce((s, x) => s + (+x.count || 0), 0);
   return `<div class="card"><h2>💰 بدلات حضور الجلسات</h2>
-    <div class="mb-att"><span class="ok"><b>${moneyM(tot)}</b>ج إجمالي</span><span><b>${numAr(n)}</b>جلسة</span></div>
+    <div class="mb-att"><span class="ok"><b>${moneyM(tot)}</b> إجمالي</span><span><b>${numAr(n)}</b>جلسة</span></div>
     <div class="gtw" style="margin-top:10px"><table class="pm"><thead><tr><th>السنة</th><th>الجلسات</th><th>البدل</th></tr></thead>
-      <tbody>${A.map(x => `<tr><td>${numAr(x.year)}</td><td>${numAr(x.count)}</td><td>${moneyM(x.total)} ج</td></tr>`).join('') || '<tr><td colspan="3" class="muted">لا بدلات مسجّلة</td></tr>'}</tbody></table></div>
+      <tbody>${A.map(x => `<tr><td>${numAr(x.year)}</td><td>${numAr(x.count)}</td><td>${moneyM(x.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">لا بدلات مسجّلة</td></tr>'}</tbody></table></div>
     <p class="muted" style="margin-top:8px">البدل يُحسب للجلسات التي حضرتها وصُرف بدلها بقرار المجلس. أي ملاحظة على المبالغ تُرفع لأمين الصندوق.</p></div>`;
 }
 
@@ -4210,7 +4210,7 @@ function bindCouncil() {
     if (!r.success) { $('#cnPfErr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; } toast('✅ حُفظت بطاقتك'); };
 }
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
-const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
+const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</span>`;
 const kvh = (k, vHtml) => `<div class="kv"><span>${k}</span><span>${vHtml}</span></div>`;
 
 function sortCheques(list) {
@@ -4343,12 +4343,12 @@ function bookingHTML(b, a, p) {
       [3, 'الرقم الوظيفي', `<span class="dt">${esc(p.job_id || '—')}</span>`],
       [4, 'وجهة / مقر النشاط', esc(a.location || '—')],
     ]) + `<div class="ed-sec">بيان السادة المشاركين والمقاعد المخصّصة</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:38px">م</th><th>اسم المشارك</th><th class="c">صلة القرابة</th><th class="c">رقم المقعد</th><th class="n">الاشتراك (ج.م)</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:38px">م</th><th>اسم المشارك</th><th class="c">صلة القرابة</th><th class="c">رقم المقعد</th><th class="n">الاشتراك</th></tr></thead>
       <tbody>${pRows}</tbody>
       <tfoot>
         <tr><th colspan="4">إجمالي قيمة الاشتراك بعد الدعم</th><th class="n">${money(b.total)}</th></tr>
         ${+b.subsidy ? `<tr><th colspan="4">دعم اللجنة النقابية الممنوح للعضو وأسرته</th><th class="n">${money(b.subsidy)}</th></tr>` : ''}
-        <tr><th colspan="4">المسدّد الفعلي${+b.direct_paid > 0 ? ' (منه ' + money(b.direct_paid) + ' مباشرة خارج صندوق النقابة)' : ''} · المتبقي للسداد: ${money(rest)} ج.م</th><th class="n">${money(paidAll)}</th></tr>
+        <tr><th colspan="4">المسدّد الفعلي${+b.direct_paid > 0 ? ' (منه ' + money(b.direct_paid) + ' مباشرة خارج صندوق النقابة)' : ''} · المتبقي للسداد: ${money(rest)}</th><th class="n">${money(paidAll)}</th></tr>
       </tfoot></table>`
   });
 }
@@ -4875,7 +4875,7 @@ function bindPage(gridOnly) {
     const ok = await uiConfirm({ title: 'إلغاء حجز النشاط', msg: 'هل أنت متأكد من رغبتك في إلغاء حجزك في هذا النشاط وفق لائحة الاسترداد المعلنة؟', tone: 'bad', okText: 'تأكيد إلغاء الحجز' });
     if (!ok) return;
     const r = await busy(b, () => call('ACT_CANCEL_MY', { bookingId: b.dataset.id }));
-    if (!r.success) return toast(r.message, true); toast(+r.refund ? `اتلغى — هيترد لك ${r.refund} ج` : 'اتلغى الحجز'); render(); });
+    if (!r.success) return toast(r.message, true); toast(+r.refund ? `اتلغى — هيترد لك ${r.refund}` : 'اتلغى الحجز'); render(); });
   // ربط مقاعد «فرد أسرة N» بأفراد الأسرة المسجّلين (أسماء فقط — بلا أي أثر مالي)
   on('famLink', async b => {
     const r = await call('ACT_FAM_OPTIONS', { bookingId: b.dataset.id }); if (!r.success) return toast(r.message, true);
@@ -4918,7 +4918,7 @@ function bindPage(gridOnly) {
   on('sumApolMy', async b => {
     const reason = await uiPrompt({ title: 'الاعتذار عن تخصيص المصيف', msg: 'أدخل سبب الاعتذار (اختياري) وسيُحسب الاسترداد حسب اللائحة:', label: 'سبب الاعتذار', required: false, tone: 'warn', okText: 'تسجيل الاعتذار' });
     if (reason === null) return;
-    sumCall(b, 'SUM_APOLOGIZE_MY', { applicationId: b.dataset.id, reason }, r => +r.refund ? `اتسجل الاعتذار — هيترد لك ${r.refund} ج` : 'اتسجل الاعتذار');
+    sumCall(b, 'SUM_APOLOGIZE_MY', { applicationId: b.dataset.id, reason }, r => +r.refund ? `اتسجل الاعتذار — هيترد لك ${r.refund}` : 'اتسجل الاعتذار');
   });
   const swapForm = (id, admin) => {
     const s = S.season, units = s.resorts.flatMap(r => r.units.filter(u => u.active).map(u => ({ ...u, resort: r.name })));
@@ -4947,7 +4947,7 @@ function bindPage(gridOnly) {
       const rel = gaf.who.value === 'other' ? gaf.subject_relation.value : (gaf.who.selectedOptions[0]?.dataset.rel || 'العضو');
       const calc = calcGrantRate(t, rel, !!S.grtIsBoard);
       const ab = $('#grtAmtBox');
-      if (ab) ab.innerHTML = calc ? `<div class="alert ok" style="margin:0">💰 <b>المبلغ المقرر لهذه الحالة: ${money(calc.amount)} ج.م</b></div>` : '';
+      if (ab) ab.innerHTML = calc ? `<div class="alert ok" style="margin:0">💰 <b>المبلغ المقرر لهذه الحالة: ${money(calc.amount)}</b></div>` : '';
       if (t) grtReqDocs(t.code, rel).then(docs => { const g = $('#gdocs'); if (g) g.innerHTML = grtDocsGuideHTML(docs, t.deadline_days); });
     };
     gaf.onchange = sync; sync();
@@ -5020,10 +5020,10 @@ function bindPage(gridOnly) {
       const yr = String(x.date || '').slice(0, 4), t = memBenText(x);
       const sameYr = (S._benItems || []).filter(y => String(y.date || '').slice(0, 4) === yr);
       return openModal(`<h3>${KIND_ICON[x.kind] || '🎁'} ${esc(x.category)}</h3>
-        <div class="ben-mv"><b>${money(x.amount)} <small>ج.م</small></b><span>📅 ${dt(x.date)}</span></div>
+        <div class="ben-mv"><b>${money(x.amount)}</b><span>📅 ${dt(x.date)}</span></div>
         <div style="display:grid;gap:6px;margin-top:8px">
           ${t ? kvh('التفاصيل', esc(t)) : ''}
-          ${kvh('استفاداتك في ' + esc(yr), `${numAr(sameYr.length)} ميزة بإجمالي ${money(sameYr.reduce((a, y) => a + +y.amount, 0))} ج`)}
+          ${kvh('استفاداتك في ' + esc(yr), `${numAr(sameYr.length)} ميزة بإجمالي ${money(sameYr.reduce((a, y) => a + +y.amount, 0))}`)}
           ${kvh('ترتيبها بين استفاداتك', `رقم ${numAr((S._benItems || []).length - (S._benItems || []).indexOf(x))} من ${numAr((S._benItems || []).length)}`)}
         </div>
         <div class="muted" style="font-size:12.5px;margin-top:10px">لأي استفسار عن هذه الميزة تواصل مع اللجنة النقابية من «الشكاوى والمقترحات».</div>
@@ -5034,7 +5034,7 @@ function bindPage(gridOnly) {
       <div style="display:grid;gap:6px">
         ${kvh('البند', `<b>${esc(x.category)}</b>`)}
         ${kvh('نوع الميزة', `<span class="pill">${esc(x.kind)}</span>`)}
-        ${kvh('القيمة', `<b style="font-size:17px;color:var(--brand)">${money(x.amount)} ج.م</b>`)}
+        ${kvh('القيمة', `<b style="font-size:17px;color:var(--brand)">${money(x.amount)}</b>`)}
         ${kvh('التاريخ', dt(x.date))}
         ${kvh('المصدر', esc(x.source === 'MyNekaba' ? 'سجل سابق (مستورد في Supabase)' : x.source))}
         ${x.basis ? kvh('السند / المرجع', esc(x.basis)) : ''}

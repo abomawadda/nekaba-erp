@@ -621,7 +621,7 @@ function boardMemberReportHTML(rep) {
         <div class="ed-kpi"><small>إجمالي الجلسات بفترة العضوية</small><b>${numAr(st.total_meetings || 0)} جلسة</b></div>
         <div class="ed-kpi green"><small>جلسات الحضور (${st.attendance_pct || 0}%)</small><b>${numAr(st.present_count || 0)} جلسة</b></div>
         <div class="ed-kpi rose"><small>غياب (${numAr(st.absent_count || 0)}) · اعتذار (${numAr(st.excused_count || 0)})</small><b>${numAr((+st.absent_count || 0) + (+st.excused_count || 0))} جلسة</b></div>
-        <div class="ed-kpi amber"><small>إجمالي المبالغ والمزايا</small><b>${money(ben.total || 0)} ج.م</b></div>
+        <div class="ed-kpi amber"><small>إجمالي المبالغ والمزايا</small><b>${money(ben.total || 0)}</b></div>
       </div>`
     + edGrid([
       [5, 'الاسم الرباعي', `<b>${esc(p.full_name)}</b>`],
@@ -635,14 +635,14 @@ function boardMemberReportHTML(rep) {
       <table class="ed-tbl"><thead><tr><th class="c" style="width:28px">م</th><th>الصفة</th><th>الدورة</th><th class="c" style="width:84px">من تاريخ</th><th class="c" style="width:84px">إلى تاريخ</th><th class="c">الانضمام / الانتهاء</th></tr></thead>
       <tbody>${seatRows}</tbody></table>`
     + (byKind.length ? `<div class="ed-sec">ثانياً: ملخص المبالغ والمزايا حسب النوع</div>
-      <table class="ed-tbl"><thead><tr><th>نوع البدل / الميزة</th><th class="n" style="width:140px">الإجمالي (ج.م)</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th>نوع البدل / الميزة</th><th class="n" style="width:140px">الإجمالي</th></tr></thead>
       <tbody>${byKind.map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="n"><b>${money(v)}</b></td></tr>`).join('')}</tbody>
       <tfoot><tr><th>الإجمالي العام لكافة المبالغ والمزايا</th><th class="n">${money(ben.total || 0)}</th></tr></tfoot></table>` : '')
     + `<div class="ed-sec">ثالثاً: سجل حضور اجتماعات مجلس الإدارة (${numAr(mts.length)} جلسة)</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:26px">م</th><th class="c" style="width:52px">الجلسة</th><th class="c" style="width:78px">التاريخ</th><th>عنوان الاجتماع</th><th class="c" style="width:68px">الحضور</th><th>ملاحظات</th></tr></thead>
       <tbody>${mtRows}</tbody></table>`
     + `<div class="ed-sec">رابعاً: كشف تفصيلي بكافة المبالغ والبدلات والمزايا المنصرفة (${numAr(items.length)} بند)</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:26px">م</th><th class="c" style="width:76px">التاريخ</th><th class="c" style="width:64px">النوع</th><th style="width:120px">البند</th><th>السند والبيان</th><th class="n" style="width:82px">المبلغ (ج.م)</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:26px">م</th><th class="c" style="width:76px">التاريخ</th><th class="c" style="width:64px">النوع</th><th style="width:120px">البند</th><th>السند والبيان</th><th class="n" style="width:82px">المبلغ</th></tr></thead>
       <tbody>${benRows}</tbody>
       <tfoot><tr><th colspan="5">إجمالي المبالغ والمزايا المنصرفة للعضو</th><th class="n">${money(ben.total || 0)}</th></tr></tfoot></table>`
   });

@@ -29,7 +29,7 @@ const dvbWa = (ph, txt) => { let n = String(ph || '').replace(/\D/g, ''); if (n.
 function dvbWaText(r) {
   const nm = (r.person.full_name || '').split(' ')[0], dev = [r.item.brand, r.item.product, r.item.capacity].filter(Boolean).join(' '), pl = r.item.plan ? dvbPlanTxt(r.item.plan) : '';
   const sig = `\n\nمسئول حجز الأجهزة — ${ORG_COMMITTEE}`, hi = `الأستاذ/ ${nm}، السلام عليكم ورحمة الله.\n`;
-  if (r.price_ack === 'pending') return hi + `تم تحديث سعر جهاز ${dev} إلى ${dvbN(r.item.total_price)} ج. برجاء فتح «حجز الأجهزة» في تطبيق النقابة للموافقة أو الاعتذار حتى نكمل إجراءات طلبك.` + sig;
+  if (r.price_ack === 'pending') return hi + `تم تحديث سعر جهاز ${dev} إلى ${dvbN(r.item.total_price)}. برجاء فتح «حجز الأجهزة» في تطبيق النقابة للموافقة أو الاعتذار حتى نكمل إجراءات طلبك.` + sig;
   return hi + ({
     'طلب': `بخصوص حجزك جهاز ${dev} (${pl}) — ترتيبك #${r.rank}.\nبرجاء تأكيد رغبتك في استكمال الطلب بالرد بـ «تأكيد» أو «اعتذار» حتى نرفع الطلبية للشركة.`,
     'مؤكد': `تم تأكيد طلبك لجهاز ${dev} (${pl}) ورفعه للشركة. سنبلغك فور وصول الجهاز وتحديد موعد الاستلام.`,
@@ -127,7 +127,7 @@ function dvbStockView() {
       <div class="dvst-im">${dvbImg(i)}</div>
       <div class="dvst-b"><div class="dvr-h"><small class="mut">${esc(i.brand || '')}</small><span class="sp"></span>${i.active === false ? '<span class="dvp">مخفي</span>' : ''}<span class="dvp ${l ? 'pg' : 'pr'}">${l ? 'متبقٍ ' + l : 'نفد'}</span></div>
         <b>${esc([i.product, i.model].filter(Boolean).join(' '))}</b> <small class="mut">${esc(i.capacity || '')}</small>
-        <div class="dvst-m"><b>${dvbN(i.total_price)}</b> ج · ${(i.plansCalc || []).map(dvbPlanShort).join(' / ')}</div>
+        <div class="dvst-m"><b>${dvbN(i.total_price)}</b> · ${(i.plansCalc || []).map(dvbPlanShort).join(' / ')}</div>
         <div class="dvbar"><i style="width:${pct}%;background:${pct >= 100 ? '#c0392b' : '#22a06b'}"></i></div>
         <div class="dvst-n"><span>محجوز <b>${i.booked}</b></span><span>مؤكد <b>${i.confirmed}</b></span><span>مستلم <b>${i.delivered}</b></span><span>انتظار <b>${i.waiting}</b></span></div>
         <div class="dvr-f"><div class="dvqty"><button data-act="dvbQty" data-id="${i.id}" data-d="-1" ${i.quantity <= i.booked ? 'disabled' : ''}>−</button><b>${i.quantity}</b><button data-act="dvbQty" data-id="${i.id}" data-d="1">+</button></div>
@@ -215,7 +215,7 @@ function dvbItemForm(i, offerId) {
       <div class="grid2"><label class="f"><span>قيمة الجهاز كاملة *</span><input class="input" name="total_price" inputmode="decimal" value="${esc(i.total_price ?? '')}" required></label>
         <label class="f"><span>الكمية المحجوزة باسم المسئولين</span><input class="input" name="quantity" inputmode="numeric" value="${esc(i.quantity ?? '')}"></label></div>
       <div class="dvpay"><label><input type="radio" name="paymode" value="inst" ${!i.id || (i.plans || []).some(p => p.months > 1) ? 'checked' : ''}><span>📆 بالتقسيط</span></label><label><input type="radio" name="paymode" value="cash" ${i.id && !(i.plans || []).some(p => p.months > 1) ? 'checked' : ''}><span>💵 نقداً فقط</span></label></div>
-      <div class="dvinst"><div class="dvplh"><span>مدة التقسيط</span><span>المقدم (ج)</span><span>القسط الشهري</span><span></span></div>
+      <div class="dvinst"><div class="dvplh"><span>مدة التقسيط</span><span>المقدم</span><span>القسط الشهري</span><span></span></div>
         <div id="dvbPlans">${((i.plans || []).filter(p => p.months > 1).length ? i.plans.filter(p => p.months > 1) : [{ months: 12 }]).map(dvbPlanRow).join('')}</div>
         <button type="button" class="btn sm sec" data-addplan>+ إضافة خطة</button>
         <div class="mut" style="margin:6px 0">المقدم يُحتسب قسطاً من ضمن المدة: القسط = (القيمة − المقدم) ÷ (الشهور − 1). اترك المقدم فارغاً لأقساط متساوية.</div></div>
@@ -364,7 +364,7 @@ ADM.bind.bindDvb = function ({ app, on, refresh, run, setQty }) {
       const upd = () => { const t = +fm.total_price.value || 0, pl = readPlans(); m.querySelector('#dvbCalc').innerHTML = t && pl.length ? dvbCalc(t, pl) : '';
         const ap = m.querySelector('#dvbApply'); if (ap) ap.hidden = sig() === p0;
         const t2 = +fm.total_price.value || 0; m.querySelectorAll('.dvplr').forEach(r => { const mo = +r.querySelector('[data-pm]').value, dv = r.querySelector('[data-pd]').value.trim(), d = dv === '' ? t2 / mo : +dv;
-          r.querySelector('[data-pi]').textContent = t2 ? dvbN(Math.round((t2 - d) / (mo - 1) * 100) / 100) + ' ج' : '—'; r.querySelector('[data-pd]').classList.toggle('bad', d > t2); }); };
+          r.querySelector('[data-pi]').textContent = t2 ? dvbN(Math.round((t2 - d) / (mo - 1) * 100) / 100) : '—'; r.querySelector('[data-pd]').classList.toggle('bad', d > t2); }); };
       fm.addEventListener('input', () => upd()); fm.addEventListener('change', () => upd());
       const pm = () => { m.querySelector('.dvinst').hidden = fm.querySelector('[name=paymode]:checked').value === 'cash'; upd(); pv(); };
       fm.querySelectorAll('[name=paymode]').forEach(x => x.onchange = pm);

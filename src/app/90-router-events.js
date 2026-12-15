@@ -490,7 +490,7 @@ function bindPage(gridOnly) {
     const ok = await uiConfirm({ title: 'إلغاء حجز النشاط', msg: 'هل أنت متأكد من رغبتك في إلغاء حجزك في هذا النشاط وفق لائحة الاسترداد المعلنة؟', tone: 'bad', okText: 'تأكيد إلغاء الحجز' });
     if (!ok) return;
     const r = await busy(b, () => call('ACT_CANCEL_MY', { bookingId: b.dataset.id }));
-    if (!r.success) return toast(r.message, true); toast(+r.refund ? `اتلغى — هيترد لك ${r.refund} ج` : 'اتلغى الحجز'); render(); });
+    if (!r.success) return toast(r.message, true); toast(+r.refund ? `اتلغى — هيترد لك ${r.refund}` : 'اتلغى الحجز'); render(); });
   // ربط مقاعد «فرد أسرة N» بأفراد الأسرة المسجّلين (أسماء فقط — بلا أي أثر مالي)
   on('famLink', async b => {
     const r = await call('ACT_FAM_OPTIONS', { bookingId: b.dataset.id }); if (!r.success) return toast(r.message, true);
@@ -533,7 +533,7 @@ function bindPage(gridOnly) {
   on('sumApolMy', async b => {
     const reason = await uiPrompt({ title: 'الاعتذار عن تخصيص المصيف', msg: 'أدخل سبب الاعتذار (اختياري) وسيُحسب الاسترداد حسب اللائحة:', label: 'سبب الاعتذار', required: false, tone: 'warn', okText: 'تسجيل الاعتذار' });
     if (reason === null) return;
-    sumCall(b, 'SUM_APOLOGIZE_MY', { applicationId: b.dataset.id, reason }, r => +r.refund ? `اتسجل الاعتذار — هيترد لك ${r.refund} ج` : 'اتسجل الاعتذار');
+    sumCall(b, 'SUM_APOLOGIZE_MY', { applicationId: b.dataset.id, reason }, r => +r.refund ? `اتسجل الاعتذار — هيترد لك ${r.refund}` : 'اتسجل الاعتذار');
   });
   const swapForm = (id, admin) => {
     const s = S.season, units = s.resorts.flatMap(r => r.units.filter(u => u.active).map(u => ({ ...u, resort: r.name })));
@@ -562,7 +562,7 @@ function bindPage(gridOnly) {
       const rel = gaf.who.value === 'other' ? gaf.subject_relation.value : (gaf.who.selectedOptions[0]?.dataset.rel || 'العضو');
       const calc = calcGrantRate(t, rel, !!S.grtIsBoard);
       const ab = $('#grtAmtBox');
-      if (ab) ab.innerHTML = calc ? `<div class="alert ok" style="margin:0">💰 <b>المبلغ المقرر لهذه الحالة: ${money(calc.amount)} ج.م</b></div>` : '';
+      if (ab) ab.innerHTML = calc ? `<div class="alert ok" style="margin:0">💰 <b>المبلغ المقرر لهذه الحالة: ${money(calc.amount)}</b></div>` : '';
       if (t) grtReqDocs(t.code, rel).then(docs => { const g = $('#gdocs'); if (g) g.innerHTML = grtDocsGuideHTML(docs, t.deadline_days); });
     };
     gaf.onchange = sync; sync();
@@ -635,10 +635,10 @@ function bindPage(gridOnly) {
       const yr = String(x.date || '').slice(0, 4), t = memBenText(x);
       const sameYr = (S._benItems || []).filter(y => String(y.date || '').slice(0, 4) === yr);
       return openModal(`<h3>${KIND_ICON[x.kind] || '🎁'} ${esc(x.category)}</h3>
-        <div class="ben-mv"><b>${money(x.amount)} <small>ج.م</small></b><span>📅 ${dt(x.date)}</span></div>
+        <div class="ben-mv"><b>${money(x.amount)}</b><span>📅 ${dt(x.date)}</span></div>
         <div style="display:grid;gap:6px;margin-top:8px">
           ${t ? kvh('التفاصيل', esc(t)) : ''}
-          ${kvh('استفاداتك في ' + esc(yr), `${numAr(sameYr.length)} ميزة بإجمالي ${money(sameYr.reduce((a, y) => a + +y.amount, 0))} ج`)}
+          ${kvh('استفاداتك في ' + esc(yr), `${numAr(sameYr.length)} ميزة بإجمالي ${money(sameYr.reduce((a, y) => a + +y.amount, 0))}`)}
           ${kvh('ترتيبها بين استفاداتك', `رقم ${numAr((S._benItems || []).length - (S._benItems || []).indexOf(x))} من ${numAr((S._benItems || []).length)}`)}
         </div>
         <div class="muted" style="font-size:12.5px;margin-top:10px">لأي استفسار عن هذه الميزة تواصل مع اللجنة النقابية من «الشكاوى والمقترحات».</div>
@@ -649,7 +649,7 @@ function bindPage(gridOnly) {
       <div style="display:grid;gap:6px">
         ${kvh('البند', `<b>${esc(x.category)}</b>`)}
         ${kvh('نوع الميزة', `<span class="pill">${esc(x.kind)}</span>`)}
-        ${kvh('القيمة', `<b style="font-size:17px;color:var(--brand)">${money(x.amount)} ج.م</b>`)}
+        ${kvh('القيمة', `<b style="font-size:17px;color:var(--brand)">${money(x.amount)}</b>`)}
         ${kvh('التاريخ', dt(x.date))}
         ${kvh('المصدر', esc(x.source === 'MyNekaba' ? 'سجل سابق (مستورد في Supabase)' : x.source))}
         ${x.basis ? kvh('السند / المرجع', esc(x.basis)) : ''}

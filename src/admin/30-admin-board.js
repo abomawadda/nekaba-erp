@@ -262,7 +262,7 @@ function adminFieldsForm(p) {
       <div class="grid3">
         <label class="f"><span>الرقم القومي</span><input class="input" name="national_id" dir="ltr" maxlength="14" value="${esc(p.national_id)}"></label>
         <label class="f"><span>الرقم التأميني</span><input class="input" name="insurance_no" dir="ltr" value="${esc(p.insurance_no)}"></label>
-        <label class="f"><span>الاستقطاع الشهري (ج.م)</span><input class="input" name="monthly_dues" dir="ltr" inputmode="decimal" value="${esc(p.monthly_dues)}"></label>
+        <label class="f"><span>الاستقطاع الشهري</span><input class="input" name="monthly_dues" dir="ltr" inputmode="decimal" value="${esc(p.monthly_dues)}"></label>
       </div>
       <div class="grid2">
         <label class="f"><span>تاريخ التعيين</span><input class="input" type="date" name="hire_date" value="${esc(p.hire_date)}"></label>
@@ -431,10 +431,10 @@ function boardMatrixHTML(d) {
   const tot = rows.reduce((a, r) => a + (+r.allowance || 0), 0), paid = rows.reduce((a, r) => a + (+r.allowancePaid || 0), 0);
   return erpDoc({
     kind: 'مصفوفة حضور مجلس الإدارة وكشف بدل الجلسات', code: 'BRD-ATT', refLbl: 'السنة', refNo: bdYr(d.year), date: todayEg(),
-    ctrl: [['الجلسات المنعقدة', numAr(mm.length)], ['إجمالي البدل', money(tot) + ' ج.م']],
+    ctrl: [['الجلسات المنعقدة', numAr(mm.length)], ['إجمالي البدل', money(tot)]],
     title: `مصفوفة حضور جلسات مجلس الإدارة وبدل الجلسات — سنة ${bdYr(d.year)}`,
-    sub: esc((d.term || {}).title || ''), status: paid >= tot ? 'البدلات مصروفة بالكامل' : `غير مصروف: ${money(tot - paid)} ج.م`, statusCls: paid >= tot ? 'ok' : 'warn',
-    body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:22px">م</th><th>العضو / الصفة</th>${mm.map(m => `<th class="c">${numAr(m.no)}<br><small>${esc(String(m.date).slice(5).split('-').reverse().join('/'))}</small></th>`).join('')}<th class="c">حضر</th><th class="n">البدل (ج.م)</th><th class="n">صُرف</th></tr></thead>
+    sub: esc((d.term || {}).title || ''), status: paid >= tot ? 'البدلات مصروفة بالكامل' : `غير مصروف: ${money(tot - paid)}`, statusCls: paid >= tot ? 'ok' : 'warn',
+    body: `<table class="ed-tbl"><thead><tr><th class="c" style="width:22px">م</th><th>العضو / الصفة</th>${mm.map(m => `<th class="c">${numAr(m.no)}<br><small>${esc(String(m.date).slice(5).split('-').reverse().join('/'))}</small></th>`).join('')}<th class="c">حضر</th><th class="n">البدل</th><th class="n">صُرف</th></tr></thead>
       <tbody>${rows.map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(r.full_name)}</b><br><small>${esc(r.role)}</small></td>${(r.cells || []).map(c => `<td class="c">${(BD_CELL[c] || [esc(c)])[0]}</td>`).join('')}
         <td class="c"><b>${numAr(r.present)}</b></td><td class="n">${money(r.allowance)}</td><td class="n">${money(r.allowancePaid)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><th colspan="${mm.length + 3}">الإجمالي</th><th class="n">${money(tot)}</th><th class="n">${money(paid)}</th></tr></tfoot></table>
@@ -455,7 +455,7 @@ function boardView() {
   return govTabs('#/board') + `<div class="card"><h2>🏛️ ${esc(t.title)}<span class="sp"></span>
       ${g.canManage ? '<button class="btn sm sec" data-act="termEdit">تعديل</button>' : ''}</h2>
     ${kv('المدة', `${dmy(t.start_date)} ← ${t.end_date ? dmy(t.end_date) : '—'}`)}${kv('قرار الاعتماد', t.approval_ref)}${kv('المقاعد المستهدفة', numAr(t.target_seats))}
-    ${t.opening_balance != null ? kv('الرصيد الافتتاحي', Number(t.opening_balance).toLocaleString('ar-EG') + ' ج') : ''}
+    ${t.opening_balance != null ? kv('الرصيد الافتتاحي', money(t.opening_balance)) : ''}
     <div class="row" style="margin-top:8px"><span class="pill ok">${numAr(cur.length)} عضواً حالياً</span>
       <span class="pill">${numAr(t.stats.meetings)} اجتماعاً</span><span class="pill">${numAr(t.stats.decisions)} قراراً</span></div></div>
   <div class="card"><h2>👥 المجلس الحالي<span class="sp"></span>${g.canManage ? '<button class="btn sm" data-act="seatAdd">+ مقعد</button>' : ''}</h2>
@@ -498,14 +498,14 @@ function guestsAdminView() {
   const shown = rq.filter(x => f === 'all' || (f === 'open' ? ['جديد', 'مقبول', 'مؤكد'].includes(x.status) : x.status === f));
   return `<div class="alert warn">🔒 دفتر مستقل لحجوزات غير الموظفين — <b>لا يُرحَّل لحسابات الصندوق أو النقابة</b> ولا يظهر في القيود أو الميزان أو الميزانية أو أي تقرير مالي. إيصالاته بترقيم مستقل GR-.</div>
     <div class="kpis"><div class="kpi"><i>🎫</i><div><b>${numAr(rq.filter(x => ['مقبول', 'مؤكد'].includes(x.status)).length)}</b><small>حجز قائم</small></div></div>
-      <div class="kpi"><i>💵</i><div><b>${money(t.due)}</b><small>المطلوب (ج)</small></div></div><div class="kpi"><i>✅</i><div><b>${money(t.paid)}</b><small>المحصّل (ج)</small></div></div>
-      <div class="kpi"><i>⏳</i><div><b>${money((+t.due || 0) - (+t.paid || 0))}</b><small>المتبقي (ج)</small></div></div></div>
+      <div class="kpi"><i>💵</i><div><b>${money(t.due)}</b><small>المطلوب</small></div></div><div class="kpi"><i>✅</i><div><b>${money(t.paid)}</b><small>المحصّل</small></div></div>
+      <div class="kpi"><i>⏳</i><div><b>${money((+t.due || 0) - (+t.paid || 0))}</b><small>المتبقي</small></div></div></div>
     <div class="card"><h2>🎟️ طلبات وحجوزات الفعاليات</h2>
       <div class="chips" style="margin-bottom:8px">${[['open', 'القائمة'], ['جديد', 'جديد'], ['مقبول', 'بانتظار السداد'], ['مؤكد', 'مؤكد'], ['all', 'الكل']].map(([k, l]) => `<button type="button" class="fchip ${f === k ? 'on' : ''}" data-act="gstF" data-f="${k}">${l}</button>`).join('')}</div>
       ${shown.map(x => { const sp = GST_ST[x.status] || ['', x.status], rem = (+x.amount || 0) - (+x.paid || 0);
         return `<div class="gst-rq"><div class="gst-rq-hd"><b>${esc(x.name)}</b><span class="pill ${sp[0]}">${sp[1]}</span></div>
         <div class="muted"><span class="dt">${esc(x.member_no)}</span> · ${esc(GST_CAT[x.category] || '')}${x.org ? ' · ' + esc(x.org) : ''} · <span class="dt">${esc(x.phone)}</span></div>
-        <div class="muted">🎟️ ${esc(x.activity)} · ${dt(x.start_date)} · الأفراد ${numAr(1 + (+x.companions || 0))}${x.unit_price != null ? ` · سعر الفرد ${money(x.unit_price)} ج` : ''}</div>
+        <div class="muted">🎟️ ${esc(x.activity)} · ${dt(x.start_date)} · الأفراد ${numAr(1 + (+x.companions || 0))}${x.unit_price != null ? ` · سعر الفرد ${money(x.unit_price)}` : ''}</div>
         ${x.booking_no ? `<div class="gst-pay"><span>الحجز <b class="dt">${esc(x.booking_no)}</b></span><span>المطلوب <b>${money(x.amount)}</b></span><span>المسدد <b>${money(x.paid)}</b></span><span>المتبقي <b class="${rem > 0 ? 'gst-due' : ''}">${money(rem)}</b></span></div>` : ''}
         ${(x.payments || []).length ? `<div class="gst-rc">${x.payments.map(pm => `<span class="pill ${pm.kind === 'رد' ? 'bad' : 'ok'}">${pm.kind === 'رد' ? '↩️' : '🧾'} <span class="dt">${esc(pm.receipt_no)}</span> · ${money(pm.amount)} · ${dt(String(pm.at).slice(0, 10))}</span>`).join('')}</div>` : ''}
         <div class="gst-act">${x.status === 'جديد' ? `<button class="btn sm" data-act="gstDec" data-id="${x.id}" data-st="مقبول" data-amt="${(+x.unit_price || 0) * (1 + (+x.companions || 0))}">قبول وتحويل لحجز</button><button class="btn sm sec" data-act="gstDec" data-id="${x.id}" data-st="مرفوض">رفض</button>` : ''}
@@ -543,7 +543,7 @@ function meetingMinutesHTML(m) {
   const decHtml = (m.decisions || []).map(d => `<div class="ed-box">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
       <b style="color:#46256b">قرار رقم (${esc(d.decision_no)}) — [${esc(d.category)}]</b>
-      <small style="font-weight:700;color:#475569">${d.amount != null && +d.amount > 0 ? 'السقف المالي: ' + money(d.amount) + ' ج · ' : ''}${esc(d.status)}</small>
+      <small style="font-weight:700;color:#475569">${d.amount != null && +d.amount > 0 ? 'السقف المالي: ' + money(d.amount) + ' · ' : ''}${esc(d.status)}</small>
     </div>
     <div>${esc(d.text)}</div>
     ${d.votes_for != null ? `<div style="font-size:11.5px;color:#475569;margin-top:4px;border-top:1px dashed #cbd5e1;padding-top:3px">نتيجة التصويت: موافق (${numAr(d.votes_for)}) · معترض (${numAr(d.votes_against ?? 0)}) · ممتنع (${numAr(d.votes_abstain ?? 0)})</div>` : ''}</div>`).join('')
@@ -608,9 +608,9 @@ function allowanceSheetHTML(m, rateOverride) {
     body: edMoney(tot, 'إجمالي بدلات الجلسة') + edGrid([
       [4, 'رقم وتاريخ الجلسة', `جلسة (${numAr(m.meeting_no)}) — ${dt(m.meeting_date)}`],
       [4, 'عدد الحاضرين المستحقين', `${numAr(att.length)} عضو مجلس`],
-      [4, 'فئة البدل للعضو الحاضر', `${money(rate)} جنيه مصري`],
+      [4, 'فئة البدل للعضو الحاضر', money(rate)],
     ]) + `<div class="ed-sec">بيان السادة المستحقين وتوقيع الاستلام</div>
-      <table class="ed-tbl"><thead><tr><th style="width:32px" class="c">م</th><th>اسم العضو المستحق</th><th class="c" style="width:82px">الرقم الوظيفي</th><th>الصفة بالمجلس</th><th class="n" style="width:82px">المبلغ (ج.م)</th><th>التوقيع بالاستلام</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th style="width:32px" class="c">م</th><th>اسم العضو المستحق</th><th class="c" style="width:82px">الرقم الوظيفي</th><th>الصفة بالمجلس</th><th class="n" style="width:82px">المبلغ</th><th>التوقيع بالاستلام</th></tr></thead>
       <tbody>${rows}</tbody>
       <tfoot><tr><th colspan="4">الإجمالي العام للكشف</th><th class="n">${money(tot)}</th><th>${esc(tafqeet(tot))}</th></tr></tfoot></table>
       <div class="ed-box ${alw.paid ? '' : 'gold'}">${alw.paid
@@ -641,7 +641,7 @@ function decisionExtractHTML(d) {
       [4, 'حالة التنفيذ الحالية', esc(d.exec_status || 'لم يبدأ')],
       [4, 'المسئول عن التنفيذ', esc(d.assignee_display || 'الإدارة المختصة')],
       [4, 'الموعد المستهدف / تاريخ التنفيذ', d.executed_at ? 'نُفّذ في ' + dt(d.executed_at) : d.due_date ? 'مستهدف ' + dt(d.due_date) : '—'],
-      [6, 'صافي المنصرف الفعلي المرتبط بالقرار', +d.spent > 0 ? `${money(d.spent)} ج.م (${numAr((d.cheques || []).length)} شيك)` : 'لا يوجد منصرف مسجّل بعد'],
+      [6, 'صافي المنصرف الفعلي المرتبط بالقرار', +d.spent > 0 ? `${money(d.spent)} (${numAr((d.cheques || []).length)} شيك)` : 'لا يوجد منصرف مسجّل بعد'],
       [6, 'ملاحظات المتابعة', esc(d.follow_up || '—')],
     ]) + `<div style="font-size:12px;color:#334155;margin-top:8px">أُعطي هذا المستخرج الرسمي طبق الأصل من سجل قرارات مجلس الإدارة للعمل بموجبه وإرفاقه بالمستندات المالية والإدارية.</div>`
   });
@@ -672,8 +672,8 @@ function decisionCardHTML(d, showMeet = true) {
     </div>
     ${hasCeil || spent > 0 ? `<div class="pbar-wrap">
       <div class="row" style="justify-content:space-between;font-size:12px">
-        <span>${spent > 0 || d.cheques_count ? `💰 المنصرف الفعلي: <b>${money(spent)} ج</b>` : ''}</span>
-        <span>${hasCeil ? `السقف المعتمد: <b>${money(d.amount)} ج</b> (${numAr(pct)}%)` : 'بلا سقف رقمي محدد'}</span>
+        <span>${spent > 0 || d.cheques_count ? `💰 المنصرف الفعلي: <b>${money(spent)}</b>` : ''}</span>
+        <span>${hasCeil ? `السقف المعتمد: <b>${money(d.amount)}</b> (${numAr(pct)}%)` : 'بلا سقف رقمي محدد'}</span>
       </div>
       ${hasCeil && (spent > 0 || d.cheques_count) ? `<div class="pbar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}
     </div>` : ''}
@@ -693,10 +693,10 @@ function decisionModalHTML(d, canManage) {
       </div></div>
     ${hasCeil || spent > 0 || (d.cheques || []).length ? `<div class="form-sec">
       <div class="form-sec-hd"><span>💰 الموقف المالي والشيكات المرتبطة بالقرار</span>
-        ${over ? `<span class="pill bad">تجاوز السقف بـ ${money(spent - +d.amount)} ج</span>` : hasCeil ? `<span class="pill ok">متبقي من السقف ${money(+d.amount - spent)} ج</span>` : ''}</div>
+        ${over ? `<span class="pill bad">تجاوز السقف بـ ${money(spent - +d.amount)}</span>` : hasCeil ? `<span class="pill ok">متبقي من السقف ${money(+d.amount - spent)}</span>` : ''}</div>
       <div class="alw-stats">
-        <div class="alw-stat"><small>السقف المعتمد</small><b>${hasCeil ? money(d.amount) + ' ج' : 'غير محدد'}</b></div>
-        <div class="alw-stat"><small>صافي المنصرف الفعلي</small><b style="color:${over ? 'var(--bad)' : 'var(--ok)'}">${money(spent)} ج</b></div>
+        <div class="alw-stat"><small>السقف المعتمد</small><b>${hasCeil ? money(d.amount) : 'غير محدد'}</b></div>
+        <div class="alw-stat"><small>صافي المنصرف الفعلي</small><b style="color:${over ? 'var(--bad)' : 'var(--ok)'}">${money(spent)}</b></div>
         <div class="alw-stat"><small>الشيكات المرتبطة</small><b>${numAr((d.cheques || []).length)}</b></div></div>
       ${hasCeil && (spent > 0 || d.cheques_count) ? `<div class="pbar ${over ? 'over' : ''}"><i style="width:${pct}%"></i></div>` : ''}
       ${(d.cheques || []).map(c => `<div class="kv" style="align-items:center">
@@ -712,7 +712,7 @@ function decisionModalHTML(d, canManage) {
         `<button type="button" data-step="${v}" class="${(d.exec_status || 'لم يبدأ') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
       <div class="grid2">
         <label class="f"><span>الفئة</span><select class="input" name="category">${options(DEC_CATS, d.category, false)}</select></label>
-        <label class="f"><span>سقف المبلغ المعتمد (ج)</span><input class="input" name="amount" inputmode="decimal" value="${esc(d.amount ?? '')}" placeholder="اختياري"></label></div>
+        <label class="f"><span>سقف المبلغ المعتمد</span><input class="input" name="amount" inputmode="decimal" value="${esc(d.amount ?? '')}" placeholder="اختياري"></label></div>
       <div class="grid2">
         <label class="f"><span>المسئول عن التنفيذ (اسم أو صفة)</span><input class="input" name="assignee_name" value="${esc(d.assignee_name || d.assignee_display || '')}" placeholder="مثلاً: أمين الصندوق / لجنة الرحلات"></label>
         <label class="f"><span>أو الرقم الوظيفي للمسئول</span><input class="input" name="assignee_job" inputmode="numeric" value="${esc(d.assignee_job || '')}" placeholder="اختياري لربطه بملفه"></label></div>
@@ -736,10 +736,10 @@ function meetingsView() {
       ${kpi('🗓️', numAr(all.length), 'إجمالي الجلسات المسجّلة')}
       ${kpi('✅', numAr(withAtt.length), 'مسجّل حضورها ونصابها', 'ok')}
       ${kpi('📝', numAr(noAtt.length), 'بانتظار تفريغ الحضور', noAtt.length ? 'warn' : 'ok')}
-      ${kpi('💼', money(rate) + ' ج', 'فئة بدل الجلسة للعضو')}</div>
+      ${kpi('💼', money(rate), 'فئة بدل الجلسة للعضو')}</div>
     <div class="card"><div class="row" style="align-items:center;gap:8px">
         <b style="font-size:16px">📅 سجل جلسات مجلس الإدارة</b><span class="sp"></span>
-        ${g.canManage ? `<button class="btn sm sec" data-act="alwRateSet">⚙️ فئة البدل (${numAr(rate)} ج)</button><button class="btn sm" data-act="meetNew">+ تسجيل جلسة جديدة</button>` : ''}</div>
+        ${g.canManage ? `<button class="btn sm sec" data-act="alwRateSet">⚙️ فئة البدل (${numAr(rate)})</button><button class="btn sm" data-act="meetNew">+ تسجيل جلسة جديدة</button>` : ''}</div>
       <div class="fchips">
         ${[['all', `الكل (${numAr(all.length)})`], ['att', `✓ مسجّل الحضور (${numAr(withAtt.length)})`], ['noatt', `📝 حضور ناقص (${numAr(noAtt.length)})`], ['unpaid', `💰 بدل لم يُصرف (${numAr(unpaid.length)})`]]
           .map(([k, l]) => `<button type="button" class="fchip ${mf === k ? 'on' : ''}" data-mfchip="${k}">${l}</button>`).join('')}
@@ -801,9 +801,9 @@ function meetingView() {
                  : m.present ? '<span class="pill warn">⏳ محسوب وجاهز للصرف في التسوية</span>' : '<span class="pill">سجّل الحضور لحساب البدل</span>'}
     </div>
     <div class="alw-stats">
-      <div class="alw-stat"><small>فئة البدل للعضو الحاضر</small><b>${money(alw.rate)} ج</b></div>
+      <div class="alw-stat"><small>فئة البدل للعضو الحاضر</small><b>${money(alw.rate)}</b></div>
       <div class="alw-stat"><small>الحاضرون المستحقون</small><b>${numAr(m.present || 0)} عضو</b></div>
-      <div class="alw-stat"><small>إجمالي بدل الجلسة</small><b>${money(alw.total)} ج</b></div>
+      <div class="alw-stat"><small>إجمالي بدل الجلسة</small><b>${money(alw.total)}</b></div>
     </div>
     ${presentList.length ? `<div class="mchips">${presentList.map(a => `<span class="mchip"><b>${esc(a.full_name)}</b><small class="muted">${esc(a.role)}</small><i>+${money(alw.rate)}</i></span>`).join('')}</div>` : ''}
     <div class="row" style="margin-top:10px;gap:8px">
