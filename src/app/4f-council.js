@@ -1,7 +1,7 @@
 // ───────── «مجلسك» (#/council): يتعرّف العضو على مجلس الإدارة ويتواصل معه داخل التطبيق ─────────
 // بطاقة لكل عضو مجلس (المنصب، سنوات الخدمة، نبذة، الملفات التي يتولاها، مواعيد التواجد، سرعة الرد، التقييم)
 // + رسائل خاصة بالرد والتقييم.
-// بقرار النقابة (248): تظهر بيانات التواصل الرسمية (الموبايل/الواتساب/البريد) بضغطة للاتصال. صندوق الرسائل وملفه في #/council/inbox.
+// بقرار النقابة (248): تظهر بيانات التواصل الرسمية (الموبايل/الواتساب/البريد) + مكان العمل (251) بضغطة للاتصال. صندوق الرسائل وملفه في #/council/inbox.
 const CN_TOPIC_IC = { 'الرحلات والأنشطة': '🚌', 'المنح والرعاية الاجتماعية': '🎁', 'الرعاية الطبية': '🩺', 'المصايف': '🏖️', 'حجز الأجهزة': '📱', 'العمرة والحج': '🕋', 'الكتب': '📚', 'الترقيات وشئون العاملين': '📈', 'الاشتراكات والمالية': '💰', 'الشكاوى والمقترحات': '💬', 'أخرى': '✳️' };
 const cnInit = n => nameTokens(n || '').slice(0, 2).map(w => w[0]).join(' ');
 const cnYears = d => { if (!d) return ''; const y = Math.floor((Date.now() - new Date(d)) / 3.156e10); return y >= 1 ? `${numAr(y)} ${y === 1 ? 'سنة' : y === 2 ? 'سنتين' : y <= 10 ? 'سنوات' : 'سنة'} في المجلس` : 'عضو جديد بالمجلس'; };
@@ -13,7 +13,7 @@ function councilCard(b, hl) {
   return `<div class="cn-card ${cnRoleCls(b.role)}${hl ? ' hl' : ''}" data-cn="${b.id}">
     <div class="cn-top"><span class="cn-av">${esc(cnInit(b.name))}</span>
       <div class="cn-who"><b>${esc(b.name)}</b><span class="cn-role">${esc(b.role)}</span><small>${cnYears(b.since)}</small></div></div>
-    <div class="cn-ct">${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}"><i>📞</i><span class="mono" dir="ltr">${esc(b.phone)}</span></a>` : ''}${b.email ? `<a href="mailto:${esc(b.email)}"><i>✉️</i><span dir="ltr">${esc(b.email)}</span></a>` : ''}</div>
+    <div class="cn-ct">${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}"><i>📞</i><span class="mono" dir="ltr">${esc(b.phone)}</span></a>` : ''}${b.wa ? `<a target="_blank" rel="noopener" href="https://wa.me/2${esc(String(b.wa).replace(/\D/g, '').replace(/^2?0/, '0'))}"><i>🟢</i><span class="mono" dir="ltr">${esc(b.wa)}</span></a>` : ''}${b.email ? `<a href="mailto:${esc(b.email)}"><i>✉️</i><span dir="ltr">${esc(b.email)}</span></a>` : ''}${b.workplace ? `<span class="cn-wp"><i>🏢</i><span>${esc(b.workplace)}</span></span>` : ''}</div>
     ${b.bio ? `<p class="cn-bio">${esc(b.bio)}</p>` : ''}
     ${ports.length ? `<div class="cn-ports">${ports.map(t => `<span>${CN_TOPIC_IC[t] || '•'} ${esc(t)}</span>`).join('')}</div>` : ''}
     <div class="cn-meta">${b.hours ? `<span>🕘 ${esc(b.hours)}</span>` : ''}${cnSpeed(b.replyHrs) ? `<span>${cnSpeed(b.replyHrs)}</span>` : ''}${b.stars ? `<span>⭐ ${numAr(b.stars)}</span>` : ''}</div>
