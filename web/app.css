@@ -3386,3 +3386,12 @@ button.hm-card{border:0;font:inherit;cursor:pointer}
 .ma-cx{font-style:normal;font-size:.72em;font-weight:700;color:var(--bad,#c0392b);background:color-mix(in srgb,var(--bad,#c0392b) 12%,transparent);border-radius:8px;padding:1px 7px;margin-inline-start:4px;white-space:nowrap}
 /* السعر قبل الدعم: .dt عنصر inline-block فلا يرث خط الشطب من <s> — نطبّقه عليه مباشرة */
 s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:currentColor}
+/* سطح المكتب — تطبيق العضو: رأس نظيف (بلا تكرار «الرئيسية» ولا اسم مقصوص) وعمودان بلا فراغ */
+@media(min-width:1024px){
+  .member-app .top .t .nm{display:none!important}
+  .member-app .top .menu-btn,.member-app .top .rail-btn{display:none!important}
+  .member-app .top{padding:14px 28px}
+  .member-app .m-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .member-app .m-col:not(:has(*)){display:none}
+  .member-app .m-cols:has(.m-col:not(:has(*))){grid-template-columns:1fr}
+}
