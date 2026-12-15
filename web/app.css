@@ -3494,3 +3494,4 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
   .lg2 .box{zoom:1.22;max-width:540px}
   .lg-mob .brand-logo{height:clamp(150px,17vh,210px)!important}
 }
+.cn-ct .cn-wp{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;min-width:0}.cn-ct .cn-wp i{font-style:normal}.cn-ct .cn-wp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
