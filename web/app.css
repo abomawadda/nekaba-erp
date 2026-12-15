@@ -3489,3 +3489,8 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
   .lg-mob .brand-logo{height:60px!important}
   .lg-mob .brand-logo::after{font-size:14px}
 }
+/* ═══ دخول التابلت الطولي: البطاقة أكبر لتملأ المساحة بدل الفراغ حولها ═══ */
+@media (min-width:700px) and (max-width:899px) and (orientation:portrait) and (min-height:950px){
+  .lg2 .box{zoom:1.22;max-width:540px}
+  .lg-mob .brand-logo{height:clamp(150px,17vh,210px)!important}
+}
