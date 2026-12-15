@@ -1,7 +1,7 @@
 // ───────── «مجلسك» (#/council): يتعرّف العضو على مجلس الإدارة ويتواصل معه داخل التطبيق ─────────
 // بطاقة لكل عضو مجلس (المنصب، سنوات الخدمة، نبذة، الملفات التي يتولاها، مواعيد التواجد، سرعة الرد، التقييم)
 // + «مين يساعدك؟» يقترح المسئول حسب موضوعك + رسائل خاصة بالرد والتقييم.
-// الأرقام لا تظهر إلا بموافقة صريحة من عضو المجلس نفسه (واتساب من صفحته). صندوق الرسائل وملفه في #/council/inbox.
+// بقرار النقابة (248): تظهر بيانات التواصل الرسمية (الموبايل/الواتساب/البريد) بضغطة للاتصال. صندوق الرسائل وملفه في #/council/inbox.
 const CN_TOPIC_IC = { 'الرحلات والأنشطة': '🚌', 'المنح والرعاية الاجتماعية': '🎁', 'الرعاية الطبية': '🩺', 'المصايف': '🏖️', 'حجز الأجهزة': '📱', 'العمرة والحج': '🕋', 'الكتب': '📚', 'الترقيات وشئون العاملين': '📈', 'الاشتراكات والمالية': '💰', 'الشكاوى والمقترحات': '💬', 'أخرى': '✳️' };
 const cnInit = n => nameTokens(n || '').slice(0, 2).map(w => w[0]).join(' ');
 const cnYears = d => { if (!d) return ''; const y = Math.floor((Date.now() - new Date(d)) / 3.156e10); return y >= 1 ? `${numAr(y)} ${y === 1 ? 'سنة' : y === 2 ? 'سنتين' : y <= 10 ? 'سنوات' : 'سنة'} في المجلس` : 'عضو جديد بالمجلس'; };
@@ -13,11 +13,13 @@ function councilCard(b, hl) {
   return `<div class="cn-card ${cnRoleCls(b.role)}${hl ? ' hl' : ''}" data-cn="${b.id}">
     <div class="cn-top"><span class="cn-av">${esc(cnInit(b.name))}</span>
       <div class="cn-who"><b>${esc(b.name)}</b><span class="cn-role">${esc(b.role)}</span><small>${cnYears(b.since)}</small></div></div>
+    <div class="cn-ct">${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}"><i>📞</i><span class="mono" dir="ltr">${esc(b.phone)}</span></a>` : ''}${b.email ? `<a href="mailto:${esc(b.email)}"><i>✉️</i><span dir="ltr">${esc(b.email)}</span></a>` : ''}</div>
     ${b.bio ? `<p class="cn-bio">${esc(b.bio)}</p>` : ''}
     ${ports.length ? `<div class="cn-ports">${ports.map(t => `<span>${CN_TOPIC_IC[t] || '•'} ${esc(t)}</span>`).join('')}</div>` : ''}
     <div class="cn-meta">${b.hours ? `<span>🕘 ${esc(b.hours)}</span>` : ''}${cnSpeed(b.replyHrs) ? `<span>${cnSpeed(b.replyHrs)}</span>` : ''}${b.stars ? `<span>⭐ ${numAr(b.stars)}</span>` : ''}</div>
-    <div class="cn-acts">${b.accepts && b.id !== S.me.profile.person.id ? `<button type="button" class="btn sm" data-cnmsg="${b.id}">✉️ راسله</button>` : ''}
-      ${b.wa ? `<a class="btn sm sec" target="_blank" rel="noopener" href="https://wa.me/2${esc(String(b.wa).replace(/\D/g, '').replace(/^2?0/, '0'))}">واتساب</a>` : ''}</div></div>`;
+    <div class="cn-acts">${b.phone ? `<a class="btn sm" href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 اتصال</a>` : ''}
+      ${b.wa ? `<a class="btn sm cn-wa" target="_blank" rel="noopener" href="https://wa.me/2${esc(String(b.wa).replace(/\D/g, '').replace(/^2?0/, '0'))}">🟢 واتساب</a>` : ''}
+      ${b.accepts && b.id !== S.me.profile.person.id ? `<button type="button" class="btn sm sec" data-cnmsg="${b.id}">💬 رسالة</button>` : ''}</div></div>`;
 }
 
 function councilView() {
@@ -53,7 +55,6 @@ function councilInboxView() {
       <div class="cn-topics">${(d.topics || []).filter(t => t !== 'أخرى').map(t => `<label class="cn-chk"><input type="checkbox" name="p" value="${esc(t)}" ${mine.includes(t) ? 'checked' : ''}> ${CN_TOPIC_IC[t] || ''} ${esc(t)}</label>`).join('')}</div>
       <label class="muted">مواعيد تواجدك (اختياري)</label><input class="input" name="hours" maxlength="120" value="${esc(pf.office_hours || '')}" placeholder="مثال: الأحد والثلاثاء 10–1 بمقر النقابة">
       <label class="cn-chk"><input type="checkbox" name="accepts" ${pf.accepts_msgs === false ? '' : 'checked'}> أستقبل رسائل الأعضاء</label>
-      <label class="cn-chk"><input type="checkbox" name="wa" ${pf.show_whatsapp ? 'checked' : ''}> أوافق على إظهار رقم الواتساب للأعضاء</label>
       <div id="cnPfErr"></div><button class="btn">حفظ بطاقتي</button></form></div>
     <div class="m-sec"><div class="m-sec-hd"><h3>📥 رسائل الأعضاء <small>${numAr(L.filter(m => !m.reply).length)} بانتظار الرد</small></h3></div>
     ${L.length ? L.map(m => `<div class="cn-msg${m.reply ? '' : ' new'}"><div class="cn-mh"><b>${esc(m.from)}</b><span>${CN_TOPIC_IC[m.topic] || ''} ${esc(m.topic)} · ${dt(String(m.at).slice(0, 10))}</span></div>
@@ -93,7 +94,7 @@ function bindCouncil() {
     if (!r.success) return toast(r.message, true); toast('✅ أُرسل الرد وأُبلغ العضو'); render(); });
   const pf = $('#cnPf');
   if (pf) pf.onsubmit = async e => { e.preventDefault();
-    const d = { bio: pf.bio.value, hours: pf.hours.value, accepts: pf.accepts.checked, wa: pf.wa.checked, portfolios: [...pf.querySelectorAll('[name=p]:checked')].map(x => x.value) };
+    const d = { bio: pf.bio.value, hours: pf.hours.value, accepts: pf.accepts.checked, portfolios: [...pf.querySelectorAll('[name=p]:checked')].map(x => x.value) };
     const r = await busy(pf.querySelector('button'), () => call('COUNCIL_PROFILE_SAVE', d));
     if (!r.success) { $('#cnPfErr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; } toast('✅ حُفظت بطاقتك'); };
 }
