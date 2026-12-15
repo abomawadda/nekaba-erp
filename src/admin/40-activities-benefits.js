@@ -575,7 +575,16 @@ function benefitsReportView() {
           <div class="top-ben-amt">${money(t.total)}</div>
         </div>`;
       }).join('') || '<div class="empty">لا بيانات</div>'}</div>
-    </div>`;
+    </div>
+    ${grid('benppl', [
+      { t: 'م', v: (x, i) => `<span class="ml-idx">${numAr((i || 0) + 1)}</span>`, raw: () => 0 },
+      { t: 'الرقم الوظيفي', v: x => x.job_id ? `<span class="m-job-pill">${esc(x.job_id)}</span>` : '<span class="muted">—</span>', raw: x => jobSortNum(x.job_id), num: true },
+      { t: 'الاسم', v: x => `<div class="m-nm">${esc(x.full_name)}</div>`, raw: x => x.full_name },
+      { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
+      { t: 'الحالة', v: x => `<span class="pill ${x.state === 'نشط' ? 'ok' : ''}">${esc(x.state || '—')}</span>`, raw: x => x.state || '' },
+      { t: 'عدد المزايا', v: x => numAr(x.n), raw: x => +x.n || 0, num: true },
+      { t: 'الإجمالي', v: x => money(x.total), raw: x => +x.total || 0, num: true },
+    ], r.people || [], { title: `👥 كل المستفيدين${r.year ? ' — ' + esc(r.year) : ''} (مرتب بالإجمالي)`, file: 'benefits-people', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.person_id}"`, empty: 'لا مستفيدين' })}`;
 }
 
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────

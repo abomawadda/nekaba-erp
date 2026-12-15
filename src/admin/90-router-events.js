@@ -1827,7 +1827,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     S.openAdv = r.open; printDoc(openAdvancesReportHTML(r.open || []));
   });
   const byf = $('#byf');
-  if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; render(); };
+  if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; gridPage0(); render(); };
   on('benRepPrint', () => printDoc(benefitsSummaryReportHTML()));
   on('benRepXls', () => { const r = S.benRep || {};
     xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي'],
