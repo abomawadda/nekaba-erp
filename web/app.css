@@ -3459,3 +3459,14 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 /* كل الكشوف الرسمية: الصف سطر واحد دائماً؛ عمود النص الطويل (.tx) يأخذ المساحة المتبقية ويُختصر بـ «…» */
 .erp-doc .ed-tbl:not(.ga-tbl):not(.tp-tbl) tbody td,.erp-doc .ed-tbl:not(.ga-tbl):not(.tp-tbl) tbody th{white-space:nowrap}
 .erp-doc .ed-tbl td.tx{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ═══ دخول سطح المكتب: الشعار في منتصف اللوحة مع سطر «بوابتك الرقمية» نصاً كبيراً، والبطاقة طولية بطول الشاشة ═══ */
+@media(min-width:900px){
+  .lg-brand{align-items:center!important;text-align:center;align-self:center}
+  .lg-brand .brand-logo{position:relative;height:270px;display:block;margin-bottom:26px}
+  .lg-brand .brand-logo img{clip-path:inset(0 0 5% 0)}
+  .lg-brand .brand-logo::after{content:'بوابتك الرقمية للخدمات النقابية';position:absolute;inset-inline:-60px;bottom:-14px;text-align:center;font:700 19px/1.3 Cairo,Tajawal,sans-serif;color:#f6e3a1;white-space:nowrap}
+  .lg-brand>*:not(.brand-logo){text-align:center}
+  .lg-brand{margin-bottom:10px}
+  .lg-panel{justify-content:stretch!important;align-items:center;padding-block:24px!important}
+  .lg2 .box{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;max-height:none}
+}
