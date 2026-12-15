@@ -297,6 +297,9 @@ async function render() {
     S.season = r.season; body = seasonView();
   }
   else if (h.startsWith('#/sumadmin/')) { const r = await admRoute('sumadmin/', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/mypromo')) {
+    title = 'الترقيات'; if (!S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); } body = myPromoView();
+  }
   else if (h.startsWith('#/wallet')) {
     title = 'محفظة مزاياي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true); S.wallet = r.benefits; body = walletView();
