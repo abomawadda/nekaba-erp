@@ -1246,6 +1246,9 @@
 :where(:root[data-theme=dark]) .cn-rep{background:#221930}
 :where(:root[data-theme=dark]) .cn-rep small{color:#cbb4e5}
 :where(:root[data-theme=dark]) .cn-chk{border:1px solid #3a2c4e}
+:where(:root[data-theme=dark]) .nt-segs button{border:1px solid #413056}
+:where(:root[data-theme=dark]) .nt-segs button em{color:#cbb4e5}
+:where(:root[data-theme=dark]) .nt-segs button.on{background:#251a33}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
