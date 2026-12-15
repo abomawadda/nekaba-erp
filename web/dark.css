@@ -1234,6 +1234,18 @@
 :where(:root[data-theme=dark]) .fb-star.on{color:#dfba7e}
 :where(:root[data-theme=dark]) .bd-bar{background:#262032}
 :where(:root[data-theme=dark]) .bd-t .bg td{background:#211930}
+:where(:root[data-theme=dark]) .cn-card{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .cn-card::before{background:#3e2d58}
+:where(:root[data-theme=dark]) .cn-role{color:#cbb4e5;background:#251a33}
+:where(:root[data-theme=dark]) .cn-card.pres .cn-role{background:#3e3620;color:#ebd7b1}
+:where(:root[data-theme=dark]) .cn-bio{color:#ccc4d9}
+:where(:root[data-theme=dark]) .cn-ports span{background:#221930;border:1px solid #3a2c4e}
+:where(:root[data-theme=dark]) .cn-meta{color:#bcb1c8}
+:where(:root[data-theme=dark]) .cn-topics button{border:1px solid #413056}
+:where(:root[data-theme=dark]) .cn-msg{border:1px solid #3e2e52}
+:where(:root[data-theme=dark]) .cn-rep{background:#221930}
+:where(:root[data-theme=dark]) .cn-rep small{color:#cbb4e5}
+:where(:root[data-theme=dark]) .cn-chk{border:1px solid #3a2c4e}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

@@ -210,6 +210,10 @@ async function render() {
     }
   }
   else if (h.startsWith('#/ntfadmin')) { const r = await admRoute('ntfadmin', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/council')) {
+    const ib = h.startsWith('#/council/inbox'); title = ib ? 'رسائل الأعضاء' : 'مجلسك'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    body = await councilLoad(ib); if (body == null) return;
+  }
   else if (h.startsWith('#/myboard')) {
     title = 'مجلس الإدارة';
     if (!isBoardToday()) { location.hash = '#/home'; return; }
@@ -343,7 +347,7 @@ function bindPage(gridOnly) {
   bindCheckin();
   bindPolls();
   bindBoardVote();
-  bindMyBoard();
+  bindMyBoard(); bindCouncil();
   bindNtf();
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
