@@ -13,6 +13,6 @@ begin
   end loop;
   return n;
 end $$;
-revoke all on function core.mfa_remind() from public, anon, authenticated;
+revoke all on all functions in schema core from public, anon, authenticated;
 select cron.unschedule('mfa-remind-daily') where exists (select 1 from cron.job where jobname='mfa-remind-daily');
 select cron.schedule('mfa-remind-daily', '13 7 * * *', 'select core.mfa_remind()');
