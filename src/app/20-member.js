@@ -72,8 +72,9 @@ async function promoCardPNG() {
   }, 'image/png');
 }
 // ── الرئيسية v2.11: هيدر مختصر + «مستنيك» + أرقامي + وصول سريع 4×2 + جديد النقابة + طلباتي ──
-const HOME_QUICK = [['💳', 'بطاقتي', '#/card'], ['🎁', 'المنح', '#/grants'], ['🚌', 'الرحلات', '#/trips'], ['📱', 'الأجهزة', '#/devices'],
-  ['🩺', 'الطبية', '#/medical'], ['🏖️', 'المصايف', '#/summer'], ['📋', 'طلباتي', '#/myrequests'], ['🧩', 'كل الخدمات', '#/services']];
+const HOME_QUICK = [['💳', 'بطاقتي', '#/card', 'بطاقة العضوية الرقمية'], ['🎁', 'المنح', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'], ['📱', 'الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'],
+  ['🩺', 'الطبية', '#/medical', 'الأهلية والطلبات الطبية'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📋', 'طلباتي', '#/myrequests', 'متابعة كل طلباتك'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
+const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
 const hmN = v => Number(v || 0).toLocaleString('en-US');
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
@@ -114,7 +115,7 @@ function homeView() {
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
     ${promoBox}${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
-    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3></div><div class="hm-quick">${HOME_QUICK.map(q => `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}</span></a>`).join('')}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">🧩 كل الخدمات ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
     <div class="m-cols"><div class="m-col">${news.length ? '' : pushCard(true)}
     ${news.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>جديد النقابة</h3><a href="#/news">الكل</a></div><div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div></div>` : ''}
     </div><div class="m-col">
@@ -129,6 +130,17 @@ function officerHomeCard() {
   const tasks = ((S.ntf || {}).tasks || []).reduce((a, t) => a + +t.count, 0);
   return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ ${esc(secTitle())}</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
     ${sec.filter(n => n[0] !== '#/inbox').map(n => `<a class="m-note" href="${n[0]}"><span>${n[1]}</span><div><b>${esc(n[2])}</b><small>لوحة إدارة القسم المسند إليك</small></div><i>‹</i></a>`).join('')}</div>`;
+}
+// صفحة «الترقيات» للعضو: درجته الحالية + موقفه من الحركة المعلنة (لا يظهر إلا ما يخصه)
+function myPromoView() {
+  const pr = S.me.profile, p = pr.person, pm = S.promo || {};
+  const gp = (pr.periods || []).find(x => x.field === 'grade' && !x.to_date);
+  const st = pm.won ? promoCongratsCard(p, pm)
+    : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة</small></div></div>`
+    : `<div class="m-empty"><span>📈</span><b>لا توجد حركة ترقيات تخصك حالياً</b><small>أول ما تكون مستوفياً لدرجة جديدة أو يصدر قرار بترقيتك هيظهر هنا</small></div>`;
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>درجتي الحالية</h3></div>
+      <div class="card"><div class="ma-kv"><span>الدرجة</span><b>${esc(p.grade || '—')}</b></div>${gp ? `<div class="ma-kv"><span>منذ</span><b>${dt(gp.from_date)}</b></div>` : ''}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>موقفي من الترقيات</h3></div>${st}</div>`;
 }
 function servicesView() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
