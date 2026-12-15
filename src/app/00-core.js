@@ -829,8 +829,12 @@ async function renderGuest() {
 // ومن شاشة الاختيار نفسها يخرج من التطبيق (يتخطى صفحات الجلسة السابقة بعد الخروج)
 const lgIsRoot = () => (!S.lgTab || S.lgTab === 'pick' || S.lgTab === 'quick') && (S.lgMode || 'login') === 'login';
 function lgPush() { if (lgIsRoot()) try { history.pushState({ lgSub: 1 }, ''); } catch (_) {} }
+// نميّز الرجوع الفعلي (traverse) عن تغيير العنوان برمجياً (location.hash يطلق popstate أيضاً)
+let lgNavType = '';
+try { if (window.navigation) window.navigation.addEventListener('navigate', e => { lgNavType = e.navigationType; }); } catch (_) {}
 window.addEventListener('popstate', () => {
-  if (S.token) return;
+  const back = lgNavType === 'traverse'; lgNavType = '';
+  if (S.token || !back) return;
   if (!lgIsRoot()) { S.lgTab = ''; S.lgMode = 'login'; render(); return; }
   // في شاشة الاختيار: نكمل الرجوع حتى الخروج من التطبيق (عدا الصفحات العامة: التحقق من البطاقة والانضمام)
   const h = location.hash || '';
