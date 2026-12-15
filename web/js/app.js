@@ -859,9 +859,9 @@ function navModel() {
   return [
     ...(sec.length ? [[secTitle(), sec]] : []),
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
+    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'مجلسك', true], ['#/mypromo', '📈', 'الترقيات', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/wallet', '👛', 'محفظة مزاياي', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
-    ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
+    ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/council/inbox', '📥', 'رسائل الأعضاء', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
     ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/polls', '🗳️', 'استطلاعات الرأي', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -884,11 +884,11 @@ function sectionPages() {
 // المسارات المسموحة للمسئول المختص: صفحات العضو + صفحات قسمه وتفاصيلها
 function officerAllowed(h) {
   const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips', '#/checkin/',
-    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/myretire', '#/boardvote', '#/myboard', '#/login'];
+    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/myretire', '#/boardvote', '#/myboard', '#/council', '#/mypromo', '#/login'];
   const detail = [['#/actadmin/', can('activities.manage')], ['#/fair/act/', can('activities.manage')], ['#/fair/sum/', can('summer.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
-const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
+const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips', '#/council']],
   ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/myboard', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls', '#/myretire', '#/boardvote']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
@@ -1241,6 +1241,7 @@ const MEMBER_SERVICES = [
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
   { i: '📱', b: 'حجز الأجهزة', s: 'موبايلات وأجهزة بالتقسيط', href: '#/devices', key: 'devices' },
+  { i: '🏛️', b: 'مجلسك', s: 'تعرّف على مجلس الإدارة وراسله', href: '#/council', key: 'council' },
   { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', key: 'umrah' },
   { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, sso: true, key: 'books' },
 ];
@@ -1346,7 +1347,7 @@ function homeView() {
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
-    ${promoBox}${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
+    ${promoBox}<a class="m-note cn-note" href="#/council"><span>🏛️</span><div><b>مجلسك — تعرّف على مجلس إدارة نقابتك</b><small>مين مسئول عن إيه، وراسله مباشرة من التطبيق</small></div><i>‹</i></a>${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">🧩 كل الخدمات ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
     <div class="m-cols"><div class="m-col">${news.length ? '' : pushCard(true)}
     ${news.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>جديد النقابة</h3><a href="#/news">الكل</a></div><div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div></div>` : ''}
@@ -4101,6 +4102,105 @@ function bindMyBoard() {
     });
   });
 }
+// ───────── «مجلسك» (#/council): يتعرّف العضو على مجلس الإدارة ويتواصل معه داخل التطبيق ─────────
+// بطاقة لكل عضو مجلس (المنصب، سنوات الخدمة، نبذة، الملفات التي يتولاها، مواعيد التواجد، سرعة الرد، التقييم)
+// + «مين يساعدك؟» يقترح المسئول حسب موضوعك + رسائل خاصة بالرد والتقييم.
+// الأرقام لا تظهر إلا بموافقة صريحة من عضو المجلس نفسه (واتساب من صفحته). صندوق الرسائل وملفه في #/council/inbox.
+const CN_TOPIC_IC = { 'الرحلات والأنشطة': '🚌', 'المنح والرعاية الاجتماعية': '🎁', 'الرعاية الطبية': '🩺', 'المصايف': '🏖️', 'حجز الأجهزة': '📱', 'العمرة والحج': '🕋', 'الكتب': '📚', 'الترقيات وشئون العاملين': '📈', 'الاشتراكات والمالية': '💰', 'الشكاوى والمقترحات': '💬', 'أخرى': '✳️' };
+const cnInit = n => nameTokens(n || '').slice(0, 2).map(w => w[0]).join(' ');
+const cnYears = d => { if (!d) return ''; const y = Math.floor((Date.now() - new Date(d)) / 3.156e10); return y >= 1 ? `${numAr(y)} ${y === 1 ? 'سنة' : y === 2 ? 'سنتين' : y <= 10 ? 'سنوات' : 'سنة'} في المجلس` : 'عضو جديد بالمجلس'; };
+const cnSpeed = h => h == null ? '' : +h < 1 ? '⚡ يرد عادة خلال ساعة' : +h <= 24 ? `⚡ يرد عادة خلال ${numAr(Math.ceil(+h))} ساعة` : `يرد عادة خلال ${numAr(Math.ceil(+h / 24))} يوم`;
+const cnRoleCls = r => /رئيس/.test(r) ? 'pres' : /الأمين العام|أمين الصندوق|نائب/.test(r) ? 'off' : '';
+
+function councilCard(b, hl) {
+  const ports = b.portfolios || [];
+  return `<div class="cn-card ${cnRoleCls(b.role)}${hl ? ' hl' : ''}" data-cn="${b.id}">
+    <div class="cn-top"><span class="cn-av">${esc(cnInit(b.name))}</span>
+      <div class="cn-who"><b>${esc(b.name)}</b><span class="cn-role">${esc(b.role)}</span><small>${cnYears(b.since)}</small></div></div>
+    ${b.bio ? `<p class="cn-bio">${esc(b.bio)}</p>` : ''}
+    ${ports.length ? `<div class="cn-ports">${ports.map(t => `<span>${CN_TOPIC_IC[t] || '•'} ${esc(t)}</span>`).join('')}</div>` : ''}
+    <div class="cn-meta">${b.hours ? `<span>🕘 ${esc(b.hours)}</span>` : ''}${cnSpeed(b.replyHrs) ? `<span>${cnSpeed(b.replyHrs)}</span>` : ''}${b.stars ? `<span>⭐ ${numAr(b.stars)}</span>` : ''}</div>
+    <div class="cn-acts">${b.accepts && b.id !== S.me.profile.person.id ? `<button type="button" class="btn sm" data-cnmsg="${b.id}">✉️ راسله</button>` : ''}
+      ${b.wa ? `<a class="btn sm sec" target="_blank" rel="noopener" href="https://wa.me/2${esc(String(b.wa).replace(/\D/g, '').replace(/^2?0/, '0'))}">واتساب</a>` : ''}</div></div>`;
+}
+
+function councilView() {
+  const d = S.council || {}, L = d.items || [], mine = d.mine || [], topic = S.cnTopic || '';
+  const match = topic ? L.filter(b => (b.portfolios || []).includes(topic)) : [];
+  const off = L.filter(b => cnRoleCls(b.role)), rest = L.filter(b => !cnRoleCls(b.role));
+  const ago = t => dt(String(t).slice(0, 10));
+  return `<div class="tkh cn-hero"><div class="tkh-bg"></div>
+      <div class="tkh-top"><span class="tkh-ic">🏛️</span><div><h2>مجلسك</h2><small>تعرّف على مجلس إدارة نقابتك وتواصل معه مباشرة</small></div></div>
+      <div class="tkh-ks"><div><b>${numAr(L.length)}</b><small>عضو مجلس</small></div><div><b>${numAr(L.reduce((a, b) => a + (+b.replies || 0), 0))}</b><small>رسالة تم الرد عليها</small></div><div><b>${numAr(mine.length)}</b><small>رسائلك</small></div></div>
+      ${d.isBoard ? `<a class="ma-hlink" href="#/council/inbox">📥 صندوق رسائلي كعضو مجلس${+d.unread ? ` (${numAr(d.unread)} بانتظار الرد)` : ''} ‹</a>` : ''}</div>
+    <div class="m-sec cn-help"><div class="m-sec-hd"><h3>🧭 مين يساعدك؟</h3></div>
+      <div class="cn-topics">${(d.topics || []).map(t => `<button type="button" class="${t === topic ? 'on' : ''}" data-cntopic="${esc(t)}">${CN_TOPIC_IC[t] || ''} ${esc(t)}</button>`).join('')}</div>
+      ${topic ? (match.length ? `<div class="cn-grid">${match.map(b => councilCard(b, true)).join('')}</div>`
+        : `<div class="muted cn-nomatch">لم يحدد أحد من المجلس هذا الملف بعد — راسل الأمين العام أو أي عضو وسيوجّه رسالتك.</div>`) : '<div class="muted cn-nomatch">اختر موضوعك ونرشّح لك عضو المجلس المسئول عنه.</div>'}</div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>هيئة المكتب</h3></div><div class="cn-grid">${off.map(b => councilCard(b)).join('')}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>أعضاء المجلس</h3></div><div class="cn-grid">${rest.map(b => councilCard(b)).join('')}</div></div>
+    ${mine.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>✉️ رسائلي للمجلس</h3></div>${mine.map(m => `<div class="cn-msg">
+      <div class="cn-mh"><b>إلى ${esc(m.toName)}</b><span>${CN_TOPIC_IC[m.topic] || ''} ${esc(m.topic)} · ${ago(m.at)}</span></div>
+      <p>${esc(m.body)}</p>
+      ${m.reply ? `<div class="cn-rep"><small>💬 الرد · ${ago(m.repliedAt)}</small><p>${esc(m.reply)}</p>
+        <div class="cn-rate">${m.rating ? `قيّمت الرد ${'⭐'.repeat(m.rating)}` : `قيّم الرد: ${[1, 2, 3, 4, 5].map(i => `<button type="button" data-cnrate="${m.id}" data-v="${i}" aria-label="${i} نجوم">☆</button>`).join('')}`}</div></div>`
+        : `<div class="cn-wait">${m.read ? '👀 اتقرت — في انتظار الرد' : '📨 اتبعتت'}</div>`}</div>`).join('')}</div>` : ''}`;
+}
+
+function councilInboxView() {
+  const d = S.cnInbox || {}, L = d.items || [], pf = d.profile || {}, mine = pf.portfolios || [];
+  return `<a href="#/council" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ مجلسك</a>
+    <div class="m-sec"><div class="m-sec-hd"><h3>🪪 بطاقتي كما يراها الأعضاء</h3></div>
+    <form id="cnPf" class="card">
+      <label class="muted">نبذة قصيرة عنك (حتى 400 حرف)</label><textarea class="input" name="bio" rows="3" maxlength="400" placeholder="مثال: عضو مجلس منذ 2022، أتابع ملف الرحلات والأنشطة…">${esc(pf.bio || '')}</textarea>
+      <label class="muted">الملفات التي تتولاها (يُرشَّح لك العضو حسبها)</label>
+      <div class="cn-topics">${(d.topics || []).filter(t => t !== 'أخرى').map(t => `<label class="cn-chk"><input type="checkbox" name="p" value="${esc(t)}" ${mine.includes(t) ? 'checked' : ''}> ${CN_TOPIC_IC[t] || ''} ${esc(t)}</label>`).join('')}</div>
+      <label class="muted">مواعيد تواجدك (اختياري)</label><input class="input" name="hours" maxlength="120" value="${esc(pf.office_hours || '')}" placeholder="مثال: الأحد والثلاثاء 10–1 بمقر النقابة">
+      <label class="cn-chk"><input type="checkbox" name="accepts" ${pf.accepts_msgs === false ? '' : 'checked'}> أستقبل رسائل الأعضاء</label>
+      <label class="cn-chk"><input type="checkbox" name="wa" ${pf.show_whatsapp ? 'checked' : ''}> أوافق على إظهار رقم الواتساب للأعضاء</label>
+      <div id="cnPfErr"></div><button class="btn">حفظ بطاقتي</button></form></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>📥 رسائل الأعضاء <small>${numAr(L.filter(m => !m.reply).length)} بانتظار الرد</small></h3></div>
+    ${L.length ? L.map(m => `<div class="cn-msg${m.reply ? '' : ' new'}"><div class="cn-mh"><b>${esc(m.from)}</b><span>${CN_TOPIC_IC[m.topic] || ''} ${esc(m.topic)} · ${dt(String(m.at).slice(0, 10))}</span></div>
+      <p>${esc(m.body)}</p>${m.reply ? `<div class="cn-rep"><small>ردّك${m.rating ? ` · تقييم العضو ${'⭐'.repeat(m.rating)}` : ''}</small><p>${esc(m.reply)}</p></div>`
+        : `<form class="cn-rf" data-cnreply="${m.id}"><textarea class="input" name="reply" rows="2" maxlength="1000" placeholder="اكتب ردك…"></textarea><button class="btn sm">إرسال الرد</button></form>`}</div>`).join('')
+      : '<div class="m-empty"><span>📭</span><b>لا توجد رسائل بعد</b><small>رسائل الأعضاء لك تظهر هنا ويصلك إشعار بكل رسالة</small></div>'}</div>`;
+}
+
+async function councilLoad(inbox) {
+  if (inbox) { const r = await call('COUNCIL_INBOX'); if (!r.success) { toast(r.message, true); location.hash = '#/council'; return null; } S.cnInbox = r; return councilInboxView(); }
+  const r = await call('COUNCIL_LIST'); if (!r.success) { toast(r.message, true); return ''; } S.council = r; return councilView();
+}
+
+function cnCompose(id) {
+  const d = S.council || {}, b = (d.items || []).find(x => x.id === id); if (!b) return;
+  const t0 = S.cnTopic || ((b.portfolios || [])[0]) || '';
+  openModal(`<h3>✉️ رسالة إلى ${esc(b.name)}</h3><form id="cnF">
+    <div class="muted" style="margin-bottom:6px">${esc(b.role)} — الرسالة خاصة بينك وبينه، ويصلك إشعار بالرد.</div>
+    <label class="muted">الموضوع</label><select class="input" name="topic">${(d.topics || []).map(t => `<option ${t === t0 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <label class="muted">رسالتك</label><textarea class="input" name="body" rows="5" maxlength="1000" required placeholder="اكتب سؤالك أو مقترحك بوضوح…"></textarea>
+    <div id="cnErr"></div><div class="acts"><button class="btn">إرسال</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
+    $('#cnF').onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
+      const r = await busy(e.target.querySelector('button'), () => call('COUNCIL_SEND', { to: id, topic: f.topic, body: f.body }));
+      if (!r.success) { $('#cnErr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+      closeModal(); toast('✅ وصلت رسالتك — هيوصلك إشعار بالرد'); render(); };
+  });
+}
+
+function bindCouncil() {
+  if (!location.hash.startsWith('#/council')) return;
+  const app = $('#app');
+  app.querySelectorAll('[data-cntopic]').forEach(b => b.onclick = () => { S.cnTopic = S.cnTopic === b.dataset.cntopic ? '' : b.dataset.cntopic; render(); });
+  app.querySelectorAll('[data-cnmsg]').forEach(b => b.onclick = () => cnCompose(b.dataset.cnmsg));
+  app.querySelectorAll('[data-cnrate]').forEach(b => b.onclick = async () => { const r = await call('COUNCIL_RATE', { id: b.dataset.cnrate, rating: +b.dataset.v }); if (!r.success) return toast(r.message, true); toast('شكراً لتقييمك ⭐'); render(); });
+  app.querySelectorAll('[data-cnreply]').forEach(f => f.onsubmit = async e => { e.preventDefault();
+    const r = await busy(f.querySelector('button'), () => call('COUNCIL_REPLY', { id: f.dataset.cnreply, reply: f.reply.value }));
+    if (!r.success) return toast(r.message, true); toast('✅ أُرسل الرد وأُبلغ العضو'); render(); });
+  const pf = $('#cnPf');
+  if (pf) pf.onsubmit = async e => { e.preventDefault();
+    const d = { bio: pf.bio.value, hours: pf.hours.value, accepts: pf.accepts.checked, wa: pf.wa.checked, portfolios: [...pf.querySelectorAll('[name=p]:checked')].map(x => x.value) };
+    const r = await busy(pf.querySelector('button'), () => call('COUNCIL_PROFILE_SAVE', d));
+    if (!r.success) { $('#cnPfErr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; } toast('✅ حُفظت بطاقتك'); };
+}
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
 const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
 const kvh = (k, vHtml) => `<div class="kv"><span>${k}</span><span>${vHtml}</span></div>`;
@@ -4487,6 +4587,10 @@ async function render() {
     }
   }
   else if (h.startsWith('#/ntfadmin')) { const r = await admRoute('ntfadmin', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/council')) {
+    const ib = h.startsWith('#/council/inbox'); title = ib ? 'رسائل الأعضاء' : 'مجلسك'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    body = await councilLoad(ib); if (body == null) return;
+  }
   else if (h.startsWith('#/myboard')) {
     title = 'مجلس الإدارة';
     if (!isBoardToday()) { location.hash = '#/home'; return; }
@@ -4620,7 +4724,7 @@ function bindPage(gridOnly) {
   bindCheckin();
   bindPolls();
   bindBoardVote();
-  bindMyBoard();
+  bindMyBoard(); bindCouncil();
   bindNtf();
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
