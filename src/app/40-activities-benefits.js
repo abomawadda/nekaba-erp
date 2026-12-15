@@ -122,10 +122,11 @@ const famPh = p => !p.family_member_id && /^فرد أسرة \d+$/.test(p.full_na
 function memberActsView() {
   const today = new Date().toISOString().slice(0, 10), acts = S.acts || [];
   const bkOf = {}; (S.myBk || []).filter(b => b.status !== 'ملغى' && b.activity).forEach(b => { bkOf[b.activity.id] = b; });
-  const mine = acts.filter(a => bkOf[a.id] || a.myStatus);
-  const open = acts.filter(a => a.status === 'الحجز مفتوح' && !actIsPast(a)).sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
-  const soon = acts.filter(a => !actIsPast(a) && !open.includes(a) && !mine.includes(a) && !['ملغى', 'مسودة'].includes(a.status));
-  const missed = acts.filter(a => actIsPast(a) && !mine.includes(a) && a.status !== 'ملغى').sort((a, b) => String(b.start_date).localeCompare(String(a.start_date)));
+  const cxl = a => a.status === 'ملغى';
+  const mine = acts.filter(a => !cxl(a) && (bkOf[a.id] || a.myStatus));
+  const open = acts.filter(a => a.status === 'الحجز مفتوح' && !actIsPast(a) && !cxl(a)).sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
+  const soon = acts.filter(a => !actIsPast(a) && !open.includes(a) && !mine.includes(a) && a.status !== 'مسودة');
+  const missed = acts.filter(a => actIsPast(a) && !mine.includes(a) && a.status !== 'مسودة').sort((a, b) => String(b.start_date).localeCompare(String(a.start_date)));
   const mineSorted = [...mine].sort((a, b) => (actIsPast(a) - actIsPast(b)) || (actIsPast(a) ? String(b.start_date).localeCompare(String(a.start_date)) : String(a.start_date).localeCompare(String(b.start_date))));
   const n0 = v => Number(v || 0).toLocaleString('ar-EG', { maximumFractionDigits: 0 });
   const day = d => `<div class="ma-day"><b>${numAr(+String(d || '').slice(8, 10)) || '—'}</b><span>${ACT_MON_M[+String(d || '').slice(5, 7) - 1] || ''}</span><small dir="ltr">${String(d || '').slice(0, 4)}</small></div>`;
@@ -169,11 +170,11 @@ function memberActsView() {
       <a class="ma-hlink" href="#/mytrips">🎫 حجوزاتي والسداد ‹</a></div>
     <div class="act-sec"><h3>🟢 مفتوحة للحجز الآن <small>${numAr(open.length)}</small></h3>
       ${open.length ? `<div class="ma-grid">${open.map(openCard).join('')}</div>` : '<div class="tk-empty"><i>🧭</i><b>لا توجد أنشطة مفتوحة للحجز حالياً</b><small class="muted">هيوصلك إشعار أول ما يتفتح حجز جديد</small></div>'}
-      ${soon.length ? `<div class="ma-soon"><b>قريباً</b>${soon.map(a => `<span data-trip="${a.id}">${esc(a.title)} <small>${dt(a.start_date)}</small></span>`).join('')}</div>` : ''}</div>
+      ${soon.length ? `<div class="ma-soon"><b>قريباً</b>${soon.map(a => `<span data-trip="${a.id}">${esc(a.title)} <small>${dt(a.start_date)}</small>${cxl(a) ? ' <em class="ma-cx">ملغى</em>' : ''}</span>`).join('')}</div>` : ''}</div>
     <div class="act-sec"><h3>🎫 أنشطة شاركت فيها <small>${numAr(mine.length)}</small></h3>
       ${mineSorted.map(mineItem).join('') || '<div class="tk-empty"><i>🌱</i><b>لم تشترك في أي نشاط بعد</b><small class="muted">اختار من الأنشطة المفتوحة فوق</small></div>'}</div>
-    ${missed.length ? `<div class="act-sec"><h3>🗓️ أنشطة سابقة لم تشارك فيها <small>${numAr(missed.length)}</small></h3>
-      <div class="ma-past${missed.length > 8 && !S.maPastAll ? ' clip' : ''}">${Object.keys(byYear).sort().reverse().map(y => `<div class="ma-yr"><em>${esc(y)}</em><ul>${byYear[y].map(a => `<li><span>${esc(a.title)}</span><time>${dt(a.start_date)}</time></li>`).join('')}</ul></div>`).join('')}</div>
+    ${missed.length ? `<div class="act-sec"><h3>🗓️ أنشطة سابقة لم تشارك فيها أو ملغاة <small>${numAr(missed.length)}</small></h3>
+      <div class="ma-past${missed.length > 8 && !S.maPastAll ? ' clip' : ''}">${Object.keys(byYear).sort().reverse().map(y => `<div class="ma-yr"><em>${esc(y)}</em><ul>${byYear[y].map(a => `<li><span>${esc(a.title)}${cxl(a) ? ` <em class="ma-cx">ملغى${a.myStatus || (S.myBk || []).some(b => b.activity && b.activity.id === a.id) ? ' · كنت مسجّلاً' : ''}</em>` : ''}</span><time>${dt(a.start_date)}</time></li>`).join('')}</ul></div>`).join('')}</div>
       ${missed.length > 8 ? `<button type="button" class="ma-more" data-act="maPastAll">${S.maPastAll ? 'إخفاء ▴' : `عرض الكل (${numAr(missed.length)}) ▾`}</button>` : ''}</div>` : ''}`;
 }
 // ملف تقويم (.ics) لنشاط قادم: يُفتح في تقويم الموبايل مع تذكير قبلها بيوم
