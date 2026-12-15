@@ -841,3 +841,50 @@ window.addEventListener('popstate', () => {
   if (h.startsWith('#/verify/') || h.startsWith('#/join/')) return;
   try { history.back(); } catch (_) {}
 });
+
+// ───────── البحث الذكي والتقسيم لصفحات (15 ديسمبر) ─────────
+// توحيد النص العربي للبحث: بلا تشكيل/تطويل، أ/إ/آ/ٱ=ا، ة=ه، ى/ئ=ي، ؤ=و، الأرقام العربية=لاتينية، «عبد الله»=«عبدالله»
+const srchNorm = s => String(s ?? '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه')
+  .replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+  .replace(/(^|\s)(عبد|ابو)\s+/g, '$1$2').replace(/\s+/g, ' ').trim();
+// مسافة التحرير (حرف زائد/ناقص/مختلف) مع حد أقصى للتوقف المبكر
+function srchDist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; }
+    if (best > max) return max + 1; prev = cur;
+  }
+  return prev[b.length];
+}
+// درجة المطابقة: 2 = كل كلمات البحث موجودة · 1 = موجودة مع تشابه حروف (خطأ إملائي) · 0 = لا تطابق
+function srchScore(q, text) {
+  const toks = srchNorm(q).split(' ').filter(Boolean); if (!toks.length) return 2;
+  const t = srchNorm(text); if (toks.every(k => t.includes(k))) return 2;
+  const words = t.split(' ');
+  return toks.every(k => t.includes(k) || (k.length >= 4 && words.some(w => srchDist(k, w, k.length >= 7 ? 2 : 1) <= (k.length >= 7 ? 2 : 1)))) ? 1 : 0;
+}
+const srchHas = (q, text) => srchScore(q, text) > 0;
+// تصفية مرتبة: المطابق تماماً أولاً ثم المتشابه
+function srchFilter(rows, q, textOf) {
+  if (!String(q || '').trim()) return rows;
+  const a = [], b = []; rows.forEach(r => { const s = srchScore(q, textOf(r)); if (s === 2) a.push(r); else if (s === 1) b.push(r); });
+  return a.concat(b);
+}
+// شريط الصفحات: الأول · السابق · صفحة س من ص · التالي · الأخير (50 سطراً للصفحة)
+const PG_SIZE = 50;
+function pagerHTML(key, total, page) {
+  const pages = Math.max(1, Math.ceil(total / PG_SIZE)), p = Math.min(Math.max(0, page), pages - 1);
+  if (total <= PG_SIZE) return `<div class="pgr" data-pgr="${key}"></div>`;
+  const b = (to, t, dis, ttl) => `<button type="button" class="btn sm sec" data-pg="${key}:${to}" ${dis ? 'disabled' : ''} title="${ttl}">${t}</button>`;
+  return `<div class="pgr" data-pgr="${key}">${b(0, '⏮ الأول', p === 0, 'الصفحة الأولى')}${b(p - 1, '‹ السابق', p === 0, 'الصفحة السابقة')}
+    <span class="pgr-i">صفحة <b>${numAr(p + 1)}</b> من ${numAr(pages)} <small>(${numAr(p * PG_SIZE + 1)}–${numAr(Math.min(total, (p + 1) * PG_SIZE))} من ${numAr(total)})</small></span>
+    ${b(p + 1, 'التالي ›', p >= pages - 1, 'الصفحة التالية')}${b(pages - 1, 'الأخير ⏭', p >= pages - 1, 'الصفحة الأخيرة')}</div>`;
+}
+const pgClamp = (page, total) => Math.min(Math.max(0, page || 0), Math.max(0, Math.ceil(total / PG_SIZE) - 1));
+// ربط أزرار الصفحات داخل عنصر: onPage(رقم الصفحة)
+function bindPager(root, key, onPage) {
+  (root || document).querySelectorAll(`[data-pg^="${key}:"]`).forEach(b => b.onclick = () => { onPage(+b.dataset.pg.split(':').pop());
+    const el = document.getElementById('g-' + key) || (root && root.nodeType === 1 ? root : null); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+}

@@ -19,7 +19,7 @@ function formerView() {
       { t: 'منذ', v: x => x.state_since ? dt(x.state_since) : '<span class="muted">—</span>', raw: x => x.state_since || '' },
       { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
       { t: 'تنبيهات', v: x => [x.has_dues ? '<span class="pill bad">متعلقات مالية</span>' : '', x.was_board ? '<span class="pill">مجلس سابق</span>' : ''].join(' ') || '<span class="muted">—</span>', raw: x => (x.has_dues ? 2 : 0) + (x.was_board ? 1 : 0) },
-    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
+    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
 }
 const retireDateFromNid = nid => { const r = law148Retire(birthFromNid(nid)); return r ? r.date : ''; };
 const legalRetireDate = x => { const r = legalRetireInfo(x); return r ? r.date : ''; };
@@ -104,7 +104,7 @@ function adminView() {
       { t: 'الموبايل', v: x => x.phone ? `<span class="dt">${esc(x.phone)}</span>` : '<span class="muted">—</span>', raw: x => x.phone || '' },
       { t: 'التنظيم', v: x => `<span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org || '؟')}</span>`, raw: x => x.union_org || '' },
       { t: 'الحالة', v: x => stPill(x), raw: x => x.member_state || '' },
-    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
+    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
 }
 const UPD_LBL = { phone: 'الموبايل', phone2: 'موبايل آخر', whatsapp: 'واتساب', email: 'البريد', gov: 'المحافظة', district: 'المركز / المدينة',
   address: 'العنوان', qualification: 'المؤهل', specialization: 'التخصص', university: 'الجامعة', faculty: 'الكلية', school_type: 'نوع المدرسة',

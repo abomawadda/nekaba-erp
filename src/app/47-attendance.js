@@ -19,7 +19,7 @@ function supHomeCard() {
 function checkinView() {
   const r = S.att || {}, a = r.activity || {}, sm = r.summary || {}, F = S.attF || 'all', q = (S.attQ || '').trim();
   const st = b => { const p = b.people || []; return p.every(x => x.attended === true) ? 'in' : p.some(x => x.attended === true) ? 'part' : p.some(x => x.attended === false) ? 'out' : 'wait'; };
-  const items = (r.items || []).filter(b => (F === 'all' || (F === 'in' ? ['in', 'part'].includes(st(b)) : st(b) === F)) && (!q || (b.name + ' ' + b.jobId).includes(q)));
+  const items = (r.items || []).filter(b => (F === 'all' || (F === 'in' ? ['in', 'part'].includes(st(b)) : st(b) === F)) && (!q || srchHas(q, b.name + ' ' + b.jobId)));
   const cnt = f => (r.items || []).filter(b => f === 'in' ? ['in', 'part'].includes(st(b)) : st(b) === f).length;
   const pct = sm.people ? Math.round(sm.present * 100 / sm.people) : 0;
   const chip = (k, l, n) => `<button class="att-chip ${F === k ? 'on' : ''}" data-attf="${k}">${l}${n != null ? ` <b>${numAr(n)}</b>` : ''}</button>`;

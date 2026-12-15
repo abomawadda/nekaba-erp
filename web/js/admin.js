@@ -624,7 +624,7 @@ function promoData(mode) {
   afterDec.forEach(x => { const k = key(x); by[k] = (by[k] || 0) + 1; });
   const ks = F.ks.filter(k => k in by);
   const q = (F.q || '').trim();
-  const rows = afterDec.filter(x => (!ks.length || ks.includes(key(x))) && (!q || [x.name, x.job, x.wp, x.grade, x.target, x.decision_no].join(' ').includes(q)));
+  const rows = afterDec.filter(x => (!ks.length || ks.includes(key(x))) && (!q || srchHas(q, [x.name, x.job, x.wp, x.grade, x.target, x.decision_no].join(' '))));
   const filterLbl = !ks.length ? 'جميع الفئات' : ks.length === 1 ? ks[0] : `${numAr(ks.length)} فئات (${ks.join(' · ')})`;
   const shortFilterLbl = !ks.length ? '' : ks.length === 1 ? ks[0] : `${numAr(ks.length)} فئات محددة`;
   return { A, r, F, ks, isApp, activeCutoff, decs, decF, norm, by, rows, filterLbl, shortFilterLbl };
@@ -1294,7 +1294,7 @@ function formerView() {
       { t: 'منذ', v: x => x.state_since ? dt(x.state_since) : '<span class="muted">—</span>', raw: x => x.state_since || '' },
       { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
       { t: 'تنبيهات', v: x => [x.has_dues ? '<span class="pill bad">متعلقات مالية</span>' : '', x.was_board ? '<span class="pill">مجلس سابق</span>' : ''].join(' ') || '<span class="muted">—</span>', raw: x => (x.has_dues ? 2 : 0) + (x.was_board ? 1 : 0) },
-    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
+    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
 }
 const retireDateFromNid = nid => { const r = law148Retire(birthFromNid(nid)); return r ? r.date : ''; };
 const legalRetireDate = x => { const r = legalRetireInfo(x); return r ? r.date : ''; };
@@ -1379,7 +1379,7 @@ function adminView() {
       { t: 'الموبايل', v: x => x.phone ? `<span class="dt">${esc(x.phone)}</span>` : '<span class="muted">—</span>', raw: x => x.phone || '' },
       { t: 'التنظيم', v: x => `<span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org || '؟')}</span>`, raw: x => x.union_org || '' },
       { t: 'الحالة', v: x => stPill(x), raw: x => x.member_state || '' },
-    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
+    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
 }
 const UPD_LBL = { phone: 'الموبايل', phone2: 'موبايل آخر', whatsapp: 'واتساب', email: 'البريد', gov: 'المحافظة', district: 'المركز / المدينة',
   address: 'العنوان', qualification: 'المؤهل', specialization: 'التخصص', university: 'الجامعة', faculty: 'الكلية', school_type: 'نوع المدرسة',
@@ -2809,13 +2809,12 @@ const BM_SEGS = [['all', 'الكل'], ['gen', 'النقابة العامة'], ['
 const bmF = (v, cnt) => !v ? '<span class="bm-z">·</span>' : cnt ? `<span class="pill ok" style="padding:0 5px;font-size:11px">${v === 1 ? '✓' : '✓ ' + numAr(v)}</span>` : Number(v).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 function bmState() { return S.bm = S.bm || { seg: 'all', q: '', wp: '', min: '', sort: 'total', dir: -1, from: '', to: '' }; }
 function bmRows() {
-  const st = bmState(), q = st.q.trim().toLowerCase(), data = (S.bmData || []);
-  let rows = data.filter(r => (st.seg === 'all' || bmSeg(r) === st.seg) && (!st.wp || r.workplace === st.wp) && (!st.min || r.total >= +st.min)
-    && (!q || [r.name, r.job_id, r.workplace].some(v => String(v || '').toLowerCase().includes(q))));
+  const st = bmState(), data = (S.bmData || []);
+  let rows = data.filter(r => (st.seg === 'all' || bmSeg(r) === st.seg) && (!st.wp || r.workplace === st.wp) && (!st.min || r.total >= +st.min));
   const k = st.sort, d = st.dir;
   const keyf = r => k === 'total' ? +r.total : k === 'name' ? r.name : k === 'job' ? +r.job_id || 0 : k === 'wp' ? r.workplace || '' : bmVal(r, BM_FLAT[+k.slice(1)]);
   rows = rows.slice().sort((a, b) => { const x = keyf(a), y = keyf(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * d; });
-  return rows;
+  return srchFilter(rows, st.q, r => `${r.name} ${r.job_id} ${r.workplace || ''}`);   // بحث ذكي: المطابق أولاً ثم المتشابه
 }
 function bmTable(rows) {
   const st = bmState(), th = (key, t, cls = '', rs = '') => `<th class="${cls}" ${rs ? 'rowspan="2"' : ''} data-bms="${key}">${esc(t)}${st.sort === key ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
@@ -2823,9 +2822,12 @@ function bmTable(rows) {
   const gh = BM_GROUPS.map(g => `<th colspan="${g.cols.length}" class="bm-g">${esc(g.g)}</th>`).join('') + `<th class="bm-g">أخرى</th>`;
   return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم', '', 1)}${th('name', 'الاسم', 'bm-name', 1)}${th('wp', 'الجهة / السنترال', '', 1)}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
     <tr>${BM_FLAT.map((c, i) => th('c' + i, c.t, 'n')).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c), c.cnt)}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map((v, i) => `<td class="n"><b>${BM_FLAT[i].cnt ? (v ? numAr(v) + ' ' + BM_FLAT[i].cnt : '<span class="bm-z">·</span>') : bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
+    <tbody>${bmPage(rows).map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(bmOff() + i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c), c.cnt)}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map((v, i) => `<td class="n"><b>${BM_FLAT[i].cnt ? (v ? numAr(v) + ' ' + BM_FLAT[i].cnt : '<span class="bm-z">·</span>') : bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>${pagerHTML('bm', rows.length, bmState().page)}`;
 }
+// 50 عضواً في الصفحة (الإجماليات والطباعة وExcel على كل النتائج)
+const bmOff = () => (bmState().page || 0) * PG_SIZE;
+const bmPage = rows => { const st = bmState(); st.page = pgClamp(st.page, rows.length); return rows.slice(bmOff(), bmOff() + PG_SIZE); };
 function benMatrixView() {
   const st = bmState(), data = S.bmData || [];
   const segCount = k => data.filter(r => k === 'all' || bmSeg(r) === k).length;
@@ -2836,7 +2838,7 @@ function benMatrixView() {
       <button class="btn sm sec" data-act="bmXls">⬇️ Excel</button><button class="btn sm gold" data-act="bmPrint">🖨️ طباعة (أفقي A4)</button></div>
     <div class="bm-tabs">${BM_SEGS.map(([k, t]) => `<button type="button" class="bm-tab ${st.seg === k ? 'on' : ''}" data-bmseg="${k}">${t} <small>${numAr(segCount(k))}</small></button>`).join('')}</div>
     <div class="bm-filters">
-      <label class="bm-f bm-f2"><span>بحث</span><input class="input" id="bmq" placeholder="الاسم / الرقم الوظيفي / الجهة" value="${esc(st.q)}"></label>
+      <label class="bm-f bm-f2"><span>بحث ذكي</span><span class="gsrch" style="max-width:none"><input class="input" id="bmq" type="search" placeholder="الاسم / الرقم الوظيفي / الجهة" value="${esc(st.q)}"><button type="button" class="btn sm" id="bmqb">🔎 بحث</button></span></label>
       <label class="bm-f"><span>الجهة</span><select class="input" id="bmwp"><option value="">كل الجهات</option>${wps.map(w => `<option ${w === st.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
       <label class="bm-f"><span>حد أدنى للإجمالي</span><input class="input" id="bmmin" type="number" min="0" placeholder="0" value="${esc(st.min)}"></label>
       <label class="bm-f"><span>من تاريخ</span><input class="input" id="bmfrom" type="date" value="${esc(st.from)}"></label>
@@ -2877,19 +2879,24 @@ const gaToday = () => todayEg();
 const gaPhones = r => r.phone || '';
 const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'job', dir: 1 });
 function gaRows() {
-  const st = gaState(), q = st.q.trim().toLowerCase();
+  const st = gaState();
   const key = { job: r => +r.job_id || 0, name: r => r.full_name || '', gender: r => r.gender || '', wp: r => r.workplace || '', title: r => r.job_title || '', grade: r => r.grade || '', nid: r => r.national_id || '', ret: r => r.retirement_date || '', phone: r => r.phone || '' }[st.sort] || (r => r.full_name || '');
   // احتياط: من بلغ تاريخ معاشه لا يظهر حتى لو لم تُسجَّل حركته بعد
-  return (S.gaData || []).filter(r => !(r.retirement_date && r.retirement_date <= gaToday())).filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade)
-    && (!q || [r.full_name, r.job_id, r.workplace, r.phone, r.national_id].some(v => String(v || '').toLowerCase().includes(q))))
-    .slice().sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * st.dir; });
+  const rows = (S.gaData || []).filter(r => !(r.retirement_date && r.retirement_date <= gaToday()))
+    .filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade))
+    .sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * st.dir; });
+  // بحث ذكي (همزات/تاءات/ياءات/خطأ حرف): المطابق تماماً أولاً ثم المتشابه
+  return srchFilter(rows, st.q, r => `${r.full_name} ${r.job_id || ''} ${r.workplace || ''} ${r.phone || ''} ${r.national_id || ''}`);
 }
 function gaTable(rows) {
   const st = gaState(), arrow = k => st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : '';
   return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:4%">م</th>${GA_COLS.map(([k, t, w]) => `<th data-gas="${k}" style="width:${w};cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td class="nm" title="${esc(r.full_name)}"><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
-      || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
+    <tbody>${gaPage(rows).map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(gaOff() + i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td class="nm" title="${esc(r.full_name)}"><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
+      || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>${pagerHTML('ga', rows.length, gaState().page)}`;
 }
+// 50 عضواً في الصفحة (الإحصاء والطباعة وExcel على كل النتائج)
+const gaOff = () => (gaState().page || 0) * PG_SIZE;
+const gaPage = rows => { const st = gaState(); st.page = pgClamp(st.page, rows.length); return rows.slice(gaOff(), gaOff() + PG_SIZE); };
 function gaRosterView() {
   const st = gaState(), all = S.gaData || [], rows = gaRows();
   const uniq = f => [...new Set(all.map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
@@ -2902,7 +2909,7 @@ function gaRosterView() {
       <button class="btn sm sec" data-act="gaXls">⬇️ Excel</button><button class="btn sm gold" data-act="gaPrint">🖨️ طباعة A4</button>
     </div>
     <div class="ga-filters">
-      <label class="f"><span>بحث</span><input class="input" id="gaq" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / القومي / السنترال / الموبايل"></label>
+      <label class="f"><span>بحث ذكي</span><span class="gsrch" style="max-width:none"><input class="input" id="gaq" type="search" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / القومي / السنترال / الموبايل"><button type="button" class="btn sm" id="gaqb">🔎 بحث</button></span></label>
       ${sel('gawp', 'السنترال / جهة العمل', uniq(r => r.workplace), st.wp)}${sel('gagrade', 'الدرجة', uniq(r => r.grade), st.grade)}
     </div>
     ${gaStatsHTML(rows)}
@@ -2951,10 +2958,13 @@ function gaPrintHTML() {
 }
 function bindGA() {
   const w = $('#gawrap'); if (!w) return; const st = gaState();
-  const refresh = () => { const rows = gaRows(); $('#gabody').innerHTML = gaTable(rows); $('#gaN').textContent = numAr(rows.length); const sw = w.querySelector('.ga-stats'); if (sw) sw.outerHTML = gaStatsHTML(rows); head(); };
+  const draw = () => { $('#gabody').innerHTML = gaTable(gaRows()); head(); };
+  const refresh = () => { st.page = 0; const rows = gaRows(); $('#gabody').innerHTML = gaTable(rows); $('#gaN').textContent = numAr(rows.length); const sw = w.querySelector('.ga-stats'); if (sw) sw.outerHTML = gaStatsHTML(rows); head(); };
   const head = () => { w.querySelectorAll('[data-gas]').forEach(h => h.onclick = () => { const k = h.dataset.gas; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = 1; } refresh(); });
-    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
-  $('#gaq').oninput = e => { st.q = e.target.value; refresh(); };
+    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; });
+    bindPager(w, 'ga', p => { st.page = p; draw(); }); };
+  const gq = $('#gaq'), ggo = () => { clearTimeout(gq._t); st.q = gq.value; refresh(); };
+  gq.oninput = () => { clearTimeout(gq._t); gq._t = setTimeout(ggo, 180); }; gq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ggo(); } }; $('#gaqb').onclick = ggo;
   $('#gawp').onchange = e => { st.wp = e.target.value; refresh(); };
   $('#gagrade').onchange = e => { st.grade = e.target.value; refresh(); };
   w.querySelector('[data-act=gaPrint]').onclick = () => printDoc(gaPrintHTML(), { landscape: false });
@@ -2964,12 +2974,14 @@ function bindGA() {
 }
 function bindBM() {
   const w = $('#bmwrap'); if (!w) return; const st = bmState();
-  const refresh = () => { const rows = bmRows(), g = rows.reduce((a, r) => a + (+r.total || 0), 0);
+  const refresh = () => { st.page = 0; const rows = bmRows(), g = rows.reduce((a, r) => a + (+r.total || 0), 0);
     $('#bmbody').innerHTML = bmTable(rows); $('#bmN').textContent = numAr(rows.length); $('#bmT').innerHTML = money(g); $('#bmA').innerHTML = rows.length ? money(g / rows.length) : '٠٫٠٠'; bindHead(); };
   const bindHead = () => { w.querySelectorAll('[data-bms]').forEach(h => h.onclick = () => { const k = h.dataset.bms; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = k === 'name' || k === 'wp' ? 1 : -1; } refresh(); });
-    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
+    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; });
+    bindPager(w, 'bm', p => { st.page = p; $('#bmbody').innerHTML = bmTable(bmRows()); bindHead(); }); };
   w.querySelectorAll('[data-bmseg]').forEach(b => b.onclick = () => { st.seg = b.dataset.bmseg; w.querySelectorAll('[data-bmseg]').forEach(x => x.classList.toggle('on', x === b)); refresh(); });
-  $('#bmq').oninput = e => { st.q = e.target.value; refresh(); };
+  const bq = $('#bmq'), bgo = () => { clearTimeout(bq._t); st.q = bq.value; refresh(); };
+  bq.oninput = () => { clearTimeout(bq._t); bq._t = setTimeout(bgo, 180); }; bq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); bgo(); } }; $('#bmqb').onclick = bgo;
   $('#bmwp').onchange = e => { st.wp = e.target.value; refresh(); };
   $('#bmmin').oninput = e => { st.min = e.target.value; refresh(); };
   $('#bmfrom').onchange = e => { st.from = e.target.value; }; $('#bmto').onchange = e => { st.to = e.target.value; };
@@ -3155,7 +3167,7 @@ function dvbAdminView() {
 function dvbRepRows() {
   const F = S.dvbRF || {}, q = (F.q || '').trim();
   return (S.dvbRep || []).filter(r => (!F.item || r.item.product === F.item) && (!F.st || r.status === F.st) && (!F.wp || r.person.workplace === F.wp)
-    && (!F.pri || r.priority) && (!F.pa || r.price_ack === 'pending') && (!q || (r.person.full_name + ' ' + r.person.job_id).includes(q)));
+    && (!F.pri || r.priority) && (!F.pa || r.price_ack === 'pending') && (!q || srchHas(q, r.person.full_name + ' ' + r.person.job_id)));
 }
 function dvbStockView() {
   const F = S.dvbSF || {}, offers = (S.dvbAdm || []).filter(o => F.offer ? o.id === F.offer : o.status !== 'منتهٍ');
@@ -3531,7 +3543,7 @@ const DVB_DOCS = [
 ];
 function dvbDocRows() {
   const F = S.dvbRF || {}, q = (F.q || '').trim();
-  return (S.dvbRep || []).filter(r => (!F.item || r.item.product === F.item) && (!F.wp || r.person.workplace === F.wp) && (!F.pri || r.priority) && (!q || (r.person.full_name + ' ' + r.person.job_id).includes(q)));
+  return (S.dvbRep || []).filter(r => (!F.item || r.item.product === F.item) && (!F.wp || r.person.workplace === F.wp) && (!F.pri || r.priority) && (!q || srchHas(q, r.person.full_name + ' ' + r.person.job_id)));
 }
 function dvbDocHTML(kind) {
   const all = dvbDocRows(), offer = (S.dvbAdm || []).find(o => o.id === S.dvbRepOffer), st = dvbStats(all), meta = DVB_DOCS.find(d => d[0] === kind) || DVB_DOCS[0];
@@ -3722,7 +3734,7 @@ const FAIR_TIER = { never: ['لم يستفد', 'ok', '🟢'], old: ['أكثر م
 const fairD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
 function fairView() {
   const r = S.fair || {}, sm = r.summary || {}, F = S.fairF || 'all', q = (S.fairQ || '').trim();
-  const L = (r.items || []).filter(x => (F === 'all' || x.tier === F) && (!q || (x.name + ' ' + x.jobId).includes(q)));
+  const L = (r.items || []).filter(x => (F === 'all' || x.tier === F) && (!q || srchHas(q, x.name + ' ' + x.jobId)));
   const chip = (k, l, n) => `<button class="att-chip ${F === k ? 'on' : ''}" data-fairf="${k}">${l} <b>${numAr(n || 0)}</b></button>`;
   return `<div class="card"><h2>⚖️ العدالة في التوزيع — ${esc(r.title || '')}</h2>
       <div class="muted">مرتبون مقترحاً: من لم يستفد من رحلة/مصيف أولاً، ثم الأقدم استفادة، ثم الأقل عدداً في 3 سنوات، ثم الأسبق تقديماً. الحساب حتى ${fairD(r.refDate)} وبدون البدلات. للعرض فقط — لا يغيّر أي حجز.</div>
@@ -6581,7 +6593,7 @@ function receiptForm() {
 }
 // ───────── الإشعارات ─────────
 // البحث العام يبدأ دائماً من نتائج نظيفة: فلتر الجدول القديم كان يخفي العضو الموجود
-function memGridReset() { if (S.grid && S.grid.mem) S.grid.mem.q = ''; }
+function memGridReset() { if (S.grid && S.grid.mem) { S.grid.mem.q = ''; S.grid.mem.page = 0; } }
 function openBacct(a) {
   openModal(bacctForm(a), () => {
     $('#modal [data-close]').onclick = closeModal;
@@ -7165,10 +7177,10 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (actq) actq.oninput = () => { S.actF.q = actq.value; const pos = actq.selectionStart; render().then?.(() => { const n = $('#actq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); };
   const actyr = $('#actyr');
   if (actyr) actyr.onchange = () => { S.actF.yr = actyr.value; render(); };
-  app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
-  app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; render(); });
+  app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; gridPage0(); render(); });
+  app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; gridPage0(); render(); });
   const memWp = $('#memWp');
-  if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
+  if (memWp) memWp.onchange = () => { memF().wp = memWp.value; gridPage0(); render(); };
   on('memClear', () => { S.q = ''; S.results = null; memGridReset(); render(); });
   on('personNew', async () => {
     if (!S.lists || !S.lists.workplace || !S.lists.grade) {

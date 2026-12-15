@@ -91,7 +91,7 @@ function promoData(mode) {
   afterDec.forEach(x => { const k = key(x); by[k] = (by[k] || 0) + 1; });
   const ks = F.ks.filter(k => k in by);
   const q = (F.q || '').trim();
-  const rows = afterDec.filter(x => (!ks.length || ks.includes(key(x))) && (!q || [x.name, x.job, x.wp, x.grade, x.target, x.decision_no].join(' ').includes(q)));
+  const rows = afterDec.filter(x => (!ks.length || ks.includes(key(x))) && (!q || srchHas(q, [x.name, x.job, x.wp, x.grade, x.target, x.decision_no].join(' '))));
   const filterLbl = !ks.length ? 'جميع الفئات' : ks.length === 1 ? ks[0] : `${numAr(ks.length)} فئات (${ks.join(' · ')})`;
   const shortFilterLbl = !ks.length ? '' : ks.length === 1 ? ks[0] : `${numAr(ks.length)} فئات محددة`;
   return { A, r, F, ks, isApp, activeCutoff, decs, decF, norm, by, rows, filterLbl, shortFilterLbl };
