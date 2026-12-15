@@ -3439,3 +3439,4 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 .nt-segs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:1px solid #e0d7ec;background:var(--card);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer;color:var(--ink)}
 .nt-segs button small{color:var(--mute);font-size:11.5px;line-height:1.5}.nt-segs button em{font-style:normal;font-size:12px;font-weight:700;color:var(--brand)}
 .nt-segs button.on{border-color:var(--brand);background:#f3edfb;box-shadow:0 0 0 2px #cdb8ee}.nt-segs button:disabled{opacity:.5;cursor:not-allowed}
+.br-cap{height:6px;background:#eee8f5;border-radius:99px;overflow:hidden;margin:-2px 0 8px}.br-cap s{display:block;height:100%;background:linear-gradient(90deg,#46256b,#f9b224);text-decoration:none}
