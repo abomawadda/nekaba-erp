@@ -16,6 +16,7 @@
       try { n === 'auto' ? localStorage.removeItem(K) : localStorage.setItem(K, n); } catch (e) {} apply(); return NAME[n]; }
   };
   apply();
+  var fm = document.getElementById('fontsM'); if (fm) fm.media = 'all';   // تفعيل الخطوط بلا حجب للرسم الأول
   if (mq) { if (mq.addEventListener) mq.addEventListener('change', apply); else if (mq.addListener) mq.addListener(apply); }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-theme-btn]'); if (!b) return;
