@@ -3439,3 +3439,8 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 .nt-segs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:1px solid #e0d7ec;background:var(--card);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer;color:var(--ink)}
 .nt-segs button small{color:var(--mute);font-size:11.5px;line-height:1.5}.nt-segs button em{font-style:normal;font-size:12px;font-weight:700;color:var(--brand)}
 .nt-segs button.on{border-color:var(--brand);background:#f3edfb;box-shadow:0 0 0 2px #cdb8ee}.nt-segs button:disabled{opacity:.5;cursor:not-allowed}
+/* مجلسك: بيانات التواصل (248) */
+.cn-ct{display:flex;flex-direction:column;gap:4px;background:#f8f5fc;border-radius:12px;padding:7px 10px}
+.cn-ct a{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-size:13px;min-width:0}
+.cn-ct a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cn-ct a i{font-style:normal}
+.cn-acts .cn-wa{background:#1fa855;border-color:#1fa855;color:#fff}
