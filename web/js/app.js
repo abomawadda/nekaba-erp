@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '04fa567d7ad5';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '2bb51d9f2922';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -3929,6 +3929,8 @@ function bindNtf() {
   f.title.oninput = f.body.oninput = prev; prev();
   f.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { f.querySelectorAll('.nt-kinds label').forEach(l => l.classList.toggle('on', l.contains(r) && r.checked)); if (!S.ntfEdit) S.ntfKind = r.value; else S.ntfEdit.kind = r.value; });
   f.querySelectorAll('[data-ntaud]').forEach(b => b.onclick = () => { keep(); S.ntfAud = b.dataset.ntaud; re(); });
+  if (S.ntfAud === 'segment' && !S.ntfSegs && !S.ntfSegsL) { S.ntfSegsL = 1; call('NTF_ADM_SEGMENTS').then(r => { S.ntfSegsL = 0; if (!r.success) return toast(r.message, true); S.ntfSegs = r.items; keep(); re(); }); }
+  f.querySelectorAll('[data-ntseg]').forEach(b => b.onclick = () => { keep(); S.ntfSeg = b.dataset.ntseg; re(); });
   f.querySelectorAll('[data-ntrm]').forEach(b => b.onclick = () => { keep(); S.ntfSel = (S.ntfSel || []).filter(p => p.id !== b.dataset.ntrm); re(); });
   const q = f.querySelector('#ntQ');
   if (q) { let tm; q.oninput = () => { clearTimeout(tm); const v = toEnDigits(q.value.trim()); const box = f.querySelector('#ntRes'); if (v.length < 2) return box.innerHTML = '';
@@ -3945,14 +3947,16 @@ function bindNtf() {
     const r = await busy(b, () => call('NTF_ADM_HIDE', { id: b.dataset.nthide, show })); if (!r.success) return toast(r.message, true);
     S.ntfAdm.items = S.ntfAdm.items.map(x => x.id === r.item.id ? r.item : x); toast(show ? 'رجع الإشعار للأعضاء ✓' : 'اتخفى الإشعار ✓'); re(); });
   f.onsubmit = async ev => { ev.preventDefault();
-    const e = S.ntfEdit, data = { id: e ? e.id : undefined, kind: f.querySelector('[name=kind]:checked').value, title: f.title.value.trim(), body: f.body.value.trim(), link: f.link.value, audience: e ? e.audience : (S.ntfAud || 'all'), persons: (S.ntfSel || []).map(p => p.id) };
+    const e = S.ntfEdit, data = { id: e ? e.id : undefined, kind: f.querySelector('[name=kind]:checked').value, title: f.title.value.trim(), body: f.body.value.trim(), link: f.link.value, audience: e ? e.audience : (S.ntfAud || 'all'), persons: (S.ntfSel || []).map(p => p.id), segment: S.ntfSeg };
     const err = m => (f.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(m)}</div>`);
     if (!data.title) return err('اكتب عنوان الإشعار.');
     if (!e && data.audience === 'persons' && !data.persons.length) return err('اختار عضو واحد على الأقل.');
-    if (!e && !(await uiConfirm({ title: 'إرسال الإشعار', msg: data.audience === 'all' ? `هيوصل لكل الأعضاء (${S.ntfAdm.members}) في المنصة، وكإشعار فوري للي مفعّلين الإشعارات على موبايلاتهم.` : `هيوصل لـ ${data.persons.length} عضو.`, okText: 'إرسال' }))) return;
+    const sg = (S.ntfSegs || []).find(g => g.key === data.segment);
+    if (!e && data.audience === 'segment' && !sg) return err('اختار الشريحة اللي هيوصلها الإشعار.');
+    if (!e && !(await uiConfirm({ title: 'إرسال الإشعار', msg: data.audience === 'all' ? `هيوصل لكل الأعضاء (${S.ntfAdm.members}) في المنصة، وكإشعار فوري للي مفعّلين الإشعارات على موبايلاتهم.` : data.audience === 'segment' ? `هيوصل لـ ${sg.count} عضو (${sg.label}) فقط.` : `هيوصل لـ ${data.persons.length} عضو.`, okText: 'إرسال' }))) return;
     const r = await busy(f.querySelector('[type=submit]'), () => call('NTF_ADM_SAVE', { ntf: data })); if (!r.success) return err(r.message);
     S.ntfAdm.items = e ? S.ntfAdm.items.map(x => x.id === r.item.id ? r.item : x) : [r.item, ...S.ntfAdm.items];
-    toast(e ? 'اتحفظ التعديل ✓' : 'اتبعت الإشعار ✓'); S.ntfEdit = null; S.ntfDraft = null; S.ntfSel = []; S.ntfAud = 'all'; re(); };
+    toast(e ? 'اتحفظ التعديل ✓' : 'اتبعت الإشعار ✓'); S.ntfEdit = null; S.ntfDraft = null; S.ntfSel = []; S.ntfAud = 'all'; S.ntfSeg = ''; S.ntfSegs = null; re(); };
 }
 // ───────── وحدة «مجلس الإدارة» لعضو المجلس في تطبيق العضو (BOARD_ME، migration 238) ─────────
 // تظهر تلقائياً لصاحب مقعد قائم اليوم (profile.boardRoleToday) بلا أي صلاحية إدارية — قراءة فقط،
