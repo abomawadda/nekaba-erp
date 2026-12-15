@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '36a8a3d3582e';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '2cac29923c23';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -3198,6 +3198,8 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
 }
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
+// تغيير فلتر/تبويب خارج الجدول: كل الجداول تبدأ من الصفحة الأولى
+const gridPage0 = () => Object.values(S.grid || {}).forEach(g => { g.page = 0; });
 function gridRedraw(id) { const b = document.querySelector(`[data-gb="${id}"]`); if (b) { b.innerHTML = gridRows(id); bindPage(true); } }
 function bindGridPager(id) { bindPager(document, id, p => { S.grid[id].page = p; gridRedraw(id); }); }
 function bindGrids() {

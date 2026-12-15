@@ -19,7 +19,7 @@ function formerView() {
       { t: 'منذ', v: x => x.state_since ? dt(x.state_since) : '<span class="muted">—</span>', raw: x => x.state_since || '' },
       { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
       { t: 'تنبيهات', v: x => [x.has_dues ? '<span class="pill bad">متعلقات مالية</span>' : '', x.was_board ? '<span class="pill">مجلس سابق</span>' : ''].join(' ') || '<span class="muted">—</span>', raw: x => (x.has_dues ? 2 : 0) + (x.was_board ? 1 : 0) },
-    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
+    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
 }
 const retireDateFromNid = nid => { const r = law148Retire(birthFromNid(nid)); return r ? r.date : ''; };
 const legalRetireDate = x => { const r = legalRetireInfo(x); return r ? r.date : ''; };

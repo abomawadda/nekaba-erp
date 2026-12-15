@@ -1294,7 +1294,7 @@ function formerView() {
       { t: 'منذ', v: x => x.state_since ? dt(x.state_since) : '<span class="muted">—</span>', raw: x => x.state_since || '' },
       { t: 'جهة العمل', v: x => esc(x.workplace || '—'), raw: x => x.workplace || '' },
       { t: 'تنبيهات', v: x => [x.has_dues ? '<span class="pill bad">متعلقات مالية</span>' : '', x.was_board ? '<span class="pill">مجلس سابق</span>' : ''].join(' ') || '<span class="muted">—</span>', raw: x => (x.has_dues ? 2 : 0) + (x.was_board ? 1 : 0) },
-    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
+    ], sortMembers(all.filter(fit)), { title: 'غير العاملين', file: 'former-members', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد' })}`;
 }
 const retireDateFromNid = nid => { const r = law148Retire(birthFromNid(nid)); return r ? r.date : ''; };
 const legalRetireDate = x => { const r = legalRetireInfo(x); return r ? r.date : ''; };
@@ -7177,10 +7177,10 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (actq) actq.oninput = () => { S.actF.q = actq.value; const pos = actq.selectionStart; render().then?.(() => { const n = $('#actq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); };
   const actyr = $('#actyr');
   if (actyr) actyr.onchange = () => { S.actF.yr = actyr.value; render(); };
-  app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
-  app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; render(); });
+  app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; gridPage0(); render(); });
+  app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; gridPage0(); render(); });
   const memWp = $('#memWp');
-  if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
+  if (memWp) memWp.onchange = () => { memF().wp = memWp.value; gridPage0(); render(); };
   on('memClear', () => { S.q = ''; S.results = null; memGridReset(); render(); });
   on('personNew', async () => {
     if (!S.lists || !S.lists.workplace || !S.lists.grade) {

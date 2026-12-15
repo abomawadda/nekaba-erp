@@ -584,10 +584,10 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (actq) actq.oninput = () => { S.actF.q = actq.value; const pos = actq.selectionStart; render().then?.(() => { const n = $('#actq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); };
   const actyr = $('#actyr');
   if (actyr) actyr.onchange = () => { S.actF.yr = actyr.value; render(); };
-  app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; render(); });
-  app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; render(); });
+  app.querySelectorAll('[data-memseg]').forEach(b => b.onclick = () => { memF().seg = b.dataset.memseg; gridPage0(); render(); });
+  app.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { S.formerTab = b.dataset.ftab; gridPage0(); render(); });
   const memWp = $('#memWp');
-  if (memWp) memWp.onchange = () => { memF().wp = memWp.value; render(); };
+  if (memWp) memWp.onchange = () => { memF().wp = memWp.value; gridPage0(); render(); };
   on('memClear', () => { S.q = ''; S.results = null; memGridReset(); render(); });
   on('personNew', async () => {
     if (!S.lists || !S.lists.workplace || !S.lists.grade) {

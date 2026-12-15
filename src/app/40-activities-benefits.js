@@ -570,6 +570,8 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
 }
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
+// تغيير فلتر/تبويب خارج الجدول: كل الجداول تبدأ من الصفحة الأولى
+const gridPage0 = () => Object.values(S.grid || {}).forEach(g => { g.page = 0; });
 function gridRedraw(id) { const b = document.querySelector(`[data-gb="${id}"]`); if (b) { b.innerHTML = gridRows(id); bindPage(true); } }
 function bindGridPager(id) { bindPager(document, id, p => { S.grid[id].page = p; gridRedraw(id); }); }
 function bindGrids() {
