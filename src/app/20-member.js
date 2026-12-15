@@ -9,6 +9,7 @@ const MEMBER_SERVICES = [
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
   { i: '📱', b: 'حجز الأجهزة', s: 'موبايلات وأجهزة بالتقسيط', href: '#/devices', key: 'devices' },
+  { i: '🏛️', b: 'مجلسك', s: 'تعرّف على مجلس الإدارة وراسله', href: '#/council', key: 'council' },
   { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', key: 'umrah' },
   { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, sso: true, key: 'books' },
 ];
@@ -72,8 +73,9 @@ async function promoCardPNG() {
   }, 'image/png');
 }
 // ── الرئيسية v2.11: هيدر مختصر + «مستنيك» + أرقامي + وصول سريع 4×2 + جديد النقابة + طلباتي ──
-const HOME_QUICK = [['💳', 'بطاقتي', '#/card'], ['🎁', 'المنح', '#/grants'], ['🚌', 'الرحلات', '#/trips'], ['📱', 'الأجهزة', '#/devices'],
-  ['🩺', 'الطبية', '#/medical'], ['🏖️', 'المصايف', '#/summer'], ['📋', 'طلباتي', '#/myrequests'], ['🧩', 'كل الخدمات', '#/services']];
+const HOME_QUICK = [['💳', 'بطاقتي', '#/card', 'بطاقة العضوية الرقمية'], ['🎁', 'المنح', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'], ['📱', 'الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'],
+  ['🩺', 'الطبية', '#/medical', 'الأهلية والطلبات الطبية'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📋', 'طلباتي', '#/myrequests', 'متابعة كل طلباتك'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
+const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
 const hmN = v => Number(v || 0).toLocaleString('en-US');
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
@@ -113,14 +115,14 @@ function homeView() {
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
-    ${promoBox}${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
-    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3></div><div class="hm-quick">${HOME_QUICK.map(q => `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}</span></a>`).join('')}</div></div>
-    <div class="m-cols"><div class="m-col">
+    ${promoBox}<a class="m-note cn-note" href="#/council"><span>🏛️</span><div><b>مجلسك — تعرّف على مجلس إدارة نقابتك</b><small>مين مسئول عن إيه، وراسله مباشرة من التطبيق</small></div><i>‹</i></a>${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
+    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">🧩 كل الخدمات ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
+    <div class="m-cols"><div class="m-col">${news.length ? '' : pushCard(true)}
     ${news.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>جديد النقابة</h3><a href="#/news">الكل</a></div><div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div></div>` : ''}
     </div><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
       ${S.homeTrack == null ? '<div class="skel-card"></div>' : open.length ? open.slice(0, 3).map(trackItem).join('') : '<div class="m-empty"><span>✅</span><b>لا توجد طلبات جارية</b><small>أي منحة أو حجز تقدّمه يظهر هنا</small></div>'}</div>
-    ${pushCard(true)}</div></div>
+    ${news.length ? pushCard(true) : ''}</div></div>
     ${window.SOC ? window.SOC.homeHTML() : ''}${installed() ? '' : installCard()}`;
 }
 // بطاقة «قسمي» للمسئول المختص في رئيسية تطبيق العضو: صفحات قسمه + عدد المهام المعلّقة
@@ -130,6 +132,17 @@ function officerHomeCard() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ ${esc(secTitle())}</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
     ${sec.filter(n => n[0] !== '#/inbox').map(n => `<a class="m-note" href="${n[0]}"><span>${n[1]}</span><div><b>${esc(n[2])}</b><small>لوحة إدارة القسم المسند إليك</small></div><i>‹</i></a>`).join('')}</div>`;
 }
+// صفحة «الترقيات» للعضو: درجته الحالية + موقفه من الحركة المعلنة (لا يظهر إلا ما يخصه)
+function myPromoView() {
+  const pr = S.me.profile, p = pr.person, pm = S.promo || {};
+  const gp = (pr.periods || []).find(x => x.field === 'grade' && !x.to_date);
+  const st = pm.won ? promoCongratsCard(p, pm)
+    : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة</small></div></div>`
+    : `<div class="m-empty"><span>📈</span><b>لا توجد حركة ترقيات تخصك حالياً</b><small>أول ما تكون مستوفياً لدرجة جديدة أو يصدر قرار بترقيتك هيظهر هنا</small></div>`;
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>درجتي الحالية</h3></div>
+      <div class="card"><div class="ma-kv"><span>الدرجة</span><b>${esc(p.grade || '—')}</b></div>${gp ? `<div class="ma-kv"><span>منذ</span><b>${dt(gp.from_date)}</b></div>` : ''}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>موقفي من الترقيات</h3></div>${st}</div>`;
+}
 function servicesView() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
 }
@@ -138,7 +151,7 @@ function moreView() {
     : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
   const sec = sectionPages();
   return `${sec.length ? `<div class="m-list"><div class="m-list-hd">🛠️ ${esc(secTitle())}</div>${sec.map(n => row(n[0], n[1], n[2])).join('')}</div>` : ''}<div class="m-list"><div class="m-list-hd">حسابي</div>
-      ${row('#/wallet', '👛', 'محفظة مزاياي', 'كل ما قدمته لك النقابة هذا العام')}${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
+      ${row('#/wallet', '👛', 'محفظة مزاياي', 'كل ما قدمته لك النقابة على مر السنين')}${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
@@ -197,7 +210,7 @@ function memberBenefitsPrintHTML(pr, ben) {
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(x.benefit_date || x.date)}</td>
     <td><b>${esc(x.category || x.kind || '—')}</b></td>
-    <td>${esc((isStaff() ? [x.basis, x.description, x.notes].filter(Boolean).join(' — ') : memBenText(x)) || '—')}</td>
+    <td class="tx">${esc((isStaff() ? cleanDesc([x.basis, x.description, x.notes].filter(Boolean).join(' — '), x.category) : memBenText(x)) || '—')}</td>
     <td class="n"><b>${money(x.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد استفادات مسجّلة حتى تاريخه</td></tr>';
   return erpDoc({

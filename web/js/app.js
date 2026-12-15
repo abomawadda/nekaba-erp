@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '04fa567d7ad5';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '2bb51d9f2922';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -715,11 +715,11 @@ function bindLogin() {
   const app = $('#app');
   clearInterval(S.lgSlideT); const sl = app.querySelectorAll('.lg-slide'), dots = app.querySelectorAll('.lg-dots s');
   if (sl.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) { let k = 0; S.lgSlideT = setInterval(() => { if (!document.body.contains(sl[0])) return clearInterval(S.lgSlideT); sl[k].classList.remove('on'); dots[k].classList.remove('on'); k = (k + 1) % sl.length; sl[k].classList.add('on'); dots[k].classList.add('on'); }, 3200); }
-  const fg = app.querySelector('[data-lgforget]'); if (fg) fg.onclick = () => { try { localStorage.removeItem(LG_KEY); } catch (_) {} S.lgTab = 'emp'; S.lgMode = 'login'; render(); };
+  const fg = app.querySelector('[data-lgforget]'); if (fg) fg.onclick = () => { lgPush(); try { localStorage.removeItem(LG_KEY); } catch (_) {} S.lgTab = 'emp'; S.lgMode = 'login'; render(); };
   const q = S.lgTab === 'quick', qs = q && $('#lfSec'); if (qs) { setTimeout(() => qs.focus(), 80); qs.oninput = () => { qs.value = toEnDigits(qs.value).replace(/\D/g, '').slice(0, 4); if (qs.value.length === 4) $('#lf').requestSubmit(); }; }
   if (S.lgPrefill && $('#lfId')) { $('#lfId').value = S.lgPrefill; $('#lfId').dispatchEvent(new Event('input')); S.lgPrefill = null; }
-  app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
-  app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { S.lgMode = b.dataset.lgm; render(); });
+  app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { lgPush(); S.lgTab = b.dataset.lg; S.lgMode = 'login'; render(); });
+  app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { lgPush(); S.lgMode = b.dataset.lgm; render(); });
   const t = S.lgTab === 'quick' ? 'emp' : S.lgTab || 'pick', sec = $('#lfSec'), idIn = $('#lfId');
   if (idIn) setTimeout(() => idIn.focus(), 50);
   const caps = $('#lfCaps'); if (caps && sec) ['keydown', 'keyup'].forEach(ev => sec.addEventListener(ev, e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); }));
@@ -824,6 +824,23 @@ async function renderGuest() {
   });
 }
 
+
+// زر الرجوع في شاشة الدخول: من أي شاشة فرعية (الإدارة/فئة/تسجيل…) يرجع لاختيار طريقة الدخول،
+// ومن شاشة الاختيار نفسها يخرج من التطبيق (يتخطى صفحات الجلسة السابقة بعد الخروج)
+const lgIsRoot = () => (!S.lgTab || S.lgTab === 'pick' || S.lgTab === 'quick') && (S.lgMode || 'login') === 'login';
+function lgPush() { if (lgIsRoot()) try { history.pushState({ lgSub: 1 }, ''); } catch (_) {} }
+// نميّز الرجوع الفعلي (traverse) عن تغيير العنوان برمجياً (location.hash يطلق popstate أيضاً)
+let lgNavType = '';
+try { if (window.navigation) window.navigation.addEventListener('navigate', e => { lgNavType = e.navigationType; }); } catch (_) {}
+window.addEventListener('popstate', () => {
+  const back = lgNavType === 'traverse'; lgNavType = '';
+  if (S.token || !back) return;
+  if (!lgIsRoot()) { S.lgTab = ''; S.lgMode = 'login'; render(); return; }
+  // في شاشة الاختيار: نكمل الرجوع حتى الخروج من التطبيق (عدا الصفحات العامة: التحقق من البطاقة والانضمام)
+  const h = location.hash || '';
+  if (h.startsWith('#/verify/') || h.startsWith('#/join/')) return;
+  try { history.back(); } catch (_) {}
+});
 // ───────── الهيكل (ERP: قائمة جانبية قابلة للطي ومجموعات قابلة للطي + درج ذكي على التابلت والموبايل) ─────────
 function navModel() {
   const gov = can('governance.view') || can('governance.manage');
@@ -842,9 +859,9 @@ function navModel() {
   return [
     ...(sec.length ? [[secTitle(), sec]] : []),
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true]]],
+    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'المنح', true], ['#/devices', '📱', 'الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'مجلسك', true], ['#/mypromo', '📈', 'الترقيات', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/wallet', '👛', 'محفظة مزاياي', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
-    ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
+    ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/council/inbox', '📥', 'رسائل الأعضاء', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
     ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/polls', '🗳️', 'استطلاعات الرأي', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -867,11 +884,11 @@ function sectionPages() {
 // المسارات المسموحة للمسئول المختص: صفحات العضو + صفحات قسمه وتفاصيلها
 function officerAllowed(h) {
   const member = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/occasions', '#/calendar', '#/notifications', '#/trips', '#/trip/', '#/mytrips', '#/checkin/',
-    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/myretire', '#/boardvote', '#/myboard', '#/login'];
+    '#/summer', '#/season/', '#/grants', '#/devices', '#/umrah', '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/news', '#/polls', '#/boardreport', '#/myretire', '#/boardvote', '#/myboard', '#/council', '#/mypromo', '#/login'];
   const detail = [['#/actadmin/', can('activities.manage')], ['#/fair/act/', can('activities.manage')], ['#/fair/sum/', can('summer.manage')], ['#/sumadmin/', can('summer.manage')], ['#/person/', can('profile.edit')]];
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
-const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips']],
+const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips', '#/council']],
   ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/myboard', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls', '#/myretire', '#/boardvote']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
@@ -912,7 +929,7 @@ function shell(title, body) {
     <div class="main"><div class="top">
       <button type="button" class="menu-btn" data-act="drawerToggle" title="القائمة الكاملة">☰</button>
       <button type="button" class="rail-btn" data-act="sideMini" title="طي / توسيع الشريط الجانبي">☰</button>
-      <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"><a href="${isStaff() ? '#/dash' : '#/home'}" style="color:inherit;text-decoration:none">الرئيسية</a>${grp && grp[0] !== 'الرئيسية' ? ' ‹ ' + esc(grp[0]) : ''}</small><b>${esc(title)}</b><small class="nm" title="${esc(name)}">${esc((name || '').split(' ').slice(0, 2).join(' '))}</small></div>
+      <img src="img/logo-union.png" alt=""><div class="t"><small class="crumb"${title === 'الرئيسية' ? ' hidden' : ''}><a href="${isStaff() ? '#/dash' : '#/home'}" style="color:inherit;text-decoration:none">الرئيسية</a>${grp && grp[0] !== 'الرئيسية' ? ' ‹ ' + esc(grp[0]) : ''}</small><b>${esc(title)}</b><small class="nm" title="${esc(name)}">${esc((name || '').split(' ').slice(0, 2).join(' '))}</small></div>
       ${isStaff() && can('profile.view') ? `<form class="gs" id="gs"><input name="q" placeholder="🔎 بحث عن عضو: اسم، رقم وظيفي، موبايل…" value="${esc(S.q || '')}"></form>` : ''}
       <a href="#/notifications" class="bell" title="الإشعارات">🔔${S.ntfCount ? `<span class="badge">${S.ntfCount > 9 ? '9+' : S.ntfCount}</span>` : ''}</a>
       ${S.kind === 'staff' && hasMemberProfile() && !isOfficer() ? `<button type="button" class="view-sw" data-act="viewSwitch" title="تبديل العرض">${isStaff() ? '👤<span class="vs-t"> تطبيق العضو</span>' : '🏢<span class="vs-t"> لوحة الإدارة</span>'}</button>` : ''}
@@ -1224,6 +1241,7 @@ const MEMBER_SERVICES = [
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
   { i: '📱', b: 'حجز الأجهزة', s: 'موبايلات وأجهزة بالتقسيط', href: '#/devices', key: 'devices' },
+  { i: '🏛️', b: 'مجلسك', s: 'تعرّف على مجلس الإدارة وراسله', href: '#/council', key: 'council' },
   { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', key: 'umrah' },
   { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, sso: true, key: 'books' },
 ];
@@ -1287,8 +1305,9 @@ async function promoCardPNG() {
   }, 'image/png');
 }
 // ── الرئيسية v2.11: هيدر مختصر + «مستنيك» + أرقامي + وصول سريع 4×2 + جديد النقابة + طلباتي ──
-const HOME_QUICK = [['💳', 'بطاقتي', '#/card'], ['🎁', 'المنح', '#/grants'], ['🚌', 'الرحلات', '#/trips'], ['📱', 'الأجهزة', '#/devices'],
-  ['🩺', 'الطبية', '#/medical'], ['🏖️', 'المصايف', '#/summer'], ['📋', 'طلباتي', '#/myrequests'], ['🧩', 'كل الخدمات', '#/services']];
+const HOME_QUICK = [['💳', 'بطاقتي', '#/card', 'بطاقة العضوية الرقمية'], ['🎁', 'المنح', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'], ['📱', 'الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'],
+  ['🩺', 'الطبية', '#/medical', 'الأهلية والطلبات الطبية'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📋', 'طلباتي', '#/myrequests', 'متابعة كل طلباتك'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
+const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
 const hmN = v => Number(v || 0).toLocaleString('en-US');
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
@@ -1328,14 +1347,14 @@ function homeView() {
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
-    ${promoBox}${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
-    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3></div><div class="hm-quick">${HOME_QUICK.map(q => `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}</span></a>`).join('')}</div></div>
-    <div class="m-cols"><div class="m-col">
+    ${promoBox}<a class="m-note cn-note" href="#/council"><span>🏛️</span><div><b>مجلسك — تعرّف على مجلس إدارة نقابتك</b><small>مين مسئول عن إيه، وراسله مباشرة من التطبيق</small></div><i>‹</i></a>${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
+    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">🧩 كل الخدمات ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
+    <div class="m-cols"><div class="m-col">${news.length ? '' : pushCard(true)}
     ${news.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>جديد النقابة</h3><a href="#/news">الكل</a></div><div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div></div>` : ''}
     </div><div class="m-col">
     <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
       ${S.homeTrack == null ? '<div class="skel-card"></div>' : open.length ? open.slice(0, 3).map(trackItem).join('') : '<div class="m-empty"><span>✅</span><b>لا توجد طلبات جارية</b><small>أي منحة أو حجز تقدّمه يظهر هنا</small></div>'}</div>
-    ${pushCard(true)}</div></div>
+    ${news.length ? pushCard(true) : ''}</div></div>
     ${window.SOC ? window.SOC.homeHTML() : ''}${installed() ? '' : installCard()}`;
 }
 // بطاقة «قسمي» للمسئول المختص في رئيسية تطبيق العضو: صفحات قسمه + عدد المهام المعلّقة
@@ -1345,6 +1364,17 @@ function officerHomeCard() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ ${esc(secTitle())}</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
     ${sec.filter(n => n[0] !== '#/inbox').map(n => `<a class="m-note" href="${n[0]}"><span>${n[1]}</span><div><b>${esc(n[2])}</b><small>لوحة إدارة القسم المسند إليك</small></div><i>‹</i></a>`).join('')}</div>`;
 }
+// صفحة «الترقيات» للعضو: درجته الحالية + موقفه من الحركة المعلنة (لا يظهر إلا ما يخصه)
+function myPromoView() {
+  const pr = S.me.profile, p = pr.person, pm = S.promo || {};
+  const gp = (pr.periods || []).find(x => x.field === 'grade' && !x.to_date);
+  const st = pm.won ? promoCongratsCard(p, pm)
+    : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة</small></div></div>`
+    : `<div class="m-empty"><span>📈</span><b>لا توجد حركة ترقيات تخصك حالياً</b><small>أول ما تكون مستوفياً لدرجة جديدة أو يصدر قرار بترقيتك هيظهر هنا</small></div>`;
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>درجتي الحالية</h3></div>
+      <div class="card"><div class="ma-kv"><span>الدرجة</span><b>${esc(p.grade || '—')}</b></div>${gp ? `<div class="ma-kv"><span>منذ</span><b>${dt(gp.from_date)}</b></div>` : ''}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>موقفي من الترقيات</h3></div>${st}</div>`;
+}
 function servicesView() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
 }
@@ -1353,7 +1383,7 @@ function moreView() {
     : `<a class="m-row" href="${href}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></a>`;
   const sec = sectionPages();
   return `${sec.length ? `<div class="m-list"><div class="m-list-hd">🛠️ ${esc(secTitle())}</div>${sec.map(n => row(n[0], n[1], n[2])).join('')}</div>` : ''}<div class="m-list"><div class="m-list-hd">حسابي</div>
-      ${row('#/wallet', '👛', 'محفظة مزاياي', 'كل ما قدمته لك النقابة هذا العام')}${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
+      ${row('#/wallet', '👛', 'محفظة مزاياي', 'كل ما قدمته لك النقابة على مر السنين')}${row('#/card', '💳', 'بطاقة العضوية الرقمية', 'اعرضها أو اطبعها برمز QR')}${row('#/profile', '🪪', 'ملفي الشخصي')}${row('#/family', '👨‍👩‍👧', 'أسرتي')}${row('#/mybenefits', '🤝', 'النقابة جنبك', 'كل ما قدمته لك النقابة')}</div>
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
@@ -1412,7 +1442,7 @@ function memberBenefitsPrintHTML(pr, ben) {
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(x.benefit_date || x.date)}</td>
     <td><b>${esc(x.category || x.kind || '—')}</b></td>
-    <td>${esc((isStaff() ? [x.basis, x.description, x.notes].filter(Boolean).join(' — ') : memBenText(x)) || '—')}</td>
+    <td class="tx">${esc((isStaff() ? cleanDesc([x.basis, x.description, x.notes].filter(Boolean).join(' — '), x.category) : memBenText(x)) || '—')}</td>
     <td class="n"><b>${money(x.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد استفادات مسجّلة حتى تاريخه</td></tr>';
   return erpDoc({
@@ -2938,27 +2968,30 @@ const benNat = x => x.nature || 'نقدي';
 // «محفظة مزاياي»: ما قدمته النقابة للعضو في سنة مختارة — إجمالي، مقارنة بالسنة السابقة، توزيع بالبند والشهر، وخط زمني
 function walletView() {
   const b = S.wallet || {}, all = (b.items || []).filter(x => x.date), yrs = [...new Set(all.map(x => String(x.date).slice(0, 4)))].sort().reverse();
-  const cur = String(new Date().getFullYear()), y = S.walY && yrs.includes(S.walY) ? S.walY : (yrs.includes(cur) ? cur : yrs[0] || cur);
-  const inY = all.filter(x => String(x.date).startsWith(y)), prevY = all.filter(x => String(x.date).startsWith(String(+y - 1)));
+  // الافتراضي: كل المزايا في كل السنين، والسنوات بجوارها للتصفية
+  const y = S.walY && yrs.includes(S.walY) ? S.walY : 'all', isAll = y === 'all';
+  const inY = isAll ? all : all.filter(x => String(x.date).startsWith(y)), prevY = isAll ? [] : all.filter(x => String(x.date).startsWith(String(+y - 1)));
   const sum = l => l.reduce((t, x) => t + (+x.amount || 0), 0), tot = sum(inY), prev = sum(prevY), life = sum(all);
   const m0 = v => moneyM(Math.round(v));
   const nat = {}; inY.forEach(x => { const n = benNat(x); nat[n] = (nat[n] || 0) + +x.amount; });
   const cats = Object.entries(inY.reduce((o, x) => (o[x.category] = (o[x.category] || 0) + +x.amount, o), {})).sort((a, c) => c[1] - a[1]);
   const mx = Math.max(1, ...cats.map(c => c[1]));
-  const mon = Array.from({ length: 12 }, (_, i) => sum(inY.filter(x => +String(x.date).slice(5, 7) === i + 1))), mmx = Math.max(1, ...mon);
+  const yAsc = yrs.slice().reverse();
+  const mon = isAll ? yAsc.map(v => sum(all.filter(x => String(x.date).startsWith(v)))) : Array.from({ length: 12 }, (_, i) => sum(inY.filter(x => +String(x.date).slice(5, 7) === i + 1))), mmx = Math.max(1, ...mon);
+  const yTxt = isAll ? 'كل السنوات' : numAr(y);
   const diff = prev ? Math.round((tot - prev) / prev * 100) : null;
   const ic = x => KIND_ICON[x.kind] || BEN_NAT[benNat(x)].ic;
   const list = inY.slice().sort((a, c) => String(c.date).localeCompare(String(a.date)));
-  return `<div class="wal-hero"><div class="wal-top"><div><small>👛 محفظة مزاياي</small><h2>ما قدمته لك النقابة في ${numAr(y)}</h2></div>
-      ${yrs.length > 1 ? `<div class="wal-yrs">${yrs.slice(0, 6).map(v => `<button class="${v === y ? 'on' : ''}" data-act="walYear" data-y="${v}">${numAr(v)}</button>`).join('')}</div>` : ''}</div>
+  return `<div class="wal-hero"><div class="wal-top"><div><small>👛 محفظة مزاياي</small><h2>${isAll ? 'كل ما قدمته لك النقابة' : 'ما قدمته لك النقابة في ' + numAr(y)}</h2></div>
+      ${yrs.length ? `<div class="wal-yrs"><button class="${isAll ? 'on' : ''}" data-act="walYear" data-y="all">الكل</button>${yrs.slice(0, 6).map(v => `<button class="${v === y ? 'on' : ''}" data-act="walYear" data-y="${v}">${numAr(v)}</button>`).join('')}</div>` : ''}</div>
     <div class="wal-big">${m0(tot)} <i>ج.م</i></div>
     <div class="wal-ks"><div><b>${numAr(inY.length)}</b><small>ميزة</small></div><div><b>${numAr(cats.length)}</b><small>بند</small></div>
-      <div class="${diff == null ? '' : diff >= 0 ? 'up' : 'dn'}"><b>${diff == null ? '—' : (diff >= 0 ? '▲ ' : '▼ ') + numAr(Math.abs(diff)) + '٪'}</b><small>مقارنة بـ ${numAr(+y - 1)}</small></div></div></div>
+      ${isAll ? `<div><b>${numAr(yrs.length)}</b><small>${yrs.length === 1 ? 'سنة' : 'سنوات'}</small></div>` : `<div class="${diff == null ? '' : diff >= 0 ? 'up' : 'dn'}"><b>${diff == null ? '—' : (diff >= 0 ? '▲ ' : '▼ ') + numAr(Math.abs(diff)) + '٪'}</b><small>مقارنة بـ ${numAr(+y - 1)}</small></div>`}</div></div>
   ${inY.length ? `<div class="wal-nat">${['نقدي', 'عيني', 'خدمي'].filter(n => nat[n]).map(n => `<div class="${BEN_NAT[n].c}"><i>${BEN_NAT[n].ic}</i><div><small>${BEN_NAT[n].t}</small><b>${m0(nat[n])} ج</b></div></div>`).join('')}</div>
   <div class="card wal-c"><h3>📊 حسب البند</h3>${cats.map(([c, v]) => `<div class="wal-bar"><div><span>${esc(c)}</span><b>${m0(v)} ج</b></div><i><em style="width:${Math.max(4, Math.round(v / mx * 100))}%"></em></i></div>`).join('')}</div>
-  <div class="card wal-c"><h3>🗓️ على مدار السنة</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${y}/${String(i + 1).padStart(2, '0')}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${i + 1}</small></div>`).join('')}</div></div>
-  <div class="card wal-c"><h3>🧾 سجل ${numAr(y)}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)} ج</b></div>`).join('')}</div></div>`
-    : `<div class="card tk-empty"><i>🌱</i><b>لا توجد مزايا مسجّلة في ${numAr(y)}</b><small>أي منحة أو دعم أو نشاط تستفيد منه يظهر هنا تلقائياً</small></div>`}
+  <div class="card wal-c"><h3>🗓️ ${isAll ? 'على مدار السنوات' : 'على مدار السنة'}</h3><div class="wal-mon">${mon.map((v, i) => `<div title="${isAll ? yAsc[i] : y + '/' + String(i + 1).padStart(2, '0')}: ${Math.round(v)} ج"><i style="height:${v ? Math.max(6, Math.round(v / mmx * 100)) : 0}%"></i><small>${isAll ? numAr(yAsc[i]) : i + 1}</small></div>`).join('')}</div></div>
+  <div class="card wal-c"><h3>🧾 سجل ${yTxt}</h3><div class="wal-tl">${list.map(x => `<div><span class="wal-ic">${ic(x)}</span><div class="wal-tt"><b>${esc(x.category)}</b><small>${typeof dvbDate === 'function' ? dvbDate(x.date, true) : dt(x.date)}${memBenText(x) ? ' · ' + esc(memBenText(x)) : ''}</small></div><b class="wal-am">${m0(x.amount)} ج</b></div>`).join('')}</div></div>`
+    : `<div class="card tk-empty"><i>🌱</i><b>لا توجد مزايا مسجّلة ${isAll ? 'بعد' : 'في ' + numAr(y)}</b><small>أي منحة أو دعم أو نشاط تستفيد منه يظهر هنا تلقائياً</small></div>`}
   <div class="wal-foot"><span>💜 إجمالي ما قدمته لك النقابة منذ انضمامك: <b>${m0(life)} ج</b></span>
     <div class="row"><a class="btn sm sec" href="#/mybenefits" style="text-decoration:none">📋 السجل التفصيلي</a><button class="btn sm sec" data-act="prtMemberBen">🖨️ كشف المزايا</button></div></div>`;
 }
@@ -3326,7 +3359,8 @@ function dvbBookingHTML(i) {
     <div class="dvbk-im">${dvbImg(i)}</div>
     <div class="dvbk-h"><small>${esc(i.brand || '')}${i.model ? ' · ' + esc(i.model) : ''}</small><b>${esc(i.product)}</b>
       <div class="dvbk-p">${dvbN(i.total_price)} <i>ج</i></div>
-      <span class="dva ${dvbSold(i) ? 'so' : i.available ? 'ok' : 'wt'}">${dvbSold(i) ? '⛔ انتهى الحجز — نفدت الكمية المتاحة' : i.available ? '● متاح للحجز' + (i.offer.until_stock && i.left != null ? ` · المتبقي ${dvbN(i.left)}` : '') : '⏳ اكتمل العدد المتاح — سيُسجَّل طلبك في قائمة الانتظار بترتيبك'}</span></div>
+      ${dvbHasInst(i) ? `<div class="dvbk-inst">بالتقسيط: قسط <strong>${dvbN(dvbMinInst(i))}</strong> ج/شهر</div>` : ''}
+      <span class="dva ${dvbSold(i) ? 'so' : i.available ? 'ok' : 'wt'}">${dvbSold(i) ? '⛔ انتهى الحجز — نفدت الكمية المتاحة' : i.available ? '● متاح للحجز' : '⏳ اكتمل العدد المتاح — سيُسجَّل طلبك في قائمة الانتظار بترتيبك'}</span></div>
     <table class="dvspec">${i.capacity ? `<tr><th>السعة</th><td>${esc(i.capacity)}</td></tr>` : ''}${specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>
     ${i.notes ? `<div class="dvm-note">${esc(i.notes)}</div>` : ''}
     ${mineAll.length ? `<div class="dvbk-t">🧾 حجوزاتي لهذا الجهاز (${mineAll.length})</div>${mineAll.map(dvbMineCard).join('')}` : ''}
@@ -3337,14 +3371,15 @@ function dvbBookingHTML(i) {
     : !dvbLim(i) ? `<div class="alert bad" style="margin-top:8px">وصلت للحد الأقصى (${i.offer.myLimit || 2} جهاز) في هذا العرض</div>`
     : `<form id="dvbBk" data-again="${mine ? 1 : ''}">${mine ? `<div class="alert" style="margin:8px 0">⏱️ حجز إضافي: يُرتَّب حسب وقت تأكيده الآن، أي بعد حجوزات الأعضاء السابقة لهذا الجهاز.</div>` : ''}
       <div class="dvbk-t">العدد المطلوب</div>
-      <div class="dvqty"><button type="button" data-q="-1">−</button><b id="dvbQty">1</b><button type="button" data-q="1">+</button>
-        <span class="mut">يمكنك حجز حتى ${dvbLim(i)} ${mine ? 'إضافية' : ''} في هذا العرض</span></div>
-      <div class="dvbk-t">${dvbHasInst(i) ? 'اختر طريقة السداد' : 'طريقة السداد'}</div>
-      <div class="dvplans">${(i.plans || []).map((p, k) => `<label class="dvpl2"><input type="radio" name="months" value="${p.months}" ${k === 0 ? 'checked' : ''}>
-        <div>${p.months > 1 ? `<b>${p.months} شهر</b><span>مقدم ${dvbN(p.down)} ج</span><span>+ ${p.months - 1} قسط × <b>${dvbN(p.inst)}</b> ج</span>` : `<b>💵 نقداً</b><span>دفعة واحدة <b>${dvbN(p.down)}</b> ج — بدون تقسيط</span>`}</div></label>`).join('')}</div>
-      <div class="dvterms"><b>📋 قبل تأكيد الحجز، أقرّ بما يلي:</b>${DVB_TERMS.map((t, k) => `<label class="chk"><input type="checkbox" data-term="${k}"> <span>${t}</span></label>`).join('')}</div>
-      <div id="ferr"></div><button class="btn dvbk-go" type="submit" disabled>${i.available ? 'تأكيد الحجز' : 'تأكيد التسجيل في قائمة الانتظار'}</button>
-      <div class="mut" style="text-align:center;margin-top:6px">الترتيب حسب وقت تأكيد الحجز بالثانية · يمكنك الإلغاء قبل الاستلام</div></form>`}</div>`;
+      <div class="dvqty"><button type="button" data-q="-1">−</button><b id="dvbQty">1</b><button type="button" data-q="1">+</button></div>
+        <div class="mut dvqty-h">الحد الأقصى ${dvbN(Math.max(1, (i.offer.myLimit || 2) - (i.offer.myCount || 0)))} ${mine ? 'إضافية' : 'أجهزة'} لكل عضو في هذا العرض</div>
+      <div class="dvbk-t">طريقة السداد <small class="mut">(محددة من الإدارة)</small></div>
+      ${(p => `<input type="hidden" name="months" value="${p.months}"><div class="dvplan-ro">${p.months > 1 ? `<div><span>المقدم</span><b>${dvbN(p.down)} ج</b></div><div><span>الأقساط</span><b>${p.months - 1} × ${dvbN(p.inst)} ج</b></div><div><span>المدة</span><b>${p.months} شهر</b></div>` : `<div><span>💵 نقداً</span><b>${dvbN(p.down)} ج</b></div><div><span>بدون تقسيط</span><b>دفعة واحدة</b></div>`}</div>`)((i.plans || [])[0] || { months: 1, down: i.total_price })}
+      <div class="dvterms"><b>📋 شروط الخدمة</b><ul>${DVB_TERMS.map(t => `<li>${t}</li>`).join('')}</ul>
+        <label class="dvagree"><input type="checkbox" data-term="all"><span>قرأت الشروط وأوافق عليها</span></label></div>
+      <div id="ferr"></div>
+      <div class="dvbk-bar"><div class="dvbk-sum" id="dvbSum"></div><button class="btn gold dvbk-go" type="submit" disabled>${i.available ? 'تأكيد الحجز' : 'التسجيل في قائمة الانتظار'}</button>
+        <small class="mut">الترتيب حسب وقت التأكيد بالثانية · يمكنك الإلغاء قبل الاستلام</small></div></form>`}</div>`;
 }
 
 // ─── لوحة المسئول والإدارة ───
@@ -3369,17 +3404,19 @@ function bindDvb(app, on) {
     const i = dvbAllItems().find(x => x.id === c.dataset.id); if (!i) return;
     openModal(dvbBookingHTML(i), m => { const nb = m.querySelector('[data-act=dvbNtf]');
       if (nb) nb.onclick = async () => { const on = !!nb.dataset.on, r = await busy(nb, () => call('DVB_NOTIFY_ME', { itemId: i.id, off: !on }));
-        if (!r.success) return toast(r.message, true); i.notifyMe = on; const src = dvbAllItems().find(x => x.id === i.id); if (src) (i.offer.items.find(x => x.id === i.id) || {}).notifyMe = on;
+        if (!r.success) return toast(r.message, true); i.notifyMe = on; (i.offer.items.find(x => x.id === i.id) || {}).notifyMe = on;
         toast(on ? 'تم — سيصلك إشعار عند عرض هذا الجهاز من جديد 🔔' : 'تم إلغاء التنبيه'); closeModal(); view(c); };
       const mb = m.querySelector('[data-act=dvbMore]'); if (mb) mb.onclick = () => { S.dvbMore = true; closeModal(); view(c); };
       const f = m.querySelector('#dvbBk'); if (!f) return;
       const qb = f.querySelector('#dvbQty'), mx = dvbLim(i);
-      f.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qb.textContent = Math.min(mx, Math.max(1, +qb.textContent + +b.dataset.q)); });
+      const sumBox = f.querySelector('#dvbSum'), sum = () => { const mo = +(f.querySelector('[name=months]') || {}).value || 1, p = (i.plans || []).find(x => +x.months === mo) || {}, n = +qb.textContent || 1;
+        sumBox.innerHTML = mo > 1 ? `<b>${dvbN(p.down * n)} ج</b> مقدم <span>+ ${mo - 1} قسط × ${dvbN(p.inst * n)} ج</span>` : `<b>${dvbN(p.down * n)} ج</b> نقداً`; };
+            f.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { qb.textContent = Math.min(mx, Math.max(1, +qb.textContent + +b.dataset.q)); sum(); }); sum();
       const go = f.querySelector('.dvbk-go'), terms = [...f.querySelectorAll('[data-term]')];
       terms.forEach(t => t.onchange = () => { go.disabled = !terms.every(x => x.checked); });
       f.onsubmit = async ev => { ev.preventDefault(); if (!terms.every(x => x.checked)) return;
         const qty = +f.querySelector('#dvbQty').textContent || 1;
-        const r = await busy(go, () => call('DVB_REQUEST', { itemId: i.id, months: f.querySelector('[name=months]:checked').value, agree: true, qty, again: !!f.dataset.again }));
+        const r = await busy(go, () => call('DVB_REQUEST', { itemId: i.id, months: f.querySelector('[name=months]').value, agree: true, qty, again: !!f.dataset.again }));
         if (!r.success) return m.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`;
         const rs = r.requests && r.requests.length ? r.requests : [r.request], ranks = rs.map(x => '#' + x.rank).join('، ');
         S.dvbMore = false; closeModal(); toast(rs.some(x => x.status === 'انتظار') ? `تم تسجيل ${rs.length > 1 ? rs.length + ' أجهزة' : 'طلبك'} — ترتيبك ${ranks} (يشمل قائمة انتظار)` : `تم تأكيد حجز ${rs.length > 1 ? rs.length + ' أجهزة' : 'جهازك'} ✓ — ترتيبك ${ranks}`); softRender(); }; }, 'dvbm');};
@@ -3899,6 +3936,8 @@ function bindNtf() {
   f.title.oninput = f.body.oninput = prev; prev();
   f.querySelectorAll('[name=kind]').forEach(r => r.onchange = () => { f.querySelectorAll('.nt-kinds label').forEach(l => l.classList.toggle('on', l.contains(r) && r.checked)); if (!S.ntfEdit) S.ntfKind = r.value; else S.ntfEdit.kind = r.value; });
   f.querySelectorAll('[data-ntaud]').forEach(b => b.onclick = () => { keep(); S.ntfAud = b.dataset.ntaud; re(); });
+  if (S.ntfAud === 'segment' && !S.ntfSegs && !S.ntfSegsL) { S.ntfSegsL = 1; call('NTF_ADM_SEGMENTS').then(r => { S.ntfSegsL = 0; if (!r.success) return toast(r.message, true); S.ntfSegs = r.items; keep(); re(); }); }
+  f.querySelectorAll('[data-ntseg]').forEach(b => b.onclick = () => { keep(); S.ntfSeg = b.dataset.ntseg; re(); });
   f.querySelectorAll('[data-ntrm]').forEach(b => b.onclick = () => { keep(); S.ntfSel = (S.ntfSel || []).filter(p => p.id !== b.dataset.ntrm); re(); });
   const q = f.querySelector('#ntQ');
   if (q) { let tm; q.oninput = () => { clearTimeout(tm); const v = toEnDigits(q.value.trim()); const box = f.querySelector('#ntRes'); if (v.length < 2) return box.innerHTML = '';
@@ -3915,14 +3954,16 @@ function bindNtf() {
     const r = await busy(b, () => call('NTF_ADM_HIDE', { id: b.dataset.nthide, show })); if (!r.success) return toast(r.message, true);
     S.ntfAdm.items = S.ntfAdm.items.map(x => x.id === r.item.id ? r.item : x); toast(show ? 'رجع الإشعار للأعضاء ✓' : 'اتخفى الإشعار ✓'); re(); });
   f.onsubmit = async ev => { ev.preventDefault();
-    const e = S.ntfEdit, data = { id: e ? e.id : undefined, kind: f.querySelector('[name=kind]:checked').value, title: f.title.value.trim(), body: f.body.value.trim(), link: f.link.value, audience: e ? e.audience : (S.ntfAud || 'all'), persons: (S.ntfSel || []).map(p => p.id) };
+    const e = S.ntfEdit, data = { id: e ? e.id : undefined, kind: f.querySelector('[name=kind]:checked').value, title: f.title.value.trim(), body: f.body.value.trim(), link: f.link.value, audience: e ? e.audience : (S.ntfAud || 'all'), persons: (S.ntfSel || []).map(p => p.id), segment: S.ntfSeg };
     const err = m => (f.querySelector('#ferr').innerHTML = `<div class="alert bad">${esc(m)}</div>`);
     if (!data.title) return err('اكتب عنوان الإشعار.');
     if (!e && data.audience === 'persons' && !data.persons.length) return err('اختار عضو واحد على الأقل.');
-    if (!e && !(await uiConfirm({ title: 'إرسال الإشعار', msg: data.audience === 'all' ? `هيوصل لكل الأعضاء (${S.ntfAdm.members}) في المنصة، وكإشعار فوري للي مفعّلين الإشعارات على موبايلاتهم.` : `هيوصل لـ ${data.persons.length} عضو.`, okText: 'إرسال' }))) return;
+    const sg = (S.ntfSegs || []).find(g => g.key === data.segment);
+    if (!e && data.audience === 'segment' && !sg) return err('اختار الشريحة اللي هيوصلها الإشعار.');
+    if (!e && !(await uiConfirm({ title: 'إرسال الإشعار', msg: data.audience === 'all' ? `هيوصل لكل الأعضاء (${S.ntfAdm.members}) في المنصة، وكإشعار فوري للي مفعّلين الإشعارات على موبايلاتهم.` : data.audience === 'segment' ? `هيوصل لـ ${sg.count} عضو (${sg.label}) فقط.` : `هيوصل لـ ${data.persons.length} عضو.`, okText: 'إرسال' }))) return;
     const r = await busy(f.querySelector('[type=submit]'), () => call('NTF_ADM_SAVE', { ntf: data })); if (!r.success) return err(r.message);
     S.ntfAdm.items = e ? S.ntfAdm.items.map(x => x.id === r.item.id ? r.item : x) : [r.item, ...S.ntfAdm.items];
-    toast(e ? 'اتحفظ التعديل ✓' : 'اتبعت الإشعار ✓'); S.ntfEdit = null; S.ntfDraft = null; S.ntfSel = []; S.ntfAud = 'all'; re(); };
+    toast(e ? 'اتحفظ التعديل ✓' : 'اتبعت الإشعار ✓'); S.ntfEdit = null; S.ntfDraft = null; S.ntfSel = []; S.ntfAud = 'all'; S.ntfSeg = ''; S.ntfSegs = null; re(); };
 }
 // ───────── وحدة «مجلس الإدارة» لعضو المجلس في تطبيق العضو (BOARD_ME، migration 238) ─────────
 // تظهر تلقائياً لصاحب مقعد قائم اليوم (profile.boardRoleToday) بلا أي صلاحية إدارية — قراءة فقط،
@@ -4072,6 +4113,106 @@ function bindMyBoard() {
     });
   });
 }
+// ───────── «مجلسك» (#/council): يتعرّف العضو على مجلس الإدارة ويتواصل معه داخل التطبيق ─────────
+// بطاقة لكل عضو مجلس (المنصب، سنوات الخدمة، نبذة، الملفات التي يتولاها، مواعيد التواجد، سرعة الرد، التقييم)
+// + «مين يساعدك؟» يقترح المسئول حسب موضوعك + رسائل خاصة بالرد والتقييم.
+// بقرار النقابة (248): تظهر بيانات التواصل الرسمية (الموبايل/الواتساب/البريد) بضغطة للاتصال. صندوق الرسائل وملفه في #/council/inbox.
+const CN_TOPIC_IC = { 'الرحلات والأنشطة': '🚌', 'المنح والرعاية الاجتماعية': '🎁', 'الرعاية الطبية': '🩺', 'المصايف': '🏖️', 'حجز الأجهزة': '📱', 'العمرة والحج': '🕋', 'الكتب': '📚', 'الترقيات وشئون العاملين': '📈', 'الاشتراكات والمالية': '💰', 'الشكاوى والمقترحات': '💬', 'أخرى': '✳️' };
+const cnInit = n => nameTokens(n || '').slice(0, 2).map(w => w[0]).join(' ');
+const cnYears = d => { if (!d) return ''; const y = Math.floor((Date.now() - new Date(d)) / 3.156e10); return y >= 1 ? `${numAr(y)} ${y === 1 ? 'سنة' : y === 2 ? 'سنتين' : y <= 10 ? 'سنوات' : 'سنة'} في المجلس` : 'عضو جديد بالمجلس'; };
+const cnSpeed = h => h == null ? '' : +h < 1 ? '⚡ يرد عادة خلال ساعة' : +h <= 24 ? `⚡ يرد عادة خلال ${numAr(Math.ceil(+h))} ساعة` : `يرد عادة خلال ${numAr(Math.ceil(+h / 24))} يوم`;
+const cnRoleCls = r => /رئيس/.test(r) ? 'pres' : /الأمين العام|أمين الصندوق|نائب/.test(r) ? 'off' : '';
+
+function councilCard(b, hl) {
+  const ports = b.portfolios || [];
+  return `<div class="cn-card ${cnRoleCls(b.role)}${hl ? ' hl' : ''}" data-cn="${b.id}">
+    <div class="cn-top"><span class="cn-av">${esc(cnInit(b.name))}</span>
+      <div class="cn-who"><b>${esc(b.name)}</b><span class="cn-role">${esc(b.role)}</span><small>${cnYears(b.since)}</small></div></div>
+    <div class="cn-ct">${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}"><i>📞</i><span class="mono" dir="ltr">${esc(b.phone)}</span></a>` : ''}${b.email ? `<a href="mailto:${esc(b.email)}"><i>✉️</i><span dir="ltr">${esc(b.email)}</span></a>` : ''}</div>
+    ${b.bio ? `<p class="cn-bio">${esc(b.bio)}</p>` : ''}
+    ${ports.length ? `<div class="cn-ports">${ports.map(t => `<span>${CN_TOPIC_IC[t] || '•'} ${esc(t)}</span>`).join('')}</div>` : ''}
+    <div class="cn-meta">${b.hours ? `<span>🕘 ${esc(b.hours)}</span>` : ''}${cnSpeed(b.replyHrs) ? `<span>${cnSpeed(b.replyHrs)}</span>` : ''}${b.stars ? `<span>⭐ ${numAr(b.stars)}</span>` : ''}</div>
+    <div class="cn-acts">${b.phone ? `<a class="btn sm" href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}">📞 اتصال</a>` : ''}
+      ${b.wa ? `<a class="btn sm cn-wa" target="_blank" rel="noopener" href="https://wa.me/2${esc(String(b.wa).replace(/\D/g, '').replace(/^2?0/, '0'))}">🟢 واتساب</a>` : ''}
+      ${b.accepts && b.id !== S.me.profile.person.id ? `<button type="button" class="btn sm sec" data-cnmsg="${b.id}">💬 رسالة</button>` : ''}</div></div>`;
+}
+
+function councilView() {
+  const d = S.council || {}, L = d.items || [], mine = d.mine || [], topic = S.cnTopic || '';
+  const match = topic ? L.filter(b => (b.portfolios || []).includes(topic)) : [];
+  const off = L.filter(b => cnRoleCls(b.role)), rest = L.filter(b => !cnRoleCls(b.role));
+  const ago = t => dt(String(t).slice(0, 10));
+  return `<div class="tkh cn-hero"><div class="tkh-bg"></div>
+      <div class="tkh-top"><span class="tkh-ic">🏛️</span><div><h2>مجلسك</h2><small>تعرّف على مجلس إدارة نقابتك وتواصل معه مباشرة</small></div></div>
+      <div class="tkh-ks"><div><b>${numAr(L.length)}</b><small>عضو مجلس</small></div><div><b>${numAr(L.reduce((a, b) => a + (+b.replies || 0), 0))}</b><small>رسالة تم الرد عليها</small></div><div><b>${numAr(mine.length)}</b><small>رسائلك</small></div></div>
+      ${d.isBoard ? `<a class="ma-hlink" href="#/council/inbox">📥 صندوق رسائلي كعضو مجلس${+d.unread ? ` (${numAr(d.unread)} بانتظار الرد)` : ''} ‹</a>` : ''}</div>
+    <div class="m-sec cn-help"><div class="m-sec-hd"><h3>🧭 مين يساعدك؟</h3></div>
+      <div class="cn-topics">${(d.topics || []).map(t => `<button type="button" class="${t === topic ? 'on' : ''}" data-cntopic="${esc(t)}">${CN_TOPIC_IC[t] || ''} ${esc(t)}</button>`).join('')}</div>
+      ${topic ? (match.length ? `<div class="cn-grid">${match.map(b => councilCard(b, true)).join('')}</div>`
+        : `<div class="muted cn-nomatch">لم يحدد أحد من المجلس هذا الملف بعد — راسل الأمين العام أو أي عضو وسيوجّه رسالتك.</div>`) : '<div class="muted cn-nomatch">اختر موضوعك ونرشّح لك عضو المجلس المسئول عنه.</div>'}</div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>هيئة المكتب</h3></div><div class="cn-grid">${off.map(b => councilCard(b)).join('')}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>أعضاء المجلس</h3></div><div class="cn-grid">${rest.map(b => councilCard(b)).join('')}</div></div>
+    ${mine.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>✉️ رسائلي للمجلس</h3></div>${mine.map(m => `<div class="cn-msg">
+      <div class="cn-mh"><b>إلى ${esc(m.toName)}</b><span>${CN_TOPIC_IC[m.topic] || ''} ${esc(m.topic)} · ${ago(m.at)}</span></div>
+      <p>${esc(m.body)}</p>
+      ${m.reply ? `<div class="cn-rep"><small>💬 الرد · ${ago(m.repliedAt)}</small><p>${esc(m.reply)}</p>
+        <div class="cn-rate">${m.rating ? `قيّمت الرد ${'⭐'.repeat(m.rating)}` : `قيّم الرد: ${[1, 2, 3, 4, 5].map(i => `<button type="button" data-cnrate="${m.id}" data-v="${i}" aria-label="${i} نجوم">☆</button>`).join('')}`}</div></div>`
+        : `<div class="cn-wait">${m.read ? '👀 اتقرت — في انتظار الرد' : '📨 اتبعتت'}</div>`}</div>`).join('')}</div>` : ''}`;
+}
+
+function councilInboxView() {
+  const d = S.cnInbox || {}, L = d.items || [], pf = d.profile || {}, mine = pf.portfolios || [];
+  return `<a href="#/council" class="btn sm sec" style="display:inline-block;margin-bottom:10px;text-decoration:none">→ مجلسك</a>
+    <div class="m-sec"><div class="m-sec-hd"><h3>🪪 بطاقتي كما يراها الأعضاء</h3></div>
+    <form id="cnPf" class="card">
+      <label class="muted">نبذة قصيرة عنك (حتى 400 حرف)</label><textarea class="input" name="bio" rows="3" maxlength="400" placeholder="مثال: عضو مجلس منذ 2022، أتابع ملف الرحلات والأنشطة…">${esc(pf.bio || '')}</textarea>
+      <label class="muted">الملفات التي تتولاها (يُرشَّح لك العضو حسبها)</label>
+      <div class="cn-topics">${(d.topics || []).filter(t => t !== 'أخرى').map(t => `<label class="cn-chk"><input type="checkbox" name="p" value="${esc(t)}" ${mine.includes(t) ? 'checked' : ''}> ${CN_TOPIC_IC[t] || ''} ${esc(t)}</label>`).join('')}</div>
+      <label class="muted">مواعيد تواجدك (اختياري)</label><input class="input" name="hours" maxlength="120" value="${esc(pf.office_hours || '')}" placeholder="مثال: الأحد والثلاثاء 10–1 بمقر النقابة">
+      <label class="cn-chk"><input type="checkbox" name="accepts" ${pf.accepts_msgs === false ? '' : 'checked'}> أستقبل رسائل الأعضاء</label>
+      <div id="cnPfErr"></div><button class="btn">حفظ بطاقتي</button></form></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>📥 رسائل الأعضاء <small>${numAr(L.filter(m => !m.reply).length)} بانتظار الرد</small></h3></div>
+    ${L.length ? L.map(m => `<div class="cn-msg${m.reply ? '' : ' new'}"><div class="cn-mh"><b>${esc(m.from)}</b><span>${CN_TOPIC_IC[m.topic] || ''} ${esc(m.topic)} · ${dt(String(m.at).slice(0, 10))}</span></div>
+      <p>${esc(m.body)}</p>${m.reply ? `<div class="cn-rep"><small>ردّك${m.rating ? ` · تقييم العضو ${'⭐'.repeat(m.rating)}` : ''}</small><p>${esc(m.reply)}</p></div>`
+        : `<form class="cn-rf" data-cnreply="${m.id}"><textarea class="input" name="reply" rows="2" maxlength="1000" placeholder="اكتب ردك…"></textarea><button class="btn sm">إرسال الرد</button></form>`}</div>`).join('')
+      : '<div class="m-empty"><span>📭</span><b>لا توجد رسائل بعد</b><small>رسائل الأعضاء لك تظهر هنا ويصلك إشعار بكل رسالة</small></div>'}</div>`;
+}
+
+async function councilLoad(inbox) {
+  if (inbox) { const r = await call('COUNCIL_INBOX'); if (!r.success) { toast(r.message, true); location.hash = '#/council'; return null; } S.cnInbox = r; return councilInboxView(); }
+  const r = await call('COUNCIL_LIST'); if (!r.success) { toast(r.message, true); return ''; } S.council = r; return councilView();
+}
+
+function cnCompose(id) {
+  const d = S.council || {}, b = (d.items || []).find(x => x.id === id); if (!b) return;
+  const t0 = S.cnTopic || ((b.portfolios || [])[0]) || '';
+  openModal(`<h3>✉️ رسالة إلى ${esc(b.name)}</h3><form id="cnF">
+    <div class="muted" style="margin-bottom:6px">${esc(b.role)} — الرسالة خاصة بينك وبينه، ويصلك إشعار بالرد.</div>
+    <label class="muted">الموضوع</label><select class="input" name="topic">${(d.topics || []).map(t => `<option ${t === t0 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <label class="muted">رسالتك</label><textarea class="input" name="body" rows="5" maxlength="1000" required placeholder="اكتب سؤالك أو مقترحك بوضوح…"></textarea>
+    <div id="cnErr"></div><div class="acts"><button class="btn">إرسال</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
+    $('#cnF').onsubmit = async e => { e.preventDefault(); const f = formData(e.target);
+      const r = await busy(e.target.querySelector('button'), () => call('COUNCIL_SEND', { to: id, topic: f.topic, body: f.body }));
+      if (!r.success) { $('#cnErr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
+      closeModal(); toast('✅ وصلت رسالتك — هيوصلك إشعار بالرد'); render(); };
+  });
+}
+
+function bindCouncil() {
+  if (!location.hash.startsWith('#/council')) return;
+  const app = $('#app');
+  app.querySelectorAll('[data-cntopic]').forEach(b => b.onclick = () => { S.cnTopic = S.cnTopic === b.dataset.cntopic ? '' : b.dataset.cntopic; render(); });
+  app.querySelectorAll('[data-cnmsg]').forEach(b => b.onclick = () => cnCompose(b.dataset.cnmsg));
+  app.querySelectorAll('[data-cnrate]').forEach(b => b.onclick = async () => { const r = await call('COUNCIL_RATE', { id: b.dataset.cnrate, rating: +b.dataset.v }); if (!r.success) return toast(r.message, true); toast('شكراً لتقييمك ⭐'); render(); });
+  app.querySelectorAll('[data-cnreply]').forEach(f => f.onsubmit = async e => { e.preventDefault();
+    const r = await busy(f.querySelector('button'), () => call('COUNCIL_REPLY', { id: f.dataset.cnreply, reply: f.reply.value }));
+    if (!r.success) return toast(r.message, true); toast('✅ أُرسل الرد وأُبلغ العضو'); render(); });
+  const pf = $('#cnPf');
+  if (pf) pf.onsubmit = async e => { e.preventDefault();
+    const d = { bio: pf.bio.value, hours: pf.hours.value, accepts: pf.accepts.checked, portfolios: [...pf.querySelectorAll('[name=p]:checked')].map(x => x.value) };
+    const r = await busy(pf.querySelector('button'), () => call('COUNCIL_PROFILE_SAVE', d));
+    if (!r.success) { $('#cnPfErr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; } toast('✅ حُفظت بطاقتك'); };
+}
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
 const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`;
 const kvh = (k, vHtml) => `<div class="kv"><span>${k}</span><span>${vHtml}</span></div>`;
@@ -4162,7 +4303,7 @@ function printDoc(html, opts = {}) {
 
 function grantRequestHTML(g) {
   const p = g.person || (S.me.profile && S.me.profile.person) || {};
-  const docsRows = (g.docs || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(d.name)}</b></td><td class="c">${d.received ? '☑ مستوفى ومطابق' : '☐ قيد الاستيفاء'}</td></tr>`).join('')
+  const docsRows = (g.docs || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="tx"><b>${esc(d.name)}</b></td><td class="c">${d.received ? '☑ مستوفى ومطابق' : '☐ قيد الاستيفاء'}</td></tr>`).join('')
     || '<tr><td colspan="3" class="c">لا توجد مستندات مسجّلة على الطلب</td></tr>';
   const fem = p.gender === 'أنثى', mem = fem ? 'العضوة' : 'العضو';
   return erpDoc({
@@ -4217,7 +4358,7 @@ function bookingHTML(b, a, p) {
 }
 
 function changeReqHTML(items, person) {
-  const rows = (items || []).map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(FIELD_LBL[r.field] || r.field)}</b></td><td>${esc(r.old_value || '—')}</td><td><b>${esc(r.new_value)}</b></td><td>${esc(r.reason || '—')}</td><td class="c">${esc(r.status || 'معلّق')}</td></tr>`).join('')
+  const rows = (items || []).map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(FIELD_LBL[r.field] || r.field)}</b></td><td>${esc(r.old_value || '—')}</td><td><b>${esc(r.new_value)}</b></td><td class="tx">${esc(r.reason || '—')}</td><td class="c">${esc(r.status || 'معلّق')}</td></tr>`).join('')
     || '<tr><td colspan="6" class="c">لا توجد طلبات تعديل معلّقة</td></tr>';
   return erpDoc({
     kind: 'نموذج تحديث بيانات', code: 'CHG',
@@ -4458,6 +4599,10 @@ async function render() {
     }
   }
   else if (h.startsWith('#/ntfadmin')) { const r = await admRoute('ntfadmin', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/council')) {
+    const ib = h.startsWith('#/council/inbox'); title = ib ? 'رسائل الأعضاء' : 'مجلسك'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    body = await councilLoad(ib); if (body == null) return;
+  }
   else if (h.startsWith('#/myboard')) {
     title = 'مجلس الإدارة';
     if (!isBoardToday()) { location.hash = '#/home'; return; }
@@ -4545,6 +4690,9 @@ async function render() {
     S.season = r.season; body = seasonView();
   }
   else if (h.startsWith('#/sumadmin/')) { const r = await admRoute('sumadmin/', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/mypromo')) {
+    title = 'الترقيات'; if (!S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); } body = myPromoView();
+  }
   else if (h.startsWith('#/wallet')) {
     title = 'محفظة مزاياي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true); S.wallet = r.benefits; body = walletView();
@@ -4588,7 +4736,7 @@ function bindPage(gridOnly) {
   bindCheckin();
   bindPolls();
   bindBoardVote();
-  bindMyBoard();
+  bindMyBoard(); bindCouncil();
   bindNtf();
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);

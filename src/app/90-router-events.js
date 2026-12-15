@@ -210,6 +210,10 @@ async function render() {
     }
   }
   else if (h.startsWith('#/ntfadmin')) { const r = await admRoute('ntfadmin', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/council')) {
+    const ib = h.startsWith('#/council/inbox'); title = ib ? 'رسائل الأعضاء' : 'مجلسك'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    body = await councilLoad(ib); if (body == null) return;
+  }
   else if (h.startsWith('#/myboard')) {
     title = 'مجلس الإدارة';
     if (!isBoardToday()) { location.hash = '#/home'; return; }
@@ -297,6 +301,9 @@ async function render() {
     S.season = r.season; body = seasonView();
   }
   else if (h.startsWith('#/sumadmin/')) { const r = await admRoute('sumadmin/', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h.startsWith('#/mypromo')) {
+    title = 'الترقيات'; if (!S.promoAt) { const r = await call('PROMO_MY'); S.promo = r.success ? r : {}; S.promoAt = Date.now(); } body = myPromoView();
+  }
   else if (h.startsWith('#/wallet')) {
     title = 'محفظة مزاياي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const r = await call('BEN_MY'); if (!r.success) return toast(r.message, true); S.wallet = r.benefits; body = walletView();
@@ -340,7 +347,7 @@ function bindPage(gridOnly) {
   bindCheckin();
   bindPolls();
   bindBoardVote();
-  bindMyBoard();
+  bindMyBoard(); bindCouncil();
   bindNtf();
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);

@@ -3191,7 +3191,16 @@ em.g-trips,em.g-dev,em.g-ann,em.g-req,em.g-urg,em.g-joy{background:none}
 .hm-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .hm-quick a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:14px;background:var(--card);border:1px solid #e6dfef;text-decoration:none;color:var(--ink);font-size:12px;font-weight:700;text-align:center}
 .hm-quick i{font-style:normal;width:42px;height:42px;border-radius:13px;background:#f3edfb;display:grid;place-items:center;font-size:21px}
-@media(min-width:900px){.hm-quick{grid-template-columns:repeat(8,1fr)}}
+.hm-quick span{display:flex;flex-direction:column;align-items:center;gap:1px}.hm-quick small{display:none}
+.m-sec-hd > a{font-size:12.5px;font-weight:700;color:var(--brand);text-decoration:none}
+@media(min-width:900px){
+  .hm-quick{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .hm-quick a{flex-direction:row;justify-content:flex-start;gap:12px;padding:14px 16px;border-radius:16px;text-align:start;font-size:14.5px;transition:transform .15s,box-shadow .15s,border-color .15s}
+  .hm-quick a:hover{transform:translateY(-2px);border-color:#cdb8ee;box-shadow:0 8px 20px -10px rgba(70,37,107,.35)}
+  .hm-quick i{width:48px;height:48px;font-size:23px;flex:none}
+  .hm-quick span{align-items:flex-start;min-width:0}
+  .hm-quick small{display:block;font-size:11.5px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+}
 .hm-news{display:grid;gap:8px}
 .hm-news a{display:flex;gap:10px;padding:11px 12px;border-radius:14px;background:var(--card);border:1px solid #e6dfef;text-decoration:none;color:inherit}
 .hm-news i{flex:none;font-style:normal;width:38px;height:38px;border-radius:11px;background:#fff2dc;display:grid;place-items:center;font-size:18px}
@@ -3386,3 +3395,102 @@ button.hm-card{border:0;font:inherit;cursor:pointer}
 .ma-cx{font-style:normal;font-size:.72em;font-weight:700;color:var(--bad,#c0392b);background:color-mix(in srgb,var(--bad,#c0392b) 12%,transparent);border-radius:8px;padding:1px 7px;margin-inline-start:4px;white-space:nowrap}
 /* السعر قبل الدعم: .dt عنصر inline-block فلا يرث خط الشطب من <s> — نطبّقه عليه مباشرة */
 s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:currentColor}
+/* سطح المكتب — تطبيق العضو: رأس نظيف (بلا تكرار «الرئيسية» ولا اسم مقصوص) وعمودان بلا فراغ */
+@media(min-width:1024px){
+  .member-app .top .t .nm{display:none!important}
+  .member-app .top .menu-btn,.member-app .top .rail-btn{display:none!important}
+  .member-app .top{padding:14px 28px}
+  .member-app .m-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .member-app .m-col:not(:has(*)){display:none}
+  .member-app .m-cols:has(.m-col:not(:has(*))){grid-template-columns:1fr}
+}
+/* «مجلسك» */
+.cn-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:700px){.cn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.cn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cn-card{background:var(--card);border:1px solid #e6dfef;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px;position:relative;overflow:hidden}
+.cn-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:#cdb8ee}
+.cn-card.off::before{background:linear-gradient(90deg,#46256b,#7c4bb6)}.cn-card.pres::before{background:linear-gradient(90deg,#b8893a,#f9b224)}
+.cn-card.hl{border-color:#f9b224;box-shadow:0 8px 22px -12px rgba(184,137,58,.55)}
+.cn-top{display:flex;align-items:center;gap:12px}
+.cn-av{width:54px;height:54px;flex:none;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:linear-gradient(135deg,#46256b,#7c4bb6)}
+.cn-card.pres .cn-av{background:linear-gradient(135deg,#b8893a,#f9b224);color:#2e1650}
+.cn-who{display:flex;flex-direction:column;min-width:0}.cn-who b{font-size:15.5px}
+.cn-role{display:inline-block;width:max-content;font-size:11.5px;font-weight:700;color:var(--brand);background:#f3edfb;border-radius:8px;padding:1px 8px;margin:2px 0}
+.cn-card.pres .cn-role{background:#fff4d6;color:#8a5a00}.cn-who small{color:var(--mute);font-size:11.5px}
+.cn-bio{margin:0;font-size:13px;line-height:1.7;color:#3f3552}
+.cn-ports{display:flex;flex-wrap:wrap;gap:5px}.cn-ports span{font-size:11.5px;background:#f6f2fc;border:1px solid #ebe3f6;border-radius:99px;padding:2px 9px}
+.cn-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:#6b5a7e}
+.cn-acts{display:flex;gap:8px;margin-top:auto}.cn-acts .btn{flex:1;text-align:center;text-decoration:none}
+.cn-topics{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cn-topics button{border:1px solid #e0d7ec;background:var(--card);border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.cn-topics button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.cn-nomatch{font-size:13px;padding:4px 2px}
+.cn-msg{background:var(--card);border:1px solid #e6dfef;border-radius:14px;padding:12px;margin-bottom:8px}.cn-msg.new{border-inline-start:4px solid #f9b224}
+.cn-mh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}.cn-mh span{color:var(--mute);font-size:12px}
+.cn-msg p{margin:6px 0;font-size:13.5px;line-height:1.7;white-space:pre-wrap}
+.cn-rep{background:#f6f2fc;border-radius:10px;padding:8px 10px}.cn-rep small{color:var(--brand);font-weight:700}
+.cn-wait{font-size:12px;color:var(--mute)}
+.cn-rate button{border:0;background:none;font-size:20px;cursor:pointer;color:#f9b224;padding:0 2px}
+.cn-chk{display:flex;align-items:center;gap:6px;font-size:13px;margin:6px 0;border:1px solid #ebe3f6;border-radius:10px;padding:5px 9px}
+.cn-rf{display:flex;flex-direction:column;gap:6px}
+/* شرائح الإشعارات (246) */
+.nt-segs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:4px 0 12px}
+.nt-segs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:1px solid #e0d7ec;background:var(--card);border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer;color:var(--ink)}
+.nt-segs button small{color:var(--mute);font-size:11.5px;line-height:1.5}.nt-segs button em{font-style:normal;font-size:12px;font-weight:700;color:var(--brand)}
+.nt-segs button.on{border-color:var(--brand);background:#f3edfb;box-shadow:0 0 0 2px #cdb8ee}.nt-segs button:disabled{opacity:.5;cursor:not-allowed}
+/* مجلسك: بيانات التواصل (248) */
+.cn-ct{display:flex;flex-direction:column;gap:4px;background:#f8f5fc;border-radius:12px;padding:7px 10px}
+.cn-ct a{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-size:13px;min-width:0}
+.cn-ct a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cn-ct a i{font-style:normal}
+.cn-acts .cn-wa{background:#1fa855;border-color:#1fa855;color:#fff}
+/* حجز الأجهزة للعضو (v2.10.72): شاشة كاملة على الموبايل + موافقة واحدة + شريط تأكيد ثابت */
+@media(max-width:639px){.modal.dvbm .sheet{max-height:100dvh;height:100dvh;border-radius:0;border:0}}
+.dvbk-inst{font-size:13px;color:#1d7a46;margin:-2px 0 6px}.dvbk-inst strong{font-size:15px}
+.dvqty-h{font-size:12px;margin:4px 0 2px}
+.dvterms ul{margin:4px 0 8px;padding-inline-start:18px}.dvterms li{margin:2px 0}
+.dvagree{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #f3d27a;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px;color:#2d1846;cursor:pointer}
+.dvagree input{width:20px;height:20px;accent-color:#4a1f80;flex:none}.dvagree:has(input:checked){border-color:#1d7a46;background:#eefaf3}
+.dvbk-bar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:10px -20px calc(-18px - env(safe-area-inset-bottom));padding:10px 20px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e4dcf0;box-shadow:0 -8px 20px rgba(45,24,70,.08);display:grid;gap:6px;text-align:center;z-index:2}
+.dvbk-sum{font-size:13px;color:#5b4a75}.dvbk-sum b{font-size:17px;color:#2d1846}.dvbk-sum span{white-space:nowrap}
+.dvbk-bar small{font-size:11px}
+.dvplan-ro{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px}.dvplan-ro div{background:#f6f2fb;border:1px solid #e3d9f1;border-radius:12px;padding:8px 10px;text-align:center}.dvplan-ro span{display:block;font-size:11.5px;color:#7a7090}.dvplan-ro b{font-size:14px;color:#2d1846;white-space:nowrap}
+
+/* كل الكشوف الرسمية: الصف سطر واحد دائماً؛ عمود النص الطويل (.tx) يأخذ المساحة المتبقية ويُختصر بـ «…» */
+.erp-doc .ed-tbl:not(.ga-tbl):not(.tp-tbl) tbody td,.erp-doc .ed-tbl:not(.ga-tbl):not(.tp-tbl) tbody th{white-space:nowrap}
+.erp-doc .ed-tbl td.tx{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ═══ دخول سطح المكتب: الشعار في منتصف اللوحة مع سطر «بوابتك الرقمية» نصاً كبيراً، والبطاقة طولية بطول الشاشة ═══ */
+@media(min-width:900px){
+  .lg-brand{align-items:center!important;text-align:center;align-self:center}
+  .lg-brand .brand-logo{position:relative;height:270px;display:block;margin-bottom:26px}
+  .lg-brand .brand-logo img{clip-path:inset(0 0 5% 0)}
+  .lg-brand .brand-logo::after{content:'بوابتك الرقمية للخدمات النقابية';position:absolute;inset-inline:-60px;bottom:-14px;text-align:center;font:700 19px/1.3 Cairo,Tajawal,sans-serif;color:#f6e3a1;white-space:nowrap}
+  .lg-brand>*:not(.brand-logo){text-align:center}
+  .lg-brand{margin-bottom:10px}
+  .lg-panel{justify-content:stretch!important;align-items:center;padding-block:24px!important}
+  .lg2 .box{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-evenly;max-height:none}
+}
+/* ═══ دخول الموبايل: «بوابتك الرقمية» نص كبير، وبلا تمرير داخلي في البطاقة (الشعار يصغر في خطوة الحقول) ═══ */
+@media(max-width:899px){
+  .lg-mob .brand-logo{position:relative;display:block;margin-bottom:22px}
+  .lg-mob .brand-logo img{clip-path:inset(0 0 5% 0)}
+  .lg-mob .brand-logo::after{content:'بوابتك الرقمية للخدمات النقابية';position:absolute;inset-inline:-80px;bottom:-18px;text-align:center;font:700 16px/1.3 Cairo,Tajawal,sans-serif;color:#5b2d91;white-space:nowrap}
+  [data-theme=dark] .lg-mob .brand-logo::after{color:#f6e3a1}
+  .lg2 .box{overflow:visible!important;flex:0 0 auto!important;min-height:auto!important}
+  .lg-mob .brand-logo{height:clamp(90px,16.5vh,170px)!important}
+  .lg-panel:not(.lg-t-pick) .lg-mob .brand-logo{height:clamp(90px,14vh,140px)!important}
+  .lg-panel:not(.lg-t-pick) .lg-mob .lg-org{display:none}
+}
+@media(max-width:899px) and (max-height:800px){
+  .lg-mob .lg-org{display:none}
+  .lg-mob .brand-logo{height:clamp(80px,13vh,130px)!important}
+}
+@media(max-width:899px) and (max-height:700px){
+  .lg-mob .brand-logo{height:60px!important}
+  .lg-mob .brand-logo::after{font-size:14px}
+}
+/* ═══ دخول التابلت الطولي: البطاقة أكبر لتملأ المساحة بدل الفراغ حولها ═══ */
+@media (min-width:700px) and (max-width:899px) and (orientation:portrait) and (min-height:950px){
+  .lg2 .box{zoom:1.22;max-width:540px}
+  .lg-mob .brand-logo{height:clamp(150px,17vh,210px)!important}
+}
