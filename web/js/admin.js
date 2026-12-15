@@ -1379,7 +1379,7 @@ function adminView() {
       { t: 'الموبايل', v: x => x.phone ? `<span class="dt">${esc(x.phone)}</span>` : '<span class="muted">—</span>', raw: x => x.phone || '' },
       { t: 'التنظيم', v: x => `<span class="pill ${x.union_org === 'النقابة العامة' ? 'ok' : 'warn'}">${esc(x.union_org || '؟')}</span>`, raw: x => x.union_org || '' },
       { t: 'الحالة', v: x => stPill(x), raw: x => x.member_state || '' },
-    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
+    ], sortMembers(rows), { title: `${esc(searching ? 'نتائج البحث' : seg[1])}${f.wp && !searching ? ' · ' + esc(f.wp) : ''}`, file: 'members', ph: '🔎 بحث ذكي بالاسم أو الرقم الوظيفي أو الجهة…', attr: x => `data-person="${x.id}"`, empty: 'لا يوجد أعضاء مطابقون', searchRows: searching ? null : sortMembers(S.memAll || []) })}`;
 }
 const UPD_LBL = { phone: 'الموبايل', phone2: 'موبايل آخر', whatsapp: 'واتساب', email: 'البريد', gov: 'المحافظة', district: 'المركز / المدينة',
   address: 'العنوان', qualification: 'المؤهل', specialization: 'التخصص', university: 'الجامعة', faculty: 'الكلية', school_type: 'نوع المدرسة',
@@ -6593,7 +6593,7 @@ function receiptForm() {
 }
 // ───────── الإشعارات ─────────
 // البحث العام يبدأ دائماً من نتائج نظيفة: فلتر الجدول القديم كان يخفي العضو الموجود
-function memGridReset() { if (S.grid && S.grid.mem) S.grid.mem.q = ''; }
+function memGridReset() { if (S.grid && S.grid.mem) { S.grid.mem.q = ''; S.grid.mem.page = 0; } }
 function openBacct(a) {
   openModal(bacctForm(a), () => {
     $('#modal [data-close]').onclick = closeModal;

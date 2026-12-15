@@ -1,6 +1,6 @@
 // ───────── الإشعارات ─────────
 // البحث العام يبدأ دائماً من نتائج نظيفة: فلتر الجدول القديم كان يخفي العضو الموجود
-function memGridReset() { if (S.grid && S.grid.mem) S.grid.mem.q = ''; }
+function memGridReset() { if (S.grid && S.grid.mem) { S.grid.mem.q = ''; S.grid.mem.page = 0; } }
 function openBacct(a) {
   openModal(bacctForm(a), () => {
     $('#modal [data-close]').onclick = closeModal;
