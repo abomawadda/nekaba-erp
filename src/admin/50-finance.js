@@ -121,7 +121,7 @@ function payReqsView() {
           <div><b>${esc(g.type_name)} — ${esc(g.person?.full_name || '')}</b> <small class="muted">(${esc(g.req_no)} · رقم وظيفي ${esc(g.person?.job_id || '—')})</small>
             <div class="muted">المستفيد: ${esc(g.subject_name || '')} (${esc(g.subject_relation || '')}) · الواقعة: ${dt(g.event_date)}${g.decision ? ' · قرار ' + esc(g.decision.decision_no) : ' · صرف لائحي'}</div></div>
           <div class="row" style="gap:8px">
-            <b style="font-size:16px;color:var(--brand)">${money(g.amount)} ج.م</b>
+            <b style="font-size:16px;color:var(--brand)">${money(g.amount)}</b>
             <button class="btn sm sec" data-grtprint="${g.id}">🖨️ الاستمارة</button>
             ${canChq ? `<button class="btn sm gold" data-grtissue="${g.id}">🧾 استخراج الشيك</button>` : ''}
           </div></div>`).join('')}
@@ -143,7 +143,7 @@ function payReqsView() {
             <span class="pill">${esc(r.purpose)}</span>
             <span class="pill ${r.decision ? 'ok' : ''}">${r.decision ? '⚖️ قرار ' + esc(r.decision.decision_no) : '📜 ' + esc(r.auth_basis)}</span>
             <span class="sp" style="flex:1"></span>
-            <b style="font-size:18px;color:var(--brand)">${money(r.amount)} ج.م</b>
+            <b style="font-size:18px;color:var(--brand)">${money(r.amount)}</b>
             ${stPill(r.status)}
           </div>
           <div style="margin-top:6px;font-size:15px"><b>المستفيد: ${esc(r.payee_name)}</b>${r.person?.job_id ? ` <small class="muted">(${esc(r.person.job_id)})</small>` : ''} — ${esc(r.description)}</div>
@@ -554,9 +554,9 @@ function duesReportHTML(d, recon) {
     refLbl: 'الحساب', refNo: '4101 — تحويلات النقابة العامة',
     title: 'بيان تحويلات النقابة العامة (حصة اللجنة من الاشتراكات)', sub: 'الأثر المالي من التحويلات الفعلية فقط — المرجع الاسترشادي غير محاسبي',
     body: edMoney(all, 'إجمالي التحويلات الواردة المسجّلة (حـ/ 4101)') + `<div class="ed-sec">التحويلات حسب السنة</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c">السنة</th><th class="c">عدد التحويلات</th><th class="n">المحوَّل فعلاً</th><th class="c">أعضاء النقابة العامة النشطون</th><th class="n">مرجع استرشادي (${numAr(sp.local)} ج)</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c">السنة</th><th class="c">عدد التحويلات</th><th class="n">المحوَّل فعلاً</th><th class="c">أعضاء النقابة العامة النشطون</th><th class="n">مرجع استرشادي (${numAr(sp.local)})</th></tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th class="n">${money(all)}</th><th colspan="2"></th></tr></tfoot></table>
-      <div class="ed-box" style="font-size:12px">الاشتراكات المستقطعة من المرتبات غير ثابتة شهرياً؛ المرجع (${numAr(sp.local)} ج × الأعضاء × الشهور) للاسترشاد والمتابعة مع النقابة العامة فقط ولا يُقيد محاسبياً.</div>`
+      <div class="ed-box" style="font-size:12px">الاشتراكات المستقطعة من المرتبات غير ثابتة شهرياً؛ المرجع (${numAr(sp.local)} × الأعضاء × الشهور) للاسترشاد والمتابعة مع النقابة العامة فقط ولا يُقيد محاسبياً.</div>`
   });
 }
 function openAdvancesReportHTML(items) {
@@ -576,7 +576,7 @@ function openAdvancesReportHTML(items) {
       [4, 'عُهد تجاوزت ٣٠ يوماً', `${numAr(over30)} عهدة`],
       [4, 'عُهد متقادمة (+٩٠ يوماً)', `${numAr(over90)} عهدة`],
     ]) + `<div class="ed-sec">بيان الشيكات وأصحاب العُهد وأعمارها الزمنية</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>تاريخ الصرف</th><th class="c">رقم الشيك</th><th>صاحب العهدة</th><th>الغرض والبيان</th><th class="c">العمر</th><th class="n">المبلغ (ج.م)</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>تاريخ الصرف</th><th class="c">رقم الشيك</th><th>صاحب العهدة</th><th>الغرض والبيان</th><th class="c">العمر</th><th class="n">المبلغ</th></tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><th colspan="6">الإجمالي العام للعُهد تحت التسوية</th><th class="n">${money(tot)}</th></tr></tfoot></table>`
   });
 }
@@ -598,7 +598,7 @@ function partyStatementHTML(x, items) {
       [5, 'العنوان', esc(x.address || '—')],
       [2, 'عدد المعاملات', numAr(list.length)],
     ]) + `<div class="ed-sec">سجل المعاملات والمدفوعات الزمنية</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>التاريخ</th><th class="c">المستند / الشيك</th><th>البيان التفصيلي</th><th class="c">الحالة</th><th class="n">المبلغ (ج.م)</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>التاريخ</th><th class="c">المستند / الشيك</th><th>البيان التفصيلي</th><th class="c">الحالة</th><th class="n">المبلغ</th></tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><th colspan="5">صافي الإجمالي المعتمد (مستبعداً الملغى)</th><th class="n">${money(validTot)}</th></tr></tfoot></table>`
   });
 }
@@ -635,12 +635,12 @@ function financialStatementsReportHTML(t = S.trial) {
     sub: `معدّة وفق النظام المحاسبي الموحد من واقع القيود المرحّلة عن الفترة من ${dt(t.from)} حتى ${dt(t.to)}`,
     status: ok ? 'ميزانية متوازنة ومطابقة ✓' : 'تحتاج مراجعة توازن', statusCls: ok ? 'ok' : 'bad',
     body: edMoney(astTot, 'إجمالي الميزانية العمومية (إجمالي الأصول = إجمالي الخصوم وصافي الأرصدة)') + edGrid([
-      [3, 'إجمالي الإيرادات المحققة', `<b>${money(revTot)} ج.م</b>`],
-      [3, 'إجمالي المصروفات والأعباء', `<b>${money(expTot)} ج.م</b>`],
-      [3, surplus >= 0 ? 'صافي فائض الفترة' : 'صافي عجز الفترة', `<b style="color:${surplus >= 0 ? '#166534' : '#991b1b'}">${money(Math.abs(surplus))} ج.م</b>`],
-      [3, 'نقدية بالبنك والخزينة (1101+1102)', `<b>${money(accVal('1101') + accVal('1102'))} ج.م</b>`],
+      [3, 'إجمالي الإيرادات المحققة', `<b>${money(revTot)}</b>`],
+      [3, 'إجمالي المصروفات والأعباء', `<b>${money(expTot)}</b>`],
+      [3, surplus >= 0 ? 'صافي فائض الفترة' : 'صافي عجز الفترة', `<b style="color:${surplus >= 0 ? '#166534' : '#991b1b'}">${money(Math.abs(surplus))}</b>`],
+      [3, 'نقدية بالبنك والخزينة (1101+1102)', `<b>${money(accVal('1101') + accVal('1102'))}</b>`],
     ]) + `<div class="ed-sec">أولاً: الحساب الختامي — قائمة الإيرادات والمصروفات (${dt(t.from)} ← ${dt(t.to)})</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الحساب / المجموعة المحاسبية</th><th class="n" style="width:140px">المبلغ (ج.م)</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الحساب / المجموعة المحاسبية</th><th class="n" style="width:140px">المبلغ</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
       <tbody>
         <tr style="background:#eee8f7;font-weight:800;color:#46256b"><td colspan="2">١. الإيرادات المحققة خلال الفترة</td><td class="n">${money(revTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(rev, revTot, 'لا توجد إيرادات مسجّلة في الفترة')}
@@ -649,7 +649,7 @@ function financialStatementsReportHTML(t = S.trial) {
       </tbody>
       <tfoot><tr><th colspan="2">${surplus >= 0 ? 'صافي فائض الإيرادات عن المصروفات المرحّل لقائمة المركز المالي' : 'صافي عجز الفترة المرحّل لقائمة المركز المالي'}</th><th class="n">${money(Math.abs(surplus))}</th><th class="c">${revTot > 0 ? pct(Math.abs(surplus), revTot) : '—'}</th></tr></tfoot></table>
       <div class="ed-sec">ثانياً: الميزانية العمومية (قائمة المركز المالي) كما في ${dt(t.to)}</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الأصول والخصوم وصافي الأرصدة والصناديق</th><th class="n" style="width:140px">الرصيد (ج.م)</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:76px">رقم الحساب</th><th>بيان الأصول والخصوم وصافي الأرصدة والصناديق</th><th class="n" style="width:140px">الرصيد</th><th class="c" style="width:72px">الوزن %</th></tr></thead>
       <tbody>
         <tr style="background:#eee8f7;font-weight:800;color:#46256b"><td colspan="2">أولاً: الأصول (النقدية بالصندوق والبنوك والعُهد والمدينون)</td><td class="n">${money(astTot)}</td><td class="c">١٠٠٪</td></tr>
         ${renderSec(ast, astTot, 'لا توجد أرصدة أصول')}
@@ -689,8 +689,8 @@ function trialBalanceReportHTML(t = S.trial) {
     sub: `شامل أرصدة أول المدة وحركة الفترة والأرصدة الختامية من ${dt(t.from)} إلى ${dt(t.to)}`,
     status: ok ? 'متوازن حسابياً ✓' : 'غير متوازن', statusCls: ok ? 'ok' : 'bad',
     body: edGrid([
-      [4, 'إجمالي حركة الفترة (مدين / دائن)', `<b>${money(mvDr)} / ${money(mvCr)} ج.م</b>`],
-      [4, 'إجمالي الأرصدة الختامية (مدين / دائن)', `<b>${money(clDr)} / ${money(clCr)} ج.م</b>`],
+      [4, 'إجمالي حركة الفترة (مدين / دائن)', `<b>${money(mvDr)} / ${money(mvCr)}</b>`],
+      [4, 'إجمالي الأرصدة الختامية (مدين / دائن)', `<b>${money(clDr)} / ${money(clCr)}</b>`],
       [4, 'حالة التوازن المحاسبي', ok ? '<b style="color:#166534">متوازن ومطابق تماماً ✓</b>' : '<b style="color:#991b1b">يوجد فرق يحتاج مراجعة</b>'],
     ]) + `<div class="ed-sec">جدول ميزان المراجعة التحليلي بالمجاميع والأرصدة</div>
       <table class="ed-tbl">
@@ -756,9 +756,9 @@ function budgetReportHTML(b = S.bud) {
     sub: 'تحليل الاعتمادات التقديرية ومعدلات التنفيذ الفعلي والوفورات والانحرافات المالية',
     status: `موازنة عام ${yr}`, statusCls: ex.at > ex.bt && ex.bt ? 'warn' : 'ok',
     body: edGrid([
-      [4, 'إجمالي الإيرادات (مقدّر / فعلي)', `${money(rv.bt)} / <b>${money(rv.at)} ج.م</b>`],
-      [4, 'إجمالي المصروفات (مقدّر / فعلي)', `${money(ex.bt)} / <b>${money(ex.at)} ج.م</b>`],
-      [4, 'صافي الفائض أو العجز (مقدّر / فعلي)', `${money(estSurplus)} / <b>${money(actSurplus)} ج.م</b>`],
+      [4, 'إجمالي الإيرادات (مقدّر / فعلي)', `${money(rv.bt)} / <b>${money(rv.at)}</b>`],
+      [4, 'إجمالي المصروفات (مقدّر / فعلي)', `${money(ex.bt)} / <b>${money(ex.at)}</b>`],
+      [4, 'صافي الفائض أو العجز (مقدّر / فعلي)', `${money(estSurplus)} / <b>${money(actSurplus)}</b>`],
     ]) + `<div class="ed-sec">أولاً: موازنة الإيرادات التقديرية والمحققة</div>${rv.tbl}
       <div class="ed-sec">ثانياً: موازنة المصروفات والاعتمادات والوفورات</div>${ex.tbl}
       <div class="ed-box gold"><b>ملاحظة رقابية:</b> تُقاس نسب التنفيذ الفعلي آلياً من واقع القيود المحاسبية المرحّلة حتى تاريخه، ولا يجوز تجاوز الاعتماد المقرر لأي بند إلا بقرار مسبّب من مجلس الإدارة.</div>`
@@ -783,21 +783,21 @@ function comprehensiveReportHTML() {
     status: yrLbl, statusCls: 'ok',
     body: edGrid([
       [3, 'إجمالي الأعضاء المسجّلين', `<b>${numAr(m.total)} عضو</b>`],
-      [3, 'إجمالي الإيرادات', `<b>${money(f.revenue)} ج.م</b>`],
-      [3, 'إجمالي المصروفات', `<b>${money(f.expense)} ج.م</b>`],
-      [3, 'رصيد البنك الدفتري الحالي', `<b>${money(f.bank)} ج.م</b>`],
-      [4, 'صافي الفائض / (العجز)', `<b>${money(+f.revenue - +f.expense)} ج.م</b>`],
-      [4, 'إجمالي المزايا الممنوحة للأعضاء', `<b>${money(b.total)} ج.م (${numAr(b.people)} مستفيد)</b>`],
-      [4, 'عُهد تحت التسوية حالياً', `<b>${money(f.custody)} ج.م</b>`],
+      [3, 'إجمالي الإيرادات', `<b>${money(f.revenue)}</b>`],
+      [3, 'إجمالي المصروفات', `<b>${money(f.expense)}</b>`],
+      [3, 'رصيد البنك الدفتري الحالي', `<b>${money(f.bank)}</b>`],
+      [4, 'صافي الفائض / (العجز)', `<b>${money(+f.revenue - +f.expense)}</b>`],
+      [4, 'إجمالي المزايا الممنوحة للأعضاء', `<b>${money(b.total)} (${numAr(b.people)} مستفيد)</b>`],
+      [4, 'عُهد تحت التسوية حالياً', `<b>${money(f.custody)}</b>`],
     ]) + `<div class="ed-sec">أولاً: هيكل العضوية حسب التنظيم النقابي والحالة</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <table class="ed-tbl"><thead><tr><th>التنظيم النقابي</th><th class="n">العدد</th></tr></thead><tbody>${orgRows}</tbody></table>
         <table class="ed-tbl"><thead><tr><th>حالة العضوية</th><th class="n">العدد</th></tr></thead><tbody>${memRows}</tbody></table>
       </div>
       <div class="ed-sec">ثانياً: بيان الإيرادات والمصروفات حسب الحساب</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:68px">الكود</th><th>اسم الحساب</th><th class="c" style="width:90px">النوع</th><th class="n">المبلغ (ج.م)</th></tr></thead><tbody>${accRows}</tbody></table>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:68px">الكود</th><th>اسم الحساب</th><th class="c" style="width:90px">النوع</th><th class="n">المبلغ</th></tr></thead><tbody>${accRows}</tbody></table>
       <div class="ed-sec">ثالثاً: المزايا والمنح والخدمات الاجتماعية</div>
-      <table class="ed-tbl"><thead><tr><th>بند الميزة / المنحة</th><th class="c">عدد المستفيدين</th><th class="n">الإجمالي (ج.م)</th></tr></thead><tbody>${benRows}</tbody></table>
+      <table class="ed-tbl"><thead><tr><th>بند الميزة / المنحة</th><th class="c">عدد المستفيدين</th><th class="n">الإجمالي</th></tr></thead><tbody>${benRows}</tbody></table>
       <div class="ed-sec">رابعاً: الأنشطة والرحلات والفعاليات (${numAr((r.activities || []).length)})</div>
       <table class="ed-tbl"><thead><tr><th>اسم النشاط</th><th class="c">التاريخ</th><th class="c">المشاركون</th><th class="n">المحصّل</th><th class="n">دعم النقابة</th></tr></thead><tbody>${actRows}</tbody></table>`
   });
@@ -819,20 +819,20 @@ function annualReportHTML(A = S.annual) {
     status: `عام ${y}`, statusCls: 'ok',
     body: edGrid([
       [3, 'أعضاء النقابة العامة', `<b>${numAr(g.total)} عضو</b> <small>(جمعية عمومية: ${numAr((g.ga && g.ga.total) || 0)})</small>`],
-      [3, 'إجمالي الإيرادات السنوية', `<b>${money(f.revenue)} ج.م</b>`],
-      [3, 'إجمالي المصروفات السنوية', `<b>${money(f.expense)} ج.م</b>`],
-      [3, surplus >= 0 ? 'فائض العام' : 'عجز العام', `<b>${money(Math.abs(surplus))} ج.م</b>`],
-      [4, 'رصيد البنك الدفتري الحالي', `<b>${money(f.bank)} ج.م</b>`],
-      [4, 'العُهد المفتوحة تحت التسوية', `<b>${money(f.custody)} ج.م</b>`],
-      [4, 'إجمالي المزايا والمنح للأعضاء', `<b>${money(b.total)} ج.م (${numAr(b.beneficiaries || b.people || 0)} مستفيد)</b>`],
+      [3, 'إجمالي الإيرادات السنوية', `<b>${money(f.revenue)}</b>`],
+      [3, 'إجمالي المصروفات السنوية', `<b>${money(f.expense)}</b>`],
+      [3, surplus >= 0 ? 'فائض العام' : 'عجز العام', `<b>${money(Math.abs(surplus))}</b>`],
+      [4, 'رصيد البنك الدفتري الحالي', `<b>${money(f.bank)}</b>`],
+      [4, 'العُهد المفتوحة تحت التسوية', `<b>${money(f.custody)}</b>`],
+      [4, 'إجمالي المزايا والمنح للأعضاء', `<b>${money(b.total)} (${numAr(b.beneficiaries || b.people || 0)} مستفيد)</b>`],
     ]) + `<div class="ed-sec">أولاً: العضوية — النقابة العامة والجمعية العمومية</div>
       ${annualMembershipHTML(A)}
       <div class="ed-sec">ثانياً: نشاط مجلس الإدارة والاجتماعات والقرارات (${numAr(meets.length)} جلسة · ${numAr(decs.length)} قرار)</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>عنوان الجلسة</th><th class="c">التاريخ</th><th class="c">الحضور</th><th class="c">القرارات</th></tr></thead><tbody>${meetRows}</tbody></table>
       <div class="ed-sec">ثالثاً: ملخص الحساب الختامي للإيرادات والمصروفات</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:68px">الكود</th><th>الحساب</th><th class="c" style="width:90px">الطبيعة</th><th class="n">المبلغ (ج.م)</th></tr></thead><tbody>${accRows}</tbody></table>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:68px">الكود</th><th>الحساب</th><th class="c" style="width:90px">الطبيعة</th><th class="n">المبلغ</th></tr></thead><tbody>${accRows}</tbody></table>
       <div class="ed-sec">رابعاً: المزايا والمنح والخدمات الاجتماعية المؤداة للأعضاء</div>
-      <table class="ed-tbl"><thead><tr><th>بند الخدمة / الميزة</th><th class="c">عدد المستفيدين</th><th class="n">الإجمالي (ج.م)</th></tr></thead><tbody>${benRows}</tbody></table>`
+      <table class="ed-tbl"><thead><tr><th>بند الخدمة / الميزة</th><th class="c">عدد المستفيدين</th><th class="n">الإجمالي</th></tr></thead><tbody>${benRows}</tbody></table>`
   });
 }
 
@@ -911,12 +911,12 @@ function settlementReportHTML(st) {
   let dispTxt = 'تسوية متوازنة بالكامل (المتاح يساوي المنصرف الفعلي — رصيد متبقي صفر)';
   if (unspent > 0.005) {
     if (ret > 0.005) {
-      dispTxt = `توريد ورد مبلغ (${money(ret)} ج.م) بطريقة (${esc(st.return_mode || 'رد نقدي للخزينة')})` + (Math.abs(rem) > 0.005 ? ` · ومتبقي (${money(rem)} ج.م)` : ' — رصيد العهدة مقفل بالكامل ✓');
+      dispTxt = `توريد ورد مبلغ (${money(ret)}) بطريقة (${esc(st.return_mode || 'رد نقدي للخزينة')})` + (Math.abs(rem) > 0.005 ? ` · ومتبقي (${money(rem)})` : ' — رصيد العهدة مقفل بالكامل ✓');
     } else if (st.return_mode === 'ترحيل' || rem > 0.005) {
-      dispTxt = `ترحيل الفائض المتبقي وقدره (${money(unspent)} ج.م) كرصيد مرحّل للعهدة التالية لنفس صاحب العهدة` + (st.carried_to_info ? ` (استُخدم في تسوية شيك ${esc(st.carried_to_info.cheque_no || '')} بتاريخ ${dt(st.carried_to_info.settle_date)})` : ' (جاهز للترحيل الآلي)');
+      dispTxt = `ترحيل الفائض المتبقي وقدره (${money(unspent)}) كرصيد مرحّل للعهدة التالية لنفس صاحب العهدة` + (st.carried_to_info ? ` (استُخدم في تسوية شيك ${esc(st.carried_to_info.cheque_no || '')} بتاريخ ${dt(st.carried_to_info.settle_date)})` : ' (جاهز للترحيل الآلي)');
     }
   } else if (unspent < -0.005) {
-    dispTxt = `زيادة منصرف عن المتاح بمبلغ (${money(Math.abs(unspent))} ج.م) — ${st.decision ? 'معتمدة بقرار رقم ' + esc(st.decision.decision_no) : 'تُعالج وفق الاعتماد المالي'}`;
+    dispTxt = `زيادة منصرف عن المتاح بمبلغ (${money(Math.abs(unspent))}) — ${st.decision ? 'معتمدة بقرار رقم ' + esc(st.decision.decision_no) : 'تُعالج وفق الاعتماد المالي'}`;
   }
 
   return erpDoc({
@@ -941,10 +941,10 @@ function settlementReportHTML(st) {
         </div>
       </div>
       <div class="ed-kpi4">
-        <div class="ed-kpi"><small>${isGrp ? 'إجمالي الشيكات المجمّعة' : 'قيمة شيك العهدة'}</small><b>${money(adv)} ج.م</b></div>
-        <div class="ed-kpi amber"><small>رصيد مرحّل من قبل${subs ? ' + اشتراكات' : ''}</small><b>${money(prev + subs)} ج.م</b></div>
-        <div class="ed-kpi green"><small>إجمالي ميزانية التسوية</small><b>${money(avail)} ج.م</b></div>
-        <div class="ed-kpi rose"><small>المنصرف الفعلي بالفواتير</small><b>${money(spent)} ج.م</b></div>
+        <div class="ed-kpi"><small>${isGrp ? 'إجمالي الشيكات المجمّعة' : 'قيمة شيك العهدة'}</small><b>${money(adv)}</b></div>
+        <div class="ed-kpi amber"><small>رصيد مرحّل من قبل${subs ? ' + اشتراكات' : ''}</small><b>${money(prev + subs)}</b></div>
+        <div class="ed-kpi green"><small>إجمالي ميزانية التسوية</small><b>${money(avail)}</b></div>
+        <div class="ed-kpi rose"><small>المنصرف الفعلي بالفواتير</small><b>${money(spent)}</b></div>
       </div>`
     + edGrid([
       [4, 'رقم قيد اليومية المرحّل', st.entry_no ? `<span class="dt"><b>${esc(st.entry_no)}</b></span>` : 'مسودة (قبل الترحيل)'],
@@ -953,13 +953,13 @@ function settlementReportHTML(st) {
     ])
     + `<div class="ed-sec">أولاً: تفاصيل الشيكات ${isGrp ? 'المجمّعة' : 'المسوّاة'} (${numAr(chqs.length)} شيك)</div>
       <table class="ed-tbl">
-        <thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:105px">رقم الشيك</th><th class="c" style="width:95px">تاريخ الإصدار</th><th>الغرض والبيان عند الصرف</th><th class="c" style="width:155px">حالة الشيك</th><th class="n" style="width:100px">المبلغ (ج.م)</th></tr></thead>
+        <thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:105px">رقم الشيك</th><th class="c" style="width:95px">تاريخ الإصدار</th><th>الغرض والبيان عند الصرف</th><th class="c" style="width:155px">حالة الشيك</th><th class="n" style="width:100px">المبلغ</th></tr></thead>
         <tbody>${chqRows}</tbody>
         <tfoot><tr><th colspan="5">إجمالي قيمة الشيكات المشمولة في التسوية (حـ/ 1103 عُهد تحت التسوية)</th><th class="n">${money(adv)}</th></tr></tfoot>
       </table>`
     + `<div class="ed-sec">ثانياً: بيان الفواتير والمصروفات المدرجة (${numAr(lines.length)} بند)</div>
       <table class="ed-tbl">
-        <thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:76px">التاريخ</th><th style="width:165px">التصنيف المحاسبي</th><th>البيان والملاحظات والمستفيدون</th><th class="n" style="width:96px">المبلغ (ج.م)</th></tr></thead>
+        <thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:76px">التاريخ</th><th style="width:165px">التصنيف المحاسبي</th><th>البيان والملاحظات والمستفيدون</th><th class="n" style="width:96px">المبلغ</th></tr></thead>
         <tbody>${lineRows}</tbody>
         <tfoot><tr><th colspan="4">إجمالي مبلغ الفواتير والمصروفات الفعلية المعتمدة</th><th class="n">${money(spent)}</th></tr></tfoot>
       </table>`
@@ -969,16 +969,16 @@ function settlementReportHTML(st) {
     + `<div class="ed-sec">${byAcc.length > 1 ? 'رابعاً' : 'ثالثاً'}: الموقف المالي النهائي للسلفة وبيان المبالغ المتبقية</div>
       <table class="ed-tbl">
         <tbody>
-          <tr><td>(+) إجمالي الشيكات المنصرفة كعهدة</td><td class="n" style="width:160px"><b>${money(adv)} ج.م</b></td></tr>
-          ${prev ? `<tr><td>(+) رصيد فائض مرحّل من عهدة سابقة${st.carried_from_info ? ` (شيك رقم ${esc(st.carried_from_info.cheque_no || '—')} بتاريخ ${dt(st.carried_from_info.settle_date)})` : ''}</td><td class="n"><b>${money(prev)} ج.م</b></td></tr>` : ''}
-          ${subs ? `<tr><td>(+) اشتراكات وتحصيلات نقدية مضافة على العهدة (حـ/ 4201)</td><td class="n"><b>${money(subs)} ج.م</b></td></tr>` : ''}
-          <tr style="background:#ecfdf5;font-weight:800"><td>(=) إجمالي ميزانية التسوية المتاحة تحت يد صاحب العهدة</td><td class="n ed-in">${money(avail)} ج.م</td></tr>
-          <tr><td>(−) يُخصم: إجمالي المصروفات الفعلية المسوّاة بالمستندات</td><td class="n ed-out">${money(spent)} ج.م</td></tr>
-          <tr style="background:#fffbeb;font-weight:800"><td>(=) الفائض / الرصيد قبل التوريد أو الترحيل</td><td class="n">${money(unspent)} ج.م</td></tr>
-          ${ret ? `<tr><td>(−) المبلغ المورّد / المردود فعلياً (${esc(st.return_mode || 'رد نقدي')})</td><td class="n">${money(ret)} ج.م</td></tr>` : ''}
+          <tr><td>(+) إجمالي الشيكات المنصرفة كعهدة</td><td class="n" style="width:160px"><b>${money(adv)}</b></td></tr>
+          ${prev ? `<tr><td>(+) رصيد فائض مرحّل من عهدة سابقة${st.carried_from_info ? ` (شيك رقم ${esc(st.carried_from_info.cheque_no || '—')} بتاريخ ${dt(st.carried_from_info.settle_date)})` : ''}</td><td class="n"><b>${money(prev)}</b></td></tr>` : ''}
+          ${subs ? `<tr><td>(+) اشتراكات وتحصيلات نقدية مضافة على العهدة (حـ/ 4201)</td><td class="n"><b>${money(subs)}</b></td></tr>` : ''}
+          <tr style="background:#ecfdf5;font-weight:800"><td>(=) إجمالي ميزانية التسوية المتاحة تحت يد صاحب العهدة</td><td class="n ed-in">${money(avail)}</td></tr>
+          <tr><td>(−) يُخصم: إجمالي المصروفات الفعلية المسوّاة بالمستندات</td><td class="n ed-out">${money(spent)}</td></tr>
+          <tr style="background:#fffbeb;font-weight:800"><td>(=) الفائض / الرصيد قبل التوريد أو الترحيل</td><td class="n">${money(unspent)}</td></tr>
+          ${ret ? `<tr><td>(−) المبلغ المورّد / المردود فعلياً (${esc(st.return_mode || 'رد نقدي')})</td><td class="n">${money(ret)}</td></tr>` : ''}
         </tbody>
         <tfoot>
-          <tr><th>صافي الرصيد المتبقي بذمة صاحب العهدة بعد التسوية</th><th class="n">${money(rem)} ج.م</th></tr>
+          <tr><th>صافي الرصيد المتبقي بذمة صاحب العهدة بعد التسوية</th><th class="n">${money(rem)}</th></tr>
         </tfoot>
       </table>
       <div class="ed-box gold"><b>بيان معالجة الرصيد وإخلاء الطرف:</b> ${dispTxt}. وقد روجعت كافة الفواتير والمستندات المؤيدة للصرف وأُرفقت بأصل ملف التسوية.</div>`
@@ -1068,18 +1068,18 @@ function operationsAndChequesReportHTML(rep) {
     status: `${numAr((rep.operations || []).length)} عملية · ${numAr(cs.total_count || 0)} شيك`, statusCls: 'ok',
     body: `<div class="ed-open-bar">
         <span>الرصيد الافتتاحي للفترة (في ${dt(rep.from)}):</span>
-        <b>${money(rep.opening)} ج.م</b>
+        <b>${money(rep.opening)}</b>
       </div>
       <div class="ed-kpi4">
-        <div class="ed-kpi"><small>رصيد أول المدة</small><b>${money(rep.opening)} ج.م</b></div>
-        <div class="ed-kpi green"><small>إجمالي الوارد والإيداعات (+)</small><b>+ ${money(rep.total_debit)} ج.م</b></div>
-        <div class="ed-kpi rose"><small>إجمالي المنصرف والشيكات (−)</small><b>− ${money(rep.total_credit)} ج.م</b></div>
-        <div class="ed-kpi amber"><small>الرصيد الدفتري الختامي</small><b>${money(rep.closing)} ج.م</b></div>
+        <div class="ed-kpi"><small>رصيد أول المدة</small><b>${money(rep.opening)}</b></div>
+        <div class="ed-kpi green"><small>إجمالي الوارد والإيداعات (+)</small><b>+ ${money(rep.total_debit)}</b></div>
+        <div class="ed-kpi rose"><small>إجمالي المنصرف والشيكات (−)</small><b>− ${money(rep.total_credit)}</b></div>
+        <div class="ed-kpi amber"><small>الرصيد الدفتري الختامي</small><b>${money(rep.closing)}</b></div>
       </div>`
     + edGrid([
-      [4, 'شيكات صادرة لم تُصرف من البنك حتى تاريخه', `<b>${money(rep.uncleared_cheques_total)} ج.م (${numAr(rep.uncleared_cheques_count)} شيك)</b>`],
-      [4, 'إيداعات بالطريق لم تظهر بالبنك', `<b>${money(rep.uncleared_deposits_total)} ج.م</b>`],
-      [4, 'الرصيد المتوقع بكشف البنك', `<b>${money(rep.expected_bank_balance)} ج.م</b>`],
+      [4, 'شيكات صادرة لم تُصرف من البنك حتى تاريخه', `<b>${money(rep.uncleared_cheques_total)} (${numAr(rep.uncleared_cheques_count)} شيك)</b>`],
+      [4, 'إيداعات بالطريق لم تظهر بالبنك', `<b>${money(rep.uncleared_deposits_total)}</b>`],
+      [4, 'الرصيد المتوقع بكشف البنك', `<b>${money(rep.expected_bank_balance)}</b>`],
     ])
     + `<div class="ed-sec">أولاً: كشف حساب العمليات المالية التفصيلي بالرصيد المتحرك (${numAr((rep.operations || []).length)} حركة)</div>
       <table class="ed-tbl ed-ops" style="table-layout:fixed;width:100%">
@@ -1105,7 +1105,7 @@ function operationsAndChequesReportHTML(rep) {
           <tr><th colspan="7">إجمالي الحركة والرصيد الختامي في ${dt(rep.to)}</th><th class="n ed-in">${money(rep.total_debit)}</th><th class="n ed-out">${money(rep.total_credit)}</th><th class="n ed-bal">${money(rep.closing)}</th></tr>
         </tfoot>
       </table>`
-    + `<div class="ed-sec">ثانياً: سجل الشيكات البنكية الصادرة خلال الفترة (${numAr(cs.total_count || 0)} شيك — الصحيح منها ${numAr(cs.valid_count || 0)} بقيمة ${money(cs.valid_amount)} ج.م)</div>
+    + `<div class="ed-sec">ثانياً: سجل الشيكات البنكية الصادرة خلال الفترة (${numAr(cs.total_count || 0)} شيك — الصحيح منها ${numAr(cs.valid_count || 0)} بقيمة ${money(cs.valid_amount)})</div>
       <table class="ed-tbl">
         <thead>
           <tr>
@@ -1116,7 +1116,7 @@ function operationsAndChequesReportHTML(rep) {
             <th>الاسم</th>
             <th>الغرض والحساب</th>
             <th class="c" style="width:90px">الحالة</th>
-            <th class="n" style="width:84px">المبلغ (ج.م)</th>
+            <th class="n" style="width:84px">المبلغ</th>
           </tr>
         </thead>
         <tbody>${chqRows}</tbody>
@@ -1157,7 +1157,7 @@ function chqBookReportHTML(b, allCheques) {
     status: b.status, statusCls: b.status === 'نشط' ? 'ok' : 'warn',
     body: `<div class="ed-kpi4">
         <div class="ed-kpi"><small>إجمالي أوراق الدفتر</small><b>${numAr(b.size)} ورقة</b></div>
-        <div class="ed-kpi green"><small>شيكات صحيحة (${numAr(validChqs.length)})</small><b>${money(validTot)} ج.م</b></div>
+        <div class="ed-kpi green"><small>شيكات صحيحة (${numAr(validChqs.length)})</small><b>${money(validTot)}</b></div>
         <div class="ed-kpi rose"><small>شيك ملغى (${numAr(b.voided)}) · تالفة (${numAr(b.spoiled_t ?? b.spoiled)}) · ملغاة (${numAr(b.cancelled || 0)})</small><b>${numAr((+b.voided || 0) + (+b.spoiled || 0))} ورقة</b></div>
         <div class="ed-kpi amber"><small>أوراق متبقية بالدفتر</small><b>${numAr(b.remaining)} ورقة</b></div>
       </div>`
@@ -1170,7 +1170,7 @@ function chqBookReportHTML(b, allCheques) {
           <th style="width:27%">اسم المستفيد</th>
           <th style="width:23%">الغرض والبيان</th>
           <th class="c" style="width:14%">تاريخ الصرف</th>
-          <th class="n" style="width:10%">المبلغ (ج.م)</th>
+          <th class="n" style="width:10%">المبلغ</th>
         </tr></thead>
         <tbody>${rows}</tbody>
         <tfoot><tr><th colspan="6">إجمالي الشيكات الصحيحة الصادرة من هذا الدفتر (${numAr(validChqs.length)} شيك)</th><th class="n">${money(validTot)}</th></tr></tfoot>
@@ -1213,7 +1213,7 @@ function allChqBooksReportHTML(books, allCheques) {
         <div class="ed-kpi"><small>إجمالي الأوراق المستلمة</small><b>${numAr(tSize)} ورقة</b></div>
         <div class="ed-kpi green"><small>إجمالي الشيكات الصحيحة</small><b>${numAr(tValid)} شيك</b></div>
         <div class="ed-kpi rose"><small>ملغى (${numAr(tVoid)}) · تالف (${numAr(tSpoil)})</small><b>${numAr(tVoid + tSpoil)} ورقة</b></div>
-        <div class="ed-kpi amber"><small>متبقي (${numAr(tRem)}) · معلّق (${numAr(tOut)})</small><b>${money(tOutAmt)} ج.م</b></div>
+        <div class="ed-kpi amber"><small>متبقي (${numAr(tRem)}) · معلّق (${numAr(tOut)})</small><b>${money(tOutAmt)}</b></div>
       </div>
       <div class="ed-sec">جدول جرد دفاتر الشيكات (${numAr(list.length)} دفتر)</div>
       <table class="ed-tbl">
@@ -1392,13 +1392,13 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
       ? `كشف متابعة سداد المتأخرات المالية للمشتركين — ${esc(a.title)}`
       : `الكشف الشامل لحجز الرحلة والمشتركين والتحصيل المالي — ${esc(a.title)}`,
     sub: `الوجهة: ${esc(a.location || '—')} · الفترة: ${dt(a.start_date)}${a.end_date && a.end_date !== a.start_date ? ' ← ' + dt(a.end_date) : ''} · المشرفون: ${sups}`,
-    status: totRest > 0.01 ? `متبقي للتحصيل ${money(totRest)} ج.م` : 'مكتمل التحصيل ✓',
+    status: totRest > 0.01 ? `متبقي للتحصيل ${money(totRest)}` : 'مكتمل التحصيل ✓',
     statusCls: totRest > 0.01 ? 'warn' : 'ok',
     body: edMoney(mode === 'unpaid' ? totRest : (totPaid > 0 ? totPaid : totDirect), mode === 'unpaid' ? 'إجمالي المبالغ المتبقية المطلوب تحصيلها قبل الرحلة' : (totPaid > 0 ? 'إجمالي الاشتراكات المحصّلة فعلياً بإيصالات رسمية' : 'إجمالي المبالغ المحصّلة من الأعضاء (خارج الصندوق — بدون ترحيل للخزينة)')) + edGrid([
       [3, 'السعة / المقاعد المحجوزة', `${numAr(a.capacity)} / <b>${numAr(sum?.used ?? sum?.seats_used ?? confirmed.reduce((x, b) => x + (b.people || []).length, 0) + invs.length + gstN)} مقعد</b>`],
-      [3, 'إجمالي الاشتراكات المطلوبة', `<b>${money(totReq)} ج.م</b>`],
-      [3, totDirect > 0 ? 'تحصيل مباشر (خارج الصندوق)' : 'المحصّل الفعلي / المتبقي', totDirect > 0 ? `<b style="color:#166534">${money(totDirect)} ج.م</b>` : `<b style="color:#166534">${money(totPaid)}</b> / <b style="color:#b91c1c">${money(totRest)}</b>`],
-      [3, 'إجمالي دعم اللجنة النقابية', `<b>${money(totSub)} ج.م</b>`],
+      [3, 'إجمالي الاشتراكات المطلوبة', `<b>${money(totReq)}</b>`],
+      [3, totDirect > 0 ? 'تحصيل مباشر (خارج الصندوق)' : 'المحصّل الفعلي / المتبقي', totDirect > 0 ? `<b style="color:#166534">${money(totDirect)}</b>` : `<b style="color:#166534">${money(totPaid)}</b> / <b style="color:#b91c1c">${money(totRest)}</b>`],
+      [3, 'إجمالي دعم اللجنة النقابية', `<b>${money(totSub)}</b>`],
     ]) + `<div class="ed-sec">${mode === 'unpaid' ? 'بيان الحجوزات التي عليها مبالغ متبقية للسداد' : 'أولاً: كشف الحجوزات والمشتركين والموقف المالي وأرقام الإيصالات'} (${numAr(list.length)} حجز)</div>
       <table class="ed-tbl tp-tbl">
         <thead>
@@ -1445,17 +1445,17 @@ function bankReconReportHTML(r = S.recon) {
     statusCls: diff != null && Math.abs(diff) < 0.01 ? 'ok' : 'warn',
     body: edMoney(r.adjusted, 'الرصيد المعدّل المتوقع بكشف حساب البنك') + `<div class="ed-sec">أولاً: معادلة التسوية والمطابقة البنكية</div>
       <table class="ed-tbl"><tbody>
-        <tr><td>الرصيد الدفتري لحساب البنك بالدفاتر المحاسبية (حـ/ 1102) في ${dt(r.date)}</td><td class="n" style="width:165px"><b>${money(r.book_balance)} ج.م</b></td></tr>
-        <tr><td>(+) يُضاف: شيكات صادرة للمستفيدين ولم تُقدّم للصرف بالبنك بعد (${numAr((r.cheques || []).length)} شيك)</td><td class="n">+ ${money(r.outstanding_cheques)} ج.م</td></tr>
-        <tr><td>(−) يُخصم: إيداعات وتحصيلات بالطريق لم تظهر بكشف البنك بعد (${numAr((r.deposits || []).length)} إيصال)</td><td class="n">− ${money(r.deposits_in_transit)} ج.م</td></tr>
-        <tr style="background:#f3eefa;font-weight:800"><td>(=) الرصيد المتوقع ظهوره في كشف حساب البنك</td><td class="n">${money(r.adjusted)} ج.م</td></tr>
-        ${r.stmt_balance != null ? `<tr><td>الرصيد الفعلي الوارد في كشف حساب البنك المرفق</td><td class="n"><b>${money(r.stmt_balance)} ج.م</b></td></tr>
-        <tr style="background:${Math.abs(diff) < 0.01 ? '#f0fdf4' : '#fef2f2'};font-weight:800"><td>الفرق بين الكشف البنكي والرصيد المعدّل</td><td class="n">${money(diff)} ج.م</td></tr>` : ''}
+        <tr><td>الرصيد الدفتري لحساب البنك بالدفاتر المحاسبية (حـ/ 1102) في ${dt(r.date)}</td><td class="n" style="width:165px"><b>${money(r.book_balance)}</b></td></tr>
+        <tr><td>(+) يُضاف: شيكات صادرة للمستفيدين ولم تُقدّم للصرف بالبنك بعد (${numAr((r.cheques || []).length)} شيك)</td><td class="n">+ ${money(r.outstanding_cheques)}</td></tr>
+        <tr><td>(−) يُخصم: إيداعات وتحصيلات بالطريق لم تظهر بكشف البنك بعد (${numAr((r.deposits || []).length)} إيصال)</td><td class="n">− ${money(r.deposits_in_transit)}</td></tr>
+        <tr style="background:#f3eefa;font-weight:800"><td>(=) الرصيد المتوقع ظهوره في كشف حساب البنك</td><td class="n">${money(r.adjusted)}</td></tr>
+        ${r.stmt_balance != null ? `<tr><td>الرصيد الفعلي الوارد في كشف حساب البنك المرفق</td><td class="n"><b>${money(r.stmt_balance)}</b></td></tr>
+        <tr style="background:${Math.abs(diff) < 0.01 ? '#f0fdf4' : '#fef2f2'};font-weight:800"><td>الفرق بين الكشف البنكي والرصيد المعدّل</td><td class="n">${money(diff)}</td></tr>` : ''}
       </tbody></table>
       <div class="ed-sec">ثانياً: بيان الشيكات الصادرة ولم تُصرف من البنك حتى ${dt(r.date)}</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th class="c">تاريخ الإصدار</th><th class="c">رقم الشيك</th><th>اسم المستفيد</th><th class="c">الحالة</th><th class="n">المبلغ (ج.م)</th></tr></thead><tbody>${chqRows}</tbody></table>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th class="c">تاريخ الإصدار</th><th class="c">رقم الشيك</th><th>اسم المستفيد</th><th class="c">الحالة</th><th class="n">المبلغ</th></tr></thead><tbody>${chqRows}</tbody></table>
       <div class="ed-sec">ثالثاً: بيان الإيداعات بالطريق التي لم تظهر بالكشف البنكي</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th class="c">تاريخ الإيصال</th><th class="c">رقم الإيصال</th><th>البيان والجهة</th><th class="n">المبلغ (ج.م)</th></tr></thead><tbody>${depRows}</tbody></table>`
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th class="c">تاريخ الإيصال</th><th class="c">رقم الإيصال</th><th>البيان والجهة</th><th class="n">المبلغ</th></tr></thead><tbody>${depRows}</tbody></table>`
   });
 }
 function decisionsExecReportHTML(items = S.decisions, sm = S.decSummary) {
@@ -1480,8 +1480,8 @@ function decisionsExecReportHTML(items = S.decisions, sm = S.decSummary) {
     body: edGrid([
       [3, 'إجمالي القرارات المسجّلة', `<b>${numAr(s.total || list.length)} قرار</b>`],
       [3, 'تم التنفيذ / جارٍ التنفيذ', `<b style="color:#166534">${numAr(s.done || 0)}</b> / <b>${numAr(s.doing || 0)}</b>`],
-      [3, 'إجمالي السقوف المعتمدة', `<b>${money(totCeiling)} ج.م</b>`],
-      [3, 'إجمالي المنصرف الفعلي عليها', `<b>${money(totSpent)} ج.م</b>`],
+      [3, 'إجمالي السقوف المعتمدة', `<b>${money(totCeiling)}</b>`],
+      [3, 'إجمالي المنصرف الفعلي عليها', `<b>${money(totSpent)}</b>`],
     ]) + `<div class="ed-sec">سجل القرارات وموقف التنفيذ والصرف المالي</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:74px">رقم القرار</th><th class="c" style="width:76px">تاريخ الجلسة</th><th class="c" style="width:76px">التصنيف</th><th>نص القرار والتكليف</th><th class="c" style="width:78px">التنفيذ</th><th class="n" style="width:84px">السقف المعتمد</th><th class="n" style="width:84px">المنصرف الفعلي</th></tr></thead>
       <tbody>${rows}</tbody><tfoot><tr><th colspan="6">الإجمالي العام للاعتمادات والمنصرف</th><th class="n">${money(totCeiling)}</th><th class="n">${money(totSpent)}</th></tr></tfoot></table>`
@@ -1511,11 +1511,11 @@ function grantsRegisterReportHTML(items = S.grtList) {
     sub: 'حصر شامل لطلبات المنح الاجتماعية المنصرفة والمعتمدة وقيد المراجعة وأرقام شيكات الصرف',
     status: `${numAr(paid.length)} منحة مصروفة`, statusCls: 'ok',
     body: edMoney(totPaid, 'إجمالي قيمة المنح الاجتماعية المنصرفة بشيكات بنكية') + edGrid([
-      [4, 'منح مصروفة فعلياً', `<b>${numAr(paid.length)} منحة (${money(totPaid)} ج.م)</b>`],
-      [4, 'منح معتمدة بانتظار الشيك', `<b>${numAr(approved.length)} منحة (${money(totApp)} ج.م)</b>`],
+      [4, 'منح مصروفة فعلياً', `<b>${numAr(paid.length)} منحة (${money(totPaid)})</b>`],
+      [4, 'منح معتمدة بانتظار الشيك', `<b>${numAr(approved.length)} منحة (${money(totApp)})</b>`],
       [4, 'طلبات قيد الاستيفاء والمراجعة', `<b>${numAr(list.filter(g => ['مقدَّم', 'تحت المراجعة'].includes(g.status)).length)} طلب</b>`],
     ]) + `<div class="ed-sec">أولاً: الملخص الإحصائي للمنح المنصرفة حسب النوع</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>نوع المنحة الاجتماعية</th><th class="c" style="width:120px">العدد المنصرف</th><th class="n" style="width:150px">إجمالي المنصرف (ج.م)</th></tr></thead><tbody>${sumRows}</tbody></table>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>نوع المنحة الاجتماعية</th><th class="c" style="width:120px">العدد المنصرف</th><th class="n" style="width:150px">إجمالي المنصرف</th></tr></thead><tbody>${sumRows}</tbody></table>
       <div class="ed-sec">ثانياً: السجل التفصيلي لطلبات المنح الاجتماعية (${numAr(list.length)} طلب)</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:94px">رقم الطلب</th><th>اسم العضو</th><th>نوع المنحة والصلة</th><th class="c" style="width:76px">تاريخ الواقعة</th><th class="c" style="width:72px">الحالة</th><th class="c" style="width:86px">رقم الشيك</th><th class="n" style="width:88px">المبلغ</th></tr></thead><tbody>${rows}</tbody></table>`
   });
@@ -1533,12 +1533,12 @@ function benefitsSummaryReportHTML(r = S.benRep) {
     status: `${numAr(r.beneficiaries || 0)} عضو مستفيد`, statusCls: 'ok',
     body: edMoney(r.total, `إجمالي قيمة المزايا والمنح والدعم المقدّم للأعضاء (${esc(yrLbl)})`) + edGrid([
       [4, 'إجمالي عدد المستفيدين', `<b>${numAr(r.beneficiaries || 0)} عضو</b>`],
-      [4, 'متوسط نصيب المستفيد', `<b>${money((+r.total || 0) / Math.max(1, +r.beneficiaries || 1))} ج.م</b>`],
+      [4, 'متوسط نصيب المستفيد', `<b>${money((+r.total || 0) / Math.max(1, +r.beneficiaries || 1))}</b>`],
       [4, 'النطاق الزمني للتقرير', `<b>${esc(yrLbl)}</b>`],
     ]) + `<div class="ed-sec">أولاً: توزيع المزايا والدعم حسب البند ونوع الخدمة</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>بند الميزة / الخدمة</th><th class="c">التصنيف</th><th class="c">عدد المستفيدين</th><th class="n">إجمالي القيمة (ج.م)</th></tr></thead><tbody>${catRows}</tbody></table>
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>بند الميزة / الخدمة</th><th class="c">التصنيف</th><th class="c">عدد المستفيدين</th><th class="n">إجمالي القيمة</th></tr></thead><tbody>${catRows}</tbody></table>
       <div class="ed-sec">ثانياً: بيان الإفصاح والشفافية لما تقاضاه أو استفاد به أعضاء مجلس الإدارة خلال عضويتهم</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>اسم عضو المجلس</th><th>الصفة بالمجلس</th><th>تفصيل النوع</th><th class="n">الإجمالي (ج.م)</th></tr></thead><tbody>${brdRows}</tbody></table>`
+      <table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>اسم عضو المجلس</th><th>الصفة بالمجلس</th><th>تفصيل النوع</th><th class="n">الإجمالي</th></tr></thead><tbody>${brdRows}</tbody></table>`
   });
 }
 function summerManifestReportHTML(s = S.season, items = S.sumApps, m = S.sumSum) {
@@ -1566,9 +1566,9 @@ function summerManifestReportHTML(s = S.season, items = S.sumApps, m = S.sumSum)
     status: esc(s.status), statusCls: 'ok',
     body: edGrid([
       [3, 'إجمالي الخانات / مقبول', `${numAr(s.total_slots)} / <b>${numAr((m || {}).accepted || 0)}</b>`],
-      [3, 'الاشتراكات المحصّلة', `<b>${money((m || {}).collected || 0)} ج.م</b>`],
-      [3, 'دعم اللجنة النقابية', `<b>${money((m || {}).subsidy || 0)} ج.م</b>`],
-      [3, 'التأمينات المحصّلة', `<b>${money((m || {}).deposits_held || 0)} ج.م</b>`],
+      [3, 'الاشتراكات المحصّلة', `<b>${money((m || {}).collected || 0)}</b>`],
+      [3, 'دعم اللجنة النقابية', `<b>${money((m || {}).subsidy || 0)}</b>`],
+      [3, 'التأمينات المحصّلة', `<b>${money((m || {}).deposits_held || 0)}</b>`],
     ]) + `<div class="ed-sec">كشف الأعضاء والوحدات المخصّصة وموقف السداد والتأمين (${numAr(list.length)} طلب)</div>
       <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th class="c" style="width:94px">رقم الطلب</th><th>اسم العضو</th><th>الفوج والقرية والوحدة</th><th class="c">الحالة</th><th class="n">المطلوب</th><th class="n">المسدّد</th><th class="n">المتبقي</th><th class="n">التأمين</th></tr></thead><tbody>${rows}</tbody></table>`
   });
@@ -1633,10 +1633,10 @@ function settlementsView() {
         const unspent = +(avail - spent).toFixed(2);
         const pct = avail > 0 ? Math.min(100, Math.round((spent / avail) * 100)) : 100;
         const disp = +s.returned > 0.005
-          ? `<span class="stl-badge blue">توريد ${money(s.returned)} ج · ${esc(s.return_mode)}</span>`
+          ? `<span class="stl-badge blue">توريد ${money(s.returned)} · ${esc(s.return_mode)}</span>`
           : s.return_mode === 'ترحيل'
-            ? `<span class="stl-badge amber">ترحيل ${money(unspent)} ج</span>`
-            : Math.abs(unspent) <= 0.005 ? '<span class="stl-badge ok">متوازن ✓</span>' : `<span class="stl-badge">${money(unspent)} ج</span>`;
+            ? `<span class="stl-badge amber">ترحيل ${money(unspent)}</span>`
+            : Math.abs(unspent) <= 0.005 ? '<span class="stl-badge ok">متوازن ✓</span>' : `<span class="stl-badge">${money(unspent)}</span>`;
         const srch = `${s.payee_name || ''} ${s.settle_date || ''} ${chqs.map(x => x.cheque_no).join(' ')} ${s.status || ''}`.toLowerCase();
         const segs = `all ${s.status === 'مسترجعة' ? 'rev' : 'ok'}${isGrp ? ' grp' : ''}`;
         return `<article class="stl-pro-row${s.status === 'مسترجعة' ? ' is-rev' : ''}" data-stlh="${esc(srch)}" data-stlsegs="${segs}">
@@ -1664,9 +1664,9 @@ function settlementsView() {
             </div>
           </div>
           <div class="stl-pro-fin">
-            <div class="stl-metric"><small>العهدة</small><b>${money(s.advance)} <small>ج</small></b></div>
-            ${extraIn > 0.005 ? `<div class="stl-metric amber"><small>مرحّل / اشتراكات</small><b>+${money(extraIn)} <small>ج</small></b></div>` : ''}
-            <div class="stl-metric spent"><small>المنصرف الفعلي</small><b>${money(spent)} <small>ج</small></b></div>
+            <div class="stl-metric"><small>العهدة</small><b>${money(s.advance)}</b></div>
+            ${extraIn > 0.005 ? `<div class="stl-metric amber"><small>مرحّل / اشتراكات</small><b>+${money(extraIn)}</b></div>` : ''}
+            <div class="stl-metric spent"><small>المنصرف الفعلي</small><b>${money(spent)}</b></div>
             <div class="stl-bar-col">
               <div class="stl-bar-hd"><span>نسبة الصرف</span><b>${numAr(pct)}%</b></div>
               <div class="stl-bar"><i style="width:${pct}%"></i></div>
@@ -1687,11 +1687,11 @@ function duesView() {
   const kpi = (i, v, l, c = '') => `<div class="kpi ${c}"><i>${i}</i><div><b>${v}</b><small>${l}</small></div></div>`;
   const R = S.duesRecon || [], cur = R[0] || {}, all = R.reduce((x, r) => x + +r.transfers, 0);
   return finTabs('#/dues') + `<div class="card"><h2>🏛️ حصة اللجنة من اشتراكات الأعضاء</h2>
-      <div class="muted">الأثر المالي والمحاسبي يُثبت <b>فقط</b> من تحويلات النقابة العامة الفعلية على حـ/ 4101. مبلغ ${numAr(sp.local)} ج للعضو شهرياً <b>مرجع استرشادي فقط</b> — الاشتراكات المستقطعة غير ثابتة شهرياً وتختلف.</div></div>
+      <div class="muted">الأثر المالي والمحاسبي يُثبت <b>فقط</b> من تحويلات النقابة العامة الفعلية على حـ/ 4101. مبلغ ${numAr(sp.local)} للعضو شهرياً <b>مرجع استرشادي فقط</b> — الاشتراكات المستقطعة غير ثابتة شهرياً وتختلف.</div></div>
     <div class="kpis">${kpi('📥', money(cur.transfers || 0), `تحويلات ${esc(cur.year || '')} الواردة`, 'ok')}${kpi('🧾', numAr(cur.count || 0), 'عدد تحويلات السنة')}${kpi('Σ', money(all), 'إجمالي التحويلات المسجّلة')}${kpi('👥', numAr(d.membersNow), 'أعضاء النقابة العامة النشطون الآن')}</div>
     ${ed ? `<div class="card row"><button class="btn sec" data-act="duesRcpt">📥 تسجيل تحويل وارد من النقابة العامة</button></div>` : ''}
     ${(S.duesRecon || []).length ? `<div class="card"><h2>📊 تحويلات النقابة العامة حسب السنة (مع مرجع استرشادي)</h2>
-      <div class="muted" style="margin-bottom:8px">المرجع = الأعضاء النشطون منتصف السنة × ${numAr(sp.local)} ج × الشهور — للاسترشاد فقط ولا يدخل في أي قيد أو تقرير مالي.</div>
+      <div class="muted" style="margin-bottom:8px">المرجع = الأعضاء النشطون منتصف السنة × ${numAr(sp.local)} × الشهور — للاسترشاد فقط ولا يدخل في أي قيد أو تقرير مالي.</div>
       <div class="gtw"><table class="bt"><thead><tr><th>السنة</th><th>الأعضاء</th><th>الشهور</th><th class="n">المحوَّل فعلاً (4101)</th><th class="n">المرجع الاسترشادي</th><th class="n">الفرق عن المرجع</th><th>عدد التحويلات</th></tr></thead><tbody>
       ${S.duesRecon.map(x => { const diff = +x.transfers - +x.expected, open = S.duesYr === x.year; return `<tr data-duesyr="${x.year}" style="cursor:pointer" title="اضغط لعرض بيان تحويلات السنة"><td><b><span class="dues-ar">${open ? '▾' : '▸'}</span> ${esc(x.year)}</b></td><td>${numAr(x.members)}</td><td>${numAr(x.months)}</td><td class="n"><b>${money(x.transfers)}</b></td><td class="n muted">${money(x.expected)}</td>
         <td class="n"><span class="pill ${Math.abs(diff) < 1 ? 'ok' : diff > 0 ? '' : 'warn'}">${diff > 0 ? '+' : ''}${money(diff)}</span></td><td>${numAr(x.count)}</td></tr>${`<tr class="dues-det" data-duesdet="${x.year}"${open ? '' : ' hidden'}><td colspan="7">${(x.items || []).length ? `<table class="bt dues-items"><thead><tr><th>م</th><th>التاريخ</th><th>رقم القيد</th><th>الإيصال</th><th>البيان</th><th class="n">المبلغ</th></tr></thead><tbody>
@@ -1725,9 +1725,9 @@ function periodsView() {
             : data.canClose ? `<button class="btn sm gold" data-yrclose="${y.year}" ${+y.draft_settlements ? 'disabled title="اعتمد أو احذف مسودات التسوية أولاً"' : ''}>🔒 إقفال سنة ${numAr(y.year)} وترحيل الفائض/العجز</button>` : ''}
         </div>
         <div class="kpis" style="margin:10px 0 6px">
-          <div class="kpi ok"><i>📈</i><div><b>${money(y.revenues)} ج</b><small>إجمالي إيرادات ${numAr(y.year)}</small></div></div>
-          <div class="kpi warn"><i>📉</i><div><b>${money(y.expenses)} ج</b><small>إجمالي مصروفات ${numAr(y.year)}</small></div></div>
-          <div class="kpi ${net >= 0 ? 'ok' : 'bad'}"><i>⚖️</i><div><b>${money(net)} ج</b><small>${net >= 0 ? 'صافي الفائض القابل للترحيل (3201)' : 'صافي العجز المرحّل (3201)'}</small></div></div>
+          <div class="kpi ok"><i>📈</i><div><b>${money(y.revenues)}</b><small>إجمالي إيرادات ${numAr(y.year)}</small></div></div>
+          <div class="kpi warn"><i>📉</i><div><b>${money(y.expenses)}</b><small>إجمالي مصروفات ${numAr(y.year)}</small></div></div>
+          <div class="kpi ${net >= 0 ? 'ok' : 'bad'}"><i>⚖️</i><div><b>${money(net)}</b><small>${net >= 0 ? 'صافي الفائض القابل للترحيل (3201)' : 'صافي العجز المرحّل (3201)'}</small></div></div>
         </div>
         <div class="period-grid">${(y.months || []).map(m => {
           const cl = m.status === 'مقفولة';

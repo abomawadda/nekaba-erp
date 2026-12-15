@@ -298,7 +298,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     const c = S.cheque; if (!c) return;
     const reason = await uiPrompt({
       title: `حذف الشيك (${c.cheque_no || 'بدون رقم'}) نهائياً`,
-      msg: `⚠️ الحذف النهائي للحالات الاستثنائية فقط (شيك مُسجَّل مرتين أو لم يصدر أصلاً). لو الشيك صدر فعلاً ثم أُلغي استخدم «إلغاء الشيك» بقيد عكسي بدلاً من الحذف.\n\nسيُحذف الشيك بقيمة ${money(c.amount)} ج وقيده وسطوره، وتُحفظ نسخة كاملة منه في سجل التدقيق مع السبب. غير مسموح في الفترات المقفولة.`,
+      msg: `⚠️ الحذف النهائي للحالات الاستثنائية فقط (شيك مُسجَّل مرتين أو لم يصدر أصلاً). لو الشيك صدر فعلاً ثم أُلغي استخدم «إلغاء الشيك» بقيد عكسي بدلاً من الحذف.\n\nسيُحذف الشيك بقيمة ${money(c.amount)} وقيده وسطوره، وتُحفظ نسخة كاملة منه في سجل التدقيق مع السبب. غير مسموح في الفترات المقفولة.`,
       label: 'سبب الحذف (إجباري — 10 أحرف على الأقل)', tone: 'bad', okText: 'حذف نهائي'
     });
     if (!reason) return;
@@ -325,7 +325,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       <form id="rcptEdF">
         <div class="grid2">
           <label class="f"><span>التاريخ</span><input class="input" type="date" name="receipt_date" required value="${esc(r.receipt_date || '')}"></label>
-          <label class="f"><span>المبلغ (ج.م)</span><input class="input" name="amount" inputmode="decimal" dir="ltr" required value="${esc(r.amount || '')}"></label>
+          <label class="f"><span>المبلغ</span><input class="input" name="amount" inputmode="decimal" dir="ltr" required value="${esc(r.amount || '')}"></label>
         </div>
         <div class="grid2">
           <label class="f"><span>النوع</span><select class="input" name="kind">${options(kinds, r.kind, false)}</select></label>
@@ -354,7 +354,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     if (!r) return;
     const ok = await uiConfirm({
       title: `حذف ${r.kind === 'رسوم بنكية' ? 'إشعار الخصم' : 'سند القبض'} (${r.receipt_no}) نهائياً`,
-      msg: `سيتم حذف السند بقيمة ${money(r.amount)} ج وحذف القيد المحاسبي المرتبط به بالكامل وإزالة أثره من دفتر اليومية وميزان المراجعة. هل تود المتابعة؟`,
+      msg: `سيتم حذف السند بقيمة ${money(r.amount)} وحذف القيد المحاسبي المرتبط به بالكامل وإزالة أثره من دفتر اليومية وميزان المراجعة. هل تود المتابعة؟`,
       tone: 'bad', okText: 'حذف نهائي'
     });
     if (!ok) return;
@@ -407,7 +407,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (jf) {
     if (!S.partyNames) call('POL_PARTIES').then(r => { S.partyNames = r.success ? r.items.filter(x => x.active).map(x => x.name) : []; const dl = $('#partyList'); if (dl) dl.innerHTML = S.partyNames.map(n => `<option value="${esc(n)}">`).join(''); });
     const bal = () => { const b = $('#jbal'); if (!b) return; const ls = journalLines(jf), d = ls.reduce((a, l) => a + (+l.debit || 0), 0), c = ls.reduce((a, l) => a + (+l.credit || 0), 0);
-      b.className = 'alert ' + (Math.abs(d - c) < 0.005 && d > 0 ? 'ok' : 'warn'); b.textContent = `مدين ${d.toLocaleString('ar-EG')} — دائن ${c.toLocaleString('ar-EG')} ${Math.abs(d - c) < 0.005 && d > 0 ? '✓ متوازن' : '(غير متوازن)'}`; };
+      b.className = 'alert ' + (Math.abs(d - c) < 0.005 && d > 0 ? 'ok' : 'warn'); b.textContent = `مدين ${d.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} — دائن ${c.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} ${Math.abs(d - c) < 0.005 && d > 0 ? '✓ متوازن' : '(غير متوازن)'}`; };
     jf.addEventListener('input', bal); bal();
     const addBtn = jf.querySelector('[data-act=jlAdd]'); if (addBtn) addBtn.onclick = () => { $('#jls').insertAdjacentHTML('beforeend', $('#jls .jl').outerHTML); $('#jls .jl:last-child').querySelectorAll('input').forEach(i => i.value = ''); };
     jf.onsubmit = async e => { e.preventDefault(); const lines = journalLines(jf);
@@ -471,7 +471,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         ${isAdmin ? `<div class="form-sec" style="margin-top:8px;background:#faf8ff;border:1px solid #ddd6fe;border-radius:10px;padding:10px">
           <div class="form-sec-hd" style="margin-bottom:6px"><span>🔐 التعديل المحاسبي (صلاحية المدير — يُحدّث القيد المرتبط تلقائياً)</span></div>
           <div class="grid2">
-            <label class="f"><span>المبلغ (ج.م)</span><input class="input" name="amount" inputmode="decimal" dir="ltr" required value="${esc(c.amount || '')}"></label>
+            <label class="f"><span>المبلغ</span><input class="input" name="amount" inputmode="decimal" dir="ltr" required value="${esc(c.amount || '')}"></label>
             <label class="f"><span>الحساب المدين (عهدة أو مصروف)</span><select class="input" name="debit_account">
               <option value="">— بدون تغيير —</option>
               ${accOpts.map(a => `<option value="${esc(a.code)}" ${a.code === curAcc ? 'selected' : ''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
@@ -738,16 +738,16 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   on('gstF', b => { S.gstF = b.dataset.f; render(); });
   on('gstDec', async b => {
     let amount;
-    if (b.dataset.st === 'مقبول') { amount = await uiPrompt({ title: 'قبول وتحويل لحجز', label: 'إجمالي المطلوب من الضيف (ج) — سعر غير الأعضاء', kind: 'amount', value: b.dataset.amt }); if (amount == null) return; amount = toEnDigits(String(amount)).replace(/,/g, ''); }
+    if (b.dataset.st === 'مقبول') { amount = await uiPrompt({ title: 'قبول وتحويل لحجز', label: 'إجمالي المطلوب من الضيف — سعر غير الأعضاء', kind: 'amount', value: b.dataset.amt }); if (amount == null) return; amount = toEnDigits(String(amount)).replace(/,/g, ''); }
     else if (!await uiConfirm({ title: 'رفض الطلب', msg: 'رفض طلب الاشتراك؟', tone: 'bad', okText: 'رفض' })) return;
     const r = await call('GST_ADM_DECIDE', { id: b.dataset.id, status: b.dataset.st, amount }); if (!r.success) return toast(r.message, true);
     toast(r.booking_no ? `تم الحجز ${r.booking_no} ✓` : 'تم'); render(); });
   on('gstPay', async b => {
-    const v = await uiPrompt({ title: '🧾 تسجيل سداد (دفتر مستقل — لا يُرحَّل للمالية)', label: 'المبلغ المحصّل (ج)', kind: 'amount', value: b.dataset.rem }); if (v == null) return;
+    const v = await uiPrompt({ title: '🧾 تسجيل سداد (دفتر مستقل — لا يُرحَّل للمالية)', label: 'المبلغ المحصّل', kind: 'amount', value: b.dataset.rem }); if (v == null) return;
     const r = await call('GST_ADM_PAY', { id: b.dataset.id, amount: toEnDigits(String(v)).replace(/,/g, '') }); if (!r.success) return toast(r.message, true);
     toast(`إيصال ${r.receipt_no} ✓`); render(); });
   on('gstCancel', async b => {
-    if (!await uiConfirm({ title: 'إلغاء الحجز', msg: +b.dataset.paid ? `سيُسجَّل رد ${money(b.dataset.paid)} ج للضيف (في الدفتر المستقل فقط). متابعة؟` : 'إلغاء الحجز وتحرير المقاعد؟', tone: 'bad', okText: 'إلغاء الحجز' })) return;
+    if (!await uiConfirm({ title: 'إلغاء الحجز', msg: +b.dataset.paid ? `سيُسجَّل رد ${money(b.dataset.paid)} للضيف (في الدفتر المستقل فقط). متابعة؟` : 'إلغاء الحجز وتحرير المقاعد؟', tone: 'bad', okText: 'إلغاء الحجز' })) return;
     const r = await call('GST_ADM_CANCEL', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); toast('أُلغي الحجز'); render(); });
   on('gstTog', async b => { const r = await call('GST_ADM_TOGGLE', { id: b.dataset.id }); if (!r.success) return toast(r.message, true); render(); });
   const elDone = () => { S.gov = null; closeModal(); toast('اتحفظ ✓'); render(); };
@@ -792,7 +792,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   });
   on('alwRateSet', async () => {
     const cur = S.govRate || (S.gov && S.gov.allowanceRate) || 75;
-    const v = await uiPrompt({ title: 'تحديد فئة بدل حضور الجلسات', msg: 'أدخل قيمة بدل حضور جلسة مجلس الإدارة للعضو الحاضر (بالجنيه):', label: 'فئة بدل الجلسة (ج.م)', kind: 'amount', value: String(cur), okText: 'حفظ الفئة' });
+    const v = await uiPrompt({ title: 'تحديد فئة بدل حضور الجلسات', msg: 'أدخل قيمة بدل حضور جلسة مجلس الإدارة للعضو الحاضر (بالجنيه):', label: 'فئة بدل الجلسة', kind: 'amount', value: String(cur), okText: 'حفظ الفئة' });
     if (!v) return;
     const r = await call('GOV_SET_ALLOWANCE_RATE', { rate: v });
     if (!r.success) return toast(r.message, true);
@@ -969,10 +969,10 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       </div>
 
       <div class="grid2">
-        <label class="f"><span>💵 المبلغ المحصّل من العضو (ج.م) — خارج الصندوق</span>
+        <label class="f"><span>💵 المبلغ المحصّل من العضو — خارج الصندوق</span>
           <input class="input" name="direct_paid" id="abkDefDir" inputmode="decimal" value="0" placeholder="مثال: 200">
           <small class="muted">يُسجَّل بكشف النشاط فقط ولا يظهر في حركة الصندوق أو الاشتراكات أو الإيرادات</small></label>
-        <label class="f"><span>قيمة الميزة لكل عضو (ج.م — اختياري)</span>
+        <label class="f"><span>قيمة الميزة لكل عضو (اختياري)</span>
           <input class="input" name="amount" inputmode="decimal" value="${a.no_fund ? '0' : ''}" ${a.no_fund ? 'readonly' : ''} placeholder="0 أو مثال: 100"></label>
       </div>
       <div class="grid2">
@@ -1112,7 +1112,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     if (!ok) return;
     const r = await busy(b, () => call('ACT_DELETE', { activityId: a.id }));
     if (!r.success) return toast(r.message, true);
-    toast(`تم حذف النشاط ✓${+((r.result || r).refunded || 0) ? ' · رُدّ ' + money((r.result || r).refunded) + ' ج من الخزينة' : ''}`); location.hash = '#/trips'; render();
+    toast(`تم حذف النشاط ✓${+((r.result || r).refunded || 0) ? ' · رُدّ ' + money((r.result || r).refunded) + ' من الخزينة' : ''}`); location.hash = '#/trips'; render();
   });
   on('actRepFull', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'full')));
   on('actRepBus', () => printDoc(tripManifestReportHTML(S.trip, S.actBk, S.actSum, 'bus')));
@@ -1134,7 +1134,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     if (ok) actDo(b, 'ACT_CLOSE', {}, r => {
       const res = r.result || {};
       const parts = [`${res.benefits || 0} ميزة فرق سعر`];
-      if (res.pool_benefits) parts.push(`${res.pool_benefits} حصة من شيك الدعم (${res.pool_share} ج/عضو)`);
+      if (res.pool_benefits) parts.push(`${res.pool_benefits} حصة من شيك الدعم (${res.pool_share}/عضو)`);
       parts.push(`${res.supervisors || 0} إعفاء مشرف`);
       return `اتقفل ✓ — ${parts.join(' · ')}`;
     });
@@ -1199,7 +1199,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     const amt = await uiPrompt({
       title: 'تسجيل مبلغ محصّل من العضو (خارج الصندوق)',
       msg: 'يُسجَّل هذا المبلغ في كشف النشاط فقط للمتابعة ولا يظهر نهائياً في حركة الصندوق أو الاشتراكات أو الإيرادات:',
-      label: 'المبلغ المحصّل من العضو (ج.م)',
+      label: 'المبلغ المحصّل من العضو',
       kind: 'amount',
       value: b.dataset.val || '0',
       okText: 'حفظ المبلغ'
@@ -1242,7 +1242,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   on('actInvAdd', () => {
     const a = S.trip; if (!a) return;
     openModal(`<h3>🎖️ إضافة مدعو للحفل — ${esc(a.title)}</h3><form id="invf">
-      <div class="alert ok" style="margin-bottom:10px">يُسجَّل المدعو ضمن كشف الحفل بـ <b>0 ج.م</b> بدون أي تحمل مالي أو ميزة في سجل المزايا.</div>
+      <div class="alert ok" style="margin-bottom:10px">يُسجَّل المدعو ضمن كشف الحفل بـ <b>0</b> بدون أي تحمل مالي أو ميزة في سجل المزايا.</div>
       <div class="grid2">
         <label class="f"><span>اسم المدعو *</span><input class="input" name="full_name" required placeholder="الاسم الكامل للمدعو"></label>
         <label class="f"><span>الصفة الوظيفية / المنصب *</span><input class="input" name="job_title" required placeholder="مثال: مدير عام القطاع / رئيس النقابة العامة"></label>
@@ -1284,7 +1284,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       m.querySelector('[data-pball]').onclick = () => { m.querySelectorAll('[data-pb]').forEach(c => c.checked = true); upd(); };
       m.querySelector('[data-pbgo]').onclick = async e => {
         const items = sel(); if (!items.length) return toast('اختر حجزاً واحداً على الأقل', true);
-        const ok = await uiConfirm({ title: 'تأكيد التحصيل المجمّع', msg: `تحصيل ${money(items.reduce((t, x) => t + x.amount, 0))} ج.م من ${items.length} حجز بإيصال واحد؟`, okText: 'تحصيل' });
+        const ok = await uiConfirm({ title: 'تأكيد التحصيل المجمّع', msg: `تحصيل ${money(items.reduce((t, x) => t + x.amount, 0))} من ${items.length} حجز بإيصال واحد؟`, okText: 'تحصيل' });
         if (!ok) return;
         const r = await busy(e.target, () => call('ACT_PAY_BATCH', { activityId: a.id, items }));
         if (!r.success) return toast(r.message, true);
@@ -1295,7 +1295,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     });
   });
   on('bkPay', async b => {
-    const amt = await uiPrompt({ title: 'تحصيل اشتراك حجز رحلة', msg: 'أدخل المبلغ المحصّل من العضو لإصدار سند قبض رسمي:', label: 'المبلغ المحصّل (ج.م)', kind: 'amount', value: b.dataset.rest, okText: 'تحصيل وإصدار إيصال' });
+    const amt = await uiPrompt({ title: 'تحصيل اشتراك حجز رحلة', msg: 'أدخل المبلغ المحصّل من العضو لإصدار سند قبض رسمي:', label: 'المبلغ المحصّل', kind: 'amount', value: b.dataset.rest, okText: 'تحصيل وإصدار إيصال' });
     if (!amt) return;
     busy(b, () => call('ACT_PAY', { bookingId: b.dataset.id, amount: amt })).then(r => { if (!r.success) return toast(r.message, true); toast('اتحصّل — إيصال ' + r.receipt_no); render(); });
   });
@@ -1348,7 +1348,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     if (ok) sumCall(b, 'SUM_SET_STATUS', { ...sid(), status: 'ملغى' }, () => 'اتلغى الموسم');
   });
   on('sumPay', async b => {
-    const amt = await uiPrompt({ title: 'تحصيل اشتراك المصيف', msg: 'أدخل المبلغ المحصّل لإصدار سند قبض رسمي:', label: 'المبلغ المحصّل (ج.م)', kind: 'amount', value: b.dataset.rest, okText: 'تحصيل وإصدار إيصال' });
+    const amt = await uiPrompt({ title: 'تحصيل اشتراك المصيف', msg: 'أدخل المبلغ المحصّل لإصدار سند قبض رسمي:', label: 'المبلغ المحصّل', kind: 'amount', value: b.dataset.rest, okText: 'تحصيل وإصدار إيصال' });
     if (!amt) return;
     sumCall(b, 'SUM_PAY', { applicationId: b.dataset.id, amount: amt }, r => 'اتحصّل — إيصال ' + r.receipt_no);
   });
@@ -1447,7 +1447,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
           const rMatch = t.rates.find(rt => rt.relation === rel) || t.rates.find(rt => !rt.relation);
           if (rMatch) amt = rMatch.amount;
         }
-        rateHint.textContent = amt ? `الفئة المقررة: ${Number(amt).toLocaleString('ar-EG')} ج.م` : 'يحدده المجلس';
+        rateHint.textContent = amt ? `الفئة المقررة: ${Number(amt).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}` : 'يحدده المجلس';
         if (!t) { docsBoxEl.innerHTML = ''; return; }
         grtReqDocs(t.code, rel, pidIn.value).then(docs => {
           docsBoxEl.innerHTML = `<div class="grt-guide"><b>📋 تعليمات المستندات المطلوبة${t.deadline_days ? ` <small>(خلال ${numAr(t.deadline_days)} يوماً من الواقعة)</small>` : ''}</b>
@@ -1542,7 +1542,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
           const g = r.request, cid = r.cheque_id || (g && g.cheque && g.cheque.id);
           toast(`تم الإنشاء والاعتماد وصرف الشيك بنجاح ✓`);
           openModal(`<h3>✅ تم إنشاء واعتماد وصرف المنحة بنجاح</h3>
-            <div class="alert ok" style="margin-bottom:10px">رقم الطلب: <b>${esc(g.req_no)}</b> · القيمة المصروفة: <b>${money(g.amount)} ج.م</b> · تم ترحيل القيد المحاسبي وتسجيل الميزة في سجل العضو تلقائياً.</div>
+            <div class="alert ok" style="margin-bottom:10px">رقم الطلب: <b>${esc(g.req_no)}</b> · القيمة المصروفة: <b>${money(g.amount)}</b> · تم ترحيل القيد المحاسبي وتسجيل الميزة في سجل العضو تلقائياً.</div>
             <div style="display:grid;gap:8px">
               <button class="btn gold block" type="button" id="sgPrtReq">🖨️ طباعة طلب المنحة (استمارة العضو للتوقيع)</button>
               ${cid ? '<button class="btn block" type="button" id="sgPrtVch">🖨️ طباعة سند صرف الشيك المالي</button>' : ''}
@@ -1578,7 +1578,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     openModal(`<h3>⚙️ إضافة / تعديل فئة ومبلغ منحة</h3><form id="grf">
       <div class="grid2">
         <label class="f"><span>نوع المنحة</span><select class="input" name="type">${(S.grtTypes || []).map(t => `<option value="${t.code}">${esc(t.name)}</option>`).join('')}</select></label>
-        <label class="f"><span>المبلغ (ج.م)</span><input class="input" name="amount" inputmode="decimal" required placeholder="مثال: 500 أو 1000"></label>
+        <label class="f"><span>المبلغ</span><input class="input" name="amount" inputmode="decimal" required placeholder="مثال: 500 أو 1000"></label>
       </div>
       <div class="grid2">
         <label class="f"><span>الفئة / صلة القرابة</span><select class="input" name="relation"><option value="">الكل (الدرجة الأولى / الافتراضي)</option>${options(['العضو', 'زوج', 'زوجة', 'أب', 'أم', 'ابن', 'ابنة', 'عضو مجلس إدارة'], '', false)}</select></label>
@@ -1830,7 +1830,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; render(); };
   on('benRepPrint', () => printDoc(benefitsSummaryReportHTML()));
   on('benRepXls', () => { const r = S.benRep || {};
-    xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي (ج.م)'],
+    xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي'],
       (r.byCategory || []).map(c => [c.category, c.kind, +c.people || 0, +c.total || 0]), 'تقرير مزايا النقابة' + (r.year ? ' — ' + r.year : '')); });
   const paintChqs = () => { app.innerHTML = shell('المالية', chequesView()); bindPage(); enhanceUI(app); };
   on('chqReorderOn', () => {
@@ -1872,7 +1872,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     const c = (S.cheques || []).find(x => x.id === b.dataset.chqq); if (!c) return;
     const canVoid = can('treasury.cheque.issue') && c.status === 'صادر';
     openModal(`<h3>⚙️ شيك ${esc(c.cheque_no || 'بدون رقم')} — ${esc(c.payee_name)}</h3>
-      <div class="muted" style="margin-bottom:8px">صادر ${dt(c.issue_date)} · ${money(c.amount)} ج · ${c.cleared_date ? 'منصرف ' + dt(c.cleared_date) : 'لم يُصرف بعد'}</div>
+      <div class="muted" style="margin-bottom:8px">صادر ${dt(c.issue_date)} · ${money(c.amount)} · ${c.cleared_date ? 'منصرف ' + dt(c.cleared_date) : 'لم يُصرف بعد'}</div>
       <label class="f"><span>تاريخ الصرف من البنك</span><input class="input" type="date" id="cqDate" value="${esc(c.cleared_date || todayEg())}" min="${esc(c.issue_date)}"></label>
       <div class="acts" style="flex-wrap:wrap">
         <button class="btn" id="cqSave">💾 ${c.cleared_date ? 'تعديل تاريخ الصرف' : 'تأكيد الصرف بهذا التاريخ'}</button>
@@ -1967,7 +1967,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       const r = await call('FIN_CUSTODIAN_ALERT', { name: nm });
       if (!box.isConnected) return;
       if (r.success && r.count > 0) {
-        box.innerHTML = `<div class="alert ${r.overdue_count > 0 ? 'bad' : 'warn'}" style="margin-bottom:8px">⚠️ <b>تنبيه عُهد مفتوحة على «${esc(nm)}»:</b> يوجد لديه <b>${numAr(r.count)}</b> عهدة مفتوحة بإجمالي <b>${money(r.total)} ج</b>${r.overdue_count > 0 ? ` — منها <b>${numAr(r.overdue_count)} عهدة متأخرة (+30 يوم) بقيمة ${money(r.overdue_total)} ج</b>` : ''}. يُنصح بتسوية العهدة السابقة أو تجميعها.</div>`;
+        box.innerHTML = `<div class="alert ${r.overdue_count > 0 ? 'bad' : 'warn'}" style="margin-bottom:8px">⚠️ <b>تنبيه عُهد مفتوحة على «${esc(nm)}»:</b> يوجد لديه <b>${numAr(r.count)}</b> عهدة مفتوحة بإجمالي <b>${money(r.total)}</b>${r.overdue_count > 0 ? ` — منها <b>${numAr(r.overdue_count)} عهدة متأخرة (+30 يوم) بقيمة ${money(r.overdue_total)}</b>` : ''}. يُنصح بتسوية العهدة السابقة أو تجميعها.</div>`;
       } else box.innerHTML = '';
     };
     if (f.payee_name) f.payee_name.addEventListener('blur', chkCust);
@@ -2119,7 +2119,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     const pid = S.person.person.id;
     openModal(`<h3>✏️ تعديل ميزة العضو</h3><form id="bnef">
       <div class="grid2">
-        <label class="f"><span>القيمة (ج.م)</span><input class="input" name="amount" inputmode="decimal" value="${esc(x.amount)}" required></label>
+        <label class="f"><span>القيمة</span><input class="input" name="amount" inputmode="decimal" value="${esc(x.amount)}" required></label>
         <label class="f"><span>التاريخ</span><input class="input" type="date" name="date" value="${esc(String(x.date || '').slice(0, 10))}" required></label>
       </div>
       <div class="grid2">
@@ -2147,7 +2147,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     const ref = x ? x.ref : b.dataset.ref;
     const source = x ? x.source : undefined;
     const pid = S.person && S.person.person ? S.person.person.id : undefined;
-    const reason = await uiPrompt({ title: 'حذف / إلغاء ميزة من سجل العضو', msg: `أدخل سبب حذف ميزة «${x ? x.category : ''}» (${x ? x.amount + ' ج' : ''}) من سجل العضو:`, label: 'سبب الحذف (إجباري للتوثيق)', tone: 'bad', okText: 'تأكيد الحذف' });
+    const reason = await uiPrompt({ title: 'حذف / إلغاء ميزة من سجل العضو', msg: `أدخل سبب حذف ميزة «${x ? x.category : ''}» (${x ? x.amount : ''}) من سجل العضو:`, label: 'سبب الحذف (إجباري للتوثيق)', tone: 'bad', okText: 'تأكيد الحذف' });
     if (!reason) return;
     const r = await call('BEN_CANCEL', { person_id: pid, ref, source, reason });
     if (!r.success) return toast(r.message, true);
@@ -2225,24 +2225,24 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       };
       const calc = () => {
         const n = getNums();
-        if ($('#stKpiAdv')) $('#stKpiAdv').innerHTML = `${money(n.adv)} ج`;
-        if ($('#stKpiPrev')) $('#stKpiPrev').innerHTML = `${money(n.prev + n.subs)} ج`;
-        if ($('#stKpiAvail')) $('#stKpiAvail').innerHTML = `${money(n.avail)} ج`;
-        if ($('#stKpiSpent')) $('#stKpiSpent').innerHTML = `${money(n.spent)} ج`;
+        if ($('#stKpiAdv')) $('#stKpiAdv').innerHTML = `${money(n.adv)}`;
+        if ($('#stKpiPrev')) $('#stKpiPrev').innerHTML = `${money(n.prev + n.subs)}`;
+        if ($('#stKpiAvail')) $('#stKpiAvail').innerHTML = `${money(n.avail)}`;
+        if ($('#stKpiSpent')) $('#stKpiSpent').innerHTML = `${money(n.spent)}`;
         const box = $('#stCalc');
         if (!box) return;
         const isCarry = f.return_mode.value === 'ترحيل' && n.unspent > 0.005;
         if (Math.abs(n.left) <= 0.005 || isCarry) {
           box.className = 'alert ok';
           box.innerHTML = isCarry
-            ? `✓ <b>متوازن مع ترحيل فائض (${money(n.unspent)} ج)</b>`
-            : `✓ <b>التسوية متوازنة بالكامل</b> (${money(n.avail)} ج)`;
+            ? `✓ <b>متوازن مع ترحيل فائض (${money(n.unspent)})</b>`
+            : `✓ <b>التسوية متوازنة بالكامل</b> (${money(n.avail)})`;
         } else if (n.left > 0.005) {
           box.className = 'alert warn';
-          box.innerHTML = `⚖️ <b>فائض متبقي: ${money(n.left)} ج</b>`;
+          box.innerHTML = `⚖️ <b>فائض متبقي: ${money(n.left)}</b>`;
         } else {
           box.className = 'alert bad';
-          box.innerHTML = `⚠️ <b>زيادة منصرف (عجز): ${money(Math.abs(n.left))} ج</b>`;
+          box.innerHTML = `⚠️ <b>زيادة منصرف (عجز): ${money(Math.abs(n.left))}</b>`;
         }
       };
       const renumber = () => {
@@ -2264,7 +2264,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
           const atts = (mt.attendees || []).filter(a => a.job_id);
           const tot = +amtIn.value || 0;
           const share = atts.length && tot > 0 ? (tot / atts.length) : 0;
-          hospInfo.innerHTML = `<span class="stl-hosp-pill">👥 ${numAr(atts.length)} حاضراً${share > 0 ? ` × ${money(share)} ج/عضو` : ''}</span>`;
+          hospInfo.innerHTML = `<span class="stl-hosp-pill">👥 ${numAr(atts.length)} حاضراً${share > 0 ? ` × ${money(share)}/عضو` : ''}</span>`;
           if (mt.meeting_date && dateIn) dateIn.value = mt.meeting_date;
           if (!noteIn.value || noteIn.value.startsWith('بدل ضيافة اجتماع')) noteIn.value = `بدل ضيافة اجتماع ${mt.meeting_no}`;
           bensIn.value = atts.map(a => a.job_id).join(', ');
@@ -2284,7 +2284,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
                 if (v > 0) pairs.push(`${ch.value}:${v}`);
               }
             });
-            if (transSum) transSum.innerHTML = `${money(sum)} ج`;
+            if (transSum) transSum.innerHTML = `${money(sum)}`;
             if (cat.value === 'بدل انتقال' && sum > 0) {
               amtIn.value = String(+sum.toFixed(2));
               bensIn.value = pairs.join(', ');
@@ -2365,7 +2365,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
           if (!box) return;
           const pd = +(opt && opt.dataset.paid || 0), cnt = +(opt && opt.dataset.cnt || 0);
           box.innerHTML = actSel.value
-            ? `<div class="alert ${pd > 0 ? 'warn' : ''}" style="margin-top:6px;font-size:12.5px">🚌 محصّل بإيصالات للنشاط: <b>${money(pd)} ج</b> (${numAr(cnt)} حجز)</div>`
+            ? `<div class="alert ${pd > 0 ? 'warn' : ''}" style="margin-top:6px;font-size:12.5px">🚌 محصّل بإيصالات للنشاط: <b>${money(pd)}</b> (${numAr(cnt)} حجز)</div>`
             : '';
         };
         actSel.onchange = syncAct; syncAct();
@@ -2380,14 +2380,14 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       const pickSurplusAction = amt => new Promise(resolve => {
         const dlg = $('#dlg');
         dlg.innerHTML = `<div class="dlg-box warn">
-          <div class="dlg-hd"><span class="dlg-ic">💡</span><h4>يوجد مبلغ متبقي لم يُحدَّد التصرف فيه (${money(amt)} ج.م)</h4></div>
+          <div class="dlg-hd"><span class="dlg-ic">💡</span><h4>يوجد مبلغ متبقي لم يُحدَّد التصرف فيه (${money(amt)})</h4></div>
           <div class="dlg-bd">
             <p><b>التفقيط:</b> ${esc(tafqeet(amt))}</p>
             <p class="muted" style="font-size:13px">كيف تم التصرف في هذا الفائض بالدفاتر؟ اختر الإجراء لإتمام اعتماد التسوية فوراً:</p>
             <div class="stl-surplus-opts">
-              <button type="button" class="stl-surplus-btn" data-spact="ترحيل"><i>🔄</i><div><b>ترحيل المتبقي (${money(amt)} ج) للعهدة التالية</b><small>يظهر تلقائياً في التسوية القادمة لنفس صاحب العهدة</small></div></button>
-              <button type="button" class="stl-surplus-btn" data-spact="توريد للبنك"><i>🏦</i><div><b>إيداع / توريد المتبقي (${money(amt)} ج) في البنك</b><small>يُقفل العهدة ويُثبت الإيداع في حـ/ 1102 البنك</small></div></button>
-              <button type="button" class="stl-surplus-btn" data-spact="رد للخزينة"><i>💵</i><div><b>رد المتبقي (${money(amt)} ج) نقداً للخزينة</b><small>يُقفل العهدة ويُثبت الرد النقدي في حـ/ 1101 الخزينة</small></div></button>
+              <button type="button" class="stl-surplus-btn" data-spact="ترحيل"><i>🔄</i><div><b>ترحيل المتبقي (${money(amt)}) للعهدة التالية</b><small>يظهر تلقائياً في التسوية القادمة لنفس صاحب العهدة</small></div></button>
+              <button type="button" class="stl-surplus-btn" data-spact="توريد للبنك"><i>🏦</i><div><b>إيداع / توريد المتبقي (${money(amt)}) في البنك</b><small>يُقفل العهدة ويُثبت الإيداع في حـ/ 1102 البنك</small></div></button>
+              <button type="button" class="stl-surplus-btn" data-spact="رد للخزينة"><i>💵</i><div><b>رد المتبقي (${money(amt)}) نقداً للخزينة</b><small>يُقفل العهدة ويُثبت الرد النقدي في حـ/ 1101 الخزينة</small></div></button>
             </div>
           </div>
           <div class="dlg-ft"><button type="button" class="btn sec" id="spCancel">العودة لتعديل الفواتير</button></div>

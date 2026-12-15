@@ -27,7 +27,7 @@ function bvItemHTML(it, r) {
   return `<div class="bv-it ${open ? 'open' : ''}">
     <div class="bv-hd"><b>${numAr(it.seq)}.</b><span>${esc(it.text)}</span>
       <em class="pill ${it.status === 'مغلق' ? BV_RES[it.result] || '' : open ? 'info' : ''}">${it.status === 'مغلق' ? esc(it.result) : esc(it.status)}</em></div>
-    <small class="muted">${esc(it.category)}${it.amount != null && +it.amount > 0 ? ' · ' + money(it.amount) + ' ج' : ''}${open ? ` · يقفل ${bvDT(it.closes_at)} · صوّت ${numAr(+it.voted || 0)} من ${numAr(n)}` : ''}</small>
+    <small class="muted">${esc(it.category)}${it.amount != null && +it.amount > 0 ? ' · ' + money(it.amount) : ''}${open ? ` · يقفل ${bvDT(it.closes_at)} · صوّت ${numAr(+it.voted || 0)} من ${numAr(n)}` : ''}</small>
     ${open && r.isVoter ? `<div class="bv-ch">${BV_CH.map(([c, ic, cls]) => `<button class="btn sm ${it.myChoice === c ? 'on ' + cls : 'sec'}" data-bvcast="${it.id}" data-c="${c}">${ic} ${c}</button>`).join('')}</div>
       ${it.myChoice ? '<small class="muted">تقدر تغيّر صوتك لحد ما البند يقفل.</small>' : ''}` : ''}
     ${bar}${voters}
@@ -56,7 +56,7 @@ function bvMinutesHTML() {
   const att = (m.attendance || []).length ? `<div class="ed-box"><b>الحضور:</b> ${m.attendance.filter(a => a.status === 'حاضر').map(a => esc(a.full_name)).join('، ') || '—'}</div>` : '';
   const body = `<div class="ed-box">انعقد مجلس إدارة اللجنة النقابية — الجلسة رقم (${numAr(m.meeting_no)}) ${esc(m.term_title || '')} بتاريخ ${bvD(m.meeting_date)}${m.venue ? ' بـ' + esc(m.venue) : ''}، وتم التصويت على بنود جدول الأعمال إلكترونياً عبر منصة النقابة، وجاءت النتائج كالآتي:</div>${att}
     ${items.map(i => `<div class="ed-box"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#46256b">البند (${numAr(i.seq)}) — [${esc(i.category)}]</b><b>${esc(i.result)}${i.decision_no ? ' · قرار رقم ' + esc(i.decision_no) : ''}</b></div>
-      <div>${esc(i.text)}${i.amount != null && +i.amount > 0 ? ` — بمبلغ ${money(i.amount)} ج` : ''}</div>
+      <div>${esc(i.text)}${i.amount != null && +i.amount > 0 ? ` — بمبلغ ${money(i.amount)}` : ''}</div>
       <div style="font-size:11.5px;color:#475569;margin-top:4px;border-top:1px dashed #cbd5e1;padding-top:3px">موافق (${numAr(+i.votes_for || 0)}) · غير موافق (${numAr(+i.votes_against || 0)}) · ممتنع (${numAr(+i.votes_abstain || 0)}) من ${numAr(+i.seats || 0)} مقعد · أُقفل ${bvDT(i.closed_at)}
         ${(i.voters || []).length ? '<br>' + i.voters.map(v => `${esc(v.full_name)}: ${esc(v.choice || '')}`).join(' · ') : ''}</div></div>`).join('')}
     <table class="ed-tbl"><thead><tr><th class="c" style="width:30px">م</th><th>عضو المجلس</th><th>الصفة</th><th class="c">التوقيع الإلكتروني</th><th class="c" style="width:90px">التوقيع</th></tr></thead>
@@ -76,7 +76,7 @@ function bindBoardVote() {
   const itemForm = it => openModal(`<h3>${it ? 'تعديل البند' : 'بند جديد للتصويت'}</h3><form id="bvF">
       <label class="f"><span>نص البند / القرار المقترح</span><textarea class="input" name="text" rows="3" required maxlength="1000">${esc(it ? it.text : '')}</textarea></label>
       <div class="grid2"><label class="f"><span>الفئة</span><select class="input" name="category">${['إداري', 'صرف', 'دعم نشاط', 'منحة', 'إعفاء', 'تكليف', 'موازنة', 'لائحة', 'أخرى'].map(c => `<option ${(it ? it.category : 'إداري') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-        <label class="f"><span>المبلغ إن وُجد (ج)</span><input class="input" name="amount" inputmode="decimal" data-num value="${it && it.amount != null ? esc(it.amount) : ''}"></label></div>
+        <label class="f"><span>المبلغ إن وُجد</span><input class="input" name="amount" inputmode="decimal" data-num value="${it && it.amount != null ? esc(it.amount) : ''}"></label></div>
       <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ كمسودة</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`, () => {
     $('#bvF').onsubmit = async e => { e.preventDefault(); const d = formData(e.target);
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('BVOTE_SAVE_ITEM', { id: it && it.id, meetingId: mid, text: d.text, category: d.category, amount: toEnDigits(d.amount || '') }));

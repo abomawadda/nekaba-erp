@@ -260,7 +260,7 @@ function ledgerView() {
       <div class="tile"><i>⚖️</i><b>${money(closeBal)}</b><small>الرصيد الختامي</small></div>
     </div>
     ${unclearedCnt ? `<div class="alert warn" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <span>⏳ <b>ملاحظة مطابقة بنكية:</b> يوجد <b>${numAr(unclearedCnt)}</b> شيك صادر لم يُصرف من البنك بعد بقيمة <b>${money(unclearedAmt)} ج.م</b> — مُستبعدة من هذا الكشف البنكي النهائي وتظهر في سجل الشيكات تحت بند «شيكات لم تُصرف».</span>
+      <span>⏳ <b>ملاحظة مطابقة بنكية:</b> يوجد <b>${numAr(unclearedCnt)}</b> شيك صادر لم يُصرف من البنك بعد بقيمة <b>${money(unclearedAmt)}</b> — مُستبعدة من هذا الكشف البنكي النهائي وتظهر في سجل الشيكات تحت بند «شيكات لم تُصرف».</span>
       <a href="#/cheques" class="btn sm sec" style="text-decoration:none">عرض الشيكات غير المنصرفة ←</a>
     </div>` : ''}
     <div class="bnk-stmt-wrap">
@@ -404,10 +404,10 @@ function ledgerStatementHTML(periodOpts) {
     sub: subLbl,
     status: `${numAr(rows.length)} حركة`, statusCls: 'ok',
     body: `<div class="ed-kpi4">
-        <div class="ed-kpi"><small>رصيد أول المدة</small><b>${money(openBal)} ج.م</b></div>
-        <div class="ed-kpi green"><small>إجمالي الوارد (+)</small><b>${money(totIn)} ج.م</b></div>
-        <div class="ed-kpi rose"><small>إجمالي المنصرف (−)</small><b>${money(totOut)} ج.م</b></div>
-        <div class="ed-kpi amber"><small>الرصيد الختامي</small><b>${money(closeBal)} ج.م</b></div>
+        <div class="ed-kpi"><small>رصيد أول المدة</small><b>${money(openBal)}</b></div>
+        <div class="ed-kpi green"><small>إجمالي الوارد (+)</small><b>${money(totIn)}</b></div>
+        <div class="ed-kpi rose"><small>إجمالي المنصرف (−)</small><b>${money(totOut)}</b></div>
+        <div class="ed-kpi amber"><small>الرصيد الختامي</small><b>${money(closeBal)}</b></div>
       </div>
       <div class="bnk-a4-wrap">
       <table class="ed-tbl bnk-a4">
@@ -515,7 +515,7 @@ function chequeForm(nextNo = '') {
     <div class="form-sec"><div class="form-sec-hd"><span>🧾 بيانات الشيك والمستفيد</span>${nextNo ? `<small class="muted">الرقم المقترح من الدفتر النشط: <b class="dt">${esc(nextNo)}</b></small>` : ''}</div>
       <div class="grid3">
         <label class="f"><span>طبيعة الصرف</span><select class="input" name="purpose" id="chPurpose">${options(PAY_PURPOSES, 'عهدة', false)}</select></label>
-        <label class="f"><span>المبلغ (ج.م)</span><input class="input" name="amount" inputmode="decimal" required placeholder="0.00"></label>
+        <label class="f"><span>المبلغ</span><input class="input" name="amount" inputmode="decimal" required placeholder="0.00"></label>
         <label class="f"><span>تاريخ الإصدار</span><input class="input" type="date" name="date" value="${today}" required></label>
       </div>
       <div class="grid2">
@@ -546,7 +546,7 @@ function payReqForm() {
       <div class="form-sec"><div class="form-sec-hd"><span>👤 الجهة / المستفيد وطبيعة الصرف</span></div>
         <div class="grid3">
           <label class="f"><span>طبيعة الصرف</span><select class="input" name="purpose" id="prqPurpose">${options(PAY_PURPOSES, 'مصروف', false)}</select></label>
-          <label class="f"><span>المبلغ المطلوب (ج.م)</span><input class="input" name="amount" inputmode="decimal" required placeholder="0.00"></label>
+          <label class="f"><span>المبلغ المطلوب</span><input class="input" name="amount" inputmode="decimal" required placeholder="0.00"></label>
           <label class="f"><span>تاريخ الطلب</span><input class="input" type="date" name="date" value="${today}" required></label>
         </div>
         <label class="f" id="prqSettleWrap" hidden style="flex-direction:row;align-items:center;gap:8px;margin-top:6px"><input type="checkbox" name="requires_settlement" id="prqSettle"> <span>يُصرف كسلفة / عهدة نشاط تحت التسوية (يُقيد على حساب 1103 لحين تقديم الفواتير)</span></label>
@@ -579,7 +579,7 @@ function payApproveModalHTML(r) {
   const decs = (S.decOpts || []).map(d => `<option value="${d.id}" ${r.decision_id === d.id ? 'selected' : ''}>${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 65))}</option>`).join('');
   return `<h3>✓ اعتماد إذن الصرف (${esc(r.req_no)})</h3>
     <div class="form-sec" style="background:#f8fafc">
-      ${kvh('المستفيد', `<b>${esc(r.payee_name)}</b>`)}${kvh('المبلغ المطلوب', `<b style="font-size:16px;color:var(--brand)">${money(r.amount)} ج.م</b>`)}
+      ${kvh('المستفيد', `<b>${esc(r.payee_name)}</b>`)}${kvh('المبلغ المطلوب', `<b style="font-size:16px;color:var(--brand)">${money(r.amount)}</b>`)}
       ${kvh('التوجيه المحاسبي', r.requires_settlement ? '1103 — عُهد تحت التسوية' : esc((r.expense_account || '') + ' — ' + (r.account_name || '')))}
       ${kvh('البيان', esc(r.description))}${kvh('مقدّم الطلب', esc(r.requested_by_name || '—'))}
     </div>
@@ -596,7 +596,7 @@ function issueChequeModalHTML(o) {
   const decs = o.allowDecision ? (S.decOpts || []).map(d => `<option value="${d.id}" ${o.decision_id === d.id ? 'selected' : ''}>${esc(d.decision_no)} — ${esc(String(d.text || '').slice(0, 60))}</option>`).join('') : '';
   return `<h3>🧾 استخراج وإصدار الشيك البنكي (${esc(o.refNo)})</h3>
     <div class="form-sec" style="background:#fffdf7;border-color:#ead89c">
-      ${kvh('يُحرر الشيك لأمر', `<b>${esc(o.payee)}</b>`)}${kvh('صافي مبلغ الشيك', `<b style="font-size:17px;color:var(--brand)">${money(o.amount)} ج.م</b>`)}
+      ${kvh('يُحرر الشيك لأمر', `<b>${esc(o.payee)}</b>`)}${kvh('صافي مبلغ الشيك', `<b style="font-size:17px;color:var(--brand)">${money(o.amount)}</b>`)}
       ${kvh('تفقيط المبلغ', `<span style="font-size:12.5px;font-weight:700;color:var(--brand)">${esc(typeof tafqeet === 'function' ? tafqeet(o.amount) : '')}</span>`)}
       ${kvh('القيد الآلي عند الإصدار', `مدين: <b>${esc(o.debitLabel)}</b> ⇐ دائن: <b>1102 البنك (الحساب الجاري)</b>`)}
     </div>
@@ -628,7 +628,7 @@ function staffGrantForm() {
       </div>
       <div class="form-sec"><div class="form-sec-hd"><span>🎁 ٢. نوع المنحة والواقعة والمستفيد</span><span id="sgRateHint" class="pill gold"></span></div>
         <div class="grid2">
-          <label class="f"><span>نوع المنحة الاجتماعية</span><select class="input" name="type" id="sgType">${types.map(t => `<option value="${t.code}">${esc(t.name)}${t.amount ? ' — ' + Number(t.amount).toLocaleString('ar-EG') + ' ج.م' : ''}</option>`).join('')}</select></label>
+          <label class="f"><span>نوع المنحة الاجتماعية</span><select class="input" name="type" id="sgType">${types.map(t => `<option value="${t.code}">${esc(t.name)}${t.amount ? ' — ' + Number(t.amount).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }) : ''}</option>`).join('')}</select></label>
           <label class="f"><span>تاريخ الواقعة الفعلي</span><input class="input" type="date" name="event_date" id="sgDate" value="${today}" required></label>
         </div>
         <label class="f"><span>المستفيد / صاحب الواقعة</span>
@@ -706,7 +706,7 @@ function settleTransGridHTML(dateStr, existingBens) {
     const val = on ? byJob[j] : '';
     return `<div class="stl-trans-item ${on ? 'on' : ''}" data-titem>
       <label><input type="checkbox" data-tchk value="${esc(j)}" ${on ? 'checked' : ''}><span><b>${esc(m.full_name)}</b></span></label>
-      <input class="input stl-trans-amt" data-tamt inputmode="decimal" placeholder="ج.م" value="${esc(val)}" ${on ? '' : 'disabled'}>
+      <input class="input stl-trans-amt" data-tamt inputmode="decimal" placeholder="0.00" value="${esc(val)}" ${on ? '' : 'disabled'}>
     </div>`;
   }).join('') || '<div class="muted" style="font-size:12px">لا يوجد أعضاء مجلس إدارة</div>';
 }
@@ -720,8 +720,8 @@ function settleRowHTML(l = {}, idx = 1, h = {}) {
   const mtList = meetings.length
     ? meetings.map(m => `<label class="stl-alw-item">
         <input type="checkbox" data-rmalw value="${m.id}" ${selMids.has(m.id) ? 'checked' : ''}>
-        <div style="flex:1"><b>جلسة #${numAr(m.meeting_no)} — ${esc(m.title)}</b> <small class="muted">(${dt(m.meeting_date)} · ${numAr(m.present)} حاضر × ${money(m.rate)} ج)</small></div>
-        <b style="color:var(--brand)">${money(m.total)} ج</b>
+        <div style="flex:1"><b>جلسة #${numAr(m.meeting_no)} — ${esc(m.title)}</b> <small class="muted">(${dt(m.meeting_date)} · ${numAr(m.present)} حاضر × ${money(m.rate)})</small></div>
+        <b style="color:var(--brand)">${money(m.total)}</b>
       </label>`).join('')
     : '<div class="muted" style="font-size:12px">لا توجد جلسات غير مسوّاة حالياً</div>';
   const hospOpts = `<option value="">— اختر الاجتماع المرتبط بالضيافة —</option>`
@@ -733,7 +733,7 @@ function settleRowHTML(l = {}, idx = 1, h = {}) {
     </div>
     <div class="stl-row-grid">
       <label class="f" style="margin:0"><span>البند المحاسبي</span><select class="input" name="cat" data-prev="${esc(catVal)}">${settleCatOptions(cats, catVal)}</select></label>
-      <label class="f" style="margin:0"><span>المبلغ (ج.م)</span><input class="input" name="amt" inputmode="decimal" placeholder="0" value="${v(l.amount)}"></label>
+      <label class="f" style="margin:0"><span>المبلغ</span><input class="input" name="amt" inputmode="decimal" placeholder="0" value="${v(l.amount)}"></label>
       <label class="f" style="margin:0"><span>تاريخ الفاتورة</span><input class="input" type="date" name="doc_date" value="${v(l.doc_date)}"></label>
       <label class="f" style="margin:0"><span>البيان / رقم الفاتورة</span><input class="input" name="note" placeholder="البيان" value="${v(l.notes)}"></label>
     </div>
@@ -749,7 +749,7 @@ function settleRowHTML(l = {}, idx = 1, h = {}) {
     </div>
 
     <div class="stl-smart-box trans" data-transpanel ${isTrans ? '' : 'hidden'}>
-      <div class="stl-smart-ttl"><span>🚗 مستحقو بدل الانتقال من مجلس الإدارة</span><span class="pill ok" data-transsum>٠٫٠٠ ج</span></div>
+      <div class="stl-smart-ttl"><span>🚗 مستحقو بدل الانتقال من مجلس الإدارة</span><span class="pill ok" data-transsum>٠٫٠٠</span></div>
       <div class="stl-trans-grid" data-transgrid>${settleTransGridHTML(l.doc_date, l.beneficiaries)}</div>
     </div>
 
@@ -763,27 +763,27 @@ function settleForm(c, h = {}, dr = null) {
   const grp = (h.group || []).length ? `<div class="form-sec"><div class="form-sec-hd"><span>🧾 شيكات مجمّعة لنفس صاحب العهدة</span></div>
     ${h.group.map(g => `<label style="display:flex;gap:8px;align-items:center;padding:6px 10px;margin:4px 0;background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer"><input type="checkbox" name="grp" value="${g.id}" data-amt="${g.amount}" ${ids.includes(g.id) ? 'checked' : ''}>
       <div style="flex:1"><b>شيك ${esc(g.cheque_no || 'بدون رقم')}</b> — ${dt(g.issue_date)}${g.notes ? ' · <small class="muted">' + esc(g.notes) + '</small>' : ''}</div>
-      <b style="color:var(--brand)">${money(g.amount)} ج</b></label>`).join('')}</div>` : '';
+      <b style="color:var(--brand)">${money(g.amount)}</b></label>`).join('')}</div>` : '';
   const car = (h.carry || []).length ? `<label class="f"><span>🔄 رصيد مرحّل من تسوية سابقة</span><select class="input" name="carried_from"><option value="" data-amt="0">— لا يوجد —</option>
-    ${h.carry.map(x => `<option value="${x.id}" data-amt="${x.amount}" ${d.carried_from === x.id ? 'selected' : ''}>شيك ${esc(x.cheque_no || 'بدون رقم')} — تسوية ${dt(x.settle_date)} — متبقي ${money(x.amount)} ج</option>`).join('')}</select></label>` : '';
+    ${h.carry.map(x => `<option value="${x.id}" data-amt="${x.amount}" ${d.carried_from === x.id ? 'selected' : ''}>شيك ${esc(x.cheque_no || 'بدون رقم')} — تسوية ${dt(x.settle_date)} — متبقي ${money(x.amount)}</option>`).join('')}</select></label>` : '';
   const acts = (h.activities || []).length ? `<label class="f"><span>🚌 ربط بنشاط / رحلة</span><select class="input" name="activity_id" id="stlActSel"><option value="">— بدون ربط —</option>
-    ${h.activities.map(a => `<option value="${a.id}" data-paid="${a.paid_bookings || 0}" data-cnt="${a.bookings_count || 0}" ${d.activity_id === a.id ? 'selected' : ''}>${esc(a.title)} (${dt(a.start_date)} · محصّل: ${money(a.paid_bookings || 0)} ج)</option>`).join('')}</select><div id="stlActInfo"></div></label>` : '';
+    ${h.activities.map(a => `<option value="${a.id}" data-paid="${a.paid_bookings || 0}" data-cnt="${a.bookings_count || 0}" ${d.activity_id === a.id ? 'selected' : ''}>${esc(a.title)} (${dt(a.start_date)} · محصّل: ${money(a.paid_bookings || 0)})</option>`).join('')}</select><div id="stlActInfo"></div></label>` : '';
   const initLines = (d.lines || []).length ? sortSettleLines(d.lines) : [{}];
   const linesHtml = initLines.map((l, i) => settleRowHTML(l, i + 1, h)).join('');
   return `<h3>🧮 تسوية عهدة مالية — ${esc(c.payee_name)} <small class="muted">(شيك ${esc(c.cheque_no || 'بدون رقم')})</small></h3>
     ${dr ? '<div class="alert warn">📝 مسودة محفوظة</div>' : ''}
     <div class="stl-kpis">
-      <div class="stl-kpi"><small>إجمالي الشيكات</small><b id="stKpiAdv">${money(c.amount)} ج</b></div>
-      <div class="stl-kpi amber"><small>مرحّل + اشتراكات</small><b id="stKpiPrev">٠٫٠٠ ج</b></div>
-      <div class="stl-kpi green"><small>إجمالي المتاح</small><b id="stKpiAvail">${money(c.amount)} ج</b></div>
-      <div class="stl-kpi rose"><small>إجمالي المصروفات</small><b id="stKpiSpent">٠٫٠٠ ج</b></div>
+      <div class="stl-kpi"><small>إجمالي الشيكات</small><b id="stKpiAdv">${money(c.amount)}</b></div>
+      <div class="stl-kpi amber"><small>مرحّل + اشتراكات</small><b id="stKpiPrev">٠٫٠٠</b></div>
+      <div class="stl-kpi green"><small>إجمالي المتاح</small><b id="stKpiAvail">${money(c.amount)}</b></div>
+      <div class="stl-kpi rose"><small>إجمالي المصروفات</small><b id="stKpiSpent">٠٫٠٠</b></div>
     </div>
     <form id="stf">
       <div class="form-sec">
         <div class="form-sec-hd"><span>📌 ١. بيانات التسوية والمصادر</span></div>
         <div class="grid2">
           <label class="f"><span>تاريخ التسوية</span><input class="input" type="date" name="date" value="${v(d.date || today)}" required></label>
-          <label class="f"><span>اشتراكات نقدية مضافة (ج.م)</span><input class="input" name="subscriptions" inputmode="decimal" value="${v(d.subscriptions ?? 0)}"></label>
+          <label class="f"><span>اشتراكات نقدية مضافة</span><input class="input" name="subscriptions" inputmode="decimal" value="${v(d.subscriptions ?? 0)}"></label>
         </div>
         ${car}${acts}
       </div>
@@ -812,7 +812,7 @@ function settleForm(c, h = {}, dr = null) {
         <div class="form-sec-hd"><span>⚖️ ٣. معالجة الفائض / المتبقي</span></div>
         <div class="grid2">
           <label class="f"><span>التصرف في المتبقي</span><select class="input" name="return_mode">${options(['لا يوجد', 'ترحيل', 'توريد للبنك', 'رد للخزينة'], d.return_mode || 'لا يوجد', false)}</select></label>
-          <label class="f"><span>المبلغ المردود / المورّد (ج.م)</span><input class="input" name="returned" inputmode="decimal" value="${v(d.returned ?? 0)}"></label>
+          <label class="f"><span>المبلغ المردود / المورّد</span><input class="input" name="returned" inputmode="decimal" value="${v(d.returned ?? 0)}"></label>
         </div>
       </div>
       <div class="alert warn" id="stCalc"></div>

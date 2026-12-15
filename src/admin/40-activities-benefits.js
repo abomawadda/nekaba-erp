@@ -38,7 +38,7 @@ function actCard(a) {
       <div class="ac2-top"><div class="ac2-day"><b>${+d.slice(8, 10) || ''}</b><span dir="ltr">${d.slice(0, 4)}/${d.slice(5, 7)}</span></div>
         <div class="ac2-ttl"><h3>${esc(a.title)}</h3><small>${['📅 ' + dt(a.start_date), a.location ? '📍 ' + esc(a.location) : '', esc(a.kind || '')].filter(Boolean).join(' · ')}</small></div>${pill}</div>
       <div class="ac2-ft">${past ? `<span class="ac2-chip">👥 ${numAr(used)} مشارك</span>${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}`
-        : `${a.memberPrice != null ? `<span class="ac2-chip ok">💳 للعضو من ${moneyM(a.memberPrice)} ج</span>` : ''}${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}
+        : `${a.memberPrice != null ? `<span class="ac2-chip ok">💳 للعضو من ${moneyM(a.memberPrice)}</span>` : ''}${a.decision && govVis() ? `<span class="ac2-chip">📜 قرار ${esc(a.decision.decision_no)}</span>` : ''}
           <div class="ac2-seat"><div><span>المقاعد المتاحة</span><b>${numAr(a.seatsLeft)} / ${numAr(a.capacity)}</b></div><i><em style="width:${pct}%"></em></i></div>`}<span class="ac2-go">التفاصيل ‹</span></div></div>`;
 }
 // ملخص تقييمات المشاركين (بلا أسماء)
@@ -126,7 +126,7 @@ function batchReceiptHTML(a, r, rows) {
   return erpDoc({ kind: 'إيصال قبض مجمّع', code: 'RCPT', refLbl: 'رقم الإيصال', refNo: r.receipt_no, date: todayEg(),
     ctrl: [['النشاط', a.code || ''], ['عدد الحجوزات', numAr(rows.length)]],
     title: 'إيصال قبض مجمّع — اشتراكات ' + esc(a.title || ''), sub: esc(a.location || ''), body,
-    status: 'محصّل ' + money(r.total) + ' ج.م', statusCls: 'ok',
+    status: 'محصّل ' + money(r.total), statusCls: 'ok',
     sigCols: s => [['المستلم (أمين الصندوق)', s.treasurer || ''], ['رئيس اللجنة النقابية', s.chair]] });
 }
 const isArchiveAct = a => !!(a && String(a.description || '').includes('[أرشيفي]'));
@@ -135,7 +135,7 @@ const ACT_KIND_CFG = {
   'رحلة يوم واحد': {
     icon: '🚌', sec1: 'بيانات الرحلة والموعد', startLbl: 'تاريخ الرحلة', hasEnd: false, locLbl: 'وجهة الرحلة',
     capLbl: 'عدد مقاعد الأتوبيس', showComp: true, showSeat: true, seatLbl: 'مقعد', showCancel: true,
-    prTitle: 'جدول أسعار الرحلة (ج.م)', descLbl: 'الوصف', progLbl: 'خط السير والبرنامج',
+    prTitle: 'جدول أسعار الرحلة', descLbl: 'الوصف', progLbl: 'خط السير والبرنامج',
     prices: [
       { label: 'العضو', applies_to: 'العضو', takes_seat: true },
       { label: 'فرد من الأسرة', applies_to: 'الأسرة', takes_seat: true },
@@ -146,7 +146,7 @@ const ACT_KIND_CFG = {
   'رحلة بإقامة': {
     icon: '🏨', sec1: 'بيانات رحلة الإقامة', startLbl: 'تاريخ التحرك', hasEnd: true, endLbl: 'تاريخ العودة', locLbl: 'المدينة / الفندق',
     capLbl: 'عدد الأفراد', showComp: true, showSeat: true, seatLbl: 'مقعد/سرير', showCancel: true,
-    prTitle: 'جدول أسعار الإقامة والانتقال (ج.م)', descLbl: 'تفاصيل الفندق والوجبات', progLbl: 'برنامج الرحلة اليومي',
+    prTitle: 'جدول أسعار الإقامة والانتقال', descLbl: 'تفاصيل الفندق والوجبات', progLbl: 'برنامج الرحلة اليومي',
     prices: [
       { label: 'العضو (غرفة مزدوجة)', applies_to: 'العضو', takes_seat: true },
       { label: 'فرد من الأسرة', applies_to: 'الأسرة', takes_seat: true },
@@ -157,7 +157,7 @@ const ACT_KIND_CFG = {
   'إفطار': {
     icon: '🍽️', sec1: 'بيانات حفل الإفطار', startLbl: 'تاريخ الإفطار', hasEnd: false, locLbl: 'القاعة / النادي / المطعم',
     capLbl: 'عدد الوجبات / الكراسي', showComp: true, showSeat: true, seatLbl: 'وجبة', showCancel: true,
-    prTitle: 'جدول أسعار الوجبات (ج.م)', descLbl: 'قائمة الإفطار والضيافة', progLbl: 'فقرات الحفل',
+    prTitle: 'جدول أسعار الوجبات', descLbl: 'قائمة الإفطار والضيافة', progLbl: 'فقرات الحفل',
     prices: [
       { label: 'وجبة العضو', applies_to: 'العضو', takes_seat: true },
       { label: 'وجبة فرد أسرة', applies_to: 'الأسرة', takes_seat: true },
@@ -168,7 +168,7 @@ const ACT_KIND_CFG = {
   'مصيف': {
     icon: '🏖️', sec1: 'بيانات المصيف والفوج', startLbl: 'بداية الفوج', hasEnd: true, endLbl: 'نهاية الفوج', locLbl: 'المصيف / القرية السياحية',
     capLbl: 'عدد الوحدات / الشاليهات', showComp: false, showSeat: false, seatLbl: 'وحدة', showCancel: true,
-    prTitle: 'جدول أسعار الوحدات (ج.م)', descLbl: 'مواصفات الشاليهات والقرية', progLbl: 'مواعيد التسليم والاستلام',
+    prTitle: 'جدول أسعار الوحدات', descLbl: 'مواصفات الشاليهات والقرية', progLbl: 'مواعيد التسليم والاستلام',
     prices: [
       { label: 'وحدة / شاليه للعضو', applies_to: 'العضو', takes_seat: true },
       { label: 'وحدة / شاليه (سعر كامل)', applies_to: 'المرافق', takes_seat: true },
@@ -186,7 +186,7 @@ const ACT_KIND_CFG = {
   'عمرة/حج': {
     icon: '🕋', sec1: 'بيانات برنامج العمرة / الحج', startLbl: 'تاريخ السفر', hasEnd: true, endLbl: 'تاريخ العودة', locLbl: 'شركة السياحة / الفنادق',
     capLbl: 'عدد المعتمرين / الحجاج', showComp: true, showSeat: true, seatLbl: 'مقعد', showCancel: true,
-    prTitle: 'جدول مستويات الغرف والأسعار (ج.م)', descLbl: 'فنادق مكة والمدينة والانتقالات', progLbl: 'برنامج الرحلة والمزارات',
+    prTitle: 'جدول مستويات الغرف والأسعار', descLbl: 'فنادق مكة والمدينة والانتقالات', progLbl: 'برنامج الرحلة والمزارات',
     prices: [
       { label: 'غرفة ثنائية (عضو)', applies_to: 'العضو', takes_seat: true },
       { label: 'غرفة ثلاثية (عضو)', applies_to: 'العضو', takes_seat: true },
@@ -250,7 +250,7 @@ function activityForm(a) {
           <input type="checkbox" name="no_fund" id="acfNoFund" ${a.no_fund ? 'checked' : ''} style="width:18px;height:18px;flex:none">
           <b>🏷️ بدون دعم من الصندوق (تمويل ذاتي)</b>
         </label>
-        <label class="f" style="margin:0"><span>مبلغ شيك الدعم (ج.م)</span><input class="input" name="support_amount" id="acfSupAmt" inputmode="decimal" value="${esc(a.support_amount || '')}" placeholder="0" ${a.no_fund ? 'disabled' : ''}></label>
+        <label class="f" style="margin:0"><span>مبلغ شيك الدعم</span><input class="input" name="support_amount" id="acfSupAmt" inputmode="decimal" value="${esc(a.support_amount || '')}" placeholder="0" ${a.no_fund ? 'disabled' : ''}></label>
       </div>
       <label class="f" style="flex-direction:row;align-items:center;gap:8px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:9px 12px;margin:8px 0 0;cursor:pointer">
         <input type="checkbox" name="archive_only" id="acfArchive" ${isArchiveAct(a) ? 'checked' : ''} style="width:18px;height:18px;flex:none">
@@ -387,7 +387,7 @@ function grantsAdminView() {
       ${allRates.map(r => `<div class="kv" style="align-items:center">
         <div><b>${esc(r.type_name)}</b> — <span class="pill">${esc(r.relation || 'افتراضي / درجة أولى')}</span>
           <small class="muted">سارية من ${dt(r.valid_from)}${r.notes ? ' · ' + esc(r.notes) : ''}</small></div>
-        <div class="row" style="gap:8px;align-items:center"><b style="color:var(--brand)">${money(r.amount)} ج.م</b>
+        <div class="row" style="gap:8px;align-items:center"><b style="color:var(--brand)">${money(r.amount)}</b>
           <button class="btn sm bad" data-grtdel="${r.id}" title="حذف هذه الفئة">🗑️</button></div>
       </div>`).join('') || '<div class="empty">لا فئات مسجّلة</div>'}
     </div>` : ''}`;
@@ -470,7 +470,7 @@ async function buildReportPack(o) {
 // ───────── مركز التقارير والكشوف الرسمية المعتمدة ─────────
 function reportsView() {
   const r = S.rep; if (!r) return '<div class="spin"></div>';
-  const m = r.members, b = r.benefits, f = r.finance, num = v => Number(v || 0).toLocaleString('ar-EG');
+  const m = r.members, b = r.benefits, f = r.finance, num = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
   const kv2 = o => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).map(([k, v]) => kvh(esc(k), num(v))).join('');
   const cards = [
     ['gold', '📦', 'حزمة التقارير حسب الجهة', 'ملف واحد مرقّم لجهة محددة (رقابية / مجلس الإدارة / الجمعية العمومية / النقابة العامة) بغلاف وفهرس وتوقيعات، يجمع التقارير المعتمدة التي تختارها.', '<button class="btn sm gold" type="button" data-act="hubPack">📦 إعداد حزمة</button> <button class="btn sm sec" type="button" data-act="hubPackLog">🗂️ سجل الحزم</button>', can('finance.view') || can('reports.view')],
@@ -532,7 +532,7 @@ function benefitsReportView() {
       <button class="btn sec" type="button" data-act="benRepPrint">🖨️ طباعة تقرير المزايا</button>
       <button class="btn sec" type="button" data-act="benRepXls">⬇️ Excel</button></form></div>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px">
-      <div class="tile"><i>🎁</i><b>${money(r.total)}</b><small>إجمالي المزايا (ج.م)</small></div>
+      <div class="tile"><i>🎁</i><b>${money(r.total)}</b><small>إجمالي المزايا</small></div>
       <div class="tile"><i>👥</i><b>${numAr(r.beneficiaries)}</b><small>عدد المستفيدين</small></div>
       <div class="tile"><i>📊</i><b>${r.beneficiaries ? money((+r.total || 0) / r.beneficiaries) : '٠٫٠٠'}</b><small>متوسط نصيب المستفيد</small></div>
     </div>
@@ -554,9 +554,9 @@ function benefitsReportView() {
       <div class="brd-ben-list">${brd.map(b => `<div class="brd-ben-card" data-person="${b.person_id}">
         <div class="brd-ben-hd">
           <div><b>${esc(b.full_name)}</b><div class="muted" style="font-size:12px">${esc(b.role || 'عضو مجلس إدارة سابق')}</div></div>
-          <div class="top-ben-amt">${money(b.total)}<small>ج.م</small></div>
+          <div class="top-ben-amt">${money(b.total)}</div>
         </div>
-        <div class="brd-ben-chips">${Object.entries(b.byKind || {}).map(([k, v]) => `<span>${KIND_ICON[k] || '•'} ${esc(k)}: <b>${Number(v).toLocaleString('ar-EG')}</b></span>`).join('')}</div>
+        <div class="brd-ben-chips">${Object.entries(b.byKind || {}).map(([k, v]) => `<span>${KIND_ICON[k] || '•'} ${esc(k)}: <b>${money(v)}</b></span>`).join('')}</div>
       </div>`).join('') || '<div class="empty">لا شيء</div>'}</div>
     </div>
     <div class="card">
@@ -572,7 +572,7 @@ function benefitsReportView() {
             <div class="top-ben-name"><b>${esc(t.full_name)}</b>${t.job_id ? `<span class="m-job-pill">${esc(t.job_id)}</span>` : ''}</div>
             <div class="ben-cat-bar" style="margin-top:6px"><i style="width:${pct}%"></i></div>
           </div>
-          <div class="top-ben-amt">${money(t.total)}<small>ج.م</small></div>
+          <div class="top-ben-amt">${money(t.total)}</div>
         </div>`;
       }).join('') || '<div class="empty">لا بيانات</div>'}</div>
     </div>`;
@@ -592,7 +592,7 @@ const bmVal = (r, c) => c.cnt
     : Object.entries(r.cats || {}).reduce((a, [k, v]) => a + (BM_KNOWN.has(k) ? 0 : +v || 0), 0);
 const bmSeg = r => r.state === 'وفاة' ? 'death' : r.state === 'معاش' ? 'pension' : r.union_org === 'نقابة مستقلة' ? 'indep' : r.union_org === 'النقابة العامة' ? 'gen' : 'other';
 const BM_SEGS = [['all', 'الكل'], ['gen', 'النقابة العامة'], ['indep', 'النقابة المستقلة'], ['pension', 'المعاشات'], ['death', 'الوفاة']];
-const bmF = (v, cnt) => !v ? '<span class="bm-z">·</span>' : cnt ? `<span class="pill ok" style="padding:0 5px;font-size:11px">${v === 1 ? '✓' : '✓ ' + numAr(v)}</span>` : Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const bmF = (v, cnt) => !v ? '<span class="bm-z">·</span>' : cnt ? `<span class="pill ok" style="padding:0 5px;font-size:11px">${v === 1 ? '✓' : '✓ ' + numAr(v)}</span>` : Number(v).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 function bmState() { return S.bm = S.bm || { seg: 'all', q: '', wp: '', min: '', sort: 'total', dir: -1, from: '', to: '' }; }
 function bmRows() {
   const st = bmState(), q = st.q.trim().toLowerCase(), data = (S.bmData || []);
@@ -629,14 +629,14 @@ function benMatrixView() {
       <label class="bm-f"><span>إلى تاريخ</span><input class="input" id="bmto" type="date" value="${esc(st.to)}"></label>
       <div class="bm-f"><span>&nbsp;</span><button class="btn" data-act="bmApply" type="button">تطبيق الفترة</button></div></div>
     <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px"><div class="tile"><i>👥</i><b id="bmN">${numAr(rows.length)}</b><small>عدد الأعضاء</small></div>
-      <div class="tile"><i>💰</i><b id="bmT">${money(grand)}</b><small>إجمالي الدعم (ج.م)</small></div>
+      <div class="tile"><i>💰</i><b id="bmT">${money(grand)}</b><small>إجمالي الدعم</small></div>
       <div class="tile"><i>📈</i><b id="bmA">${rows.length ? money(grand / rows.length) : '٠٫٠٠'}</b><small>متوسط نصيب العضو</small></div></div>
     <div class="bm-scroll" id="bmbody">${bmTable(rows)}</div></div>`;
 }
 function benMatrixPrintHTML() {
   const rows = bmRows(), st = bmState(), seg = (BM_SEGS.find(x => x[0] === st.seg) || [])[1];
   const tot = BM_FLAT.map(c => rows.reduce((a, r) => a + bmVal(r, c), 0)), grand = rows.reduce((a, r) => a + (+r.total || 0), 0);
-  const f = (v, cnt) => !v ? '·' : cnt ? (v === 1 ? '✓' : '✓ ' + numAr(v)) : Number(v).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+  const f = (v, cnt) => !v ? '·' : cnt ? (v === 1 ? '✓' : '✓ ' + numAr(v)) : Number(v).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
   return erpDoc({
     kind: 'كشف الدعم المجمع', code: 'BEN-MTX', refLbl: 'الفئة', refNo: seg || 'الكل',
     title: 'كشف الدعم والخدمات المقدمة للعاملين', sub: `${seg || ''} — ${numAr(rows.length)} عضو${st.from || st.to ? ` — الفترة ${st.from || '…'} إلى ${st.to || '…'}` : ''}`,

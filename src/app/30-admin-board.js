@@ -102,7 +102,7 @@ function edSigs(customCols, refCode = '', sigsObj = null) {
     </div></div>`;
 }
 const edMoney = (amt, lbl = 'المبلغ الإجمالي') => `<div class="ed-moneybox">
-  <div class="ed-mnum"><small>${esc(plain(lbl))}</small><b>${money(amt)} ج.م</b></div>
+  <div class="ed-mnum"><small>${esc(plain(lbl))}</small><b>${money(amt)}</b></div>
   <div class="ed-mwords"><small>المبلغ بالحروف العربية (التفقيط المعتمد)</small><b>${esc(tafqeet(amt))}</b></div></div>`;
 const edGrid = cells => `<div class="ed-grid">${cells.map(([sp, lbl, val]) =>
   `<div class="ed-f s${sp}"><span class="ed-fl">${esc(plain(lbl))}</span><div class="ed-fv">${val || '—'}</div></div>`).join('')}</div>`;

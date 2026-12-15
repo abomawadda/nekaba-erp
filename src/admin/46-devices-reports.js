@@ -89,7 +89,7 @@ function dvbDocHTML(kind) {
     land = true;
     body = `<div class="ed-kpi4">${kpi('إجمالي الطلبات', numAr(st.total))}${kpi('أعضاء مستفيدون', numAr(st.members))}${kpi('محجوز فعلياً', numAr(st.booked), 'amber')}${kpi('مستلم', numAr(st.cnt['مستلم']), 'green')}</div>
       <div class="ed-kpi4">${kpi('نسبة التأكيد', numAr(st.rConf) + '٪')}${kpi('نسبة التسليم من المؤكد', numAr(st.rDel) + '٪', 'green')}${kpi('نسبة الإلغاء', numAr(st.rCan) + '٪', 'rose')}${kpi('قائمة الانتظار', numAr(st.cnt['انتظار']), 'amber')}</div>
-      <div class="ed-kpi4">${kpi('متوسط زمن التأكيد', dvbDur(st.tConf))}${kpi('متوسط زمن التسليم', dvbDur(st.tDel))}${kpi('قيمة الأجهزة المحجوزة', dvbN(st.value) + ' ج')}${kpi('قيمة المستلم', dvbN(st.delivered) + ' ج', 'green')}</div>
+      <div class="ed-kpi4">${kpi('متوسط زمن التأكيد', dvbDur(st.tConf))}${kpi('متوسط زمن التسليم', dvbDur(st.tDel))}${kpi('قيمة الأجهزة المحجوزة', dvbN(st.value))}${kpi('قيمة المستلم', dvbN(st.delivered), 'green')}</div>
       <div class="ed-sec">أولاً: الموقف حسب الجهاز</div>
       <table class="ed-tbl">${th([['الجهاز'], ['السعر', '70px'], ['طلب', '48px'], ['مؤكد', '48px'], ['جاهز', '48px'], ['مستلم', '48px'], ['انتظار', '52px'], ['ملغى', '48px'], ['القيمة', '90px']])}
         <tbody>${st.items.map(x => `<tr><td><b>${esc(x.name)}</b>${offer ? '' : `<br><small>${esc(x.offer || '')}</small>`}</td><td class="c">${dvbN(x.price)}</td>${['طلب', 'مؤكد', 'جاهز للاستلام', 'مستلم', 'انتظار', 'ملغى'].map(s => `<td class="c">${x.n[s] ? '<b>' + numAr(x.n[s]) + '</b>' : '—'}</td>`).join('')}<td class="c">${dvbN(x.value)}</td></tr>`).join('')}</tbody>
@@ -153,7 +153,7 @@ function dvbReportsView() {
     <div class="dvrep-k">${[['', 'الإجمالي', rows.length], ...DVB_ST.map(s => [s, s === 'جاهز للاستلام' ? 'جاهز' : s, st.cnt[s]])].map(([k, t, v]) => `<div class="${(F.st || '') === k ? 'on' : ''}" data-dvst="${k}"><b>${v}</b><small>${t}</small></div>`).join('')}</div>
     <div class="dvrts">${rate('نسبة التأكيد', numAr(st.rConf) + '٪', 'من المحجوز')}${rate('نسبة التسليم', numAr(st.rDel) + '٪', 'من المؤكد', 'g')}${rate('نسبة الإلغاء', numAr(st.rCan) + '٪', '', 'r')}
       ${rate('زمن التأكيد', dvbDur(st.tConf), 'متوسط')}${rate('زمن التسليم', dvbDur(st.tDel), 'بعد التأكيد')}${rate('أعضاء مستفيدون', numAr(st.members), st.prio ? '⭐ ' + numAr(st.prio) + ' أولوية' : '')}</div>
-    <div class="mut">قيمة الأجهزة المحجوزة: <b>${dvbN(st.value)}</b> ج · المستلمة: <b>${dvbN(st.delivered)}</b> ج — للمتابعة فقط، لا أثر مالي على النقابة</div></div>
+    <div class="mut">قيمة الأجهزة المحجوزة: <b>${dvbN(st.value)}</b> · المستلمة: <b>${dvbN(st.delivered)}</b> — للمتابعة فقط، لا أثر مالي على النقابة</div></div>
   <div class="card"><h2>🖨️ التقارير والكشوف الجاهزة<span class="sp"></span><small class="mut">${S.dvbRepOffer ? 'للعرض المختار' : 'اختر عرضاً لكشوف التشغيل'}</small></h2>
     <div class="dvdocs">${DVB_DOCS.map(([k, i, t, d]) => `<button type="button" data-act="dvbDoc" data-k="${k}"><i>${i}</i><b>${t}</b><small>${d}</small></button>`).join('')}</div></div>
   <div class="dvgrid2">${bars('📦 حسب الجهاز', st.items.map(x => [x.name, DVB_ST.filter(s => s !== 'ملغى').reduce((a, s) => a + x.n[s], 0)]).sort((a, b) => b[1] - a[1]))}${bars('🏢 حسب مكان العمل', st.wp)}
@@ -170,8 +170,8 @@ function dvbReceiptHTML(r) {
     sigCols: () => [['العضو المستلم', p.full_name], ['مسئول حجز الأجهزة', r.delivered_by || dvbMe()]],
     body: edGrid([[6, 'اسم العضو', `<b>${esc(p.full_name || '')}</b>`], [3, 'الرقم الوظيفي', `<b dir="ltr">${esc(p.job_id || '')}</b>`], [3, 'مكان العمل', esc(p.workplace || '')],
         [6, 'الجهاز', `<b>${dvbName(it)}</b> ${esc(it.capacity || '')}`], [6, 'IMEI / الرقم التسلسلي', r.imei ? `<b dir="ltr" style="font-family:monospace">${esc(r.imei)}</b>` : '—'],
-        [3, 'قيمة الجهاز', `${dvbN(it.total_price)} ج`], [3, 'خطة السداد', pl ? (pl.months <= 1 ? 'نقداً' : numAr(pl.months) + ' شهر') : '—'],
-        [3, 'المقدم', pl ? dvbN(pl.down) + ' ج' : '—'], [3, 'القسط الشهري', pl && pl.months > 1 ? dvbN(pl.inst) + ' ج' : '—'],
+        [3, 'قيمة الجهاز', `${dvbN(it.total_price)}`], [3, 'خطة السداد', pl ? (pl.months <= 1 ? 'نقداً' : numAr(pl.months) + ' شهر') : '—'],
+        [3, 'المقدم', pl ? dvbN(pl.down) : '—'], [3, 'القسط الشهري', pl && pl.months > 1 ? dvbN(pl.inst) : '—'],
         [6, 'تاريخ الاستلام', dvbTs(r.delivered_at) || dt(d)], [6, 'ملاحظة', esc(r.delivery_note || '—')]])
       + `<div class="ed-box">أقر أنا الموقّع أدناه باستلام الجهاز المبيّن أعلاه بحالة جيدة ومطابقاً للمواصفات، وأن سداد قيمته يتم مع الشركة وفق الخطة المختارة، ولا يترتب على اللجنة النقابية أي التزام مالي تجاهه.</div>` });
 }

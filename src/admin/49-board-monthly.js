@@ -13,23 +13,23 @@ function boardRepView() {
     <div class="br-tools"><input class="input" type="month" id="brM" value="${esc(r.month || '')}" max="${brMonthNow()}">
       <button class="btn" data-act="brPrint">🖨️ PDF</button>${S.brepLive ? '' : '<button class="btn sec" data-act="brRefresh" title="إعادة الحساب من القيود الحالية">↻ تحديث</button>'}</div></div>
   <div class="br-grid">
-    ${kpi('الإيرادات', money(f.revenue) + ' ج', brDelta(f.revenue, f.prevRevenue), 'ok')}
-    ${kpi('المصروفات', money(f.expense) + ' ج', brDelta(f.expense, f.prevExpense, true), 'bad')}
-    ${kpi('الصافي', money((+f.revenue || 0) - (+f.expense || 0)) + ' ج', '', (+f.revenue || 0) >= (+f.expense || 0) ? 'ok' : 'bad')}
-    ${kpi('المزايا للأعضاء', money(b.total) + ' ج', `<small>${numAr(b.people || 0)} مستفيد</small>`)}
-    ${kpi('أرصدة آخر الشهر', money((+f.bank || 0) + (+f.cash || 0)) + ' ج', `<small>بنك ${money(f.bank)} · خزينة ${money(f.cash)} · عهد ${money(f.custody)}</small>`)}
+    ${kpi('الإيرادات', money(f.revenue), brDelta(f.revenue, f.prevRevenue), 'ok')}
+    ${kpi('المصروفات', money(f.expense), brDelta(f.expense, f.prevExpense, true), 'bad')}
+    ${kpi('الصافي', money((+f.revenue || 0) - (+f.expense || 0)), '', (+f.revenue || 0) >= (+f.expense || 0) ? 'ok' : 'bad')}
+    ${kpi('المزايا للأعضاء', money(b.total), `<small>${numAr(b.people || 0)} مستفيد</small>`)}
+    ${kpi('أرصدة آخر الشهر', money((+f.bank || 0) + (+f.cash || 0)), `<small>بنك ${money(f.bank)} · خزينة ${money(f.cash)} · عهد ${money(f.custody)}</small>`)}
     ${kpi('طلبات متأخرة', numAr(lateN), '', lateN ? 'bad' : 'ok')}
   </div>
-  <div class="card"><h2>💰 الإيرادات والمصروفات حسب الحساب</h2>${(f.byAccount || []).map(x => `<div class="kv"><span>${esc(x.name)} <small class="muted">${esc(x.type)}</small></span><b class="${x.type === 'إيرادات' ? 'ok' : ''}">${money(x.amount)} ج</b></div>`).join('') || '<div class="empty">لا قيود في الشهر</div>'}</div>
-  <div class="card"><h2>🤝 المزايا حسب النوع</h2>${(b.byCategory || []).map(x => `<div class="kv"><span>${esc(x.category)} <small class="muted">${numAr(x.people)} مستفيد</small></span><b>${money(x.total)} ج</b></div>`).join('') || '<div class="empty">لا مزايا مسجّلة</div>'}</div>
+  <div class="card"><h2>💰 الإيرادات والمصروفات حسب الحساب</h2>${(f.byAccount || []).map(x => `<div class="kv"><span>${esc(x.name)} <small class="muted">${esc(x.type)}</small></span><b class="${x.type === 'إيرادات' ? 'ok' : ''}">${money(x.amount)}</b></div>`).join('') || '<div class="empty">لا قيود في الشهر</div>'}</div>
+  <div class="card"><h2>🤝 المزايا حسب النوع</h2>${(b.byCategory || []).map(x => `<div class="kv"><span>${esc(x.category)} <small class="muted">${numAr(x.people)} مستفيد</small></span><b>${money(x.total)}</b></div>`).join('') || '<div class="empty">لا مزايا مسجّلة</div>'}</div>
   <div class="card"><h2>🚌 الأنشطة والحجوزات</h2>
     <div class="kv"><span>حجوزات جديدة</span><b>${numAr(a.newBookings || 0)}</b></div><div class="kv"><span>إلغاءات</span><b>${numAr(a.cancelled || 0)}</b></div>
-    ${(a.list || []).map(x => `<div class="kv"><span>${esc(x.title)} <small class="muted">${esc(String(x.date || '').replace(/-/g, '/'))}</small></span><b>${numAr(x.people)} مشترك${+x.present ? ' · حضر ' + numAr(x.present) : ''}</b></div>${+x.subsidy || +x.paid || +x.ratings ? `<div class="kv" style="font-size:13px"><span class="muted">↳ دعم النقابة ${money(x.subsidy)} ج · محصّل ${money(x.paid)} ج</span><span>${+x.ratings ? '⭐ ' + numAr(x.rating) + ' <small class="muted">(' + numAr(x.ratings) + ')</small>' : ''}</span></div>` : ''}`).join('')}
-    ${(a.list || []).some(x => +x.subsidy) ? `<div class="kv"><span><b>إجمالي دعم النقابة للأنشطة</b></span><b>${money((a.list || []).reduce((t, x) => t + (+x.subsidy || 0), 0))} ج</b></div>` : ''}</div>
+    ${(a.list || []).map(x => `<div class="kv"><span>${esc(x.title)} <small class="muted">${esc(String(x.date || '').replace(/-/g, '/'))}</small></span><b>${numAr(x.people)} مشترك${+x.present ? ' · حضر ' + numAr(x.present) : ''}</b></div>${+x.subsidy || +x.paid || +x.ratings ? `<div class="kv" style="font-size:13px"><span class="muted">↳ دعم النقابة ${money(x.subsidy)} · محصّل ${money(x.paid)}</span><span>${+x.ratings ? '⭐ ' + numAr(x.rating) + ' <small class="muted">(' + numAr(x.ratings) + ')</small>' : ''}</span></div>` : ''}`).join('')}
+    ${(a.list || []).some(x => +x.subsidy) ? `<div class="kv"><span><b>إجمالي دعم النقابة للأنشطة</b></span><b>${money((a.list || []).reduce((t, x) => t + (+x.subsidy || 0), 0))}</b></div>` : ''}</div>
   ${r.integrity ? `<div class="card"><h2>${r.integrity.ok ? '✅' : '⚠️'} سلامة الدفاتر</h2><div class="kv"><span>آخر فحص تلقائي ${esc(String(r.integrity.at).slice(0, 10).replace(/-/g, '/'))}</span><b class="${r.integrity.ok ? '' : 'bad-t'}">${r.integrity.ok ? 'متوازنة وسليمة' : numAr(r.integrity.issues) + ' مشكلة'}</b></div></div>` : ''}
   <div class="card"><h2>📱 الأجهزة والمنح والعضوية</h2>
     <div class="kv"><span>طلبات أجهزة جديدة</span><b>${numAr(dv.requests || 0)}</b></div><div class="kv"><span>أجهزة سُلّمت</span><b>${numAr(dv.delivered || 0)}</b></div>
-    <div class="kv"><span>طلبات منح مقدَّمة</span><b>${numAr(g.submitted || 0)}</b></div><div class="kv"><span>منح صُرفت</span><b>${numAr(g.paid || 0)} (${money(g.paidAmount)} ج)</b></div><div class="kv"><span>منح مرفوضة</span><b>${numAr(g.rejected || 0)}</b></div>
+    <div class="kv"><span>طلبات منح مقدَّمة</span><b>${numAr(g.submitted || 0)}</b></div><div class="kv"><span>منح صُرفت</span><b>${numAr(g.paid || 0)} (${money(g.paidAmount)})</b></div><div class="kv"><span>منح مرفوضة</span><b>${numAr(g.rejected || 0)}</b></div>
     <div class="kv"><span>معيّنون جدد</span><b>${numAr(mb.new || 0)}</b></div><div class="kv"><span>بلغوا المعاش</span><b>${numAr(mb.retired || 0)}</b></div><div class="kv"><span>شكاوى ومقترحات</span><b>${numAr(mb.tickets || 0)}</b></div></div>
   <div class="card"><h2>⏰ الطلبات المتأخرة</h2>${late.map(x => `<div class="kv"><span>${esc(x.k)}</span><b class="${+x.n ? 'bad' : 'ok'}">${+x.n ? numAr(x.n) : '✓ لا يوجد'}</b></div>`).join('')}</div>`;
 }
@@ -38,7 +38,7 @@ function boardRepHTML() {
   const th = x => `<thead><tr>${x.map(c => `<th${c[1] ? ` class="c" style="width:${c[1]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead>`;
   const kpi = (l, v, c = '') => `<div class="ed-kpi ${c}"><small>${l}</small><b>${v}</b></div>`;
   const pct = (c, p) => { c = +c || 0; p = +p || 0; return p ? (c >= p ? '+' : '−') + numAr(Math.abs(Math.round((c - p) * 100 / p))) + '٪' : '—'; };
-  const body = `<div class="ed-kpi4">${kpi('الإيرادات', money(f.revenue) + ' ج', 'green')}${kpi('المصروفات', money(f.expense) + ' ج', 'rose')}${kpi('الصافي', money((+f.revenue || 0) - (+f.expense || 0)) + ' ج')}${kpi('المزايا', money(b.total) + ' ج', 'amber')}</div>
+  const body = `<div class="ed-kpi4">${kpi('الإيرادات', money(f.revenue), 'green')}${kpi('المصروفات', money(f.expense), 'rose')}${kpi('الصافي', money((+f.revenue || 0) - (+f.expense || 0)))}${kpi('المزايا', money(b.total), 'amber')}</div>
     <div class="ed-sec">أولاً: الموقف المالي</div>
     <table class="ed-tbl">${th([['البند'], ['هذا الشهر', '110px'], ['الشهر السابق', '110px'], ['التغير', '70px']])}<tbody>
       <tr><td>الإيرادات</td><td class="c"><b>${money(f.revenue)}</b></td><td class="c">${money(f.prevRevenue)}</td><td class="c">${pct(f.revenue, f.prevRevenue)}</td></tr>
@@ -56,7 +56,7 @@ function boardRepHTML() {
       <tr><td>حجوزات أنشطة جديدة / إلغاءات</td><td class="c">${numAr(a.newBookings || 0)} / ${numAr(a.cancelled || 0)}</td></tr>
       <tr><td>طلبات أجهزة جديدة / سُلّمت</td><td class="c">${numAr(dv.requests || 0)} / ${numAr(dv.delivered || 0)}</td></tr>
       <tr><td>طلبات منح مقدَّمة / مصروفة / مرفوضة</td><td class="c">${numAr(g.submitted || 0)} / ${numAr(g.paid || 0)} / ${numAr(g.rejected || 0)}</td></tr>
-      <tr><td>قيمة المنح المصروفة</td><td class="c">${money(g.paidAmount)} ج</td></tr>
+      <tr><td>قيمة المنح المصروفة</td><td class="c">${money(g.paidAmount)}</td></tr>
       <tr><td>معيّنون جدد / بلغوا المعاش / شكاوى ومقترحات</td><td class="c">${numAr(mb.new || 0)} / ${numAr(mb.retired || 0)} / ${numAr(mb.tickets || 0)}</td></tr></tbody></table>
     <div class="ed-sec">رابعاً: الطلبات المتأخرة</div>
     <table class="ed-tbl">${th([['البند'], ['العدد', '80px']])}<tbody>${(r.late || []).map(x => `<tr><td>${esc(x.k)}</td><td class="c"><b>${+x.n ? numAr(x.n) : '—'}</b></td></tr>`).join('')}</tbody></table>`;
