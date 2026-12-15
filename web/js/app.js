@@ -1442,7 +1442,7 @@ function memberBenefitsPrintHTML(pr, ben) {
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(x.benefit_date || x.date)}</td>
     <td><b>${esc(x.category || x.kind || '—')}</b></td>
-    <td>${esc((isStaff() ? [x.basis, x.description, x.notes].filter(Boolean).join(' — ') : memBenText(x)) || '—')}</td>
+    <td class="tx">${esc((isStaff() ? cleanDesc([x.basis, x.description, x.notes].filter(Boolean).join(' — '), x.category) : memBenText(x)) || '—')}</td>
     <td class="n"><b>${money(x.amount)}</b></td>
   </tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد استفادات مسجّلة حتى تاريخه</td></tr>';
   return erpDoc({
@@ -4303,7 +4303,7 @@ function printDoc(html, opts = {}) {
 
 function grantRequestHTML(g) {
   const p = g.person || (S.me.profile && S.me.profile.person) || {};
-  const docsRows = (g.docs || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(d.name)}</b></td><td class="c">${d.received ? '☑ مستوفى ومطابق' : '☐ قيد الاستيفاء'}</td></tr>`).join('')
+  const docsRows = (g.docs || []).map((d, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="tx"><b>${esc(d.name)}</b></td><td class="c">${d.received ? '☑ مستوفى ومطابق' : '☐ قيد الاستيفاء'}</td></tr>`).join('')
     || '<tr><td colspan="3" class="c">لا توجد مستندات مسجّلة على الطلب</td></tr>';
   const fem = p.gender === 'أنثى', mem = fem ? 'العضوة' : 'العضو';
   return erpDoc({
@@ -4358,7 +4358,7 @@ function bookingHTML(b, a, p) {
 }
 
 function changeReqHTML(items, person) {
-  const rows = (items || []).map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(FIELD_LBL[r.field] || r.field)}</b></td><td>${esc(r.old_value || '—')}</td><td><b>${esc(r.new_value)}</b></td><td>${esc(r.reason || '—')}</td><td class="c">${esc(r.status || 'معلّق')}</td></tr>`).join('')
+  const rows = (items || []).map((r, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(FIELD_LBL[r.field] || r.field)}</b></td><td>${esc(r.old_value || '—')}</td><td><b>${esc(r.new_value)}</b></td><td class="tx">${esc(r.reason || '—')}</td><td class="c">${esc(r.status || 'معلّق')}</td></tr>`).join('')
     || '<tr><td colspan="6" class="c">لا توجد طلبات تعديل معلّقة</td></tr>';
   return erpDoc({
     kind: 'نموذج تحديث بيانات', code: 'CHG',
