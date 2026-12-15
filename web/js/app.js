@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '50f3ad9b2739';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '77c1fe2d277c';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -1308,7 +1308,7 @@ async function promoCardPNG() {
 const HOME_QUICK = [['💳', 'بطاقتي', '#/card', 'بطاقة العضوية الرقمية'], ['🎁', 'المنح', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'], ['📱', 'الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'],
   ['🩺', 'الطبية', '#/medical', 'الأهلية والطلبات الطبية'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📋', 'طلباتي', '#/myrequests', 'متابعة كل طلباتك'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
 const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
-const hmN = v => Number(v || 0).toLocaleString('en-US', { useGrouping: false });
+const hmN = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
 function hmMineSheet() {
@@ -1343,7 +1343,7 @@ function homeView() {
       <div class="hm-who"><small>${hmGreet()} 👋</small><b title="${esc(p.full_name)}">${esc(hmName(p.full_name))}</b>
         <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div></div>
       <button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
-    <div class="hm-stats"><a href="#/wallet"><b>${Number(+ms.ben || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
+    <div class="hm-stats"><a href="#/wallet"><b>${Number(+ms.ben || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
@@ -3880,6 +3880,8 @@ function bindBoardVote() {
     upd(await busy(b, () => call('BVOTE_CANCEL', { id: b.dataset.bvcancel })));
   });
 }
+// نصوص الإشعارات من الخادم: الأرقام تُعرض بالأرقام العربية (والنقطة العشرية ٫) — عدا الروابط
+const arD = t => String(t ?? '').split(/(https?:\/\/\S+)/).map((x, i) => i % 2 ? x : x.replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]).replace(/([٠-٩])\.(?=[٠-٩])/g, '$1٫')).join('');
 // ───────── الإشعارات (v2.10.30): شاشة العضو/الإدارة + إرسال وتعديل وإخفاء الإشعارات (migration 199) ─────────
 // مجموعة كل نوع: لون الأيقونة والفلتر. الأنواع الجديدة من شاشة الإرسال: إعلان/تنبيه/تذكير/تهنئة/عاجل/منحة/رحلة
 const NTF_GRP = { trips: ['رحلات', '#0f766e', '#e6f6f3'], dev: ['أجهزة', '#1d4ed8', '#e8efff'], ann: ['إعلانات', '#b45309', '#fff4e0'], req: ['طلباتي', '#6d28d9', '#f1eafd'], urg: ['عاجل', '#b91c1c', '#fdecec'], joy: ['تهاني', '#be185d', '#fde8f1'] };
@@ -3888,7 +3890,7 @@ const NTF_KINDS = [['إعلان', '📣'], ['تنبيه', '⚠️'], ['تذكي�
 const ntfIcon = k => NTF_ICON[k] || (NTF_KINDS.find(x => x[0] === k) || [])[1] || '🔔';
 function ntfAgo(d) {
   const t = new Date(d), m = Math.round((Date.now() - t) / 60000);
-  if (m < 1) return 'دلوقتي'; if (m < 60) return `من ${m} دقيقة`; if (m < 1440) return `من ${Math.round(m / 60)} ساعة`;
+  if (m < 1) return 'دلوقتي'; if (m < 60) return `من ${numAr(m)} دقيقة`; if (m < 1440) return `من ${numAr(Math.round(m / 60))} ساعة`;
   return `${ymd(t)} · ${hm12(t)}`;
 }
 function ntfDay(d) {
@@ -3899,7 +3901,7 @@ function ntfDay(d) {
 const ntfItem = n => { const gk = ntfGrp(n.kind), g = NTF_GRP[gk];
   return `<a class="nt-it${n.unread ? ' new' : ''}" href="${esc(n.link || '#/home')}">
     <i class="nt-ic g-${gk}">${ntfIcon(n.kind)}</i>
-    <span class="nt-tx"><b>${esc(n.title)}</b>${n.body ? `<span class="nt-bd">${esc(n.body)}</span>` : ''}
+    <span class="nt-tx"><b>${esc(arD(n.title))}</b>${n.body ? `<span class="nt-bd">${esc(arD(n.body))}</span>` : ''}
       <span class="nt-mt"><em class="g-${gk}">${g[0]}</em><span>${ntfAgo(n.at)}</span></span></span>
     ${n.unread ? '<s class="nt-dot" aria-label="جديد"></s>' : '<span class="nt-go" aria-hidden="true">‹</span>'}</a>`; };
 
@@ -3912,11 +3914,11 @@ function notificationsView() {
   const shown = items.filter(n => f === 'all' || (f === 'new' ? n.unread : f === 'ann' ? ['ann', 'urg', 'joy'].includes(ntfGrp(n.kind)) : ntfGrp(n.kind) === f));
   const groups = []; shown.forEach(n => { const d = ntfDay(n.at), g = groups.find(x => x[0] === d); g ? g[1].push(n) : groups.push([d, [n]]); });
   const admin = can('news.manage') && isStaff();
-  return `<div class="nt-hero"><div><b>${unread ? `عندك ${unread} ${unread === 1 ? 'إشعار جديد' : 'إشعارات جديدة'}` : 'كل إشعاراتك مقروءة ✓'}</b><small>آخر ${items.length} إشعار خلال 60 يوم</small></div>
+  return `<div class="nt-hero"><div><b>${unread ? `عندك ${numAr(unread)} ${unread === 1 ? 'إشعار جديد' : 'إشعارات جديدة'}` : 'كل إشعاراتك مقروءة ✓'}</b><small>آخر ${numAr(items.length)} إشعار خلال ${numAr(60)} يوم</small></div>
       ${admin ? '<a class="btn sm gold" href="#/ntfadmin">📣 إرسال إشعار</a>' : ''}</div>
     ${pushCard(false)}
-    ${tasks.length ? `<div class="card nt-tasks"><h2>📌 مهام مستنياك</h2><div class="nt-tg">${tasks.map(t => `<a class="nt-tk ${t.level || ''}" href="${esc(t.link)}"><b>${t.count}</b><span>${esc(t.title)}</span></a>`).join('')}</div></div>` : ''}
-    ${items.length ? `<div class="nt-chips">${chips.map(c => `<button type="button" data-ntff="${c[0]}" class="${f === c[0] ? 'on' : ''}">${c[1]}${c[2] ? `<small>${c[2]}</small>` : ''}</button>`).join('')}</div>` : ''}
+    ${tasks.length ? `<div class="card nt-tasks"><h2>📌 مهام مستنياك</h2><div class="nt-tg">${tasks.map(t => `<a class="nt-tk ${t.level || ''}" href="${esc(t.link)}"><b>${numAr(t.count)}</b><span>${esc(t.title)}</span></a>`).join('')}</div></div>` : ''}
+    ${items.length ? `<div class="nt-chips">${chips.map(c => `<button type="button" data-ntff="${c[0]}" class="${f === c[0] ? 'on' : ''}">${c[1]}${c[2] ? `<small>${numAr(c[2])}</small>` : ''}</button>`).join('')}</div>` : ''}
     ${groups.map(g => `<section class="nt-day"><h3>${g[0]}</h3><div class="nt-list">${g[1].map(ntfItem).join('')}</div></section>`).join('')
       || `<div class="card nt-empty"><i>🔔</i><b>${items.length ? 'مفيش إشعارات هنا' : 'لا إشعارات لسه'}</b><small>${items.length ? 'جرّب «الكل»' : 'أي جديد في طلباتك ورحلاتك وإعلانات النقابة هيظهر هنا'}</small></div>`}`;
 }

@@ -76,7 +76,7 @@ async function promoCardPNG() {
 const HOME_QUICK = [['💳', 'بطاقتي', '#/card', 'بطاقة العضوية الرقمية'], ['🎁', 'المنح', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'], ['📱', 'الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'],
   ['🩺', 'الطبية', '#/medical', 'الأهلية والطلبات الطبية'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📋', 'طلباتي', '#/myrequests', 'متابعة كل طلباتك'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
 const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
-const hmN = v => Number(v || 0).toLocaleString('en-US', { useGrouping: false });
+const hmN = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
 function hmMineSheet() {
@@ -111,7 +111,7 @@ function homeView() {
       <div class="hm-who"><small>${hmGreet()} 👋</small><b title="${esc(p.full_name)}">${esc(hmName(p.full_name))}</b>
         <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div></div>
       <button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
-    <div class="hm-stats"><a href="#/wallet"><b>${Number(+ms.ben || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
+    <div class="hm-stats"><a href="#/wallet"><b>${Number(+ms.ben || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(w => `<a class="hm-w ${w[0]}" href="${esc(w[4])}"><i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em></a>`).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
