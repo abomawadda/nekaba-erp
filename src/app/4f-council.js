@@ -1,9 +1,8 @@
 // ───────── «مجلسك» (#/council): يتعرّف العضو على مجلس الإدارة ويتواصل معه داخل التطبيق ─────────
 // بطاقة لكل عضو مجلس (المنصب، سنوات الخدمة، نبذة، الملفات التي يتولاها، مواعيد التواجد، سرعة الرد، التقييم)
 // + رسائل خاصة بالرد والتقييم.
-// بقرار النقابة (248): تظهر بيانات التواصل الرسمية (الموبايل/الواتساب/البريد) + مكان العمل (251) بضغطة للاتصال. صندوق الرسائل وملفه في #/council/inbox.
+// بقرار النقابة (248): تظهر بيانات التواصل الرسمية (الموبايل/الواتساب/البريد) + مكان العمل (251) + الصورة المعتمدة أو الافتراضية حسب النوع (252) بضغطة للاتصال. صندوق الرسائل وملفه في #/council/inbox.
 const CN_TOPIC_IC = { 'الرحلات والأنشطة': '🚌', 'المنح والرعاية الاجتماعية': '🎁', 'الرعاية الطبية': '🩺', 'المصايف': '🏖️', 'حجز الأجهزة': '📱', 'العمرة والحج': '🕋', 'الكتب': '📚', 'الترقيات وشئون العاملين': '📈', 'الاشتراكات والمالية': '💰', 'الشكاوى والمقترحات': '💬', 'أخرى': '✳️' };
-const cnInit = n => nameTokens(n || '').slice(0, 2).map(w => w[0]).join(' ');
 const cnYears = d => { if (!d) return ''; const y = Math.floor((Date.now() - new Date(d)) / 3.156e10); return y >= 1 ? `${numAr(y)} ${y === 1 ? 'سنة' : y === 2 ? 'سنتين' : y <= 10 ? 'سنوات' : 'سنة'} في المجلس` : 'عضو جديد بالمجلس'; };
 const cnSpeed = h => h == null ? '' : +h < 1 ? '⚡ يرد عادة خلال ساعة' : +h <= 24 ? `⚡ يرد عادة خلال ${numAr(Math.ceil(+h))} ساعة` : `يرد عادة خلال ${numAr(Math.ceil(+h / 24))} يوم`;
 const cnRoleCls = r => /رئيس/.test(r) ? 'pres' : /الأمين العام|أمين الصندوق|نائب/.test(r) ? 'off' : '';
@@ -11,7 +10,7 @@ const cnRoleCls = r => /رئيس/.test(r) ? 'pres' : /الأمين العام|أ
 function councilCard(b, hl) {
   const ports = b.portfolios || [];
   return `<div class="cn-card ${cnRoleCls(b.role)}${hl ? ' hl' : ''}" data-cn="${b.id}">
-    <div class="cn-top"><span class="cn-av">${esc(cnInit(b.name))}</span>
+    <div class="cn-top"><span class="cn-av">${photoImg({ id: b.id, gender: b.gender, has_photo: b.has_photo })}</span>
       <div class="cn-who"><b>${esc(b.name)}</b><span class="cn-role">${esc(b.role)}</span><small>${cnYears(b.since)}</small></div></div>
     <div class="cn-ct">${b.phone ? `<a href="tel:${esc(String(b.phone).replace(/[^\d+]/g, ''))}"><i>📞</i><span class="mono" dir="ltr">${esc(b.phone)}</span></a>` : ''}${b.wa ? `<a target="_blank" rel="noopener" href="https://wa.me/2${esc(String(b.wa).replace(/\D/g, '').replace(/^2?0/, '0'))}"><i>🟢</i><span class="mono" dir="ltr">${esc(b.wa)}</span></a>` : ''}${b.email ? `<a href="mailto:${esc(b.email)}"><i>✉️</i><span dir="ltr">${esc(b.email)}</span></a>` : ''}${b.workplace ? `<span class="cn-wp"><i>🏢</i><span>${esc(b.workplace)}</span></span>` : ''}</div>
     ${b.bio ? `<p class="cn-bio">${esc(b.bio)}</p>` : ''}
@@ -81,6 +80,7 @@ function cnCompose(id) {
 function bindCouncil() {
   if (!location.hash.startsWith('#/council')) return;
   const app = $('#app');
+  hydratePhotos();
   app.querySelectorAll('[data-cntopic]').forEach(b => b.onclick = () => { S.cnTopic = S.cnTopic === b.dataset.cntopic ? '' : b.dataset.cntopic; render(); });
   app.querySelectorAll('[data-cnmsg]').forEach(b => b.onclick = () => cnCompose(b.dataset.cnmsg));
   app.querySelectorAll('[data-cnrate]').forEach(b => b.onclick = async () => { const r = await call('COUNCIL_RATE', { id: b.dataset.cnrate, rating: +b.dataset.v }); if (!r.success) return toast(r.message, true); toast('شكراً لتقييمك ⭐'); render(); });
