@@ -73,7 +73,7 @@ const DVB_DOCS = [
 ];
 function dvbDocRows() {
   const F = S.dvbRF || {}, q = (F.q || '').trim();
-  return (S.dvbRep || []).filter(r => (!F.item || r.item.product === F.item) && (!F.wp || r.person.workplace === F.wp) && (!F.pri || r.priority) && (!q || (r.person.full_name + ' ' + r.person.job_id).includes(q)));
+  return (S.dvbRep || []).filter(r => (!F.item || r.item.product === F.item) && (!F.wp || r.person.workplace === F.wp) && (!F.pri || r.priority) && (!q || srchHas(q, r.person.full_name + ' ' + r.person.job_id)));
 }
 function dvbDocHTML(kind) {
   const all = dvbDocRows(), offer = (S.dvbAdm || []).find(o => o.id === S.dvbRepOffer), st = dvbStats(all), meta = DVB_DOCS.find(d => d[0] === kind) || DVB_DOCS[0];

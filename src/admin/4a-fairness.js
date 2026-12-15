@@ -3,7 +3,7 @@ const FAIR_TIER = { never: ['لم يستفد', 'ok', '🟢'], old: ['أكثر م
 const fairD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
 function fairView() {
   const r = S.fair || {}, sm = r.summary || {}, F = S.fairF || 'all', q = (S.fairQ || '').trim();
-  const L = (r.items || []).filter(x => (F === 'all' || x.tier === F) && (!q || (x.name + ' ' + x.jobId).includes(q)));
+  const L = (r.items || []).filter(x => (F === 'all' || x.tier === F) && (!q || srchHas(q, x.name + ' ' + x.jobId)));
   const chip = (k, l, n) => `<button class="att-chip ${F === k ? 'on' : ''}" data-fairf="${k}">${l} <b>${numAr(n || 0)}</b></button>`;
   return `<div class="card"><h2>⚖️ العدالة في التوزيع — ${esc(r.title || '')}</h2>
       <div class="muted">مرتبون مقترحاً: من لم يستفد من رحلة/مصيف أولاً، ثم الأقدم استفادة، ثم الأقل عدداً في 3 سنوات، ثم الأسبق تقديماً. الحساب حتى ${fairD(r.refDate)} وبدون البدلات. للعرض فقط — لا يغيّر أي حجز.</div>

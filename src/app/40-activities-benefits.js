@@ -467,32 +467,39 @@ function benefitsBody(b, title, admin) {
 const G = {};
 const plain = h => String(h ?? '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 function grid(id, cols, rows, o = {}) {
-  const st = (S.grid = S.grid || {})[id] = (S.grid || {})[id] || { q: '', sort: null, dir: 1 };
+  const st = (S.grid = S.grid || {})[id] = (S.grid || {})[id] || { q: '', sort: null, dir: 1, page: 0 };
   G[id] = { cols, rows: rows || [], o };
   return `<div class="card grid" id="g-${id}">
     <div class="gbar">${o.title ? `<h2>${o.title}</h2>` : ''}<span class="sp"></span>
-      <input class="input gq" data-gq="${id}" value="${esc(st.q)}" placeholder="${esc(o.ph || '🔎 فلترة النتائج…')}">
+      <span class="gsrch"><input class="input gq" data-gq="${id}" type="search" value="${esc(st.q)}" placeholder="${esc(o.ph || '🔎 بحث ذكي: اسم، رقم، أي جزء…')}"><button type="button" class="btn sm" data-gqb="${id}" title="بحث">🔎 بحث</button></span>
       <span class="pill gcount" data-gc="${id}"></span>
       <button class="btn sm sec" data-gx="${id}" title="تصدير Excel">⬇️ Excel</button>
       <button class="btn sm sec gprint" data-gp="${id}" title="طباعة">🖨️</button></div>
     <div class="gtw"><table class="gt"><thead><tr>${cols.map((c, i) => `<th data-gs="${id}:${i}" class="${c.num ? 'n' : ''}">${esc(c.t)}${st.sort === i ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-    <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div></div>`;
+    <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div>${pagerHTML(id, gridView(id).length, st.page)}</div>`;
 }
 const isNameCol = c => /^(الاسم|اسم |المستفيد|صاحب العهدة|العضو$)/.test(c.t || '');
 const cellRaw = (c, r) => c.raw ? c.raw(r) : plain(c.v(r));
 function gridView(id) {
-  const g = G[id], st = S.grid[id], q = st.q.trim().toLowerCase();
+  const g = G[id], st = S.grid[id], q = st.q.trim();
   const src = q && g.o.searchRows ? g.o.searchRows : g.rows;
-  let rows = src.filter(r => !q || g.cols.some(c => String(cellRaw(c, r)).toLowerCase().includes(q)));
+  let rows = src;
   if (st.sort != null) { const c = g.cols[st.sort];
     rows = rows.slice().sort((a, b) => { const x = cellRaw(c, a), y = cellRaw(c, b);
       return (c.num ? (+x || 0) - (+y || 0) : String(x).localeCompare(String(y), 'ar')) * st.dir; }); }
-  return rows;
+  // بحث ذكي (يتغاضى عن الهمزات والتاء المربوطة والياء والتشكيل، ويقبل خطأ حرف): المطابق تماماً أولاً ثم المتشابه
+  return srchFilter(rows, q, r => gridText(g, r));
 }
+// نص البحث لكل صف (يُحسب مرة واحدة ويُحفظ)
+const gridTxt = new WeakMap();
+const gridText = (g, r) => { let t = r && typeof r === 'object' ? gridTxt.get(r) : null;
+  if (t == null) { t = g.cols.map(c => cellRaw(c, r)).join(' '); if (r && typeof r === 'object') gridTxt.set(r, t); } return t; };
 function gridRows(id) {
-  const g = G[id], st = S.grid[id], rows = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
-  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? numAr(rows.length) + ' نتيجة' : numAr(rows.length) + (rows.length !== g.rows.length ? ' من ' + numAr(g.rows.length) : '') + ' سجل'; });
-  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, i) ?? ''}</td>`).join('')}</tr>`).join('')
+  const g = G[id], st = S.grid[id], all = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
+  st.page = pgClamp(st.page, all.length); const off = st.page * PG_SIZE, rows = all.slice(off, off + PG_SIZE);
+  setTimeout(() => { const pg = document.querySelector(`[data-pgr="${id}"]`); if (pg) { pg.outerHTML = pagerHTML(id, all.length, st.page); bindGridPager(id); } });
+  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? numAr(all.length) + ' نتيجة' : numAr(all.length) + (all.length !== g.rows.length ? ' من ' + numAr(g.rows.length) : '') + ' سجل'; });
+  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, off + i) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
 const gridPrintCols = id => G[id] ? G[id].cols.filter(c => !['سند', 'إجراء', 'إجراءات', '', 'م', 'المعاش القانوني', 'تاريخ المعاش'].includes(c.t)).length : 0;
@@ -563,11 +570,17 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
 }
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
+function gridRedraw(id) { const b = document.querySelector(`[data-gb="${id}"]`); if (b) { b.innerHTML = gridRows(id); bindPage(true); } }
+function bindGridPager(id) { bindPager(document, id, p => { S.grid[id].page = p; gridRedraw(id); }); }
 function bindGrids() {
-  document.querySelectorAll('[data-gq]').forEach(i => i.oninput = () => { const id = i.dataset.gq; S.grid[id].q = i.value;
-    document.querySelector(`[data-gb="${id}"]`).innerHTML = gridRows(id); bindPage(true); });
+  // البحث ديناميكي أثناء الكتابة (بعد توقف قصير) + زر «بحث» + Enter
+  const go = id => { const i = document.querySelector(`[data-gq="${id}"]`); if (!i || !S.grid[id]) return; clearTimeout(i._t); S.grid[id].q = i.value; S.grid[id].page = 0; gridRedraw(id); };
+  document.querySelectorAll('[data-gq]').forEach(i => { i.oninput = () => { clearTimeout(i._t); i._t = setTimeout(() => go(i.dataset.gq), 180); };
+    i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(i.dataset.gq); } }; });
+  document.querySelectorAll('[data-gqb]').forEach(b => b.onclick = () => go(b.dataset.gqb));
+  document.querySelectorAll('[data-pgr]').forEach(p => bindGridPager(p.dataset.pgr));
   document.querySelectorAll('[data-gs]').forEach(th => th.onclick = () => { const [id, i] = th.dataset.gs.split(':'), st = S.grid[id];
-    if (st.sort === +i) st.dir = -st.dir; else { st.sort = +i; st.dir = 1; } render(); });
+    if (st.sort === +i) st.dir = -st.dir; else { st.sort = +i; st.dir = 1; } st.page = 0; render(); });
   document.querySelectorAll('[data-gx]').forEach(b => b.onclick = () => { const id = b.dataset.gx, g = G[id];
     xlsxDownload(g.o.file || id, String(g.o.title || id).replace(/^[^\p{L}\p{N}]+/u, ''), ['م', ...g.cols.map(c => c.t)],
       gridView(id).map((r, i) => [i + 1, ...g.cols.map(c => { const v = cellRaw(c, r); return c.num ? (+v || 0) : v; })]), String(g.o.title || '').replace(/^[^\p{L}\p{N}]+/u, '')); });

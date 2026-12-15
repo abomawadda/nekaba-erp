@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '77c1fe2d277c';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '36a8a3d3582e';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -841,6 +841,53 @@ window.addEventListener('popstate', () => {
   if (h.startsWith('#/verify/') || h.startsWith('#/join/')) return;
   try { history.back(); } catch (_) {}
 });
+
+// ───────── البحث الذكي والتقسيم لصفحات (15 ديسمبر) ─────────
+// توحيد النص العربي للبحث: بلا تشكيل/تطويل، أ/إ/آ/ٱ=ا، ة=ه، ى/ئ=ي، ؤ=و، الأرقام العربية=لاتينية، «عبد الله»=«عبدالله»
+const srchNorm = s => String(s ?? '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه')
+  .replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+  .replace(/(^|\s)(عبد|ابو)\s+/g, '$1$2').replace(/\s+/g, ' ').trim();
+// مسافة التحرير (حرف زائد/ناقص/مختلف) مع حد أقصى للتوقف المبكر
+function srchDist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < best) best = cur[j]; }
+    if (best > max) return max + 1; prev = cur;
+  }
+  return prev[b.length];
+}
+// درجة المطابقة: 2 = كل كلمات البحث موجودة · 1 = موجودة مع تشابه حروف (خطأ إملائي) · 0 = لا تطابق
+function srchScore(q, text) {
+  const toks = srchNorm(q).split(' ').filter(Boolean); if (!toks.length) return 2;
+  const t = srchNorm(text); if (toks.every(k => t.includes(k))) return 2;
+  const words = t.split(' ');
+  return toks.every(k => t.includes(k) || (k.length >= 4 && words.some(w => srchDist(k, w, k.length >= 7 ? 2 : 1) <= (k.length >= 7 ? 2 : 1)))) ? 1 : 0;
+}
+const srchHas = (q, text) => srchScore(q, text) > 0;
+// تصفية مرتبة: المطابق تماماً أولاً ثم المتشابه
+function srchFilter(rows, q, textOf) {
+  if (!String(q || '').trim()) return rows;
+  const a = [], b = []; rows.forEach(r => { const s = srchScore(q, textOf(r)); if (s === 2) a.push(r); else if (s === 1) b.push(r); });
+  return a.concat(b);
+}
+// شريط الصفحات: الأول · السابق · صفحة س من ص · التالي · الأخير (50 سطراً للصفحة)
+const PG_SIZE = 50;
+function pagerHTML(key, total, page) {
+  const pages = Math.max(1, Math.ceil(total / PG_SIZE)), p = Math.min(Math.max(0, page), pages - 1);
+  if (total <= PG_SIZE) return `<div class="pgr" data-pgr="${key}"></div>`;
+  const b = (to, t, dis, ttl) => `<button type="button" class="btn sm sec" data-pg="${key}:${to}" ${dis ? 'disabled' : ''} title="${ttl}">${t}</button>`;
+  return `<div class="pgr" data-pgr="${key}">${b(0, '⏮ الأول', p === 0, 'الصفحة الأولى')}${b(p - 1, '‹ السابق', p === 0, 'الصفحة السابقة')}
+    <span class="pgr-i">صفحة <b>${numAr(p + 1)}</b> من ${numAr(pages)} <small>(${numAr(p * PG_SIZE + 1)}–${numAr(Math.min(total, (p + 1) * PG_SIZE))} من ${numAr(total)})</small></span>
+    ${b(p + 1, 'التالي ›', p >= pages - 1, 'الصفحة التالية')}${b(pages - 1, 'الأخير ⏭', p >= pages - 1, 'الصفحة الأخيرة')}</div>`;
+}
+const pgClamp = (page, total) => Math.min(Math.max(0, page || 0), Math.max(0, Math.ceil(total / PG_SIZE) - 1));
+// ربط أزرار الصفحات داخل عنصر: onPage(رقم الصفحة)
+function bindPager(root, key, onPage) {
+  (root || document).querySelectorAll(`[data-pg^="${key}:"]`).forEach(b => b.onclick = () => { onPage(+b.dataset.pg.split(':').pop());
+    const el = document.getElementById('g-' + key) || (root && root.nodeType === 1 ? root : null); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+}
 // ───────── الهيكل (ERP: قائمة جانبية قابلة للطي ومجموعات قابلة للطي + درج ذكي على التابلت والموبايل) ─────────
 function navModel() {
   const gov = can('governance.view') || can('governance.manage');
@@ -3048,32 +3095,39 @@ function benefitsBody(b, title, admin) {
 const G = {};
 const plain = h => String(h ?? '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 function grid(id, cols, rows, o = {}) {
-  const st = (S.grid = S.grid || {})[id] = (S.grid || {})[id] || { q: '', sort: null, dir: 1 };
+  const st = (S.grid = S.grid || {})[id] = (S.grid || {})[id] || { q: '', sort: null, dir: 1, page: 0 };
   G[id] = { cols, rows: rows || [], o };
   return `<div class="card grid" id="g-${id}">
     <div class="gbar">${o.title ? `<h2>${o.title}</h2>` : ''}<span class="sp"></span>
-      <input class="input gq" data-gq="${id}" value="${esc(st.q)}" placeholder="${esc(o.ph || '🔎 فلترة النتائج…')}">
+      <span class="gsrch"><input class="input gq" data-gq="${id}" type="search" value="${esc(st.q)}" placeholder="${esc(o.ph || '🔎 بحث ذكي: اسم، رقم، أي جزء…')}"><button type="button" class="btn sm" data-gqb="${id}" title="بحث">🔎 بحث</button></span>
       <span class="pill gcount" data-gc="${id}"></span>
       <button class="btn sm sec" data-gx="${id}" title="تصدير Excel">⬇️ Excel</button>
       <button class="btn sm sec gprint" data-gp="${id}" title="طباعة">🖨️</button></div>
     <div class="gtw"><table class="gt"><thead><tr>${cols.map((c, i) => `<th data-gs="${id}:${i}" class="${c.num ? 'n' : ''}">${esc(c.t)}${st.sort === i ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
-    <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div></div>`;
+    <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div>${pagerHTML(id, gridView(id).length, st.page)}</div>`;
 }
 const isNameCol = c => /^(الاسم|اسم |المستفيد|صاحب العهدة|العضو$)/.test(c.t || '');
 const cellRaw = (c, r) => c.raw ? c.raw(r) : plain(c.v(r));
 function gridView(id) {
-  const g = G[id], st = S.grid[id], q = st.q.trim().toLowerCase();
+  const g = G[id], st = S.grid[id], q = st.q.trim();
   const src = q && g.o.searchRows ? g.o.searchRows : g.rows;
-  let rows = src.filter(r => !q || g.cols.some(c => String(cellRaw(c, r)).toLowerCase().includes(q)));
+  let rows = src;
   if (st.sort != null) { const c = g.cols[st.sort];
     rows = rows.slice().sort((a, b) => { const x = cellRaw(c, a), y = cellRaw(c, b);
       return (c.num ? (+x || 0) - (+y || 0) : String(x).localeCompare(String(y), 'ar')) * st.dir; }); }
-  return rows;
+  // بحث ذكي (يتغاضى عن الهمزات والتاء المربوطة والياء والتشكيل، ويقبل خطأ حرف): المطابق تماماً أولاً ثم المتشابه
+  return srchFilter(rows, q, r => gridText(g, r));
 }
+// نص البحث لكل صف (يُحسب مرة واحدة ويُحفظ)
+const gridTxt = new WeakMap();
+const gridText = (g, r) => { let t = r && typeof r === 'object' ? gridTxt.get(r) : null;
+  if (t == null) { t = g.cols.map(c => cellRaw(c, r)).join(' '); if (r && typeof r === 'object') gridTxt.set(r, t); } return t; };
 function gridRows(id) {
-  const g = G[id], st = S.grid[id], rows = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
-  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? numAr(rows.length) + ' نتيجة' : numAr(rows.length) + (rows.length !== g.rows.length ? ' من ' + numAr(g.rows.length) : '') + ' سجل'; });
-  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, i) ?? ''}</td>`).join('')}</tr>`).join('')
+  const g = G[id], st = S.grid[id], all = gridView(id), searchingAll = !!(st && st.q.trim() && g.o.searchRows);
+  st.page = pgClamp(st.page, all.length); const off = st.page * PG_SIZE, rows = all.slice(off, off + PG_SIZE);
+  setTimeout(() => { const pg = document.querySelector(`[data-pgr="${id}"]`); if (pg) { pg.outerHTML = pagerHTML(id, all.length, st.page); bindGridPager(id); } });
+  setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? numAr(all.length) + ' نتيجة' : numAr(all.length) + (all.length !== g.rows.length ? ' من ' + numAr(g.rows.length) : '') + ' سجل'; });
+  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, off + i) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
 const gridPrintCols = id => G[id] ? G[id].cols.filter(c => !['سند', 'إجراء', 'إجراءات', '', 'م', 'المعاش القانوني', 'تاريخ المعاش'].includes(c.t)).length : 0;
@@ -3144,11 +3198,17 @@ function xlsxDownload(fileBase, sheetName, header, rows, title) {
 }
 // ───────── كشف الدعم المجمع للعاملين (مصفوفة: عضو × بنود الدعم) ─────────
 // ───────── كشف أعضاء الجمعية العمومية (نقابة عامة — نشط فقط) — بلا نصاب ولا حضور ─────────
+function gridRedraw(id) { const b = document.querySelector(`[data-gb="${id}"]`); if (b) { b.innerHTML = gridRows(id); bindPage(true); } }
+function bindGridPager(id) { bindPager(document, id, p => { S.grid[id].page = p; gridRedraw(id); }); }
 function bindGrids() {
-  document.querySelectorAll('[data-gq]').forEach(i => i.oninput = () => { const id = i.dataset.gq; S.grid[id].q = i.value;
-    document.querySelector(`[data-gb="${id}"]`).innerHTML = gridRows(id); bindPage(true); });
+  // البحث ديناميكي أثناء الكتابة (بعد توقف قصير) + زر «بحث» + Enter
+  const go = id => { const i = document.querySelector(`[data-gq="${id}"]`); if (!i || !S.grid[id]) return; clearTimeout(i._t); S.grid[id].q = i.value; S.grid[id].page = 0; gridRedraw(id); };
+  document.querySelectorAll('[data-gq]').forEach(i => { i.oninput = () => { clearTimeout(i._t); i._t = setTimeout(() => go(i.dataset.gq), 180); };
+    i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(i.dataset.gq); } }; });
+  document.querySelectorAll('[data-gqb]').forEach(b => b.onclick = () => go(b.dataset.gqb));
+  document.querySelectorAll('[data-pgr]').forEach(p => bindGridPager(p.dataset.pgr));
   document.querySelectorAll('[data-gs]').forEach(th => th.onclick = () => { const [id, i] = th.dataset.gs.split(':'), st = S.grid[id];
-    if (st.sort === +i) st.dir = -st.dir; else { st.sort = +i; st.dir = 1; } render(); });
+    if (st.sort === +i) st.dir = -st.dir; else { st.sort = +i; st.dir = 1; } st.page = 0; render(); });
   document.querySelectorAll('[data-gx]').forEach(b => b.onclick = () => { const id = b.dataset.gx, g = G[id];
     xlsxDownload(g.o.file || id, String(g.o.title || id).replace(/^[^\p{L}\p{N}]+/u, ''), ['م', ...g.cols.map(c => c.t)],
       gridView(id).map((r, i) => [i + 1, ...g.cols.map(c => { const v = cellRaw(c, r); return c.num ? (+v || 0) : v; })]), String(g.o.title || '').replace(/^[^\p{L}\p{N}]+/u, '')); });
@@ -3522,7 +3582,7 @@ function supHomeCard() {
 function checkinView() {
   const r = S.att || {}, a = r.activity || {}, sm = r.summary || {}, F = S.attF || 'all', q = (S.attQ || '').trim();
   const st = b => { const p = b.people || []; return p.every(x => x.attended === true) ? 'in' : p.some(x => x.attended === true) ? 'part' : p.some(x => x.attended === false) ? 'out' : 'wait'; };
-  const items = (r.items || []).filter(b => (F === 'all' || (F === 'in' ? ['in', 'part'].includes(st(b)) : st(b) === F)) && (!q || (b.name + ' ' + b.jobId).includes(q)));
+  const items = (r.items || []).filter(b => (F === 'all' || (F === 'in' ? ['in', 'part'].includes(st(b)) : st(b) === F)) && (!q || srchHas(q, b.name + ' ' + b.jobId)));
   const cnt = f => (r.items || []).filter(b => f === 'in' ? ['in', 'part'].includes(st(b)) : st(b) === f).length;
   const pct = sm.people ? Math.round(sm.present * 100 / sm.people) : 0;
   const chip = (k, l, n) => `<button class="att-chip ${F === k ? 'on' : ''}" data-attf="${k}">${l}${n != null ? ` <b>${numAr(n)}</b>` : ''}</button>`;

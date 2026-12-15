@@ -595,13 +595,12 @@ const BM_SEGS = [['all', 'الكل'], ['gen', 'النقابة العامة'], ['
 const bmF = (v, cnt) => !v ? '<span class="bm-z">·</span>' : cnt ? `<span class="pill ok" style="padding:0 5px;font-size:11px">${v === 1 ? '✓' : '✓ ' + numAr(v)}</span>` : Number(v).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 function bmState() { return S.bm = S.bm || { seg: 'all', q: '', wp: '', min: '', sort: 'total', dir: -1, from: '', to: '' }; }
 function bmRows() {
-  const st = bmState(), q = st.q.trim().toLowerCase(), data = (S.bmData || []);
-  let rows = data.filter(r => (st.seg === 'all' || bmSeg(r) === st.seg) && (!st.wp || r.workplace === st.wp) && (!st.min || r.total >= +st.min)
-    && (!q || [r.name, r.job_id, r.workplace].some(v => String(v || '').toLowerCase().includes(q))));
+  const st = bmState(), data = (S.bmData || []);
+  let rows = data.filter(r => (st.seg === 'all' || bmSeg(r) === st.seg) && (!st.wp || r.workplace === st.wp) && (!st.min || r.total >= +st.min));
   const k = st.sort, d = st.dir;
   const keyf = r => k === 'total' ? +r.total : k === 'name' ? r.name : k === 'job' ? +r.job_id || 0 : k === 'wp' ? r.workplace || '' : bmVal(r, BM_FLAT[+k.slice(1)]);
   rows = rows.slice().sort((a, b) => { const x = keyf(a), y = keyf(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * d; });
-  return rows;
+  return srchFilter(rows, st.q, r => `${r.name} ${r.job_id} ${r.workplace || ''}`);   // بحث ذكي: المطابق أولاً ثم المتشابه
 }
 function bmTable(rows) {
   const st = bmState(), th = (key, t, cls = '', rs = '') => `<th class="${cls}" ${rs ? 'rowspan="2"' : ''} data-bms="${key}">${esc(t)}${st.sort === key ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
@@ -609,9 +608,12 @@ function bmTable(rows) {
   const gh = BM_GROUPS.map(g => `<th colspan="${g.cols.length}" class="bm-g">${esc(g.g)}</th>`).join('') + `<th class="bm-g">أخرى</th>`;
   return `<table class="bm-t"><thead><tr><th rowspan="2" class="c">م</th>${th('job', 'الرقم', '', 1)}${th('name', 'الاسم', 'bm-name', 1)}${th('wp', 'الجهة / السنترال', '', 1)}<th rowspan="2">الحالة</th>${gh}<th rowspan="2" data-bms="total" class="bm-tot">${'الإجمالي' + (st.sort === 'total' ? (st.dir > 0 ? ' ▲' : ' ▼') : '')}</th></tr>
     <tr>${BM_FLAT.map((c, i) => th('c' + i, c.t, 'n')).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c), c.cnt)}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map((v, i) => `<td class="n"><b>${BM_FLAT[i].cnt ? (v ? numAr(v) + ' ' + BM_FLAT[i].cnt : '<span class="bm-z">·</span>') : bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>`;
+    <tbody>${bmPage(rows).map((r, i) => `<tr data-person="${r.person_id}"><td class="c">${numAr(bmOff() + i + 1)}</td><td>${esc(r.job_id)}</td><td class="bm-name">${esc(r.name)}</td><td>${esc(r.workplace || '')}</td><td><span class="pill ${r.state === 'نشط' ? 'ok' : ''}">${esc(r.state || '')}</span></td>${BM_FLAT.map(c => `<td class="n">${bmF(bmVal(r, c), c.cnt)}</td>`).join('')}<td class="n bm-tot"><b>${bmF(r.total)}</b></td></tr>`).join('') || `<tr><td colspan="${6 + BM_FLAT.length}" class="c">لا نتائج مطابقة</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="5"><b>الإجمالي (${numAr(rows.length)} عضو)</b></td>${tot.map((v, i) => `<td class="n"><b>${BM_FLAT[i].cnt ? (v ? numAr(v) + ' ' + BM_FLAT[i].cnt : '<span class="bm-z">·</span>') : bmF(v)}</b></td>`).join('')}<td class="n bm-tot"><b>${bmF(grand)}</b></td></tr></tfoot></table>${pagerHTML('bm', rows.length, bmState().page)}`;
 }
+// 50 عضواً في الصفحة (الإجماليات والطباعة وExcel على كل النتائج)
+const bmOff = () => (bmState().page || 0) * PG_SIZE;
+const bmPage = rows => { const st = bmState(); st.page = pgClamp(st.page, rows.length); return rows.slice(bmOff(), bmOff() + PG_SIZE); };
 function benMatrixView() {
   const st = bmState(), data = S.bmData || [];
   const segCount = k => data.filter(r => k === 'all' || bmSeg(r) === k).length;
@@ -622,7 +624,7 @@ function benMatrixView() {
       <button class="btn sm sec" data-act="bmXls">⬇️ Excel</button><button class="btn sm gold" data-act="bmPrint">🖨️ طباعة (أفقي A4)</button></div>
     <div class="bm-tabs">${BM_SEGS.map(([k, t]) => `<button type="button" class="bm-tab ${st.seg === k ? 'on' : ''}" data-bmseg="${k}">${t} <small>${numAr(segCount(k))}</small></button>`).join('')}</div>
     <div class="bm-filters">
-      <label class="bm-f bm-f2"><span>بحث</span><input class="input" id="bmq" placeholder="الاسم / الرقم الوظيفي / الجهة" value="${esc(st.q)}"></label>
+      <label class="bm-f bm-f2"><span>بحث ذكي</span><span class="gsrch" style="max-width:none"><input class="input" id="bmq" type="search" placeholder="الاسم / الرقم الوظيفي / الجهة" value="${esc(st.q)}"><button type="button" class="btn sm" id="bmqb">🔎 بحث</button></span></label>
       <label class="bm-f"><span>الجهة</span><select class="input" id="bmwp"><option value="">كل الجهات</option>${wps.map(w => `<option ${w === st.wp ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
       <label class="bm-f"><span>حد أدنى للإجمالي</span><input class="input" id="bmmin" type="number" min="0" placeholder="0" value="${esc(st.min)}"></label>
       <label class="bm-f"><span>من تاريخ</span><input class="input" id="bmfrom" type="date" value="${esc(st.from)}"></label>
@@ -663,19 +665,24 @@ const gaToday = () => todayEg();
 const gaPhones = r => r.phone || '';
 const gaState = () => (S.gaSt = S.gaSt || { q: '', wp: '', title: '', grade: '', sort: 'job', dir: 1 });
 function gaRows() {
-  const st = gaState(), q = st.q.trim().toLowerCase();
+  const st = gaState();
   const key = { job: r => +r.job_id || 0, name: r => r.full_name || '', gender: r => r.gender || '', wp: r => r.workplace || '', title: r => r.job_title || '', grade: r => r.grade || '', nid: r => r.national_id || '', ret: r => r.retirement_date || '', phone: r => r.phone || '' }[st.sort] || (r => r.full_name || '');
   // احتياط: من بلغ تاريخ معاشه لا يظهر حتى لو لم تُسجَّل حركته بعد
-  return (S.gaData || []).filter(r => !(r.retirement_date && r.retirement_date <= gaToday())).filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade)
-    && (!q || [r.full_name, r.job_id, r.workplace, r.phone, r.national_id].some(v => String(v || '').toLowerCase().includes(q))))
-    .slice().sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * st.dir; });
+  const rows = (S.gaData || []).filter(r => !(r.retirement_date && r.retirement_date <= gaToday()))
+    .filter(r => (!st.wp || r.workplace === st.wp) && (!st.title || r.job_title === st.title) && (!st.grade || r.grade === st.grade))
+    .sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * st.dir; });
+  // بحث ذكي (همزات/تاءات/ياءات/خطأ حرف): المطابق تماماً أولاً ثم المتشابه
+  return srchFilter(rows, st.q, r => `${r.full_name} ${r.job_id || ''} ${r.workplace || ''} ${r.phone || ''} ${r.national_id || ''}`);
 }
 function gaTable(rows) {
   const st = gaState(), arrow = k => st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : '';
   return `<table class="bnk-stmt-tbl ga-tbl"><thead><tr><th class="c" style="width:4%">م</th>${GA_COLS.map(([k, t, w]) => `<th data-gas="${k}" style="width:${w};cursor:pointer">${t}${arrow(k)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td class="nm" title="${esc(r.full_name)}"><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
-      || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>`;
+    <tbody>${gaPage(rows).map((r, i) => `<tr data-person="${r.id}"><td class="c">${numAr(gaOff() + i + 1)}</td><td class="c">${esc(r.job_id || '—')}</td><td class="nm" title="${esc(r.full_name)}"><b>${esc(r.full_name)}</b>${r.board ? ' <span class="pill warn" style="font-size:10.5px">مجلس</span>' : ''}</td><td class="c"><span class="dt">${esc(r.national_id || '—')}</span></td><td>${esc(r.workplace || '—')}</td><td>${esc(r.grade || '—')}</td><td class="c">${esc(r.gender || '—')}</td><td class="c">${r.retirement_date ? dt(r.retirement_date) : '—'}</td><td class="c"><span class="dt">${esc(gaPhones(r) || '—')}</span></td></tr>`).join('')
+      || '<tr><td colspan="9" class="c">لا يوجد أعضاء مطابقون</td></tr>'}</tbody></table>${pagerHTML('ga', rows.length, gaState().page)}`;
 }
+// 50 عضواً في الصفحة (الإحصاء والطباعة وExcel على كل النتائج)
+const gaOff = () => (gaState().page || 0) * PG_SIZE;
+const gaPage = rows => { const st = gaState(); st.page = pgClamp(st.page, rows.length); return rows.slice(gaOff(), gaOff() + PG_SIZE); };
 function gaRosterView() {
   const st = gaState(), all = S.gaData || [], rows = gaRows();
   const uniq = f => [...new Set(all.map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
@@ -688,7 +695,7 @@ function gaRosterView() {
       <button class="btn sm sec" data-act="gaXls">⬇️ Excel</button><button class="btn sm gold" data-act="gaPrint">🖨️ طباعة A4</button>
     </div>
     <div class="ga-filters">
-      <label class="f"><span>بحث</span><input class="input" id="gaq" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / القومي / السنترال / الموبايل"></label>
+      <label class="f"><span>بحث ذكي</span><span class="gsrch" style="max-width:none"><input class="input" id="gaq" type="search" value="${esc(st.q)}" placeholder="الاسم / الرقم الوظيفي / القومي / السنترال / الموبايل"><button type="button" class="btn sm" id="gaqb">🔎 بحث</button></span></label>
       ${sel('gawp', 'السنترال / جهة العمل', uniq(r => r.workplace), st.wp)}${sel('gagrade', 'الدرجة', uniq(r => r.grade), st.grade)}
     </div>
     ${gaStatsHTML(rows)}
@@ -737,10 +744,13 @@ function gaPrintHTML() {
 }
 function bindGA() {
   const w = $('#gawrap'); if (!w) return; const st = gaState();
-  const refresh = () => { const rows = gaRows(); $('#gabody').innerHTML = gaTable(rows); $('#gaN').textContent = numAr(rows.length); const sw = w.querySelector('.ga-stats'); if (sw) sw.outerHTML = gaStatsHTML(rows); head(); };
+  const draw = () => { $('#gabody').innerHTML = gaTable(gaRows()); head(); };
+  const refresh = () => { st.page = 0; const rows = gaRows(); $('#gabody').innerHTML = gaTable(rows); $('#gaN').textContent = numAr(rows.length); const sw = w.querySelector('.ga-stats'); if (sw) sw.outerHTML = gaStatsHTML(rows); head(); };
   const head = () => { w.querySelectorAll('[data-gas]').forEach(h => h.onclick = () => { const k = h.dataset.gas; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = 1; } refresh(); });
-    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
-  $('#gaq').oninput = e => { st.q = e.target.value; refresh(); };
+    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; });
+    bindPager(w, 'ga', p => { st.page = p; draw(); }); };
+  const gq = $('#gaq'), ggo = () => { clearTimeout(gq._t); st.q = gq.value; refresh(); };
+  gq.oninput = () => { clearTimeout(gq._t); gq._t = setTimeout(ggo, 180); }; gq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ggo(); } }; $('#gaqb').onclick = ggo;
   $('#gawp').onchange = e => { st.wp = e.target.value; refresh(); };
   $('#gagrade').onchange = e => { st.grade = e.target.value; refresh(); };
   w.querySelector('[data-act=gaPrint]').onclick = () => printDoc(gaPrintHTML(), { landscape: false });
@@ -750,12 +760,14 @@ function bindGA() {
 }
 function bindBM() {
   const w = $('#bmwrap'); if (!w) return; const st = bmState();
-  const refresh = () => { const rows = bmRows(), g = rows.reduce((a, r) => a + (+r.total || 0), 0);
+  const refresh = () => { st.page = 0; const rows = bmRows(), g = rows.reduce((a, r) => a + (+r.total || 0), 0);
     $('#bmbody').innerHTML = bmTable(rows); $('#bmN').textContent = numAr(rows.length); $('#bmT').innerHTML = money(g); $('#bmA').innerHTML = rows.length ? money(g / rows.length) : '٠٫٠٠'; bindHead(); };
   const bindHead = () => { w.querySelectorAll('[data-bms]').forEach(h => h.onclick = () => { const k = h.dataset.bms; if (st.sort === k) st.dir = -st.dir; else { st.sort = k; st.dir = k === 'name' || k === 'wp' ? 1 : -1; } refresh(); });
-    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; }); };
+    w.querySelectorAll('tr[data-person]').forEach(tr => tr.ondblclick = () => { location.hash = '#/person/' + tr.dataset.person; });
+    bindPager(w, 'bm', p => { st.page = p; $('#bmbody').innerHTML = bmTable(bmRows()); bindHead(); }); };
   w.querySelectorAll('[data-bmseg]').forEach(b => b.onclick = () => { st.seg = b.dataset.bmseg; w.querySelectorAll('[data-bmseg]').forEach(x => x.classList.toggle('on', x === b)); refresh(); });
-  $('#bmq').oninput = e => { st.q = e.target.value; refresh(); };
+  const bq = $('#bmq'), bgo = () => { clearTimeout(bq._t); st.q = bq.value; refresh(); };
+  bq.oninput = () => { clearTimeout(bq._t); bq._t = setTimeout(bgo, 180); }; bq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); bgo(); } }; $('#bmqb').onclick = bgo;
   $('#bmwp').onchange = e => { st.wp = e.target.value; refresh(); };
   $('#bmmin').oninput = e => { st.min = e.target.value; refresh(); };
   $('#bmfrom').onchange = e => { st.from = e.target.value; }; $('#bmto').onchange = e => { st.to = e.target.value; };

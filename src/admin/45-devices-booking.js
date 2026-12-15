@@ -107,7 +107,7 @@ function dvbAdminView() {
 function dvbRepRows() {
   const F = S.dvbRF || {}, q = (F.q || '').trim();
   return (S.dvbRep || []).filter(r => (!F.item || r.item.product === F.item) && (!F.st || r.status === F.st) && (!F.wp || r.person.workplace === F.wp)
-    && (!F.pri || r.priority) && (!F.pa || r.price_ack === 'pending') && (!q || (r.person.full_name + ' ' + r.person.job_id).includes(q)));
+    && (!F.pri || r.priority) && (!F.pa || r.price_ack === 'pending') && (!q || srchHas(q, r.person.full_name + ' ' + r.person.job_id)));
 }
 function dvbStockView() {
   const F = S.dvbSF || {}, offers = (S.dvbAdm || []).filter(o => F.offer ? o.id === F.offer : o.status !== 'منتهٍ');

@@ -3497,3 +3497,9 @@ s .dt,del .dt,.dt-sum .was b .dt{text-decoration:line-through;text-decoration-th
 .cn-ct .cn-wp{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;min-width:0}.cn-ct .cn-wp i{font-style:normal}.cn-ct .cn-wp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cn-av{overflow:hidden;padding:0}.cn-av img.ph{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .cn-acts .cn-mail{background:#2563eb;border-color:#2563eb;color:#fff}.cn-acts{flex-wrap:wrap}.cn-acts .btn{min-width:calc(50% - 4px)}
+/* شريط الصفحات وزر البحث (15 ديسمبر) */
+.pgr{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:10px 0 2px}
+.pgr:empty{display:none}
+.pgr .btn[disabled]{opacity:.45;cursor:default}
+.pgr-i{font-size:13px;color:var(--mute);padding:0 6px}.pgr-i b{color:var(--ink)}
+.gsrch{display:inline-flex;gap:6px;align-items:center;flex:1;min-width:220px;max-width:420px}.gsrch .input{flex:1;min-width:0}
