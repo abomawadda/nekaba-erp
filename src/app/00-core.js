@@ -42,6 +42,14 @@ document.addEventListener('click', async e => {
 // الشعار الكامل (الختم + «نقابتي» + «بوابتك الرقمية للخدمات النقابية»): نسخة للنهاري وأخرى لليلي، والـ CSS يختار حسب data-theme
 // onDark: سطح داكن دائماً (مثل واجهة الكمبيوتر البنفسجية) ⇒ النسخة الليلية في الوضعين
 const brandLogo = (onDark = false) => `<span class="brand-logo${onDark ? ' on-dark' : ''}"><img class="br-l" loading="lazy" decoding="async" src="img/brand-light.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"><img class="br-d" loading="lazy" decoding="async" src="img/brand-dark.webp" alt="نقابتي — بوابتك الرقمية للخدمات النقابية"></span>`;
+// سطر تشخيصي صغير بسبب آخر خروج غير يدوي (آخر 24 ساعة) — يساعد في معرفة سبب أي خروج متكرر
+function lastLogoutNote() {
+  let x = null; try { x = JSON.parse(localStorage.getItem('nk_lo') || 'null'); } catch (_) {}
+  if (!x || x.why === 'manual' || Date.now() - x.at > 864e5) return '';
+  const w = /^idle/.test(x.why) ? 'لعدم النشاط ساعة' : /^server:/.test(x.why) ? 'رفض الخادم الجلسة (' + x.why.slice(7) + ')' : /^token/.test(x.why) ? 'انتهاء صلاحية الجلسة' : x.why;
+  const d = new Date(x.at), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return `<small class="lg-lo">ℹ️ آخر خروج تلقائي ${hm}: ${esc(w)}</small>`;
+}
 // توقيع شاشات الدخول: الاسم الكامل للنقابة + «تصميم وتطوير» بارز
 const lgOrg = () => `<div class="lg-org"><i aria-hidden="true">🏛️</i><span>${esc(C.ORG_FULL || C.ORG_NAME)}</span></div>`;
 const lgSig = () => `<footer class="lg-sig"><small>تصميم وتطوير</small><b>${esc(C.AUTHOR || 'أ. محمود العراقي')}</b><span>جميع الحقوق محفوظة © ${new Date().getFullYear()} · الإصدار ${esc(C.APP_VERSION || '')}</span></footer>`;
@@ -51,16 +59,31 @@ const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>�
 // العمليات (حفظ/اعتماد/دفع…) لا تُنفَّذ دون اتصال إطلاقاً — كل منطق مالي يبقى على الخادم.
 const OC_PFX = 'erp_oc:';
 const OC_WRITE = /SAVE|UPDATE|DELETE|DEL_|_DEL|ADD|APPROVE|REJECT|CREATE|SET|SUBMIT|POST|PAY|LOGIN|LOGOUT|STATUS|REACT|SEND|CANCEL|ISSUE|VOID|CLOSE|OPEN|UPLOAD|IMPORT|RESET|CHANGE|REGISTER|BATCH|TOGGLE|MARK|ASSIGN|REQUEST|VERIFY|PIN|PASS|READ|SEEN|REMOVE|RESTORE|MOVE|EDIT|GRANT|REVOKE|ARCHIVE/;
+// إجراءات لها نسخة محفوظة خاصة بها (الدليل الطبي) لا تُكرر هنا — تكرارها مع كل نسخة بيانات كان يملأ مساحة المتصفح
+const OC_SKIP = /^MED_/;
+const OC_MAX = 1500000;   // سقف إجمالي ذاكرة العمل دون اتصال (حروف) حتى لا تزاحم الجلسة ووقت آخر نشاط
 const ocKey = (a, p) => OC_PFX + a + ':' + JSON.stringify(p || {});
 function ocClear() { try { Object.keys(localStorage).filter(k => k.startsWith(OC_PFX)).forEach(k => localStorage.removeItem(k)); } catch (_) {} }
 function ocPut(k, r) {
-  const v = JSON.stringify({ t: Date.now(), r }); if (v.length > 400000) return;
-  try { localStorage.setItem(k, v); } catch (_) { ocClear(); try { localStorage.setItem(k, v); } catch (__) {} }
+  const v = JSON.stringify({ t: Date.now(), r }); if (v.length > 300000) return;
+  try {
+    // إزالة الأقدم حتى يبقى الإجمالي تحت السقف
+    const ks = Object.keys(localStorage).filter(x => x.startsWith(OC_PFX) && x !== k).map(x => { const s = localStorage.getItem(x) || ''; return [x, s.length, +((s.match(/^\{"t":(\d+)/) || [])[1] || 0)]; }).sort((a, b) => a[2] - b[2]);
+    let tot = ks.reduce((n, x) => n + x[1], 0) + v.length;
+    while (tot > OC_MAX && ks.length) { const x = ks.shift(); localStorage.removeItem(x[0]); tot -= x[1]; }
+    localStorage.setItem(k, v);
+  } catch (_) { ocClear(); try { localStorage.setItem(k, v); } catch (__) {} }
+}
+// كتابة آمنة: عند امتلاء مساحة المتصفح تُفرَّغ ذاكرة العمل دون اتصال ثم تُعاد المحاولة (الجلسة أهم من النسخ المحفوظة)
+function lsSet(k, v) {
+  try { localStorage.setItem(k, v); return true; } catch (_) {}
+  ocClear(); try { localStorage.removeItem('med:data'); } catch (_) {}
+  try { localStorage.setItem(k, v); return true; } catch (_) { return false; }
 }
 async function call(action, payload = {}) {
   let r, net = true;
-  if (S.token && !/^LOGIN_/.test(action) && tokenExp(S.token) && Date.now() > tokenExp(S.token)) { ocClear(); logout(true); return { success: false, expired: true, message: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' }; }
-  const read = !OC_WRITE.test(action) && !!S.token;
+  if (S.token && !/^LOGIN_/.test(action) && tokenExp(S.token) && Date.now() > tokenExp(S.token)) { ocClear(); logout(true, '', 'token-local'); return { success: false, expired: true, message: 'انتهت الجلسة. سجّل الدخول مرة أخرى.' }; }
+  const read = !OC_WRITE.test(action) && !OC_SKIP.test(action) && !!S.token;
   try {
     const res = await fetch(C.API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, payload, token: S.token }) });
@@ -72,7 +95,7 @@ async function call(action, payload = {}) {
     return { success: false, offline: true, message: read ? 'لا يوجد اتصال بالإنترنت، وهذه الصفحة لم تُفتح من قبل على هذا الجهاز.' : 'لا يوجد اتصال بالإنترنت — لا يمكن تنفيذ هذه العملية الآن. ستعمل فور عودة الاتصال.' };
   }
   netState(true);
-  if (r && r.expired) { if (S.token) { ocClear(); logout(true); } }
+  if (r && r.expired) { if (S.token) { ocClear(); logout(true, '', 'server:' + action); } }
   if (r && r.success && /^LOGIN_/.test(action)) ocClear();
   if (r && r.success && read) ocPut(ocKey(action, payload), r);
   if (r && r.success && !/^LOGIN_/.test(action)) {
@@ -118,10 +141,13 @@ function toast(msg, bad = false) {
 function saveSession(token, kind, remember = true) {
   S.token = token; S.kind = kind; touchActivity();
   try { const st = remember ? localStorage : sessionStorage, other = remember ? sessionStorage : localStorage;
-    st.setItem('erp_token', token); st.setItem('erp_kind', kind); other.removeItem('erp_token'); other.removeItem('erp_kind'); } catch (_) {}
+    if (remember) { lsSet('erp_token', token); lsSet('erp_kind', kind); } else { st.setItem('erp_token', token); st.setItem('erp_kind', kind); }
+    other.removeItem('erp_token'); other.removeItem('erp_kind'); } catch (_) {}
 }
-function logout(expired, msg) {
+function logout(expired, msg, why) {
   const had = !!S.token || !!S.me;
+  // سبب آخر خروج (للتشخيص — يظهر سطر صغير في شاشة الدخول)
+  if (had) lsSet('nk_lo', JSON.stringify({ at: Date.now(), why: why || (expired ? 'expired' : 'manual'), h: String(location.hash || '').slice(0, 40) }));
   S.token = null; S.me = null; S.kind = null; S.viewAs = '';
   ocClear(); if (!expired && window.nkDraftsClear) nkDraftsClear();   // انتهاء الجلسة لا يمسح ما كتبه المستخدم
   try { ['erp_token', 'erp_kind', 'erp_view'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (_) {}
@@ -132,8 +158,10 @@ function logout(expired, msg) {
 
 // ── خروج تلقائي لحسابات الإدارة بعد ساعة بلا نشاط (مشترك بين التبويبات عبر localStorage) ──
 const IDLE_MS = 60 * 60 * 1000;
-const touchActivity = () => { try { localStorage.setItem('erp_last_act', String(Date.now())); } catch (_) {} };
-const lastActivity = () => { try { return +localStorage.getItem('erp_last_act') || Date.now(); } catch (_) { return Date.now(); } };
+// آخر نشاط يُحفظ في الذاكرة أيضاً: لو تعذّرت الكتابة في المتصفح (مساحة ممتلئة) لا يُقرأ وقت قديم فيُخرج المستخدم كل دقيقة
+let _lastAct = 0;
+const touchActivity = () => { _lastAct = Date.now(); lsSet('erp_last_act', String(_lastAct)); };
+const lastActivity = () => { let v = 0; try { v = +localStorage.getItem('erp_last_act') || 0; } catch (_) {} return Math.max(v, _lastAct) || Date.now(); };
 let _actT = 0;
 // انتهاء رمز الجلسة محلياً (exp داخل الرمز) — يُكتشف قبل أي ضغطة بدل ظهور «انتهت الجلسة» وسط التصفح
 const tokenExp = t => { try { return JSON.parse(atob(String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 || 0; } catch (_) { return 0; } };
@@ -148,14 +176,16 @@ function checkStale() {
   if (adminIdle() && asMemberView()) setAdminLock(true);
   if (!sessionStale()) return false;
   const idleMsg = adminIdle() && !asMemberView() ? 'تم تسجيل الخروج تلقائياً لعدم النشاط ساعة — ما كتبته محفوظ.' : '';
-  touchActivity(); logout(true, idleMsg); return true;
+  touchActivity(); logout(true, idleMsg, idleMsg ? 'idle' : 'token-stale'); return true;
 }
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { const n = Date.now(); if (n - _actT > 15000) { _actT = n; if (!checkStale()) touchActivity(); } }, { passive: true, capture: true }));
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkStale(); });
 addEventListener('pageshow', () => checkStale());
 // مزامنة تجديد الرمز بين التبويبات المفتوحة حتى لا يحمل تبويب رمزاً قديماً
+// يُقبل الرمز الجديد فقط إن كان لنفس الحساب: فتح حسابين في تبويبين (مثلاً حساب الإدارة وحساب أمين الصندوق) كان يجعل كل تبويب يلتقط رمز الآخر فتسقط الجلسة
+const tokenUid = t => { try { const s = JSON.parse(atob(String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).s || {}; return (s.uid || '') + '|' + (s.kind || '') + '|' + (s.asMember ? 1 : 0); } catch (_) { return ''; } };
 addEventListener('storage', e => {
-  if (e.key === 'erp_token' && e.newValue && S.token && e.newValue !== S.token) S.token = e.newValue;
+  if (e.key === 'erp_token' && e.newValue && S.token && e.newValue !== S.token && tokenUid(e.newValue) && tokenUid(e.newValue) === tokenUid(S.token)) S.token = e.newValue;
 });
 if (S.token && adminIdle()) {
   if (asMemberView()) setAdminLock(true);
@@ -164,7 +194,7 @@ if (S.token && adminIdle()) {
 setInterval(() => {
   if (!S.token) return;
   if (adminIdle() && asMemberView()) setAdminLock(true);
-  if (adminIdle() && !asMemberView()) { touchActivity(); logout(true, 'تم تسجيل الخروج تلقائياً لعدم النشاط ساعة — ما كتبته محفوظ.'); }
+  if (adminIdle() && !asMemberView()) { touchActivity(); logout(true, 'تم تسجيل الخروج تلقائياً لعدم النشاط ساعة — ما كتبته محفوظ.', 'idle-timer'); }
 }, 60000);
 
 // ── تحويل الأرقام العربية (٠-٩) والفارسية (۰-۹) إلى إنجليزية فور الكتابة في الحقول الرقمية ──
@@ -680,7 +710,7 @@ function loginView() {
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="btn sm sec lg-ib" id="actvBtn">' + LG_FI.key + ' لا تستطيع الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
   }
   return `<div class="login lg2"><button type="button" class="theme-btn lg-theme" data-theme-btn title="المظهر: ${window.nkTheme ? nkTheme.name() : ''} — اضغط للتغيير">${window.nkTheme ? nkTheme.icon() : '🌓'}</button>${hero}<main class="lg-panel lg-t-${t}"><div class="lg-mob">${brandLogo()}<small class="slogan">${esc(APP_SLOGAN)}</small>${lgOrg()}</div>
-    <div class="box">${body}<div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div><div class="lg-credit">${esc(C.ORG_FULL || C.ORG_NAME)}</div>${lgSig()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
+    <div class="box">${body}<div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div>${lastLogoutNote()}</div><div class="lg-credit">${esc(C.ORG_FULL || C.ORG_NAME)}</div>${lgSig()}${t === 'pick' ? '<button type="button" class="lg-admin" data-lg="adm">دخول الإدارة</button>' : ''}</main></div>`;
 }
 function loginQuickView() {
   const v = lgSaved(), [gr, gi] = lgGreet(), nm = v.name || 'عضو النقابة';
@@ -693,7 +723,7 @@ function loginQuickView() {
         <input type="checkbox" name="remember" checked hidden>
         <div id="lerr" aria-live="polite"></div><button class="btn block" type="submit" id="lfBtn">دخول</button></form>
       <button type="button" class="lg-other" data-lgforget>ليس أنت؟ الدخول بحساب آخر</button>
-      <div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div></div>
+      <div class="lg-trust">${LG_FI.shield}<span>دخول آمن ومشفّر · بياناتك محمية ولا تُشارك</span></div>${lastLogoutNote()}</div>
     <div class="lg-credit">${esc(C.ORG_FULL || C.ORG_NAME)}</div>${lgSig()}</main></div>`;
 }
 // فقاعة إرشاد تحت زر التبديل العلوي (تظهر حتى 3 مرات على الجهاز أو حتى «فهمت»)
