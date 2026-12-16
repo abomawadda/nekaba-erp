@@ -118,6 +118,28 @@
     const cities = [...new Set((M.data.items || []).flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))].sort((a, b) => b.length - a.length);
     return cities.find(c => src.includes(c)) || (cities.includes('المنصورة') ? 'المنصورة' : cities[0] || '');
   }
+  // ── الطوارئ: الأرقام الرئيسية ومناوبة مستشفيات الطوارئ (sort = يوم الأسبوع 0 الأحد … 6 السبت) ──
+  const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const MAIN_EM = { '123': ['🚑', 'r'], '122': ['🛡️', 'b'], '180': ['🔥', 'a'], '121': ['⚡', 'g'], '125': ['💧', 'c'] };
+  const EM_ORD = ['123', '122', '180', '121', '125'], emRank = v => { const i = EM_ORD.indexOf(v); return i < 0 ? 99 : i; };
+  const mainEm = () => links('emergency').filter(e => e.tg === 'رئيسي').sort((a, b) => emRank(a.v) - emRank(b.v));
+  const rota = () => links('rota').sort((a, b) => ((a.o + 1) % 7) - ((b.o + 1) % 7));   // يبدأ بالسبت
+  const todayRota = () => links('rota').find(r => +r.o === new Date().getDay());
+  function rotaBanner() {
+    const t = todayRota(); if (!t) return '';
+    return `<div class="md-today"><span>🏥</span><div><small>طوارئ اليوم (${DAYS[new Date().getDay()]}) بالمنصورة</small><b>${esc(t.t)}</b></div>${t.v ? `<a href="tel:${digits(t.v)}">📞 اتصال</a>` : ''}<a href="#/medical/info#emergency" class="sec">الجدول</a></div>`;
+  }
+  function emergencyBlock() {
+    const main = mainEm(), r = rota(), t = todayRota(), rest = links('emergency').filter(e => e.tg !== 'رئيسي');
+    return `${main.length ? `<div class="md-h" id="emergency">أرقام الطوارئ الرئيسية</div><div class="md-emain">${main.map(e => { const m = MAIN_EM[e.v] || ['☎️', 'g'];
+        return `<a class="md-emc ${m[1]}" href="tel:${digits(e.v)}"><i>${m[0]}</i><em>${esc(e.v)}</em><b>${esc(e.t.replace(/\(.*\)/, '').trim())}</b><small>${esc(e.b || '')}</small><span>📞 اتصل الآن</span>${mgr() ? `<button type="button" class="linkbtn" data-lnk="${e.id}">✏️</button>` : ''}</a>`; }).join('')}</div>` : '<div id="emergency"></div>'}
+      ${r.length ? `<div class="md-h md-hl"><span>🏥 جدول مستشفيات الطوارئ بالمنصورة</span>${t ? `<span class="md-tpill">اليوم: ${esc(t.t)}</span>` : ''}</div>
+        <div class="md-rota">${r.map(x => { const on = +x.o === new Date().getDay();
+          return `<div class="${on ? 'on' : ''}"><b>📅 ${DAYS[+x.o] || ''}</b><span>🏥 ${esc(x.t)}</span>${on ? '<em>✓ اليوم</em>' : `<small>${esc(x.b || 'مناوبة أسبوعية')}</small>`}${x.v ? `<a href="tel:${digits(x.v)}" title="اتصال">📞</a>` : ''}${mgr() ? `<button type="button" class="linkbtn" data-lnk="${x.id}">✏️</button>` : ''}</div>`; }).join('')}</div>
+        <div class="md-note">⚠️ <b>تنبيه هام:</b> جدول المناوبات وفق البيانات المتاحة؛ تأكد من المستشفى أو الجهة المختصة قبل التوجه إليها لاحتمال تغيّر المناوبات.</div>` : ''}
+      ${mgr() ? `<div class="md-ra"><button type="button" class="btn ghost sm" data-lnknew="emergency">➕ رقم طوارئ</button><button type="button" class="btn ghost sm" data-lnknew="rota">➕ مناوبة يوم</button></div>` : ''}
+      ${rest.length ? `<div class="md-h sm">أرقام طوارئ المستشفيات والخدمات</div><div class="md-ems">${rest.map(e => `<a class="md-emr" href="tel:${digits(e.v)}"><span><b>${esc(e.t)}</b><small>${esc(e.b || '')}</small></span><em>${esc(e.v || '')}</em></a>`).join('')}</div>` : ''}`;
+  }
   const KIND_RANK = { hospital: 0, pharmacy: 1, lab: 2, radiology: 3, center: 4, doctor: 5 };
   const nearList = city => items().filter(p => p[netOf()] && (p.s || []).some(s => s.c === city)).sort((a, b) => KIND_RANK[a.k] - KIND_RANK[b.k] || (b.vf ? 1 : 0) - (a.vf ? 1 : 0));
   function medCard() {
@@ -132,7 +154,7 @@
     const all = items(), net = netOf(), mine = all.filter(p => p[net]), city = myCity(), near = nearList(city).slice(0, 10);
     const cnt = k => mine.filter(p => p.k === k).length;
     const em = links('emergency'), ups = links('update').slice(0, 3);
-    const amb = em.find(e => /^12\d$/.test(e.v || '')) || em[0];
+    const amb = em.find(e => e.v === '123') || em.find(e => /إسعاف/.test(e.t || '')) || em[0];
     const rec = M.recent.map(id => all.find(p => p.id === id)).filter(Boolean).slice(0, 8);
     const mini = p => `<a class="md-mini" href="#/medical/p/${p.id}">${thumb(p, 46)}<b>${esc(title(p))}</b><small>${esc(place(p) || sub(p))}</small></a>`;
     return `<div class="md">
@@ -144,6 +166,7 @@
         <a href="#/medical/saved"><i>⭐</i><b>المحفوظ</b><small>${N().numAr(M.fav.length)} جهة</small></a>
         <a href="#/medical/info"><i>☎️</i><b>شبكتي</b><small>تواصل وتعليمات</small></a>
       </div>
+      ${rotaBanner()}
       ${seg()}
       <div class="md-h">التصنيفات</div>
       <div class="md-cats">${KINDS.map(k => `<a href="#/medical/list/${k[0]}" class="md-cat">${icon({ k: k[0] }, 46)}<b>${k[1]}</b><small>${N().numAr(cnt(k[0]))}</small></a>`).join('')}</div>
@@ -271,9 +294,7 @@
       <div class="md-h" id="guides">ماذا أفعل؟ — التعليمات واللوائح</div>
       ${gd.filter(g => g.net === 'all' || g.net === net).map(g => `<details class="md-guide"><summary><b>${esc(g.t)}</b>${g.tg ? `<span class="md-net bd">${esc(g.tg)}</span>` : ''}</summary>${g.b ? `<p>${esc(g.b)}</p>` : ''}${(g.st || []).length ? `<ol>${g.st.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${g.u ? `<a href="${esc(g.u)}" target="_blank" rel="noopener">📄 المستند</a>` : ''}${mgr() ? `<button type="button" class="linkbtn" data-lnk="${g.id}">✏️ تعديل</button>` : ''}</details>`).join('') || '<div class="muted">لا توجد تعليمات بعد.</div>'}
       ${mgr() ? `<button type="button" class="btn ghost sm" data-lnknew="guide">➕ تعليمات جديدة</button>` : ''}
-      <div class="md-h" id="emergency">أرقام الطوارئ والإسعاف</div>
-      <div class="md-ems">${em.map(e => `<a class="md-emr" href="tel:${digits(e.v)}"><span><b>${esc(e.t)}</b><small>${esc(e.b || '')}</small></span><em>${esc(e.v || '')}</em></a>`).join('')}</div>
-      ${mgr() ? `<button type="button" class="btn ghost sm" data-lnknew="emergency">➕ رقم طوارئ</button>` : ''}
+      ${emergencyBlock()}
     </div>`;
   }
   function savedView() {
@@ -427,7 +448,7 @@
   }
   function linkForm(l, kind) {
     l = l || { k: kind, net: 'all' };
-    const K = { contact: 'رقم / رابط / تطبيق', guide: 'تعليمات', emergency: 'رقم طوارئ', update: 'خبر تحديث' };
+    const K = { contact: 'رقم / رابط / تطبيق', guide: 'تعليمات', emergency: 'رقم طوارئ', update: 'خبر تحديث', rota: 'مناوبة طوارئ (يوم)' };
     return `<h3>${l.id ? 'تعديل' : 'إضافة'} ${K[l.k]}</h3><form id="mdL" class="form">
       <div class="grid2"><label>النوع<select name="kind">${Object.entries(K).map(([k, v]) => `<option value="${k}" ${l.k === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label>يخص<select name="net"><option value="all">المنظومتين</option><option value="nd" ${l.net === 'nd' ? 'selected' : ''}>NiceDeer</option><option value="gm" ${l.net === 'gm' ? 'selected' : ''}>GlobMed</option></select></label></div>
@@ -435,7 +456,7 @@
       <div class="grid2"><label>الرقم<input name="value" value="${esc(l.v || '')}" dir="ltr"></label><label>الرابط (صفحة/تطبيق/مستند)<input name="url" value="${esc(l.u || '')}" dir="ltr"></label></div>
       <label>وصف مختصر<textarea name="body" rows="2">${esc(l.b || '')}</textarea></label>
       <label>الخطوات (كل خطوة في سطر)<textarea name="steps" rows="4">${esc((l.st || []).join('\n'))}</textarea></label>
-      <div class="grid2"><label>شارة<input name="tag" value="${esc(l.tg || '')}"></label><label>الترتيب<input name="sort" type="number" value="${l.o || 0}"></label></div>
+      <div class="grid2"><label>شارة${l.k === 'emergency' ? ' («رئيسي» يظهر في الأرقام الرئيسية)' : ''}<input name="tag" value="${esc(l.tg || '')}"></label>${l.k === 'rota' ? `<label>اليوم<select name="sort">${DAYS.map((d, i) => `<option value="${i}" ${+l.o === i ? 'selected' : ''}>${d}</option>`).join('')}</select></label>` : `<label>الترتيب<input name="sort" type="number" value="${l.o || 0}"></label>`}</div>
       <label class="md-chk"><input type="checkbox" name="active" ${l.on === false ? '' : 'checked'}> ظاهر للأعضاء</label>
       <div class="md-ra"><button class="btn">حفظ</button>${l.id ? '<button type="button" class="btn danger ghost" id="mdLDel">حذف</button>' : ''}</div></form>`;
   }
