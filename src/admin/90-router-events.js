@@ -802,7 +802,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   on('prtMinutes', () => S.meeting && printDoc(meetingMinutesHTML(S.meeting)));
   on('prtAttend', () => S.meeting && printDoc(attendanceSheetHTML(S.meeting, false)));
   on('prtAttendBlank', () => S.meeting && printDoc(attendanceSheetHTML(S.meeting, true)));
-  on('prtAllow', () => S.meeting && printDoc(allowanceSheetHTML(S.meeting)));
+  on('prtAllow', () => { if (!S.meeting) return; if (S.meeting.status === MEET_PENDING) return toast('كشف البدلات متاح بعد تأكيد انعقاد الاجتماع', true); printDoc(allowanceSheetHTML(S.meeting)); });
   on('decExecRep', () => printDoc(decisionsExecReportHTML()));
   const meetBuild = (f, id) => ({ termId: S.gov.term.id, meeting: { ...formData(f), id,
     agenda: f.agenda.value.split('\n').map(x => x.trim()).filter(Boolean),
@@ -1830,6 +1830,10 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; gridPage0(); render(); };
   on('benRepPrint', () => printDoc(benefitsSummaryReportHTML()));
   on('benCat', b => benCatOpen(b.dataset.k, b.dataset.c));
+  on('meetConfirm', async b => {
+    const m = S.meeting; if (!m || !confirm(`تأكيد انعقاد الاجتماع رقم ${m.meeting_no} (${fmtDate(m.meeting_date)})؟\nسيظهر بدل الجلسة بعدها في سجل المزايا وكشوف البدلات.`)) return;
+    const r = await busy(b, () => call('GOV_CONFIRM_MEETING', { id: m.id })); if (!r.success) return toast(r.message, true);
+    S.meeting = r.meeting || S.meeting; S.gov = null; toast(`تم تأكيد انعقاد الاجتماع ✓${+r.activated ? ' — فُعّل بدل ' + numAr(r.activated) + ' عضو في سجل المزايا' : ''}`); render(); });
   on('benRepXls', () => { const r = S.benRep || {};
     xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي'],
       (r.byCategory || []).map(c => [c.category, c.kind, +c.people || 0, +c.total || 0]), 'تقرير مزايا النقابة' + (r.year ? ' — ' + r.year : '')); });

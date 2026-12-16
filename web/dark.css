@@ -1293,6 +1293,8 @@
 :where(:root[data-theme=dark]) .alw-all.part span{color:#e5959a}
 :where(:root[data-theme=dark]) .mchip.abs{border-color:#5a3333;background:#2b1616}
 :where(:root[data-theme=dark]) .mchip.abs b{color:#e9a6aa}
+:where(:root[data-theme=dark]) .gh-chip.gh-warn{background:#3e3520;color:#ebd7b1}
+:where(:root[data-theme=dark]) .mt-pend{background:#352c1b;border:1px solid #665739;color:#eedcbc}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
