@@ -491,6 +491,8 @@ function grid(id, cols, rows, o = {}) {
     <div class="gtw"><table class="gt"><thead><tr>${cols.map((c, i) => `<th data-gs="${id}:${i}" class="${c.num ? 'n' : ''}">${esc(c.t)}${st.sort === i ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
     <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div>${pagerHTML(id, gridView(id).length, st.page)}</div>`;
 }
+// خلية الاسم تفتح نافذة ملف العضو: بالمعرّف إن وُجد وإلا بالرقم الوظيفي
+const gridPP = r => r && r.person_id ? ` data-pp="${esc(r.person_id)}"` : r && r.job_id ? ` data-ppj="${esc(r.job_id)}"` : '';
 const isNameCol = c => /^(الاسم|اسم |المستفيد|صاحب العهدة|العضو$)/.test(c.t || '');
 const cellRaw = (c, r) => c.raw ? c.raw(r) : plain(c.v(r));
 function gridView(id) {
@@ -512,7 +514,7 @@ function gridRows(id) {
   st.page = pgClamp(st.page, all.length); const off = st.page * PG_SIZE, rows = all.slice(off, off + PG_SIZE);
   setTimeout(() => { const pg = document.querySelector(`[data-pgr="${id}"]`); if (pg) { pg.outerHTML = pagerHTML(id, all.length, st.page); bindGridPager(id); } });
   setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? numAr(all.length) + ' نتيجة' : numAr(all.length) + (all.length !== g.rows.length ? ' من ' + numAr(g.rows.length) : '') + ' سجل'; });
-  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, off + i) ?? ''}</td>`).join('')}</tr>`).join('')
+  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}"${isNameCol(c) ? gridPP(r) : ''}>${c.v(r, off + i) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
 const gridPrintCols = id => G[id] ? G[id].cols.filter(c => !['سند', 'إجراء', 'إجراءات', '', 'م', 'المعاش القانوني', 'تاريخ المعاش'].includes(c.t)).length : 0;
