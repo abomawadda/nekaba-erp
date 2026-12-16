@@ -3688,7 +3688,7 @@ const brLbl = m => String(m || '').replace('-', '/');
 const brDelta = (cur, prev, inv) => { cur = +cur || 0; prev = +prev || 0; if (!prev) return ''; const d = Math.round((cur - prev) * 100 / Math.abs(prev)); return d ? `<small class="${(d > 0) !== !!inv ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${numAr(Math.abs(d))}٪ عن الشهر السابق</small>` : '<small>بدون تغيير</small>'; };
 const canBoardRep = () => (isStaff() && (can('reports.view') || can('finance.view') || can('governance.view'))) || !!(S.me && S.me.profile && S.me.profile.boardRoleToday);
 function boardRepView() {
-  const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {};
+  const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {}, cp = r.caps || {}, du = r.dues || {};
   const late = r.late || [], lateN = late.reduce((s, x) => s + (+x.n || 0), 0);
   const kpi = (l, v, sub, c = '') => `<div class="br-kpi ${c}"><small>${l}</small><b>${v}</b>${sub || ''}</div>`;
   return `<div class="card br-hd"><div><small>تقرير المجلس الشهري</small><h2>شهر ${brLbl(r.month)}</h2>
@@ -3714,10 +3714,12 @@ function boardRepView() {
     <div class="kv"><span>طلبات أجهزة جديدة</span><b>${numAr(dv.requests || 0)}</b></div><div class="kv"><span>أجهزة سُلّمت</span><b>${numAr(dv.delivered || 0)}</b></div>
     <div class="kv"><span>طلبات منح مقدَّمة</span><b>${numAr(g.submitted || 0)}</b></div><div class="kv"><span>منح صُرفت</span><b>${numAr(g.paid || 0)} (${money(g.paidAmount)})</b></div><div class="kv"><span>منح مرفوضة</span><b>${numAr(g.rejected || 0)}</b></div>
     <div class="kv"><span>معيّنون جدد</span><b>${numAr(mb.new || 0)}</b></div><div class="kv"><span>بلغوا المعاش</span><b>${numAr(mb.retired || 0)}</b></div><div class="kv"><span>شكاوى ومقترحات</span><b>${numAr(mb.tickets || 0)}</b></div></div>
+  ${r.caps ? `<div class="card"><h2>🏛️ سقوف قرارات المجلس</h2>${(cp.items || []).map(x => { const pc = Math.min(100, Math.round(100 * (+x.spent || 0) / (+x.cap || 1))); return `<div class="br-ci"><div class="br-ct"><b>قرار ${esc(x.no || '')}</b><span>${esc(x.text)}</span></div><div class="br-cap"><s style="width:${pc}%"></s></div><div class="br-cn"><span>المنصرف <b>${money(x.spent)}</b> من ${money(x.cap)} (${numAr(pc)}٪)</span><span>المتبقي <b class="ok">${money(x.left)}</b></span>${+x.monthSpent ? `<span>هذا الشهر <b>${money(x.monthSpent)}</b></span>` : ''}</div></div>`; }).join('') || '<div class="empty">لا قرارات ذات سقف مالي</div>'}</div>` : ''}
+  ${r.dues ? `<div class="card"><h2>🧾 مستحقات على الأعضاء</h2><div class="kv"><span>متبقٍ على حجوزات الأنشطة <small class="muted">${numAr(du.bookings || 0)} حجز، ${numAr(du.people || 0)} عضو</small></span><b class="${+du.amount ? 'bad' : 'ok'}">${money(du.amount)}</b></div></div>` : ''}
   <div class="card"><h2>⏰ الطلبات المتأخرة</h2>${late.map(x => `<div class="kv"><span>${esc(x.k)}</span><b class="${+x.n ? 'bad' : 'ok'}">${+x.n ? numAr(x.n) : '✓ لا يوجد'}</b></div>`).join('')}</div>`;
 }
 function boardRepHTML() {
-  const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {};
+  const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {}, cp = r.caps || {}, du = r.dues || {};
   const th = x => `<thead><tr>${x.map(c => `<th${c[1] ? ` class="c" style="width:${c[1]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead>`;
   const kpi = (l, v, c = '') => `<div class="ed-kpi ${c}"><small>${l}</small><b>${v}</b></div>`;
   const pct = (c, p) => { c = +c || 0; p = +p || 0; return p ? (c >= p ? '+' : '−') + numAr(Math.abs(Math.round((c - p) * 100 / p))) + '٪' : '—'; };
@@ -3741,7 +3743,11 @@ function boardRepHTML() {
       <tr><td>طلبات منح مقدَّمة / مصروفة / مرفوضة</td><td class="c">${numAr(g.submitted || 0)} / ${numAr(g.paid || 0)} / ${numAr(g.rejected || 0)}</td></tr>
       <tr><td>قيمة المنح المصروفة</td><td class="c">${money(g.paidAmount)}</td></tr>
       <tr><td>معيّنون جدد / بلغوا المعاش / شكاوى ومقترحات</td><td class="c">${numAr(mb.new || 0)} / ${numAr(mb.retired || 0)} / ${numAr(mb.tickets || 0)}</td></tr></tbody></table>
-    <div class="ed-sec">رابعاً: الطلبات المتأخرة</div>
+    ${r.caps ? `<div class="ed-sec">رابعاً: سقوف قرارات المجلس والمستحقات</div>
+    <table class="ed-tbl">${th([['القرار'], ['السقف', '90px'], ['المنصرف', '90px'], ['منه هذا الشهر', '90px'], ['المتبقي', '90px']])}<tbody>${(cp.items || []).map(x => `<tr><td>${esc(x.no || '')} — ${esc(x.text)}</td><td class="c">${money(x.cap)}</td><td class="c">${money(x.spent)}</td><td class="c">${money(x.monthSpent)}</td><td class="c"><b>${money(x.left)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا قرارات ذات سقف مالي</td></tr>'}</tbody></table>
+    <table class="ed-tbl">${th([['البند'], ['القيمة', '160px']])}<tbody>
+      <tr><td>متبقٍ على الأعضاء في حجوزات الأنشطة</td><td class="c">${money(du.amount)} — ${numAr(du.people || 0)} عضو</td></tr></tbody></table>` : ''}
+    <div class="ed-sec">${r.caps ? 'خامساً' : 'رابعاً'}: الطلبات المتأخرة</div>
     <table class="ed-tbl">${th([['البند'], ['العدد', '80px']])}<tbody>${(r.late || []).map(x => `<tr><td>${esc(x.k)}</td><td class="c"><b>${+x.n ? numAr(x.n) : '—'}</b></td></tr>`).join('')}</tbody></table>`;
   return erpDoc({ kind: 'تقرير المجلس الشهري', code: 'BRD-M', refLbl: 'الشهر', refNo: brLbl(r.month), date: todayEg(),
     ctrl: [['الفترة', `${String(r.from || '').replace(/-/g, '/')} — ${String(r.to || '').replace(/-/g, '/')}`], ['عدد القيود', numAr(f.entries || 0)]],
