@@ -677,7 +677,7 @@ const gateSignal = `<svg class="gate-signal" viewBox="0 0 390 148" preserveAspec
     <linearGradient id="gate-thread"><stop stop-color="currentColor"/><stop offset=".3" stop-color="currentColor" stop-opacity="0"/><stop offset=".71" stop-color="currentColor" stop-opacity="0"/><stop offset=".86" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".45"/></linearGradient>
     <linearGradient id="gate-metal" x2=".8" y2="1"><stop stop-color="#ffde8d"/><stop offset=".5" stop-color="#c59643"/><stop offset="1" stop-color="#76418f"/></linearGradient>
   </defs>
-  <g stroke="url(#gate-thread)" opacity=".43" stroke-width=".6">
+  <g stroke="url(#gate-thread)" opacity=".26" stroke-width=".55">
     ${Array.from({length:15},(_,n)=>`<path d="M-5 ${53+4*n} C60 ${77-3*n} 87 68 152 67 S231 ${102-3*n} 274 ${49+n} S345 ${36+6*n} 398 ${80-3*n}"/>`).join('')}
   </g>
   <g stroke="#d4ab61" opacity=".62" stroke-width=".75"><path d="M38 23v105M350 11v101M367 50v31M329 25v32" stroke-dasharray="1 2"/><path d="M21 46v32M38 23v43M350 11v53M367 50v21"/></g>
@@ -741,14 +741,14 @@ function loginView() {
         <div id="lerr" aria-live="polite"></div><button class="primary" type="submit">إنشاء الحساب</button></form>`;
     else body = `<form id="lf" data-nodraft novalidate>
         <label class="f"><span>${isAdm ? 'اسم المستخدم' : esc(c.id)}</span>${lgField(isAdm ? 'user' : 'id', `<input class="input" name="id" id="lfId" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="${isAdm ? 'username' : esc(c.ph)}" ${employee ? NUM_ATTR + ' maxlength="9" data-num enterkeyhint="next"' : 'enterkeyhint="next"'} required>`)}</label>
-        <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر 4 أرقام من الرقم القومي'}</span>
+        <label class="f"><span>${isAdm ? 'كلمة المرور' : 'آخر ٤ أرقام من الرقم القومي'}</span>
           <div class="pw-wrap lg-fi"><i class="lg-fi-ic">${LG_FI.pin}</i><input name="secret" id="lfSec" ${isAdm ? 'class="input" type="password"' : pinAttr() + ' maxlength="4" data-num data-next="lfMob" enterkeyhint="next"'} dir="ltr" autocomplete="current-password" required placeholder="••••">
           <button type="button" class="pw-eye" id="lfEye" aria-pressed="false" aria-label="إظهار" title="إظهار / إخفاء">${LG_FI.eye}</button></div>${isAdm ? '<small class="lg-caps" id="lfCaps" hidden>⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل</small>' : ''}</label>
         ${!employee ? '' : `<label class="f"><span>رقم الموبايل المسجّل</span>${lgField('mob', `<input class="input" name="mobile" id="lfMob" type="tel" ${NUM_ATTR} maxlength="11" data-num dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" enterkeyhint="go">`)}</label>`}
         ${isAdm || t === 'emp' || t === 'retiree' ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" ${NUM_ATTR} data-num autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
         <label class="lf-rem"><input type="checkbox" name="remember"> تذكّرني على هذا الجهاز</label>
         <small id="rememberNote" hidden>ستبقى الجلسة على هذا الجهاز.${employee ? ' سنحفظ الاسم المختصر والرقم الوظيفي والموبايل.' : ''}</small>
-        <div id="lerr" aria-live="polite"></div><button class="primary" type="submit" id="lfBtn">${t==="emp"?"دخول الأعضاء":isAdm?"دخول الإدارة":"دخول"} ${icon("go")}</button></form>
+        <div id="lerr" aria-live="polite"></div><button class="primary" type="submit" id="lfBtn">تسجيل الدخول ${icon("go")}</button></form>
       ${t === 'emp' ? '<div class="lf-help"><button type="button" class="help" id="actvBtn">' + LG_FI.key + ' تعذّر الدخول؟ <strong>اطلب تفعيل حسابك</strong></button></div>' : ''}`;
 
   const other = line('retiree','id','المعاشات','المحالون للمعاش والمستقيلون','amber') +
@@ -757,13 +757,13 @@ function loginView() {
   const choices = t === 'retiree' ? '<button type="button" data-lgm="login">الرقم الوظيفي</button><button type="button" data-lgm="number">رقم العضوية</button>' :
     '<button type="button" data-lgm="login">دخول</button>';
   const sub = t !== 'emp';
-  const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'ادخل برقمك الوظيفي دون إنشاء حساب جديد.' :
+  const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'موظف بالشركة؟ ادخل برقمك الوظيفي دون تسجيل جديد.' :
     t === 'guest' ? 'لغير أعضاء النقابة فقط لحضور الفعاليات' : c.s;
   return `<div class="nk-gate"><header><nav><div class="logo"><img alt="" src="img/logo-union.png">نقابتي</div>
     <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}${isAdm?'دخول الأعضاء':'دخول الإدارة'}</button>
     <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></nav></header>
-    <div class="hero">${art}${gateSignal}<div class="wrap"><div class="gate-word" aria-hidden="true">نقابتي</div><h1>أهلًا بك في <span class="gold">نقابتي</span></h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
-    <main><div><article>${quick ? loginQuickView(quick) : `<div class="row intro"><div><h2>${mark(isAdm?'shield':'id')}${isAdm ? 'دخول الإدارة' : sub ? c.t : 'دخول الموظفين'}</h2><p>${intro}</p></div>
+    <div class="hero">${art}${gateSignal}<div class="wrap"><div class="gate-word" aria-hidden="true">نقابتي</div><h1>أهلًا بك</h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
+    <main><div><article>${quick ? loginQuickView(quick) : `<div class="row intro"><div><h2>${mark(isAdm?'shield':'id')}${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
     ${body}`}${lastLogoutNote()}</article>
@@ -803,7 +803,7 @@ function loginQuickView(v) {
         <label class="f lg-pin"><span>آخر 4 أرقام من رقمك القومي</span><input name="secret" id="lfSec" ${pinAttr()} maxlength="4" dir="ltr" autocomplete="current-password" placeholder="• • • •" enterkeyhint="go" required></label>
         <label class="f" id="lfOtpBox" hidden><span>رمز التحقق من تطبيق المصادقة</span><input class="input" id="lfOtp" name="otp" ${NUM_ATTR} maxlength="6" autocomplete="one-time-code"></label>
         <input type="checkbox" name="remember" checked hidden>
-        <div id="lerr" aria-live="polite"></div><button class="primary" type="submit" id="lfBtn">دخول</button></form>
+        <div id="lerr" aria-live="polite"></div><button class="primary" type="submit" id="lfBtn">تسجيل الدخول</button></form>
       <button type="button" class="help" data-lgforget>إزالة بياناتي والدخول بحساب آخر</button>`;
 }
 // فقاعة إرشاد تحت زر التبديل العلوي (تظهر حتى 3 مرات على الجهاز أو حتى «فهمت»)
@@ -879,7 +879,7 @@ function bindLogin() {
     const f = e.target, id = toEnDigits(f.id.value.trim()), secret = toEnDigits(f.secret.value.trim()), remember = f.remember.checked;
     const err = m => { $('#lerr').innerHTML = `<div class="alert bad">${esc(m)}</div>`; };
     if (!id) return gateError(f.elements.id, t === 'adm' ? 'اكتب اسم المستخدم.' : 'اكتب ' + (t === 'retiree' ? (f.mobile ? ENTRY.emp.id : ENTRY.guest.id) : ENTRY[t].id) + '.');
-    if (!secret) return gateError(f.elements.secret, t === 'adm' ? 'اكتب كلمة المرور.' : 'اكتب آخر 4 أرقام من الرقم القومي.');
+    if (!secret) return gateError(f.elements.secret, t === 'adm' ? 'اكتب كلمة المرور.' : 'اكتب آخر ٤ أرقام من الرقم القومي.');
     const mobile = f.mobile ? toEnDigits(f.mobile.value.trim()) : '';
     $('#lerr').innerHTML = '';
     // الإدارة باسم مستخدم · رقم وظيفي (أرقام) ⇒ عضو · رقم عضوية G- ⇒ حساب فعاليات
