@@ -659,6 +659,14 @@ const PIN_TXT = (() => { try { return !!(window.CSS && CSS.supports && CSS.suppo
 const NUM_ATTR = 'inputmode="numeric" pattern="[0-9]*" autocorrect="off" spellcheck="false"';
 const pinAttr = () => `type="${PIN_TXT ? 'text' : 'password'}" class="input pin-mask" ${NUM_ATTR}`;
 // رمز الخروج: زر تشغيل/إيقاف حديث بدل الباب
+const uiPaths={
+  wifi:'M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20v-.5',
+  bus:'M4 17V6Q4 3 12 3T20 6V17Q20 19 18 19H6Q4 19 4 17M4 12H20M8 15.5h1m6 0h1M6 19v2m12-2v2M4 7h16',
+  rise:'M3 18l6-6 4 4 8-10M14 6h7v7',
+  news:'M5 18V3h16v15q0 3-3 3H5q-3 0-3-3V8h3M9 7h8M9 11h8M9 15h4',
+  pin:'M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',menu:'M3 6h18M3 12h18M3 18h18',id:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M6 15q2-4 5 0 M10 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0 M14 10h4m-4 4h4',lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 1 1 10 0v3M12 14v3',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',eye:'M2 12Q12-4 22 12 12 28 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',left:'M15 6l-6 6 6 6',go:'M21 12H3m7-7-7 7 7 7',people:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5t8 5v2 M18 4q5 3 0 6m2 5q3 1 3 5',x:'M6 6l12 12M18 6 6 18',gift:'M3 8h18v5H3z M5 13v8h14v-8M12 8v13M12 8Q2 8 6 3q4-2 6 5 2-7 6-5 4 5-6 5',heart:'M12 21Q-4 9 5 4q4-2 7 2 3-4 7-2 9 5-7 17 M2 12h6l2-3 3 6 2-3h7',book:'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4Q16 3 12 6v15',sun:'M3 16Q0 3 16 2q-2 7-13 14M3 16Q4 7 16 2q5 2 5 7-7-1-18 7M12 10l4 9M3 21h18',hall:'M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',cal:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'}
+const uiIcon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+uiPaths[k]+'"/></svg>';
 const ICO_OUT = '<svg class="ico-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.5 7.5 0 1 0 9.6 0"/></svg>';
 const lgField = (ic, inner) => `<div class="lg-fi"><i class="lg-fi-ic">${LG_FI[ic]}</i>${inner}</div>`;
 const LG_ICONS = {
@@ -698,9 +706,7 @@ function loginView() {
   const employee = t === 'emp' || (t === 'retiree' && mode === 'login');
   const c = t !== 'retiree' ? ENTRY[t] : { ...ENTRY.retiree, id: employee ? ENTRY.emp.id : ENTRY.guest.id, ph: employee ? ENTRY.emp.ph : ENTRY.guest.ph };
   let body;
-  const paths={
-  shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',menu:'M3 6h18M3 12h18M3 18h18',id:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M6 15q2-4 5 0 M10 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0 M14 10h4m-4 4h4',lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 1 1 10 0v3M12 14v3',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',eye:'M2 12Q12-4 22 12 12 28 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',left:'M15 6l-6 6 6 6',go:'M21 12H3m7-7-7 7 7 7',people:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5t8 5v2 M18 4q5 3 0 6m2 5q3 1 3 5',x:'M6 6l12 12M18 6 6 18',gift:'M3 8h18v5H3z M5 13v8h14v-8M12 8v13M12 8Q2 8 6 3q4-2 6 5 2-7 6-5 4 5-6 5',heart:'M12 21Q-4 9 5 4q4-2 7 2 3-4 7-2 9 5-7 17 M2 12h6l2-3 3 6 2-3h7',book:'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4Q16 3 12 6v15',sun:'M3 16Q0 3 16 2q-2 7-13 14M3 16Q4 7 16 2q5 2 5 7-7-1-18 7M12 10l4 9M3 21h18',hall:'M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',cal:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'}
-  const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>',mark=(k,c='')=>'<span class="mark '+c+'">'+icon(k)+'</span>',bt=(key,html,c='')=>'<button type="button" class="'+c+'" data-gate="'+key+'">'+html+'</button>',line=(key,ic,title,desc='',c='')=>bt(key,mark(ic,c)+'<span>'+title+'<small>'+desc+'</small></span>'+icon('left'),'line')
+  const icon=uiIcon,mark=(k,c='')=>'<span class="mark '+c+'">'+icon(k)+'</span>',bt=(key,html,c='')=>'<button type="button" class="'+c+'" data-gate="'+key+'">'+html+'</button>',line=(key,ic,title,desc='',c='')=>bt(key,mark(ic,c)+'<span>'+title+'<small>'+desc+'</small></span>'+icon('left'),'line')
     if (c && c.reg && mode === 'register') body = `<div class="lg-note">بعد التسجيل، ادخل برقم العضوية وآخر ٤ أرقام من الرقم القومي.</div>
       <form id="rf" data-nodraft novalidate>
         <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>

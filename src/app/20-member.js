@@ -3,8 +3,8 @@
 // ───────── بوابة العضو المؤسسية (المرحلة 36) ─────────
 // ───────── تطبيق العضو ─────────
 const MEMBER_SERVICES = [
-  { i: '🎁', b: 'الرعاية الاجتماعية', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
-  { i: '🩺', b: 'الرعاية الطبية', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
+  { i: '🎁', b: 'الدعم', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
+  { i: '🩺', b: 'رعايتي', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
@@ -72,11 +72,22 @@ async function promoCardPNG() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
 }
-// ── الرئيسية v3: هيدر + «خلي بالك» (كل ما ينتظر إجراءك في مكان واحد) + أدواتك + الخدمات + تبويبات (الأخبار/الشكاوى/المحفظة) + طلباتي الجارية + المناسبات ──
-// الخدمات بلا تكرار مع الشريط السفلي («طلباتي» هناك وفي متابعة الطلبات)
-const HOME_QUICK = [['🏛️', 'المجلس', '#/council', 'تعرّف على مجلس الإدارة وراسله'], ['🎁', 'الرعاية الاجتماعية', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🩺', 'الرعاية الطبية', '#/medical', 'الدليل وبطاقتك الطبية'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'],
-  ['🏖️', 'المصايف', '#/summer', 'قدّم وتابع الفوج'], ['📱', 'حجز الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
-const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
+// اختصارات الرئيسية، مع إبقاء قائمة الخدمات الكاملة مستقلة.
+const HOME_QUICK = [
+  ['hall','المجلس','#/council','تعرّف على مجلس الإدارة وراسله'],
+  ['gift','الدعم','#/grants','زواج · مولود · تفوق · علاج'],
+  ['heart','رعايتي','#/medical','الدليل وبطاقتك الطبية'],
+  ['bus','الرحلات','#/trips','احجز لك ولأسرتك'],
+  ['wifi','خدمات الإنترنت والموبايل',null,'قريبًا'],
+  ['phone','حجز الأجهزة','#/devices','موبايلات وأجهزة بالتقسيط'],
+  ['book','حجز الكتب','#','كتب الأولاد بالتقسيط'],
+  ['rise','الترقيات','#/mypromo','درجتك وحركة الترقيات']
+];
+function hmQuickA([icon, label, href, hint]) {
+  const text = `<i class="hq-${icon}">${uiIcon(icon)}</i><span>${label}<small>${hint}</small></span>`;
+  return href ? `<a href="${href}"${icon === 'book' ? ' data-books-sso' : ''}>${text}</a>`
+    : `<div class="hq-soon">${text}</div>`;
+}
 const hmN = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
 function hmMineSheet() {
@@ -91,14 +102,13 @@ function hmMineSheet() {
 const hmWItem = w => { const in_ = `<i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em>`;
   return w[5] ? `<button type="button" class="hm-w ${w[0]}" data-act="${w[5]}">${in_}</button>` : `<a class="hm-w ${w[0]}" href="${esc(w[4])}">${in_}</a>`; };
 const hmGreet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مساء الخير'; };
-function hmWaiting(pr, open) {
+function hmWaiting(pr) {
   const L = [], c = pr.pcomp || pr.completeness || {}, of = S.homeDvb || [], bv = S.homeBv, rt = S.homeRet, pm = S.promo || {};
   if (bv && +bv.pending > 0) L.push(['r', '🗳️', `تصويت المجلس: ${hmN(bv.pending)} بند مستني صوتك`, 'صوّت قبل ما التصويت يقفل', '#/boardvote']);
   of.forEach(f => (f.mine || []).forEach(m => { if (m.status === 'جاهز للاستلام') L.push(['b', '📦', 'جهازك جاهز للاستلام', dvbName(m.item), '#/mytrips']); }));
   const unread = +(S.ntf || {}).unread || 0; if (unread) L.push(['v', '🔔', `${hmN(unread)} ${unread === 1 ? 'إشعار جديد' : 'إشعارات جديدة'}`, 'اضغط للعرض', '#/notifications']);
   (S.homePolls || []).filter(p => p.isOpen && !(p.myVote || []).length).slice(0, 1).forEach(p => L.push(['g', '🗳️', 'استطلاع مفتوح', p.title, '#/polls']));
   of.filter(f => f.status === 'مفتوح للحجز').slice(0, 1).forEach(f => L.push(['y', '🛍️', 'حجز الأجهزة مفتوح', f.title, '#/devices']));
-  open.slice(0, 1).forEach(x => L.push(['v', x.icon || '📄', x.module || x.title || 'طلبك', `المرحلة: ${x.status || (x.stages || [])[+x.idx] || ''}`, x.mylink || '#/myrequests']));
   if (rt && rt.window && rt.state !== 'معاش' && +rt.days > 0) L.push(['y', '🎖️', `خدمات المعاش — فاضل ${retLeft(rt.days)}`, `معاشك يوم ${retD(rt.ret_date)} · جهّز مستنداتك`, '#/myretire']);
   if (!pm.won && pm.me) L.push(['g', '📈', `مستوفٍ لدرجة «${pm.me.next}»`, 'في انتظار صدور قرار حركة الترقيات', '#/mypromo']);
   const pct = c.pct ?? c.percent;
@@ -123,45 +133,53 @@ function hmTools() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>أدواتك</h3>${sectionPages().length ? `<small class="muted">${esc(secTitle())}</small>` : ''}</div>
     <div class="hm-tools">${T.map(t => `<a href="${esc(t[0])}"><i>${t[1]}</i><span><b>${esc(t[2])}</b><small>${esc(t[3])}</small></span></a>`).join('')}</div></div>`;
 }
-// التبويبات: أخبار النقابة · الشكاوى والمقترحات · محفظة مزاياي
-function hmTabs(ms) {
-  const tab = S.hmTab || 'news', news = (S.homeNews || []).slice(0, 3), ben = +ms.ben || 0;
-  const B = [['news', '📰', 'أخبار النقابة'], ['tk', '💬', 'الشكاوى'], ['wal', '👛', 'محفظة مزاياي']];
-  const body = tab === 'news'
-    ? (S.newsAt == null && !news.length ? '<div class="skel-card"></div>' : news.length ? `<div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div><a class="hm-tlink" href="#/news">كل الأخبار ‹</a>`
-      : '<div class="hm-tempty"><span>📰</span><b>لا توجد أخبار جديدة</b><small>قرارات النقابة ومواعيدها تظهر هنا أول بأول</small></div>')
-    : tab === 'tk'
-    ? `<div class="hm-tk"><p>صوتك مسموع: اكتب شكواك أو اقتراحك للجنة النقابية، وتابع الرد خطوة بخطوة ويصلك إشعار عند الرد.</p>
-        <div class="hm-tk-b"><a class="btn" href="#/tickets">✍️ شكوى أو اقتراح جديد</a><a class="btn sec" href="#/tickets">📂 متابعة رسائلي</a></div></div>`
-    : `<div class="hm-wal"><div class="hm-wal-n"><small>قدّمت لك النقابة</small><b>${Number(ben).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><em>جنيه</em></div>
-        <div class="hm-tk-b"><a class="btn" href="#/wallet">👛 تفاصيل المحفظة</a><button type="button" class="btn sec" data-act="prtMemberBen">🧾 كشف المزايا</button></div></div>`;
-  return `<div class="m-sec hm-tabs-c"><div class="hm-tbar" role="tablist">${B.map(b => `<button type="button" role="tab" aria-selected="${tab === b[0]}" class="${tab === b[0] ? 'on' : ''}" data-hmtab="${b[0]}"><i>${b[1]}</i>${b[2]}</button>`).join('')}</div>
-    <div class="hm-tbody">${body}</div></div>`;
+function hmNewsDate(n) {
+  const d = new Date(n.published_at);
+  return !n.published_at || isNaN(d) ? '' : d.toLocaleDateString('ar-EG', {day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Cairo'});
+}
+function hmNewsMeta(n) {
+  return `<span class="hn-meta"><strong>${esc(n.category || 'خبر')}</strong>${n.pinned ? '<small>مثبّت</small>' : ''}<time>${hmNewsDate(n)}</time></span>`;
+}
+function hmNews() {
+  const items = S.homeNews || [];
+  const empty = S.homeNews == null ? 'تعذّر تحميل الأخبار الآن' : 'هنا هتلاقي آخر أخبار النقابة ومواعيد الفعاليات';
+  return `<section class="m-sec hn"><div class="m-sec-hd"><h3>أخبار النقابة</h3><a href="#/news">كل الأخبار ‹</a></div>
+    <div class="hn-list">${items.map((n,i) => `<button type="button" data-hnews="${i}" aria-haspopup="dialog">
+      <span class="hn-copy">${hmNewsMeta(n)}<b>${esc(n.title)}</b>${!i && n.body ? `<span class="hn-body">${esc(n.body)}</span>` : ''}</span>
+      <i>${uiIcon(!i ? 'news' : 'left')}</i></button>`).join('') ||
+      `<a class="hn-empty" href="#/news">${uiIcon('news')}<span>${empty}</span></a>`}</div></section>`;
+}
+function hmBenefit(ms) {
+  if (ms?.ben === 0) {
+    const note = ms.first ? 'لسه ما شاركتش في فعالياتنا؟' : 'فيه دايمًا فرصة جديدة للاستفادة';
+    return `<a class="hm-ben hm-invite" href="#/trips">${uiIcon('cal')}<span>${note}<small>تنوّرنا في الرحلة الجاية 💛</small></span><em>شوف الرحلات ‹</em></a>`;
+  }
+  const amount = ms?.ben == null ? '' : `<b><bdi>${ms.ben.toLocaleString('ar-EG',{maximumFractionDigits:2})}</bdi> <small>جنيه</small></b>`;
+  return `<a class="hm-ben" href="#/wallet">${uiIcon('gift')}<span>شوف استفادتك من النقابة</span>${amount}<em>‹</em></a>`;
 }
 const hmDate = () => { try { return new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
 function homeView() {
   const pr = S.me.profile, p = pr.person;
-  const ms = S.mySum || { ben: 0, fam: (pr.family || []).length };
-  const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
+  const open = (S.homeTrack || []).filter(x => !/^#\/(tickets|summer|occasions|wallet)\b/.test(x.mylink || "") && +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
   const pm = S.promo || {};
-  const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr, open);
-  return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="hm-hd hm2">
+  const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr);
+  return `<div class="hm-hd hm2">
       <div class="hm-top"><a class="hm-av" href="#/profile" aria-label="ملفي">${photoImg(p)}</a>
         <div class="hm-hi"><small>${hmGreet()} 👋</small><span class="hm-date">${esc(hmDate())}</span></div>
         <div class="hm-side"><div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
           ${p.member_state ? `<span class="hm-st${/نشط|عامل/.test(p.member_state) ? ' ok' : ''}">● ${esc(p.member_state)}</span>` : ''}</div></div>
       <div class="hm-id"><b class="hm-nm${String(p.full_name || '').length > 30 ? ' long' : ''}">${esc(String(p.full_name || '').trim())}</b>
-        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span>${p.workplace ? `<span>📍 ${esc(p.workplace)}</span>` : ''}</div>
-        <a class="hm-ben" href="#/wallet"><i>🎁</i><span>استفدت من النقابة</span><b>${S.mySum ? `${Number(+ms.ben || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} <small>جنيه</small>` : '…'}</b><em>‹</em></a></div></div>
+        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div>
+        ${p.workplace || p.grade ? `<div class="hm-job">${p.workplace ? `<span>${uiIcon('pin')}${esc(p.workplace)}</span>` : ''}${p.grade ? `<span>الدرجة الوظيفية <b>${esc(p.grade)}</b></span>` : ''}</div>` : ''}
+        ${hmBenefit(S.mySum)}</div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>خلي بالك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
-      ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll" aria-expanded="${!!S.hmAll}">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
+      ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 2 ? `<button type="button" class="hm-more" data-act="hmAll" aria-expanded="${!!S.hmAll}">${S.hmAll ? 'عرض أقل' : `عرض باقي التنبيهات (${hmN(W.length - 2)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>لا توجد تنبيهات حالياً</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
     ${hmTools()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات</h3><a href="#/services">الكل ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
-    ${hmTabs(ms)}
-    ${open.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>طلباتك الجارية <span class="hm-cnt">${hmN(open.length)}</span></h3><a href="#/myrequests">الكل ‹</a></div>${open.slice(0, 2).map(trackItem).join('')}</div>` : ''}
-    ${window.SOC ? window.SOC.homeHTML() : ''}`;
+    ${hmNews()}
+    ${open.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>طلباتك الجارية <span class="hm-cnt">${hmN(open.length)}</span></h3><a href="#/myrequests">الكل ‹</a></div>${open.slice(0, 2).map(trackItem).join('')}</div>` : ''}`;
 }
 // صفحة «الترقيات» للعضو: درجته الحالية + موقفه من الحركة المعلنة (لا يظهر إلا ما يخصه)
 function myPromoView() {

@@ -92,7 +92,7 @@
     const key = 'oc-pop-' + owner + '-' + (M.home.today || new Date().toISOString().slice(0, 10));
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (_) { }
     setTimeout(() => {
-      if (owner !== myId() || !location.hash.startsWith('#/home') || !document.getElementById('modal').hidden) {
+      if (owner !== myId() || !location.hash.startsWith('#/occasions') || !document.getElementById('modal').hidden) {
         try { localStorage.removeItem(key); } catch (_) {}
         return;
       }

@@ -1200,10 +1200,7 @@
 :where(:root[data-theme=dark]) .hm-quick i{background:#251a33}
 :where(:root[data-theme=dark]) .m-sec-hd > a{color:#cbb4e5}
 @media(min-width:900px){:where(:root[data-theme=dark]) .hm-quick a:hover{border-color:#473660}
-}:where(:root[data-theme=dark]) .hm-news a{border:1px solid #3e2e52}
-:where(:root[data-theme=dark]) .hm-news i{background:#3a301e}
-:where(:root[data-theme=dark]) .hm-news small{color:#c1bcca}
-:where(:root[data-theme=dark]) .hm-more{border:1px dashed #403259;color:#a986e1}
+}:where(:root[data-theme=dark]) .hm-more{border:1px dashed #403259;color:#a986e1}
 :where(:root[data-theme=dark]) .hm-mh small{color:#a986e1}
 :where(:root[data-theme=dark]) .hm-ml{border:1px solid #3e2e52}
 :where(:root[data-theme=dark]) .hm-mr{border-bottom:1px solid #3a2b4c}
@@ -1446,13 +1443,6 @@
 :where(:root[data-theme=dark]) .oc-page>.oc-tsec{background:var(--card,#1d1526)}
 :where(:root[data-theme=dark]) .hm-tools a{background:linear-gradient(135deg,#2f2818,#1d1526);border:1px solid #615436}
 :where(:root[data-theme=dark]) .hm-tools i{background:#3a301e}
-:where(:root[data-theme=dark]) .hm-tabs-c{border:1px solid #3e2e52}
-:where(:root[data-theme=dark]) .hm-tbar{background:#251a32}
-:where(:root[data-theme=dark]) .hm-tbar button{color:#b8adc8}
-:where(:root[data-theme=dark]) .hm-tbar button.on{background:#1d1526;color:#cbb4e5}
-:where(:root[data-theme=dark]) .hm-tbody .hm-news a{border-color:#3a2b4c}
-:where(:root[data-theme=dark]) .hm-tlink{color:#b193d3}
-:where(:root[data-theme=dark]) .hm-tk p{color:#c9c3d3}
 :where(:root[data-theme=dark]) .oc-mi small.oc-wp,:where(:root[data-theme=dark]) .oc-tsec .oc-mate small.oc-wp{color:#b8adc8}
 :where(:root[data-theme=dark]) .nk-gate .admin{border:1px solid #412f54}
 :where(:root[data-theme=dark]) .nk-gate article,:where(:root[data-theme=dark]) .nk-gate .other{border:1px solid #372b4d}
@@ -1474,7 +1464,14 @@
 :where(:root[data-theme=dark]) .nk-gate article{border:1px solid #332541}
 :where(:root[data-theme=dark]) .nk-gate input.input,:where(:root[data-theme=dark]) .nk-gate select{background:#1d1526;border-color:#4b445b}
 :where(:root[data-theme=dark]) .nk-gate .lg-fi-ic{color:#b3abba}
-}
+}:where(:root[data-theme=dark]) .hm-quick .hq-soon small{background:#5a4e2e;color:#efddbe}
+:where(:root[data-theme=dark]) .hm-quick :is(.hq-gift,:where(:root[data-theme=dark]) .hq-rise){background:#3d3320;color:#e9cfa7}
+:where(:root[data-theme=dark]) .hm-quick :is(.hq-heart,:where(:root[data-theme=dark]) .hq-phone){background:#203e33;color:#b5ede6}
+:where(:root[data-theme=dark]) .hm-quick :is(.hq-wifi,:where(:root[data-theme=dark]) .hq-bus){background:#1c2936;color:#9bc5e6}
+:where(:root[data-theme=dark]) .hm-quick :is(.hq-hall,:where(:root[data-theme=dark]) .hq-book){background:#261b35;color:#ba9ede}
+:where(:root[data-theme=dark]) .hn-meta strong{background:#271d38;color:#c5a9df}
+:where(:root[data-theme=dark]) .hn-meta small{color:#ebd4b0;background:#463c24}
+
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
 :where(:root[data-theme=dark]) ::-webkit-scrollbar{background:#100c17} :where(:root[data-theme=dark]) ::-webkit-scrollbar-thumb{background:#3b3050;border-radius:8px}

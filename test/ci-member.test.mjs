@@ -87,7 +87,10 @@ const MOCK = {
     eligible: true, myBooking: null, max_companions: 3, meeting_points: [], hold_hours: 48, support_amount: 100, no_fund: false, open_to_retired: false,
     booking_open: D(-5), books_term: '', created_at: D(-10), created_by: 'admin', decision_id: null, whatsapp_link: null, roll_closed_at: null, roll_closed_by: null } },
   GRT_MY: { success: true, items: [] },
-  NEWS_LIST: { success: true, canManage: false, items: [] },
+  NEWS_LIST: { success: true, canManage: false, items: [
+    { category: 'تهنئة', title: 'تهنئة تجريبية', active: true },
+    { category: 'قرار', title: 'خبر تجريبي', body: 'تفاصيل القرار', published_at: D(), pinned: true, active: true }
+  ] },
   PROMO_MY: { success: true, me: null, won: null, round: null },
   NTF_MINE: { success: true, items: [] },
   NTF_LIST: NTF,
@@ -153,6 +156,9 @@ for (const theme of ['light', 'dark']) try {
     await p.click('#lf [type=submit]');
     await p.waitForFunction(() => location.hash === '#/home' && document.querySelector('.hm-nm'), null, { timeout: 15000 }).catch(() => {});
     ok(`[${theme}] الدخول يفتح الرئيسية`, (await p.evaluate(() => location.hash)) === '#/home' && !!(await p.$('.hm-nm')));
+    await settle(p);
+    ok('الرئيسية دون مناسبات أو تبويبات قديمة', !await p.$('.oc-pin,.oc-mate,.bd-view,.hm-tabs-c,.hm-quick [href="#/summer"]'));
+    await p.goto(BASE + '#/occasions');
     await p.waitForSelector('.bd-art img', { timeout: 10000 });
     ok(`[${theme}] بطاقة الميلاد جاهزة للحفظ`, await p.$eval('.bd-art img', img =>
       img.naturalWidth === 1080 && img.naturalHeight === 1350 && img.getBoundingClientRect().right <= innerWidth));
@@ -175,6 +181,12 @@ for (const theme of ['light', 'dark']) try {
   ok(`[${theme}] الرئيسية: اسم العضو ظاهر`, (await p.textContent('#app')).includes('عضو'));
   ok(`[${theme}] الرئيسية: اختصار مجلس الإدارة في «أدواتك» لعضو المجلس`, !!(await p.$('.hm-tools a[href="#/myboard"]')));
   await noJunk(p, `[${theme}] الرئيسية`); await shot(p, theme, '03-home');
+  ok('خدمات العضو والدرجة الوظيفية', await p.locator('.hm-quick > *').count() === 8 &&
+    (await p.innerText('.hm-quick')).includes('رعايتي') && (await p.innerText('.hm-job')).includes(PERSON.grade));
+  ok('استبعاد التهاني من موجز الأخبار', await p.locator('[data-hnews]').count() === 1);
+  await p.click('[data-hnews="0"]');
+  ok('فتح الخبر دون مغادرة الرئيسية', (await p.innerText('.hn-detail')).includes('تفاصيل القرار') && p.url().endsWith('#/home'));
+  await p.click('#modal [data-mclose]');
   const screens = [
     ['04-profile', '#/profile', 'ملفي', PERSON.job_id],
     ['05-family', '#/family', 'أسرتي', 'زوجة تجريبية'],

@@ -128,23 +128,30 @@ function homeLoad() {
   if (homeBusy) return homeBusy;
   const pr = S.me.profile, who = pr.person.id, now = Date.now(), old = t => !t || now - t > HOME_TTL || S.homeFor !== who;
   const none = Promise.resolve(null), sum = old(S.mySumAt), news = old(S.newsAt), track = old(S.trackAt), promo = !S.promoAt || S.homeFor !== who;
-  const before = JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv, S.socHome]);
+  const before = JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv]);
   homeBusy = Promise.all([
-    sum ? call('BEN_MY') : none, sum ? call('ACT_MY_BOOKINGS') : none, sum ? call('GRT_MY') : none,
-    news ? call('NEWS_LIST', { limit: 3 }) : none, window.SOC ? window.SOC.loadHome() : none, promo ? call('PROMO_MY') : none,
+    sum ? call('BEN_MY') : none, sum ? call('ACT_MY_BOOKINGS') : none,
+    news ? call('NEWS_LIST', { limit: 12 }) : none, promo ? call('PROMO_MY') : none,
     track ? call('NTF_MINE') : none, track ? call('DVB_OFFERS') : none, track ? call('ACT_ATT_MINE') : none, track ? call('POLL_LIST') : none,
     track ? call('RET_MINE') : none, track && pr.boardRoleToday ? call('BVOTE_HOME') : none,
-  ]).then(([bn, bk, gr, nw, soc, pm, t, dv, sp, pl, rt, bv]) => {
+  ]).then(([bn, bk, nw, pm, t, dv, sp, pl, rt, bv]) => {
     if (!S.me || !S.me.profile || S.me.profile.person.id !== who) return false;   // خرج/تبدّل الحساب أثناء التحميل
-    const at = Date.now(), open = st => !/ملغ|مرفوض|منته|مصروف|مقفل|معتذر/.test(st || '');
-    if (sum) { S.mySum = { ben: bn.success ? bn.benefits.total : 0, bk: bk.success ? bk.items.filter(x => open(x.status)).length : 0,
-      grt: gr.success ? gr.items.filter(x => open(x.status)).length : 0, fam: (pr.family || []).length }; S.mySumAt = at; }
-    if (news) { S.homeNews = nw.success ? nw.items : []; S.newsAt = at; }
+    const at = Date.now();
+    if (sum) {
+      const total = bn.success ? bn.benefits?.total : null;
+      S.mySum = { ben: total != null && total !== '' && Number.isFinite(+total) ? +total : null,
+        first: bk.success && Array.isArray(bk.items) && !bk.items.length && !bn.benefits?.items?.length };
+      S.mySumAt = at;
+    }
+    if (news) {
+      S.homeNews = nw.success ? (nw.items || []).filter(n => n.active !== false && !['تهنئة','تعزية'].includes(n.category)).slice(0,3) : null;
+      S.newsAt = at;
+    }
     if (promo) { S.promo = pm.success ? pm : {}; S.promoAt = at; }
     if (track) { S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : [];
       S.homePolls = pl.success ? pl.items : []; S.homeRet = rt.success ? rt : null; S.homeBv = bv && bv.success ? bv : null; S.trackAt = at; }
-    if (soc) S.socHome = soc; S.homeFor = who;
-    return JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv, S.socHome]) !== before;
+    S.homeFor = who;
+    return JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv]) !== before;
   }).finally(() => { homeBusy = null; });
   return homeBusy;
 }
@@ -313,7 +320,7 @@ async function render() {
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
-    title = 'الرعاية الاجتماعية'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    title = 'الدعم'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
     S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
   }
@@ -353,7 +360,7 @@ async function render() {
   app.innerHTML = shell(title, body);
   bindPage();
   if (h.startsWith('#/medical')) window.MED.bind(app);
-  if ((h.startsWith('#/home') || h.startsWith('#/occasions')) && window.SOC) { window.SOC.bind(app); if (h.startsWith('#/home') && window.SOC.popup) window.SOC.popup(); }
+  if (h.startsWith('#/occasions') && window.SOC) { window.SOC.bind(app); window.SOC.popup(); }
   enhanceUI(app);
 }
 
@@ -379,7 +386,10 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
     if (el && S.mpScrolled !== location.hash) { S.mpScrolled = location.hash; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } else if (!m) S.mpScrolled = null; }
-  app.querySelectorAll('[data-hmtab]').forEach(b => b.onclick = () => { S.hmTab = b.dataset.hmtab; softRender(); });
+  app.querySelectorAll('[data-hnews]').forEach(b => {
+    const n = S.homeNews[b.dataset.hnews];
+    b.onclick = () => openModal(`<h3>أخبار النقابة</h3><article class="hn-detail">${hmNewsMeta(n)}<h2>${esc(n.title)}</h2><p>${esc(n.body || '')}</p></article>`);
+  });
   app.querySelectorAll('[data-act=hmAll]').forEach(b => b.onclick = () => { S.hmAll = !S.hmAll; softRender(); });
   if (!gridOnly) bindGrids();
    

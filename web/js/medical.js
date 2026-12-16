@@ -862,7 +862,7 @@
     return homeView();
   }
   async function routeWrap(h) { const html = await route(h); return /\/(compare|admin)/.test(h) ? html : html + cmpBar(); }
-  const titleOf = h => /\/admin/.test(h) ? 'إدارة الدليل الطبي' : /\/me\b/.test(h) ? 'ملفي الطبي' : /\/visits/.test(h) ? 'زياراتي' : 'الرعاية الطبية';
+  const titleOf = h => /\/admin/.test(h) ? 'إدارة الدليل الطبي' : /\/me\b/.test(h) ? 'ملفي الطبي' : /\/visits/.test(h) ? 'زياراتي' : 'رعايتي';
   function bind(root) {
     const n = N(), on = (sel, fn) => root.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => fn(el, e)));
     const redraw = () => n.rerender();

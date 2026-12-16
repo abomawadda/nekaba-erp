@@ -3214,12 +3214,7 @@ em.g-trips,em.g-dev,em.g-ann,em.g-req,em.g-urg,em.g-joy{background:none}
   .hm-quick span{align-items:flex-start;min-width:0}
   .hm-quick small{display:block;font-size:11.5px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 }
-.hm-news{display:grid;gap:8px}
-.hm-news a{display:flex;gap:10px;padding:11px 12px;border-radius:14px;background:var(--card);border:1px solid #e6dfef;text-decoration:none;color:inherit}
-.hm-news i{flex:none;font-style:normal;width:38px;height:38px;border-radius:11px;background:#fff2dc;display:grid;place-items:center;font-size:18px}
-.hm-news span{flex:1;min-width:0;display:flex;flex-direction:column}.hm-news b{font-size:14px}
-.hm-news small{font-size:12.5px;color:#5b5368;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.hm-news em{font-style:normal;font-size:11px;color:var(--mute)}
-.hm-wait.cap .hm-w:nth-child(n+5){display:none}
+.hm-wait.cap .hm-w:nth-child(n+3){display:none}
 .hm-w{padding:9px 11px}.hm-w i{width:34px;height:34px;font-size:17px}
 .hm-more{display:block;width:100%;margin-top:8px;border:1px dashed #d9cdee;background:none;border-radius:12px;padding:7px;font:inherit;font-size:13px;font-weight:700;color:#6d28d9;cursor:pointer}
 button.hm-card{border:0;font:inherit;cursor:pointer}
@@ -3809,21 +3804,6 @@ button.hm-w{width:100%;font:inherit;text-align:start;cursor:pointer;color:inheri
 .hm-tools i{flex:none;font-style:normal;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:#fff2dc}
 .hm-tools span{display:flex;flex-direction:column;min-width:0}.hm-tools b{font-size:13.5px}
 .hm-tools small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* التبويبات */
-.hm-tabs-c{background:var(--card);border:1px solid #e6dfef;border-radius:20px;padding:6px;box-shadow:0 6px 18px -12px rgba(70,37,107,.3)}
-.hm-tbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#f4effa;border-radius:15px;padding:4px}
-.hm-tbar button{border:0;background:transparent;border-radius:12px;padding:8px 4px;font:700 12px Cairo;color:#6b5a86;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25;transition:background .2s,color .2s}
-.hm-tbar button i{font-style:normal;font-size:18px}
-.hm-tbar button.on{background:#fff;color:#46256b;box-shadow:0 3px 10px -4px rgba(70,37,107,.35)}
-.hm-tbody{padding:10px 6px 6px;min-height:120px}
-.hm-tbody .hm-news a{border-color:#efe9f6}
-.hm-tlink{display:block;text-align:center;margin-top:8px;font-size:13px;font-weight:700;color:var(--brand2);text-decoration:none}
-.hm-tempty{display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 8px;text-align:center}.hm-tempty span{font-size:28px}.hm-tempty small{color:var(--mute)}
-.hm-tk p{margin:2px 4px 10px;font-size:13.5px;line-height:1.8;color:#4a4158}
-.hm-tk-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hm-tk-b .btn{text-decoration:none;text-align:center;justify-content:center;font-size:13px;padding:10px 6px}
-.hm-wal-n{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;padding:12px;margin-bottom:10px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#46256b,#7c4bb6)}
-.hm-wal-n small{width:100%;text-align:center;font-size:12px;opacity:.85}.hm-wal-n b{font-family:var(--f-kufi,Cairo);font-size:30px;line-height:1.2;color:#ffe48a}.hm-wal-n em{font-style:normal;font-size:13px;opacity:.9}
-@media(min-width:900px){.hm-tools a{min-width:220px}.hm-tbar button{flex-direction:row;justify-content:center;gap:6px;font-size:13.5px;padding:10px}}
 /* هيدر الرئيسية: الاسم كاملاً في سطر مستقل بعرض البطاقة (لا يزاحمه زرا بطاقتي/بياناتي) */
 .hm-hd.hm2{display:block;padding:14px 14px 13px}
 .hm2 .hm-top{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
@@ -4554,3 +4534,55 @@ b[data-pp]:hover,b[data-ppj]:hover{text-decoration:underline}
 a.pp-name{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px;cursor:pointer}
 a.pp-name:hover,a.pp-name:focus-visible{color:var(--p);text-decoration-style:solid}
 span[data-pp],span[data-ppj]{cursor:pointer}
+
+/* بطاقة العضو والخدمات والأخبار */
+.hm-job{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:#faf5ff}
+.hm-job span{display:inline-flex;align-items:center;gap:4px;min-width:0;overflow-wrap:anywhere;flex-wrap:wrap}
+.hm-job svg{width:15px;height:15px}
+.hm-job b{font-weight:700}
+.hm2 .hm-ben{padding:10px;gap:7px;flex-wrap:wrap;line-height:1.55}
+.hm-ben svg{flex:none;width:20px;height:20px;color:#ffda80}
+.hm2 .hm-ben span{font-size:12.5px;flex:1 1 128px;min-width:0}
+.hm2 .hm-ben b{font-size:15px;overflow-wrap:anywhere}
+.hm-invite span small{display:block;font-size:11.5px;font-weight:500;margin-top:3px}
+.hm-invite em{font-size:11px;font-weight:700;color:#ffe19f;opacity:1}
+.hm-quick .hq-soon{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 3px;border:1px dashed var(--line);border-radius:14px;background:var(--card);position:relative;font-size:11px;font-weight:700}
+.hm-quick :is(a,.hq-soon){min-width:0;line-height:1.5;padding-block:12px}
+.hm-quick span{overflow-wrap:anywhere;text-wrap:balance}
+.hm-quick i{color:var(--p);flex:none}
+.hm-quick i svg{width:23px;height:23px}
+.hm-quick .hq-soon small{display:block;position:absolute;top:3px;left:3px;border-radius:8px;font-weight:700;font-size:9px;padding:0 5px;background:#fce5a7;color:#664100}
+.hm-quick :is(.hq-gift,.hq-rise){background:#fff1d7;color:#96600f}
+.hm-quick :is(.hq-heart,.hq-phone){background:#dff6ee;color:#087568}
+.hm-quick :is(.hq-wifi,.hq-bus){background:#e4f2ff;color:#226aa4}
+.hm-quick :is(.hq-hall,.hq-book){background:#f0e9fb;color:#62369c}
+@media(max-width:355px){.hm-quick{gap:5px}.hm-quick :is(a,.hq-soon){font-size:10.5px}.hm2 .hm-ben span{flex-basis:102px}}
+@media(min-width:900px){.hm-quick .hq-soon{flex-direction:row;gap:12px;padding:14px 16px;text-align:start;font-size:13px}}
+.hn-list{border:1px solid var(--line);border-radius:19px;background:var(--card);overflow:hidden;box-shadow:0 6px 22px #33165407}
+.hn-list button,.hn-empty{display:flex;align-items:center;gap:14px;border:none;padding:14px 16px;text-align:start;width:100%;background:none;color:var(--ink);font:inherit;cursor:pointer;text-decoration:none}
+.hn-empty{font-size:13px;color:var(--mute)}
+.hn-list button:first-child{background:linear-gradient(115deg,#b094e226,transparent 80%);border-inline-start:4px solid #9565c5}
+.hn-list button+button{border-top:1px solid var(--line)}
+.hn-copy{flex:1;min-width:0}
+.hn-meta{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mute)}
+.hn-meta strong{background:#ede5fa;color:#5c3185;border-radius:7px;padding:1px 9px}
+.hn-meta small{font-size:11px;font-weight:700;color:#895403;background:#ffefc8;padding:1px 8px;border-radius:7px}
+.hn-copy b,.hn-body{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;margin-top:5px;line-height:1.65;font-size:14px}
+.hn-list button:first-child b{font-size:16px}
+.hn-body{font-size:12.5px;color:var(--mute);margin-top:2px}
+.hn-list i{display:grid;place-items:center;color:var(--mute)}
+.hn-list svg{width:18px;height:18px;flex:none}
+.hn-list button:first-child svg,.hn-empty svg{color:var(--p);width:29px;height:29px}
+.hn-list button:hover b{text-decoration:underline;text-underline-offset:4px}
+.hn-list button:focus-visible{outline:2px solid var(--p);outline-offset:-4px}
+.hn-detail{overflow-wrap:anywhere}.hn-detail h2{font-size:18px;margin:10px 0}.hn-detail p{white-space:pre-line;line-height:1.95;font-size:14px}
+.member-app .hm-hd ~ .m-sec .m-sec-hd h3{margin-bottom:0}
+@media(max-width:379px){
+  .member-app .hm-quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .hm-quick :is(a,.hq-soon){flex-direction:row;gap:8px;text-align:start;padding:9px;font-size:12px;min-height:62px}
+  .hm-quick .hq-soon{font-size:11px}
+  .hm-quick .hq-soon small{top:auto;left:auto;bottom:2px;right:9px}
+  .hm-quick .hq-soon i{margin-bottom:5px}
+  .hm-quick i{width:34px;height:34px}
+  .hm-quick span{min-width:0}
+}

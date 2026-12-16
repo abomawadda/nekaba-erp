@@ -659,6 +659,14 @@ const PIN_TXT = (() => { try { return !!(window.CSS && CSS.supports && CSS.suppo
 const NUM_ATTR = 'inputmode="numeric" pattern="[0-9]*" autocorrect="off" spellcheck="false"';
 const pinAttr = () => `type="${PIN_TXT ? 'text' : 'password'}" class="input pin-mask" ${NUM_ATTR}`;
 // رمز الخروج: زر تشغيل/إيقاف حديث بدل الباب
+const uiPaths={
+  wifi:'M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20v-.5',
+  bus:'M4 17V6Q4 3 12 3T20 6V17Q20 19 18 19H6Q4 19 4 17M4 12H20M8 15.5h1m6 0h1M6 19v2m12-2v2M4 7h16',
+  rise:'M3 18l6-6 4 4 8-10M14 6h7v7',
+  news:'M5 18V3h16v15q0 3-3 3H5q-3 0-3-3V8h3M9 7h8M9 11h8M9 15h4',
+  pin:'M12 22Q4 14 4 10a8 8 0 1 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',menu:'M3 6h18M3 12h18M3 18h18',id:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M6 15q2-4 5 0 M10 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0 M14 10h4m-4 4h4',lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 1 1 10 0v3M12 14v3',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',eye:'M2 12Q12-4 22 12 12 28 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',left:'M15 6l-6 6 6 6',go:'M21 12H3m7-7-7 7 7 7',people:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5t8 5v2 M18 4q5 3 0 6m2 5q3 1 3 5',x:'M6 6l12 12M18 6 6 18',gift:'M3 8h18v5H3z M5 13v8h14v-8M12 8v13M12 8Q2 8 6 3q4-2 6 5 2-7 6-5 4 5-6 5',heart:'M12 21Q-4 9 5 4q4-2 7 2 3-4 7-2 9 5-7 17 M2 12h6l2-3 3 6 2-3h7',book:'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4Q16 3 12 6v15',sun:'M3 16Q0 3 16 2q-2 7-13 14M3 16Q4 7 16 2q5 2 5 7-7-1-18 7M12 10l4 9M3 21h18',hall:'M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',cal:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'}
+const uiIcon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+uiPaths[k]+'"/></svg>';
 const ICO_OUT = '<svg class="ico-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v7.5"/><path d="M7.2 6.4a7.5 7.5 0 1 0 9.6 0"/></svg>';
 const lgField = (ic, inner) => `<div class="lg-fi"><i class="lg-fi-ic">${LG_FI[ic]}</i>${inner}</div>`;
 const LG_ICONS = {
@@ -698,9 +706,7 @@ function loginView() {
   const employee = t === 'emp' || (t === 'retiree' && mode === 'login');
   const c = t !== 'retiree' ? ENTRY[t] : { ...ENTRY.retiree, id: employee ? ENTRY.emp.id : ENTRY.guest.id, ph: employee ? ENTRY.emp.ph : ENTRY.guest.ph };
   let body;
-  const paths={
-  shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',menu:'M3 6h18M3 12h18M3 18h18',id:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M6 15q2-4 5 0 M10 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0 M14 10h4m-4 4h4',lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 1 1 10 0v3M12 14v3',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',eye:'M2 12Q12-4 22 12 12 28 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',left:'M15 6l-6 6 6 6',go:'M21 12H3m7-7-7 7 7 7',people:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5t8 5v2 M18 4q5 3 0 6m2 5q3 1 3 5',x:'M6 6l12 12M18 6 6 18',gift:'M3 8h18v5H3z M5 13v8h14v-8M12 8v13M12 8Q2 8 6 3q4-2 6 5 2-7 6-5 4 5-6 5',heart:'M12 21Q-4 9 5 4q4-2 7 2 3-4 7-2 9 5-7 17 M2 12h6l2-3 3 6 2-3h7',book:'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4Q16 3 12 6v15',sun:'M3 16Q0 3 16 2q-2 7-13 14M3 16Q4 7 16 2q5 2 5 7-7-1-18 7M12 10l4 9M3 21h18',hall:'M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',cal:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'}
-  const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>',mark=(k,c='')=>'<span class="mark '+c+'">'+icon(k)+'</span>',bt=(key,html,c='')=>'<button type="button" class="'+c+'" data-gate="'+key+'">'+html+'</button>',line=(key,ic,title,desc='',c='')=>bt(key,mark(ic,c)+'<span>'+title+'<small>'+desc+'</small></span>'+icon('left'),'line')
+  const icon=uiIcon,mark=(k,c='')=>'<span class="mark '+c+'">'+icon(k)+'</span>',bt=(key,html,c='')=>'<button type="button" class="'+c+'" data-gate="'+key+'">'+html+'</button>',line=(key,ic,title,desc='',c='')=>bt(key,mark(ic,c)+'<span>'+title+'<small>'+desc+'</small></span>'+icon('left'),'line')
     if (c && c.reg && mode === 'register') body = `<div class="lg-note">بعد التسجيل، ادخل برقم العضوية وآخر ٤ أرقام من الرقم القومي.</div>
       <form id="rf" data-nodraft novalidate>
         <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
@@ -992,8 +998,8 @@ function navModel() {
   const sec = sectionPages();
   return [
     ...(sec.length ? [[secTitle(), sec]] : []),
-    ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'الرعاية الاجتماعية', true], ['#/devices', '📱', 'حجز الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'المجلس', true], ['#/mypromo', '📈', 'الترقيات', true]]],
+    ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'رعايتي', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
+    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'الدعم', true], ['#/devices', '📱', 'حجز الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'المجلس', true], ['#/mypromo', '📈', 'الترقيات', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/wallet', '👛', 'محفظة مزاياي', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/council/inbox', '📥', 'رسائل الأعضاء', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
@@ -1023,7 +1029,7 @@ function officerAllowed(h) {
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips', '#/council']],
-  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/myboard', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls', '#/myretire', '#/boardvote']]];
+  ['#/medical', '🩺', 'رعايتي'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/myboard', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls', '#/myretire', '#/boardvote']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
   const name = p ? p.full_name : (me && me.username) || '';
@@ -1374,8 +1380,8 @@ const parseAnyDate = v => { v = String(v || '').trim().replace(/[٠-٩]/g, d => 
 // ───────── بوابة العضو المؤسسية (المرحلة 36) ─────────
 // ───────── تطبيق العضو ─────────
 const MEMBER_SERVICES = [
-  { i: '🎁', b: 'الرعاية الاجتماعية', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
-  { i: '🩺', b: 'الرعاية الطبية', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
+  { i: '🎁', b: 'الدعم', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
+  { i: '🩺', b: 'رعايتي', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
@@ -1443,11 +1449,22 @@ async function promoCardPNG() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
 }
-// ── الرئيسية v3: هيدر + «خلي بالك» (كل ما ينتظر إجراءك في مكان واحد) + أدواتك + الخدمات + تبويبات (الأخبار/الشكاوى/المحفظة) + طلباتي الجارية + المناسبات ──
-// الخدمات بلا تكرار مع الشريط السفلي («طلباتي» هناك وفي متابعة الطلبات)
-const HOME_QUICK = [['🏛️', 'المجلس', '#/council', 'تعرّف على مجلس الإدارة وراسله'], ['🎁', 'الرعاية الاجتماعية', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🩺', 'الرعاية الطبية', '#/medical', 'الدليل وبطاقتك الطبية'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'],
-  ['🏖️', 'المصايف', '#/summer', 'قدّم وتابع الفوج'], ['📱', 'حجز الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
-const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
+// اختصارات الرئيسية، مع إبقاء قائمة الخدمات الكاملة مستقلة.
+const HOME_QUICK = [
+  ['hall','المجلس','#/council','تعرّف على مجلس الإدارة وراسله'],
+  ['gift','الدعم','#/grants','زواج · مولود · تفوق · علاج'],
+  ['heart','رعايتي','#/medical','الدليل وبطاقتك الطبية'],
+  ['bus','الرحلات','#/trips','احجز لك ولأسرتك'],
+  ['wifi','خدمات الإنترنت والموبايل',null,'قريبًا'],
+  ['phone','حجز الأجهزة','#/devices','موبايلات وأجهزة بالتقسيط'],
+  ['book','حجز الكتب','#','كتب الأولاد بالتقسيط'],
+  ['rise','الترقيات','#/mypromo','درجتك وحركة الترقيات']
+];
+function hmQuickA([icon, label, href, hint]) {
+  const text = `<i class="hq-${icon}">${uiIcon(icon)}</i><span>${label}<small>${hint}</small></span>`;
+  return href ? `<a href="${href}"${icon === 'book' ? ' data-books-sso' : ''}>${text}</a>`
+    : `<div class="hq-soon">${text}</div>`;
+}
 const hmN = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
 function hmMineSheet() {
@@ -1462,14 +1479,13 @@ function hmMineSheet() {
 const hmWItem = w => { const in_ = `<i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em>`;
   return w[5] ? `<button type="button" class="hm-w ${w[0]}" data-act="${w[5]}">${in_}</button>` : `<a class="hm-w ${w[0]}" href="${esc(w[4])}">${in_}</a>`; };
 const hmGreet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مساء الخير'; };
-function hmWaiting(pr, open) {
+function hmWaiting(pr) {
   const L = [], c = pr.pcomp || pr.completeness || {}, of = S.homeDvb || [], bv = S.homeBv, rt = S.homeRet, pm = S.promo || {};
   if (bv && +bv.pending > 0) L.push(['r', '🗳️', `تصويت المجلس: ${hmN(bv.pending)} بند مستني صوتك`, 'صوّت قبل ما التصويت يقفل', '#/boardvote']);
   of.forEach(f => (f.mine || []).forEach(m => { if (m.status === 'جاهز للاستلام') L.push(['b', '📦', 'جهازك جاهز للاستلام', dvbName(m.item), '#/mytrips']); }));
   const unread = +(S.ntf || {}).unread || 0; if (unread) L.push(['v', '🔔', `${hmN(unread)} ${unread === 1 ? 'إشعار جديد' : 'إشعارات جديدة'}`, 'اضغط للعرض', '#/notifications']);
   (S.homePolls || []).filter(p => p.isOpen && !(p.myVote || []).length).slice(0, 1).forEach(p => L.push(['g', '🗳️', 'استطلاع مفتوح', p.title, '#/polls']));
   of.filter(f => f.status === 'مفتوح للحجز').slice(0, 1).forEach(f => L.push(['y', '🛍️', 'حجز الأجهزة مفتوح', f.title, '#/devices']));
-  open.slice(0, 1).forEach(x => L.push(['v', x.icon || '📄', x.module || x.title || 'طلبك', `المرحلة: ${x.status || (x.stages || [])[+x.idx] || ''}`, x.mylink || '#/myrequests']));
   if (rt && rt.window && rt.state !== 'معاش' && +rt.days > 0) L.push(['y', '🎖️', `خدمات المعاش — فاضل ${retLeft(rt.days)}`, `معاشك يوم ${retD(rt.ret_date)} · جهّز مستنداتك`, '#/myretire']);
   if (!pm.won && pm.me) L.push(['g', '📈', `مستوفٍ لدرجة «${pm.me.next}»`, 'في انتظار صدور قرار حركة الترقيات', '#/mypromo']);
   const pct = c.pct ?? c.percent;
@@ -1494,45 +1510,53 @@ function hmTools() {
   return `<div class="m-sec"><div class="m-sec-hd"><h3>أدواتك</h3>${sectionPages().length ? `<small class="muted">${esc(secTitle())}</small>` : ''}</div>
     <div class="hm-tools">${T.map(t => `<a href="${esc(t[0])}"><i>${t[1]}</i><span><b>${esc(t[2])}</b><small>${esc(t[3])}</small></span></a>`).join('')}</div></div>`;
 }
-// التبويبات: أخبار النقابة · الشكاوى والمقترحات · محفظة مزاياي
-function hmTabs(ms) {
-  const tab = S.hmTab || 'news', news = (S.homeNews || []).slice(0, 3), ben = +ms.ben || 0;
-  const B = [['news', '📰', 'أخبار النقابة'], ['tk', '💬', 'الشكاوى'], ['wal', '👛', 'محفظة مزاياي']];
-  const body = tab === 'news'
-    ? (S.newsAt == null && !news.length ? '<div class="skel-card"></div>' : news.length ? `<div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div><a class="hm-tlink" href="#/news">كل الأخبار ‹</a>`
-      : '<div class="hm-tempty"><span>📰</span><b>لا توجد أخبار جديدة</b><small>قرارات النقابة ومواعيدها تظهر هنا أول بأول</small></div>')
-    : tab === 'tk'
-    ? `<div class="hm-tk"><p>صوتك مسموع: اكتب شكواك أو اقتراحك للجنة النقابية، وتابع الرد خطوة بخطوة ويصلك إشعار عند الرد.</p>
-        <div class="hm-tk-b"><a class="btn" href="#/tickets">✍️ شكوى أو اقتراح جديد</a><a class="btn sec" href="#/tickets">📂 متابعة رسائلي</a></div></div>`
-    : `<div class="hm-wal"><div class="hm-wal-n"><small>قدّمت لك النقابة</small><b>${Number(ben).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><em>جنيه</em></div>
-        <div class="hm-tk-b"><a class="btn" href="#/wallet">👛 تفاصيل المحفظة</a><button type="button" class="btn sec" data-act="prtMemberBen">🧾 كشف المزايا</button></div></div>`;
-  return `<div class="m-sec hm-tabs-c"><div class="hm-tbar" role="tablist">${B.map(b => `<button type="button" role="tab" aria-selected="${tab === b[0]}" class="${tab === b[0] ? 'on' : ''}" data-hmtab="${b[0]}"><i>${b[1]}</i>${b[2]}</button>`).join('')}</div>
-    <div class="hm-tbody">${body}</div></div>`;
+function hmNewsDate(n) {
+  const d = new Date(n.published_at);
+  return !n.published_at || isNaN(d) ? '' : d.toLocaleDateString('ar-EG', {day:'numeric', month:'long', year:'numeric', timeZone:'Africa/Cairo'});
+}
+function hmNewsMeta(n) {
+  return `<span class="hn-meta"><strong>${esc(n.category || 'خبر')}</strong>${n.pinned ? '<small>مثبّت</small>' : ''}<time>${hmNewsDate(n)}</time></span>`;
+}
+function hmNews() {
+  const items = S.homeNews || [];
+  const empty = S.homeNews == null ? 'تعذّر تحميل الأخبار الآن' : 'هنا هتلاقي آخر أخبار النقابة ومواعيد الفعاليات';
+  return `<section class="m-sec hn"><div class="m-sec-hd"><h3>أخبار النقابة</h3><a href="#/news">كل الأخبار ‹</a></div>
+    <div class="hn-list">${items.map((n,i) => `<button type="button" data-hnews="${i}" aria-haspopup="dialog">
+      <span class="hn-copy">${hmNewsMeta(n)}<b>${esc(n.title)}</b>${!i && n.body ? `<span class="hn-body">${esc(n.body)}</span>` : ''}</span>
+      <i>${uiIcon(!i ? 'news' : 'left')}</i></button>`).join('') ||
+      `<a class="hn-empty" href="#/news">${uiIcon('news')}<span>${empty}</span></a>`}</div></section>`;
+}
+function hmBenefit(ms) {
+  if (ms?.ben === 0) {
+    const note = ms.first ? 'لسه ما شاركتش في فعالياتنا؟' : 'فيه دايمًا فرصة جديدة للاستفادة';
+    return `<a class="hm-ben hm-invite" href="#/trips">${uiIcon('cal')}<span>${note}<small>تنوّرنا في الرحلة الجاية 💛</small></span><em>شوف الرحلات ‹</em></a>`;
+  }
+  const amount = ms?.ben == null ? '' : `<b><bdi>${ms.ben.toLocaleString('ar-EG',{maximumFractionDigits:2})}</bdi> <small>جنيه</small></b>`;
+  return `<a class="hm-ben" href="#/wallet">${uiIcon('gift')}<span>شوف استفادتك من النقابة</span>${amount}<em>‹</em></a>`;
 }
 const hmDate = () => { try { return new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
 function homeView() {
   const pr = S.me.profile, p = pr.person;
-  const ms = S.mySum || { ben: 0, fam: (pr.family || []).length };
-  const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
+  const open = (S.homeTrack || []).filter(x => !/^#\/(tickets|summer|occasions|wallet)\b/.test(x.mylink || "") && +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
   const pm = S.promo || {};
-  const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr, open);
-  return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="hm-hd hm2">
+  const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr);
+  return `<div class="hm-hd hm2">
       <div class="hm-top"><a class="hm-av" href="#/profile" aria-label="ملفي">${photoImg(p)}</a>
         <div class="hm-hi"><small>${hmGreet()} 👋</small><span class="hm-date">${esc(hmDate())}</span></div>
         <div class="hm-side"><div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
           ${p.member_state ? `<span class="hm-st${/نشط|عامل/.test(p.member_state) ? ' ok' : ''}">● ${esc(p.member_state)}</span>` : ''}</div></div>
       <div class="hm-id"><b class="hm-nm${String(p.full_name || '').length > 30 ? ' long' : ''}">${esc(String(p.full_name || '').trim())}</b>
-        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span>${p.workplace ? `<span>📍 ${esc(p.workplace)}</span>` : ''}</div>
-        <a class="hm-ben" href="#/wallet"><i>🎁</i><span>استفدت من النقابة</span><b>${S.mySum ? `${Number(+ms.ben || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} <small>جنيه</small>` : '…'}</b><em>‹</em></a></div></div>
+        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div>
+        ${p.workplace || p.grade ? `<div class="hm-job">${p.workplace ? `<span>${uiIcon('pin')}${esc(p.workplace)}</span>` : ''}${p.grade ? `<span>الدرجة الوظيفية <b>${esc(p.grade)}</b></span>` : ''}</div>` : ''}
+        ${hmBenefit(S.mySum)}</div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>خلي بالك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
-      ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll" aria-expanded="${!!S.hmAll}">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
+      ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 2 ? `<button type="button" class="hm-more" data-act="hmAll" aria-expanded="${!!S.hmAll}">${S.hmAll ? 'عرض أقل' : `عرض باقي التنبيهات (${hmN(W.length - 2)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>لا توجد تنبيهات حالياً</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
     ${hmTools()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات</h3><a href="#/services">الكل ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
-    ${hmTabs(ms)}
-    ${open.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>طلباتك الجارية <span class="hm-cnt">${hmN(open.length)}</span></h3><a href="#/myrequests">الكل ‹</a></div>${open.slice(0, 2).map(trackItem).join('')}</div>` : ''}
-    ${window.SOC ? window.SOC.homeHTML() : ''}`;
+    ${hmNews()}
+    ${open.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>طلباتك الجارية <span class="hm-cnt">${hmN(open.length)}</span></h3><a href="#/myrequests">الكل ‹</a></div>${open.slice(0, 2).map(trackItem).join('')}</div>` : ''}`;
 }
 // صفحة «الترقيات» للعضو: درجته الحالية + موقفه من الحركة المعلنة (لا يظهر إلا ما يخصه)
 function myPromoView() {
@@ -4839,23 +4863,30 @@ function homeLoad() {
   if (homeBusy) return homeBusy;
   const pr = S.me.profile, who = pr.person.id, now = Date.now(), old = t => !t || now - t > HOME_TTL || S.homeFor !== who;
   const none = Promise.resolve(null), sum = old(S.mySumAt), news = old(S.newsAt), track = old(S.trackAt), promo = !S.promoAt || S.homeFor !== who;
-  const before = JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv, S.socHome]);
+  const before = JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv]);
   homeBusy = Promise.all([
-    sum ? call('BEN_MY') : none, sum ? call('ACT_MY_BOOKINGS') : none, sum ? call('GRT_MY') : none,
-    news ? call('NEWS_LIST', { limit: 3 }) : none, window.SOC ? window.SOC.loadHome() : none, promo ? call('PROMO_MY') : none,
+    sum ? call('BEN_MY') : none, sum ? call('ACT_MY_BOOKINGS') : none,
+    news ? call('NEWS_LIST', { limit: 12 }) : none, promo ? call('PROMO_MY') : none,
     track ? call('NTF_MINE') : none, track ? call('DVB_OFFERS') : none, track ? call('ACT_ATT_MINE') : none, track ? call('POLL_LIST') : none,
     track ? call('RET_MINE') : none, track && pr.boardRoleToday ? call('BVOTE_HOME') : none,
-  ]).then(([bn, bk, gr, nw, soc, pm, t, dv, sp, pl, rt, bv]) => {
+  ]).then(([bn, bk, nw, pm, t, dv, sp, pl, rt, bv]) => {
     if (!S.me || !S.me.profile || S.me.profile.person.id !== who) return false;   // خرج/تبدّل الحساب أثناء التحميل
-    const at = Date.now(), open = st => !/ملغ|مرفوض|منته|مصروف|مقفل|معتذر/.test(st || '');
-    if (sum) { S.mySum = { ben: bn.success ? bn.benefits.total : 0, bk: bk.success ? bk.items.filter(x => open(x.status)).length : 0,
-      grt: gr.success ? gr.items.filter(x => open(x.status)).length : 0, fam: (pr.family || []).length }; S.mySumAt = at; }
-    if (news) { S.homeNews = nw.success ? nw.items : []; S.newsAt = at; }
+    const at = Date.now();
+    if (sum) {
+      const total = bn.success ? bn.benefits?.total : null;
+      S.mySum = { ben: total != null && total !== '' && Number.isFinite(+total) ? +total : null,
+        first: bk.success && Array.isArray(bk.items) && !bk.items.length && !bn.benefits?.items?.length };
+      S.mySumAt = at;
+    }
+    if (news) {
+      S.homeNews = nw.success ? (nw.items || []).filter(n => n.active !== false && !['تهنئة','تعزية'].includes(n.category)).slice(0,3) : null;
+      S.newsAt = at;
+    }
     if (promo) { S.promo = pm.success ? pm : {}; S.promoAt = at; }
     if (track) { S.homeTrack = t.success ? t.items || [] : []; S.homeDvb = dv.success ? dv.items : []; S.homeSup = sp.success ? sp.items : [];
       S.homePolls = pl.success ? pl.items : []; S.homeRet = rt.success ? rt : null; S.homeBv = bv && bv.success ? bv : null; S.trackAt = at; }
-    if (soc) S.socHome = soc; S.homeFor = who;
-    return JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv, S.socHome]) !== before;
+    S.homeFor = who;
+    return JSON.stringify([S.mySum, S.homeNews, S.promo, S.homeTrack, S.homeDvb, S.homeSup, S.homePolls, S.homeRet, S.homeBv]) !== before;
   }).finally(() => { homeBusy = null; });
   return homeBusy;
 }
@@ -5024,7 +5055,7 @@ async function render() {
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
-    title = 'الرعاية الاجتماعية'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    title = 'الدعم'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
     S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
   }
@@ -5064,7 +5095,7 @@ async function render() {
   app.innerHTML = shell(title, body);
   bindPage();
   if (h.startsWith('#/medical')) window.MED.bind(app);
-  if ((h.startsWith('#/home') || h.startsWith('#/occasions')) && window.SOC) { window.SOC.bind(app); if (h.startsWith('#/home') && window.SOC.popup) window.SOC.popup(); }
+  if (h.startsWith('#/occasions') && window.SOC) { window.SOC.bind(app); window.SOC.popup(); }
   enhanceUI(app);
 }
 
@@ -5090,7 +5121,10 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
     if (el && S.mpScrolled !== location.hash) { S.mpScrolled = location.hash; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } else if (!m) S.mpScrolled = null; }
-  app.querySelectorAll('[data-hmtab]').forEach(b => b.onclick = () => { S.hmTab = b.dataset.hmtab; softRender(); });
+  app.querySelectorAll('[data-hnews]').forEach(b => {
+    const n = S.homeNews[b.dataset.hnews];
+    b.onclick = () => openModal(`<h3>أخبار النقابة</h3><article class="hn-detail">${hmNewsMeta(n)}<h2>${esc(n.title)}</h2><p>${esc(n.body || '')}</p></article>`);
+  });
   app.querySelectorAll('[data-act=hmAll]').forEach(b => b.onclick = () => { S.hmAll = !S.hmAll; softRender(); });
   if (!gridOnly) bindGrids();
    
