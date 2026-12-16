@@ -1082,35 +1082,6 @@ function bindPromoFilters() {
   });
   const q = $('#prQ'); if (q) { let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.promoF.q = q.value; redraw(); }, 250); }; }
 }
-async function reayatiOpen(key) {
-  const R = window.REAYATI || {}, sec = (R.sections || []).find(x => x.key === key);
-  if (!sec) return;
-  if (!(R.enabled && R.baseUrl)) return toast(`«${sec.title}» — سيتاح بعد ربط المنصة بمنظومة رعايتي.`);
-  let url = R.baseUrl.replace(/\/$/, '') + sec.path;
-  if (R.mode === 'sso' && typeof R.tokenProvider === 'function') {
-    const t = await R.tokenProvider({ call, person: S.me.profile.person }); if (!t) return toast('تعذّر إنشاء رمز الدخول لمنظومة رعايتي.', true);
-    url += (url.includes('?') ? '&' : '?') + (R.ssoParam || 'token') + '=' + encodeURIComponent(t);
-  }
-  if (R.mode === 'iframe') { const w = $('#medFrameWrap'), f = $('#medFrame'); if (w && f) { f.src = url; w.hidden = false; w.scrollIntoView({ behavior: 'smooth' }); return; } }
-  open(url, '_blank', 'noopener');
-}
-function medicalView() {
-  const pr = S.me.profile, p = pr.person, fam = pr.family || [], R = window.REAYATI || {};
-  const elig = pr.eligibleToday, live = R.enabled && R.baseUrl;
-  const cov = fam.reduce((m, f) => (m[f.relation] = (m[f.relation] || 0) + 1, m), {});
-  const tiles = (R.sections || []).map(x => `<button type="button" class="qa" data-med="${esc(x.key)}"><span class="qa-ic">${x.icon}</span><b>${esc(x.title)}</b><small>${esc(x.sub || '')}</small>${live ? '' : '<em class="soon">قريباً</em>'}</button>`).join('');
-  return `<div class="m-hero med">
-      <div class="m-hero-row"><div class="m-av">🩺</div><div style="flex:1"><div class="m-hi">الرعاية الطبية</div><h2>${elig ? 'أنت مشمول بالرعاية' : 'الأهلية غير مؤكدة'}</h2>
-        <div class="m-tags"><span class="m-tag ${elig ? 'ok' : ''}">${elig ? '✓ مؤهل' : 'تواصل مع اللجنة'}</span>${p.member_state ? `<span class="m-tag">${esc(p.member_state)}</span>` : ''}<span class="m-tag">${esc(p.union_org || '—')}</span></div></div></div>
-    </div>
-    <div class="m-sec"><div class="m-sec-hd"><h3>تغطية الأسرة</h3><a href="#/family">إدارة الأسرة</a></div>
-      <div class="med-fam"><div><b>${numAr(1 + fam.length)}</b><small>إجمالي المشمولين</small></div><div><b>${numAr(1)}</b><small>العضو</small></div>
-        ${Object.entries(cov).map(([k, v]) => `<div><b>${numAr(v)}</b><small>${esc(k)}</small></div>`).join('')}</div>
-      ${fam.length ? '' : '<div class="m-empty" style="margin-top:8px"><span>👨‍👩‍👧</span><b>لم تسجّل أفراد أسرتك بعد</b><small>سجّلهم من «أسرتي» لتظهر تغطيتهم هنا</small></div>'}</div>
-    <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات الطبية</h3>${live ? '<span class="pill ok">متصل بمنظومة رعايتي</span>' : '<span class="pill">الربط مع منظومة رعايتي قريباً</span>'}</div>
-      <div class="qa-grid">${tiles}</div></div>
-    ${live && R.mode === 'iframe' ? `<div class="card med-frame-wrap" id="medFrameWrap" hidden><iframe id="medFrame" title="رعايتي" loading="lazy" referrerpolicy="no-referrer"></iframe></div>` : ''}`;
-}
 function boardMemberReportHTML(rep) {
   if (!rep || !rep.person) return '';
   const p = rep.person, st = rep.stats || {}, seats = rep.seats || [], mts = rep.meetings || [], ben = rep.benefits || {};
@@ -9113,7 +9084,6 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   });
   on('stlDraftDel', () => delDraft(S.cheque.settlement.id));
   on('stlReverse', () => revSettle(S.cheque.settlement.id));
-  app.querySelectorAll('[data-med]').forEach(b => b.onclick = () => reayatiOpen(b.dataset.med));
   on('prtPersonBen', () => {
     if (S.person && S.personBen) printDoc(memberBenefitsPrintHTML(S.person, S.personBen));
   });

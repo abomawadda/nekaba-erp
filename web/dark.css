@@ -1310,6 +1310,37 @@
 :where(:root[data-theme=dark]) .ed-att-leg .out{color:#e59696}
 :where(:root[data-theme=dark]) .ed-att-leg .exc{color:#e7be9e}
 :where(:root[data-theme=dark]) .ed-att-leg .na{color:#acb5c3}
+:where(:root[data-theme=dark]) .md-mc-av{background:#1d1526;color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-quick a{background:#1d1526}
+:where(:root[data-theme=dark]) .md-quick i{background:#231a32}
+:where(:root[data-theme=dark]) .md-quick b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-quick a.em{background:#341d1b;border-color:#5a3732}
+:where(:root[data-theme=dark]) .md-quick a.em b{color:#e3968e}
+:where(:root[data-theme=dark]) .md-quick a.em small{color:#e3968e}
+:where(:root[data-theme=dark]) .md-hl a{color:#b193d3}
+:where(:root[data-theme=dark]) .md-mini{background:#1d1526}
+:where(:root[data-theme=dark]) .md-vf{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-nvf{color:#e8cca2}
+:where(:root[data-theme=dark]) .md-id{background:linear-gradient(150deg,#1d1526,#2c1917);border:1px solid #573531}
+:where(:root[data-theme=dark]) .md-id-h{border-bottom:1px dashed #573531}
+:where(:root[data-theme=dark]) .md-id-h b{color:#e3968e}
+:where(:root[data-theme=dark]) .md-id-g div{background:#1d1526}
+:where(:root[data-theme=dark]) .md-id-g b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-warn{background:#38311d;border:1px solid #675c3a;color:#ede0b7}
+:where(:root[data-theme=dark]) .md-ok{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-kin div{background:#1d1526}
+:where(:root[data-theme=dark]) .md-score{background:#1d1526}
+:where(:root[data-theme=dark]) .md-score b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-kp .warn b{color:#e3968e}
+:where(:root[data-theme=dark]) .md-qa-chips button{background:#1d1526}
+:where(:root[data-theme=dark]) .md-qa-chips b{color:#e3968e}
+:where(:root[data-theme=dark]) .md-qa-chips button.ok b{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-qa-chips button.on{background:#221930}
+:where(:root[data-theme=dark]) .md-qr{border-bottom:1px solid #392a4b;background:#1d1526}
+:where(:root[data-theme=dark]) .md-qr .bad{color:#e3968e}
+:where(:root[data-theme=dark]) .md-qn .nd{background:#1f3a3b;color:#ade5eb}
+:where(:root[data-theme=dark]) .md-qn .gm{background:#34231b;color:#e3a78f}
+:where(:root[data-theme=dark]) .md-miss i{background:#281c36}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
