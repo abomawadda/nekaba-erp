@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '50aa32484c00';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '10df2e71724e';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -3119,6 +3119,8 @@ function grid(id, cols, rows, o = {}) {
     <div class="gtw"><table class="gt"><thead><tr>${cols.map((c, i) => `<th data-gs="${id}:${i}" class="${c.num ? 'n' : ''}">${esc(c.t)}${st.sort === i ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead>
     <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div>${pagerHTML(id, gridView(id).length, st.page)}</div>`;
 }
+// خلية الاسم تفتح نافذة ملف العضو: بالمعرّف إن وُجد وإلا بالرقم الوظيفي
+const gridPP = r => r && r.person_id ? ` data-pp="${esc(r.person_id)}"` : r && r.job_id ? ` data-ppj="${esc(r.job_id)}"` : '';
 const isNameCol = c => /^(الاسم|اسم |المستفيد|صاحب العهدة|العضو$)/.test(c.t || '');
 const cellRaw = (c, r) => c.raw ? c.raw(r) : plain(c.v(r));
 function gridView(id) {
@@ -3140,7 +3142,7 @@ function gridRows(id) {
   st.page = pgClamp(st.page, all.length); const off = st.page * PG_SIZE, rows = all.slice(off, off + PG_SIZE);
   setTimeout(() => { const pg = document.querySelector(`[data-pgr="${id}"]`); if (pg) { pg.outerHTML = pagerHTML(id, all.length, st.page); bindGridPager(id); } });
   setTimeout(() => { const el = document.querySelector(`[data-gc="${id}"]`); if (el) el.textContent = searchingAll ? numAr(all.length) + ' نتيجة' : numAr(all.length) + (all.length !== g.rows.length ? ' من ' + numAr(g.rows.length) : '') + ' سجل'; });
-  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}">${c.v(r, off + i) ?? ''}</td>`).join('')}</tr>`).join('')
+  return rows.map((r, i) => `<tr ${g.o.attr ? g.o.attr(r) : ''}>${g.cols.map(c => `<td data-l="${esc(c.t)}" class="${c.num ? 'n' : isNameCol(c) ? 'nm' : ''}"${isNameCol(c) ? gridPP(r) : ''}>${c.v(r, off + i) ?? ''}</td>`).join('')}</tr>`).join('')
     || `<tr class="ge"><td colspan="${g.cols.length}"><div class="empty">${g.o.empty || 'لا بيانات'}</div></td></tr>`;
 }
 const gridPrintCols = id => G[id] ? G[id].cols.filter(c => !['سند', 'إجراء', 'إجراءات', '', 'م', 'المعاش القانوني', 'تاريخ المعاش'].includes(c.t)).length : 0;
@@ -4286,6 +4288,67 @@ function bindCouncil() {
     const r = await busy(pf.querySelector('button'), () => call('COUNCIL_PROFILE_SAVE', d));
     if (!r.success) { $('#cnPfErr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; } toast('✅ حُفظت بطاقتك'); };
 }
+// ───────── نافذة ملف العضو المنبثقة ─────────
+// الضغط على اسم أي عضو في أي مكان (رابط #/person/، صف أو بطاقة [data-person]، خلية اسم في جدول grid) يفتح ملخص ملفه
+// في نافذة منبثقة بدل مغادرة الشاشة، ومنها «فتح الملف الكامل». لمن يملك صلاحية عرض الملفات فقط؛ غيره يبقى السلوك كما هو.
+let ppSeq = 0, PP_BACK = null;   // PP_BACK: دالة لإعادة فتح النافذة السابقة (قائمة) عند الفتح من داخلها
+const ppCan = () => S.kind === 'staff' && can('profile.view');
+async function personPop(id, jid, back) {
+  const seq = ++ppSeq;
+  openModal('<h3>👤 ملف العضو</h3><div class="pp"><div class="spin"></div></div>', null, 'pp-modal');
+  const box = () => seq === ppSeq && !$('#modal').hidden ? $('#modal .pp') : null;
+  const fail = m => { const b = box(); if (b) b.innerHTML = `<div class="empty">${esc(m || 'تعذّر تحميل الملف')}</div>`; };
+  if (!id && jid) {
+    const s = await call('SEARCH_PERSONS', { q: String(jid), limit: 5 });
+    const x = s.success && (s.items || []).find(i => String(i.job_id) === String(jid));
+    if (!x) return fail('لم يُعثر على العضو برقم ' + jid);
+    id = x.id;
+  }
+  const [r, b] = await Promise.all([call('GET_PERSON', { id }), can('benefits.view') ? call('BEN_PERSON', { personId: id }) : null]);
+  if (!box()) return;
+  if (!r.success) return fail(r.message);
+  box().innerHTML = personPopBody(r.profile, b && b.success ? b.benefits : null) + (back ? '<button class="btn sec pp-back" type="button">→ رجوع للقائمة</button>' : '');
+  const bk = box().querySelector('.pp-back'); if (bk) bk.onclick = () => back();
+}
+function personPopBody(pr, ben) {
+  const p = pr.person || {}, board = (pr.board || []).find(x => !x.to_date), n = nameParts(p.full_name || '');
+  const bd = p.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(p.national_id) : null);
+  const ph = String(p.phone || '').replace(/\D/g, ''), wa = ph ? (ph.startsWith('0') ? '2' + ph : ph) : '';
+  const bi = ben ? (ben.items || []) : [], btot = bi.reduce((t, x) => t + (+x.amount || 0), 0);
+  const row = (i, l, v) => v ? `<div><i>${i}</i><small>${l}</small><b>${v}</b></div>` : '';
+  return `<div class="pp-hero"><span class="pp-av">${mpAvatar(p)}</span><div class="pp-who"><h2 title="${esc(p.full_name)}">${esc(n.first)}${n.rest ? ` <small>${esc(n.rest)}</small>` : ''}</h2>
+      <div class="pp-tags"><span class="pp-id">رقم ${esc(p.job_id || '—')}</span>${p.member_state ? `<span class="pill ${p.member_state === 'نشط' ? 'ok' : 'warn'}">${esc(p.member_state)}</span>` : ''}
+        <span class="pill ${pr.eligibleToday ? 'ok' : 'warn'}">${pr.eligibleToday ? 'مستحق الدعم' : 'غير مستحق الدعم'}</span>${board ? `<span class="pill ok">🏛️ ${esc(board.role)}</span>` : ''}</div></div></div>
+    <div class="pp-grid">
+      ${row('🏢', 'جهة العمل', esc(p.workplace || ''))}${row('💼', 'الوظيفة', esc(p.job_title || ''))}${row('🎖️', 'الدرجة', esc(p.grade || ''))}
+      ${row('📅', 'تاريخ التعيين', p.hire_date ? dt(p.hire_date) : '')}${row('🎂', 'السن', bd && typeof exactAgeAr === 'function' ? esc(exactAgeAr(bd)) : '')}
+      ${row('🏛️', 'النقابة', esc(p.union_org || ''))}${row('📱', 'الموبايل', p.phone ? `<span dir="ltr">${esc(p.phone)}</span>` : '')}
+      ${row('👨‍👩‍👧', 'الأسرة', numAr((pr.family || []).length) + ' فرد')}
+    </div>
+    ${ben ? `<div class="pp-ben"><div><small>🏅 ما استفاد به من النقابة</small><b>${moneyM(btot)}</b></div><span>${numAr(bi.length)} ميزة</span></div>` : ''}
+    <div class="pp-act"><a class="btn pp-full" href="#/person/${esc(p.id)}" data-close>📂 الملف الكامل</a>
+      ${ph ? `<a class="btn sec" href="tel:${esc(ph)}">📞 اتصال</a><a class="btn sec" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">💬 واتساب</a>` : ''}</div>`;
+}
+// اعتراض الضغط (مرحلة الالتقاط) قبل معالجات التنقل الموجودة
+document.addEventListener('click', e => {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || !ppCan()) return;
+  const t = e.target;
+  if (!t.closest || t.closest('.pp-full, [data-nopop]')) return;
+  let id = null, jid = null;
+  const a = t.closest('a[href^="#/person/"]');
+  if (a) id = a.getAttribute('href').split('/')[2];
+  else {
+    if (t.closest('button, input, select, textarea, label, a, [data-act], .pgr')) return;
+    const td = t.closest('[data-pp], [data-ppj]');
+    const el = t.closest('[data-person]');
+    if (td) { id = td.dataset.pp || (el && el.dataset.person) || null; jid = id ? null : td.dataset.ppj || null; }
+    else if (el) id = el.dataset.person;
+  }
+  if (!id && !jid) return;
+  if (id && location.hash === '#/person/' + id) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  personPop(id, jid, t.closest('#modal.pp-backable') ? PP_BACK : null);
+}, true);
 // ───────── المالية والخزينة (بوابة التنقّل المؤسسية الموحّدة + دورة طلبات الصرف والشيكات) ─────────
 const money = v => `<span class="dt">${Number(v || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</span>`;
 const kvh = (k, vHtml) => `<div class="kv"><span>${k}</span><span>${vHtml}</span></div>`;

@@ -1829,6 +1829,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   const byf = $('#byf');
   if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; gridPage0(); render(); };
   on('benRepPrint', () => printDoc(benefitsSummaryReportHTML()));
+  on('benCat', b => benCatOpen(b.dataset.k, b.dataset.c));
   on('benRepXls', () => { const r = S.benRep || {};
     xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي'],
       (r.byCategory || []).map(c => [c.category, c.kind, +c.people || 0, +c.total || 0]), 'تقرير مزايا النقابة' + (r.year ? ' — ' + r.year : '')); });

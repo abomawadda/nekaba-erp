@@ -2730,6 +2730,51 @@ function reportsView() {
 }
 
 // ───────── سجل المزايا ─────────
+// المستفيدون من بند واحد (BEN_CAT_PEOPLE): نافذة بقائمة مرتبة بالإجمالي وبحث ذكي، والضغط على الاسم يفتح ملف العضو، وطباعة/PDF رسمية
+async function benCatOpen(kind, category) {
+  const yr = S.benRep && S.benRep.year || null, key = [yr, kind, category].join('|');
+  if (!S.benCat || S.benCat.key !== key) {
+    openModal(`<h3>${KIND_ICON[kind] || '📊'} ${esc(category)}</h3><div class="spin"></div>`, null, 'bc-modal');
+    const r = await call('BEN_CAT_PEOPLE', { year: yr, kind, category });
+    if (!r.success) { closeModal(); return toast(r.message, true); }
+    S.benCat = { key, kind, category, year: yr, people: r.people || [], q: '' };
+  }
+  benCatPaint();
+}
+function benCatRows() { const c = S.benCat; return srchFilter(c.people, c.q, x => [x.full_name, x.job_id, x.workplace].join(' ')); }
+function benCatPaint() {
+  const c = S.benCat, all = c.people, tot = all.reduce((t, x) => t + (+x.total || 0), 0);
+  PP_BACK = benCatPaint;
+  openModal(`<h3>${KIND_ICON[c.kind] || '📊'} ${esc(c.category)}${c.year ? ' — ' + numAr(c.year) : ''}</h3>
+    <div class="bc-sum"><div><b>${numAr(all.length)}</b><small>مستفيد</small></div><div><b>${money(tot)}</b><small>الإجمالي</small></div><div><b>${money(all.length ? tot / all.length : 0)}</b><small>متوسط المستفيد</small></div></div>
+    <div class="bc-tools"><div class="gsrch"><input class="input" id="bcQ" placeholder="🔎 بحث ذكي بالاسم أو الرقم الوظيفي…" value="${esc(c.q)}"></div>
+      <button class="btn gold" type="button" id="bcPrt">🖨️ طباعة / PDF</button><button class="btn sec" type="button" id="bcXls">⬇️ Excel</button></div>
+    <div class="bc-list" id="bcList"></div>`, m => {
+    const q = m.querySelector('#bcQ'), list = m.querySelector('#bcList');
+    const draw = () => { const rows = benCatRows();
+      list.innerHTML = rows.length ? rows.map((x, i) => `<div class="bc-row" data-pp="${esc(x.person_id)}"><span class="bc-n">${numAr(i + 1)}</span>
+          <div class="bc-nm"><b>${esc(x.full_name)}</b><small><span class="mono">${esc(x.job_id || '—')}</span> · ${esc(x.workplace || '—')} · ${numAr(x.n)} ${+x.n === 1 ? 'مرة' : 'مرات'}</small></div>
+          <b class="bc-am">${money(x.total)}</b></div>`).join('')
+        : '<div class="empty">لا نتائج مطابقة</div>'; };
+    let tm; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { c.q = q.value.trim(); draw(); }, 180); };
+    m.querySelector('#bcPrt').onclick = () => { PP_BACK = null; printDoc(benCatReportHTML()); };
+    m.querySelector('#bcXls').onclick = () => xlsxDownload('benefit-' + c.category, c.category, ['م', 'الاسم', 'الرقم الوظيفي', 'جهة العمل', 'الحالة', 'عدد المرات', 'الإجمالي'],
+      benCatRows().map((x, i) => [i + 1, x.full_name, x.job_id || '', x.workplace || '', x.state || '', +x.n || 0, +x.total || 0]), 'المستفيدون من ' + c.category + (c.year ? ' — ' + c.year : ''));
+    draw();
+  }, 'bc-modal pp-backable');
+}
+function benCatReportHTML() {
+  const c = S.benCat, rows = benCatRows(), tot = rows.reduce((t, x) => t + (+x.total || 0), 0), yrLbl = c.year ? 'سنة ' + c.year : 'شامل كافة السنوات';
+  return erpDoc({
+    kind: 'كشف المستفيدين من بند', code: 'BEN-CAT', refLbl: 'النطاق الزمني', refNo: c.year || 'ALL',
+    title: `كشف المستفيدين من بند «${esc(c.category)}» (${esc(yrLbl)})`,
+    sub: c.q ? `نتيجة البحث: ${esc(c.q)}` : 'بيان بأسماء الأعضاء المستفيدين وقيمة ما حصل عليه كل منهم — مرتب بالإجمالي',
+    status: `${numAr(rows.length)} مستفيد`, statusCls: 'ok',
+    body: edMoney(tot, `إجمالي قيمة بند «${esc(c.category)}» (${esc(yrLbl)})`) + `<table class="ed-tbl"><thead><tr><th class="c" style="width:36px">م</th><th>الاسم</th><th class="c">الرقم الوظيفي</th><th>جهة العمل</th><th class="c">عدد المرات</th><th class="n">الإجمالي</th></tr></thead><tbody>
+      ${rows.map((x, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(x.full_name)}</b></td><td class="c">${esc(x.job_id || '—')}</td><td>${esc(x.workplace || '—')}</td><td class="c">${numAr(x.n)}</td><td class="n"><b>${money(x.total)}</b></td></tr>`).join('')}
+</tbody><tfoot><tr><th colspan="5">الإجمالي (${numAr(rows.length)} مستفيد)</th><th class="n">${money(tot)}</th></tr></tfoot></table>`
+  });
+}
 function benefitsReportView() {
   const r = S.benRep; if (!r) return '<div class="spin"></div>';
   const years = (r.byYear || []).map(y => y.year);
@@ -2751,10 +2796,10 @@ function benefitsReportView() {
       <div class="tile"><i>📊</i><b>${r.beneficiaries ? money((+r.total || 0) / r.beneficiaries) : '٠٫٠٠'}</b><small>متوسط نصيب المستفيد</small></div>
     </div>
     <div class="ben-rep-grid">
-      <div class="card" style="margin:0"><h2>📊 التوزيع حسب البند</h2>${cats.map(c => {
+      <div class="card" style="margin:0"><h2>📊 التوزيع حسب البند <small class="muted" style="font-size:12px;font-weight:500">· اضغط البند لعرض المستفيدين</small></h2>${cats.map(c => {
         const pct = Math.max(3, Math.round(((+c.total || 0) / maxCat) * 100));
-        return `<div class="ben-cat-row"><div style="flex:1;min-width:0">
-          <div class="row" style="justify-content:space-between;gap:8px"><b>${KIND_ICON[c.kind] || '•'} ${esc(c.category)} <small class="muted">(${numAr(c.people)} مستفيد)</small></b><b style="white-space:nowrap">${money(c.total)}</b></div>
+        return `<div class="ben-cat-row ben-cat-go" data-act="benCat" data-k="${esc(c.kind || '')}" data-c="${esc(c.category || '')}" title="عرض المستفيدين من هذا البند"><div style="flex:1;min-width:0">
+          <div class="row" style="justify-content:space-between;gap:8px"><b>${KIND_ICON[c.kind] || '•'} ${esc(c.category)} <small class="muted">(${numAr(c.people)} مستفيد)</small></b><b style="white-space:nowrap">${money(c.total)} <span class="ben-cat-ar">‹</span></b></div>
           <div class="ben-cat-bar"><i style="width:${pct}%"></i></div></div></div>`;
       }).join('') || '<div class="empty">لا بيانات</div>'}</div>
       ${!r.year ? `<div class="card" style="margin:0"><h2>📅 التوزيع حسب السنة</h2>${yrs.map(y => {
@@ -8431,6 +8476,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   const byf = $('#byf');
   if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; gridPage0(); render(); };
   on('benRepPrint', () => printDoc(benefitsSummaryReportHTML()));
+  on('benCat', b => benCatOpen(b.dataset.k, b.dataset.c));
   on('benRepXls', () => { const r = S.benRep || {};
     xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي'],
       (r.byCategory || []).map(c => [c.category, c.kind, +c.people || 0, +c.total || 0]), 'تقرير مزايا النقابة' + (r.year ? ' — ' + r.year : '')); });
