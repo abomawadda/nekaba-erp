@@ -633,7 +633,7 @@ async function busy(btn, fn) { btn.disabled = true; try { return await fn(); } f
 // ── بوابة الدخول الموحدة (نفس نمط الكتب ورعايتي): اختيار الفئة ثم الدخول أو التسجيل ──
 const APP_NAME = C.APP_NAME || 'نقابتي', APP_SLOGAN = C.APP_SLOGAN || 'نقابتك معاك… في كل خطوة';
 const ENTRY = {
-  emp: { ic: '👔', t: 'المصرية للاتصالات', s: 'أعضاء النقابة العامة والمستقلة', id: 'الرقم الوظيفي', ph: 'مثال: 97117' },
+  emp: { ic: '👔', t: 'المصرية للاتصالات', s: 'أعضاء النقابة العامة والمستقلة', id: 'الرقم الوظيفي', ph: 'مثال 97117' },
   retiree: { ic: '🧓', t: 'المعاشات', s: 'المحالون للمعاش والمستقيلون', id: 'الرقم الوظيفي أو رقم العضوية', ph: '97117 أو G-2026-00001', reg: true, org: 'آخر جهة عمل / سنترال', orgReq: true },
   outsource: { ic: '🏢', t: 'التعهيد', s: 'العاملون بشركات التعهيد', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'الشركة', orgReq: true, orgList: ['Tedata', 'IBS', 'Proserve', 'عقود يومية'] },
   guest: { ic: '🤝', t: 'الزوار', s: 'غير الأعضاء — الفعاليات فقط', id: 'رقم العضوية', ph: 'G-2026-00001', reg: true, org: 'جهة العمل (اختياري)' },
@@ -683,14 +683,37 @@ function loginView() {
   const paths={
   shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',menu:'M3 6h18M3 12h18M3 18h18',id:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M6 15q2-4 5 0 M10 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0 M14 10h4m-4 4h4',lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 1 1 10 0v3M12 14v3',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',eye:'M2 12Q12-4 22 12 12 28 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',left:'M15 6l-6 6 6 6',go:'M21 12H3m7-7-7 7 7 7',people:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5t8 5v2 M18 4q5 3 0 6m2 5q3 1 3 5',x:'M6 6l12 12M18 6 6 18',gift:'M3 8h18v5H3z M5 13v8h14v-8M12 8v13M12 8Q2 8 6 3q4-2 6 5 2-7 6-5 4 5-6 5',heart:'M12 21Q-4 9 5 4q4-2 7 2 3-4 7-2 9 5-7 17 M2 12h6l2-3 3 6 2-3h7',book:'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4Q16 3 12 6v15',sun:'M3 16Q0 3 16 2q-2 7-13 14M3 16Q4 7 16 2q5 2 5 7-7-1-18 7M12 10l4 9M3 21h18',hall:'M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',cal:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'}
   const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>',mark=(k,c='')=>'<span class="mark '+c+'">'+icon(k)+'</span>',bt=(key,html,c='')=>'<button type="button" class="'+c+'" data-gate="'+key+'">'+html+'</button>',line=(key,ic,title,desc='',c='')=>bt(key,mark(ic,c)+'<span>'+title+'<small>'+desc+'</small></span>'+icon('left'),'line')
-  const art=`<svg class="art" viewBox="0 0 260 150" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffcb73"/><stop offset="1" stop-color="#ffa78a"/></linearGradient><pattern id="win" width="7" height="7" patternUnits="userSpaceOnUse"><path stroke="#ffe0a9" opacity=".68" d="M2 2h3"/></pattern></defs>
-  <circle cx="107" cy="76" r="37" fill="#ffdb99" opacity=".12"/><circle cx="107" cy="76" r="30" fill="url(#sky)"/>
-  <path fill="#ad82d5" d="M0 83h18V55h14v28h9V70h12v13h11V66h12v16h19V74h11v15h14V67h13v20h7V77h16v13h8V70h9v22h14v18H0"/>
-  <path fill="#613b91" d="M0 90h6V69h20v22h10V76h18v15h16V81h14v15h39V86h17v9h9V82h10v20h23v12H0"/>
-  <path d="M8 73h16v18H8zm30 7h14v10H38zm87 9h11v9h-11z" fill="url(#win)"/>
-  <g fill="none" stroke="#e6cffc" stroke-width="1.7"><path d="M56 108 70 35l14 73M59 94l20-15-15-13 9-9-5-6m13 44L61 79l15-13-9-9 5-6M70 36V22M52 101h36"/><path d="M61 24q-7 6 0 13m18-13q7 6 0 13M56 19q-12 12 0 23m28-23q12 12 0 23" stroke-linecap="round" stroke="#ffdc97"/></g><circle cx="70" cy="30" r="3.5" fill="#ffe194"/>
-  <path d="M129 35q5-2 8 2 2-5 8-5m5 15q4-1 6 2 2-4 6-4" fill="none" stroke="#f4ddff" stroke-width="1.6"/>
-  <path fill="#3b216d" d="M0 106q33-12 70-3t70-1q35-12 71 4l48 44H0Z"/><path d="M0 108h193M4 114h137m-58 6h92" stroke="#bc8af0" stroke-width="2"/><path d="M94 111h27m-21 5h13" stroke="#ffd581" stroke-width="2"/></svg>`
+  // رسم متجهي محلي لبرج الاتصالات والكوبري والنيل.
+  const art = `<svg class="art" viewBox="0 0 420 278" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="gateSun" x2="0" y2="1"><stop stop-color="#ffe49b"/><stop offset="1" stop-color="#f99458"/></linearGradient>
+      <linearGradient id="gateWater" x2="0" y2="1"><stop stop-color="#8761c2"/><stop offset="1" stop-color="#321966"/></linearGradient>
+      <linearGradient id="gateGlow"><stop stop-color="#e8a2f8" stop-opacity=".4"/><stop offset="1" stop-color="#ffae82" stop-opacity="0"/></linearGradient>
+      <pattern id="gateWindows" width="10" height="11" patternUnits="userSpaceOnUse"><path d="M2 4h4" stroke="#fcdca5" stroke-width="2"/></pattern>
+    </defs>
+    <g stroke="#e2c9fa" opacity=".16"><circle cx="135" cy="60" r="92"/><circle cx="135" cy="60" r="124"/><circle cx="135" cy="60" r="160"/></g>
+    <circle cx="208" cy="117" r="76" fill="#ffbb79" opacity=".08"/><circle cx="208" cy="117" r="59" fill="#ffbb79" opacity=".12"/><circle cx="208" cy="117" r="48" fill="url(#gateSun)"/>
+    <path stroke="#ffebcf" stroke-width="2.3" stroke-linecap="round" d="M244 55q8-2 14 4 3-8 12-10m1 22q6-2 10 2 3-5 8-6M186 43q6-2 9 2 3-5 8-6"/>
+    <path d="M0 117Q62 93 112 117T246 114Q301 91 420 136V205H0Z" fill="url(#gateGlow)"/>
+    <path fill="#9164bf" d="M0 140h25v-30h24v34h9V98h15v39h9v-18h24v28h45v-22h20v9h15v-26h7v-6h5v6h6v42h23v-23h23v14h10v-34h13v-7h8v7h10v44h16v-22h18v26h12v-17h20v40H0Z"/>
+    <path fill="#603998" d="M0 173V87h25v52h12v-17h25v27h23v-42h18v52h54v-14h11v-12h18v22h18v-26h13v-8h8v8h11v27h34v-17h39v-19h20v30h10v-21h19v41h28v19H0Z"/>
+    <path fill="url(#gateWindows)" opacity=".64" d="M0 92h22v52H0zm42 36h16v24H42zm46-15h12v36H88zm124 21h20v25h-20zm102-8h11v23h-11z"/>
+    <g stroke="#dcc6ff" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M108 184 135 55l28 129M113 161l38-29-27-21 17-14-10-9m24 73-36-29 28-21-18-14 10-9M135 55V23M114 151h41M121 117h27M125 96h20"/>
+      <path d="M128 59h14v13h-14zM125 78h20" stroke-width="4"/>
+      <path stroke="#ffcf80" stroke-linecap="round" stroke-width="3" d="M123 23q-13 12 0 24m24-24q13 12 0 24M115 15q-21 20 0 40m40-40q21 20 0 40"/>
+    </g>
+    <circle cx="135" cy="35" r="5" fill="#ffe593"/>
+    <path fill="#422275" d="M0 187v-40h25v11h20v-26h19v27h12v-8h18v18h17v-9h26v8h44v-9h23v13h68v16z"/>
+    <path fill="url(#gateWater)" d="M0 184h420v94H0z"/>
+    <path stroke="#ffca8d" stroke-width="2.6" stroke-linecap="round" opacity=".8" d="M179 192h62m-51 7h35m-23 7h30m-39 8h17m-12 8h31m-19 9h9"/>
+    <g stroke="#e9c6ff" stroke-width="2" opacity=".85"><path d="M177 167q55-12 101-87 25 62 116 87M197 167l81-87-48 87m26 0 22-87 22 87m21 0-43-87 76 87"/></g>
+    <path fill="#361961" d="M155 164h265v8H155zm114 8h18v24h-18zm92 0h11v19h-11z"/>
+    <path d="M273 189l5-110 6 110M152 164h268" stroke="#ffdda7" stroke-width="3"/>
+    <path stroke="#cfafff" stroke-width="2.5" opacity=".55" d="M0 198h119m-67 11h56m-8 11h63m-43 13h32m88-20h89m-29-10h120m-140 31h119m-349 8h51"/>
+    <path fill="#30155d" d="M0 185q45-14 93 10t106 58q38 15 92 0t129-30v55H0Z"/>
+    <path d="M0 224q82-6 153 38t267-7v23H0z" fill="#221046"/>
+  </svg>`;
     if (c && c.reg && mode === 'register') body = `<div class="lg-note">بعد التسجيل، ادخل برقم العضوية وآخر ٤ أرقام من الرقم القومي.</div>
       <form id="rf" data-nodraft novalidate>
         <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
@@ -705,10 +728,10 @@ function loginView() {
           <button type="button" class="pw-eye" id="lfEye" aria-pressed="false" aria-label="إظهار" title="إظهار / إخفاء">${LG_FI.eye}</button></div>${isAdm ? '<small class="lg-caps" id="lfCaps" hidden>⇪ زر الأحرف الكبيرة (Caps Lock) مفعّل</small>' : ''}</label>
         ${!employee ? '' : `<label class="f"><span>رقم الموبايل المسجّل</span>${lgField('mob', `<input class="input" name="mobile" id="lfMob" type="tel" ${NUM_ATTR} maxlength="11" data-num dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" enterkeyhint="go">`)}</label>`}
         ${isAdm || t === 'emp' || t === 'retiree' ? `<label class="f" id="lfOtpBox" hidden><span>🔐 رمز التحقق (6 أرقام من تطبيق المصادقة)</span><input class="input" name="otp" id="lfOtp" ${NUM_ATTR} data-num autocomplete="one-time-code" maxlength="6" dir="ltr" placeholder="123456"></label>` : ''}
-        <label class="lf-rem"><input type="checkbox" name="remember"> تذكّرني على جهازي الشخصي</label>
+        <label class="lf-rem"><input type="checkbox" name="remember"> تذكّرني على هذا الجهاز</label>
         <small id="rememberNote" hidden>ستبقى الجلسة على هذا الجهاز.${employee ? ' سنحفظ الاسم المختصر والرقم الوظيفي والموبايل.' : ''}</small>
         <div id="lerr" aria-live="polite"></div><button class="primary" type="submit" id="lfBtn">${t==="emp"?"دخول الأعضاء":isAdm?"دخول الإدارة":"دخول"} ${icon("go")}</button></form>
-      ${t === 'emp' ? '<div class="lf-help"><button type="button" class="help" id="actvBtn">' + LG_FI.key + ' تعذّر الدخول؟ اطلب تفعيل حسابك</button></div>' : ''}`;
+      ${t === 'emp' ? '<div class="lf-help"><button type="button" class="help" id="actvBtn">' + LG_FI.key + ' تعذّر الدخول؟ <strong>اطلب تفعيل حسابك</strong></button></div>' : ''}`;
 
   const other = line('retiree','id','المعاشات','المحالون للمعاش والمستقيلون','amber') +
     line('outsource','hall','التعهيد','العاملون بشركات التعهيد','blue') +
@@ -716,7 +739,7 @@ function loginView() {
   const choices = t === 'retiree' ? '<button type="button" data-lgm="login">الرقم الوظيفي</button><button type="button" data-lgm="number">رقم العضوية</button>' :
     '<button type="button" data-lgm="login">دخول</button>';
   const sub = t !== 'emp';
-  const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'استخدم رقمك الوظيفي مباشرة دون تسجيل جديد.' :
+  const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'ادخل برقمك الوظيفي دون إنشاء حساب جديد.' :
     t === 'guest' ? 'لغير أعضاء النقابة فقط لحضور الفعاليات' : c.s;
   return `<div class="nk-gate"><header><nav><div class="logo"><img alt="" src="img/logo-union.png">نقابتي</div>
     <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}${isAdm?'دخول الأعضاء':'دخول الإدارة'}</button>
@@ -726,7 +749,7 @@ function loginView() {
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
     ${body}`}${lastLogoutNote()}</article>
-    ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b><small>دخول وخدمات الفئات الأخرى</small></span>'+icon('left'),'other')}
+    ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b><small>اختر فئتك للدخول أو التسجيل</small></span>'+icon('left'),'other')}
     </div>
     <footer class="gate-byline"><span>إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer>
     </main>
@@ -793,7 +816,7 @@ function bindLogin() {
   app.querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { lgPush(); S.lgTab = b.dataset.lg === 'pick' ? 'emp' : b.dataset.lg; S.lgMode = 'login'; render(); });
   app.querySelectorAll('[data-lgm]').forEach(b => b.onclick = () => { lgPush(); S.lgMode = b.dataset.lgm; render(); });
   const t = S.lgTab === 'quick' ? 'emp' : S.lgTab === 'pick' ? 'emp' : S.lgTab || 'emp', sec = $('#lfSec'), idIn = $('#lfId');
-  if ((idIn || qs) && matchMedia('(pointer:fine)').matches) setTimeout(() => (idIn || qs).focus({preventScroll:true}), 50);
+  if ((idIn || qs) && matchMedia('(pointer:fine) and (min-width:900px)').matches) setTimeout(() => (idIn || qs).focus({preventScroll:true}), 50);
   const caps = $('#lfCaps'); if (caps && sec) ['keydown', 'keyup'].forEach(ev => sec.addEventListener(ev, e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); }));
   const eye = $('#lfEye'); if (eye) eye.onclick = () => { const masked = sec.classList.contains('pin-mask') && PIN_TXT ? !sec.classList.contains('show') : sec.type === 'password';
     if (sec.classList.contains('pin-mask') && PIN_TXT) sec.classList.toggle('show', masked); else sec.type = masked ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(masked)); eye.setAttribute('aria-label', masked ? 'إخفاء' : 'إظهار'); eye.innerHTML = masked ? LG_FI.eyeOff : LG_FI.eye; sec.focus(); };
@@ -817,7 +840,7 @@ function bindLogin() {
   if (ab) ab.onclick = () => openModal(`<h3>🔑 طلب تفعيل حساب عضو (تحديث الرقم القومي والموبايل)</h3>
     <p class="muted" style="font-size:13px">إذا لم يكن رقمك القومي مسجّلاً بقاعدة بيانات اللجنة بعد، أرسل بياناتك ليتم التحقق وتفعيل دخولك للبوابة:</p>
     <form id="actvf" data-nodraft>
-      <label class="f"><span>الرقم الوظيفي</span><input class="input" name="job_id" inputmode="numeric" required placeholder="مثال: 97117"></label>
+      <label class="f"><span>الرقم الوظيفي</span><input class="input" name="job_id" inputmode="numeric" required placeholder="مثال 97117"></label>
       <small>تُستخدم هذه البيانات لمراجعة عضويتك والتواصل معك بشأن التفعيل.</small><label class="f"><span>الرقم القومي كاملاً (14 رقماً)</span><input class="input" name="national_id" inputmode="numeric" minlength="14" maxlength="14" required placeholder="14 رقماً"></label>
       <label class="f"><span>رقم الموبايل للتواصل</span><input class="input" name="phone" inputmode="tel" required placeholder="01xxxxxxxxx"></label>
       <div id="ferr"></div>

@@ -1462,6 +1462,8 @@
 :where(:root[data-theme=dark]) .nk-gate .blue{background:#1b2634;color:#9dbfe6}
 :where(:root[data-theme=dark]) .nk-gate .line+.line{border-top:1px solid #372b4c}
 :where(:root[data-theme=dark]) .nk-gate .error{color:#e596a4}
+:where(:root[data-theme=dark]) #app>.nk-gate{background:radial-gradient(ellipse at 8% 45%,#281e3b,transparent 57%),#17172d}
+:where(:root[data-theme=dark]) .nk-gate .gate-theme:before{background:linear-gradient(90deg,#5b4e2f 50%,transparent 50%)}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
