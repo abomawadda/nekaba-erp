@@ -70,9 +70,11 @@
     const H = M.home; if (!H) return '';
     const mates = H.mates || [], feed = H.feed || [];
     if (!mates.length && !feed.length) return '';
-    return `<section class="oc-home"><div class="oc-home-hd"><h3>🎈 المناسبات والتهاني</h3><a href="#/occasions">عرض الكل ‹</a></div>
+    // مطوية افتراضياً: العنوان وعدد المناسبات فقط، وتُفتح باللمس (وتبقى مفتوحة طوال الجلسة)
+    const cnt = mates.length + feed.length;
+    return `<details class="oc-home oc-fold"${M.homeOpen ? ' open' : ''}><summary class="oc-home-hd"><h3>🎈 المناسبات والتهاني <span class="oc-cnt">${num(cnt)}</span></h3><span class="oc-tg">${mates.length ? `${num(mates.length)} اليوم` : 'عرض'}</span></summary>
       ${mates.length ? `<div class="oc-sub">مناسبات الزملاء اليوم <span>${num(mates.length)}</span></div><div class="oc-mates wrap oc-home-list">${mates.slice(0, 6).map(mateCard).join('')}</div>${mates.length > 6 ? `<a class="oc-more" href="#/occasions">و${num(mates.length - 6)} زملاء آخرون — عرض الكل ‹</a>` : ''}` : ''}
-      ${feed.length ? `${mates.length ? '<div class="oc-sub">آخر المناسبات</div>' : ''}${feed.slice(0, 2).map(e => feedItem(e)).join('')}` : ''}</section>`;
+      ${feed.length ? `${mates.length ? '<div class="oc-sub">آخر المناسبات</div>' : ''}${feed.slice(0, 2).map(e => feedItem(e)).join('')}` : ''}<a class="oc-more" href="#/occasions">كل المناسبات والتهاني ‹</a></details>`;
   }
 
   // ── صفحة المناسبات ──
@@ -261,6 +263,7 @@
     on('[data-evst]', async b => { const [st, id] = b.dataset.evst.split('|'); if (st === 'delete' && !confirm('حذف المناسبة؟')) return;
       const r = await n.call('SOC_STATUS', { id: +id, status: st }); if (!r.success) return n.toast(r.message, true); M.at = 0; n.rerender(); });
     on('[data-modtab]', () => openMod());
+    root.querySelectorAll('details.oc-fold').forEach(d => d.addEventListener('toggle', () => { M.homeOpen = d.open; }));
     root.querySelectorAll('[data-hide]').forEach(c => c.onchange = async () => { await n.call('SOC_HIDE', { hide: c.checked }); n.toast(c.checked ? 'لن تظهر مناسباتك للزملاء' : 'ستظهر مناسباتك للزملاء'); M.at = 0; });
   }
   window.SOC = { loadHome, homeHTML, pinnedHTML, popup, route, bind, cards: { certHTML, bdayHTML, obitHTML, joyHTML, bdayCard, annivCard } };
