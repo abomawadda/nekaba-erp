@@ -1388,9 +1388,10 @@ async function promoCardPNG() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
 }
-// ── الرئيسية v2.11: هيدر مختصر + «مستنيك» + أرقامي + وصول سريع 4×2 + جديد النقابة + طلباتي ──
-const HOME_QUICK = [['🏛️', 'المجلس', '#/council', 'تعرّف على مجلس الإدارة وراسله'], ['🎁', 'الرعاية الاجتماعية', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'], ['📱', 'حجز الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'],
-  ['🩺', 'الرعاية الطبية', '#/medical', 'الدليل وبطاقتك الطبية'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📋', 'طلباتي', '#/myrequests', 'متابعة كل طلباتك'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
+// ── الرئيسية v3: هيدر + «مستنيك» (كل ما ينتظر إجراءك في مكان واحد) + أدواتك + الخدمات + تبويبات (الأخبار/الشكاوى/المحفظة) + طلباتي الجارية + المناسبات ──
+// الخدمات بلا تكرار مع الشريط السفلي («طلباتي» هناك وفي متابعة الطلبات)
+const HOME_QUICK = [['🏛️', 'المجلس', '#/council', 'تعرّف على مجلس الإدارة وراسله'], ['🎁', 'الرعاية الاجتماعية', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🩺', 'الرعاية الطبية', '#/medical', 'الدليل وبطاقتك الطبية'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'],
+  ['🏖️', 'المصايف', '#/summer', 'قدّم وتابع الفوج'], ['📱', 'حجز الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
 const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
 const hmN = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
 const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
@@ -1408,12 +1409,15 @@ const hmWItem = w => { const in_ = `<i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3
   return w[5] ? `<button type="button" class="hm-w ${w[0]}" data-act="${w[5]}">${in_}</button>` : `<a class="hm-w ${w[0]}" href="${esc(w[4])}">${in_}</a>`; };
 const hmGreet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مساء الخير'; };
 function hmWaiting(pr, open) {
-  const L = [], c = pr.completeness || {}, of = S.homeDvb || [];
+  const L = [], c = pr.completeness || {}, of = S.homeDvb || [], bv = S.homeBv, rt = S.homeRet, pm = S.promo || {};
+  if (bv && +bv.pending > 0) L.push(['r', '🗳️', `تصويت المجلس: ${hmN(bv.pending)} بند مستني صوتك`, 'صوّت قبل ما التصويت يقفل', '#/boardvote']);
   of.forEach(f => (f.mine || []).forEach(m => { if (m.status === 'جاهز للاستلام') L.push(['b', '📦', 'جهازك جاهز للاستلام', dvbName(m.item), '#/mytrips']); }));
   const unread = +(S.ntf || {}).unread || 0; if (unread) L.push(['v', '🔔', `${hmN(unread)} ${unread === 1 ? 'إشعار جديد' : 'إشعارات جديدة'}`, 'اضغط للعرض', '#/notifications']);
   (S.homePolls || []).filter(p => p.isOpen && !(p.myVote || []).length).slice(0, 1).forEach(p => L.push(['g', '🗳️', 'استطلاع مفتوح', p.title, '#/polls']));
   of.filter(f => f.status === 'مفتوح للحجز').slice(0, 1).forEach(f => L.push(['y', '🛍️', 'حجز الأجهزة مفتوح', f.title, '#/devices']));
   open.slice(0, 1).forEach(x => L.push(['v', x.icon || '📄', x.module || x.title || 'طلبك', `المرحلة: ${x.status || (x.stages || [])[+x.idx] || ''}`, x.mylink || '#/myrequests']));
+  if (rt && rt.window && rt.state !== 'معاش' && +rt.days > 0) L.push(['y', '🎖️', `خدمات المعاش — فاضل ${retLeft(rt.days)}`, `معاشك يوم ${retD(rt.ret_date)} · جهّز مستنداتك`, '#/myretire']);
+  if (!pm.won && pm.me) L.push(['g', '📈', `مستوفٍ لدرجة «${pm.me.next}»`, 'في انتظار صدور قرار حركة الترقيات', '#/mypromo']);
   if (c.percent < 100) L.push(['r', '🪪', `أكمل ملفك (${hmN(c.percent)}%)`, (c.missing || []).slice(0, 2).join('، '), '#/profile']);
   // تفعيل الإشعارات والتثبيت على الهاتف: يظهران في «مستنيك» حتى يتمّا على هذا الجهاز
   const ps = S.pushSt;
@@ -1423,42 +1427,54 @@ function hmWaiting(pr, open) {
   if (!installed()) L.push(['g', '📲', 'ثبّت التطبيق على هاتفك', 'يفتح من أيقونة على الشاشة زي أي تطبيق', '', 'install']);
   return L;
 }
+// «أدواتك»: اختصارات الأدوار (عضو مجلس / مشرف رحلة / مسئول قسم) في شريط واحد بدل بطاقات متكدسة
+function hmTools() {
+  const T = [];
+  if (isBoardToday()) T.push(['#/myboard', '🏛️', 'مجلس الإدارة', 'اجتماعاتك وقراراتك']);
+  if (S.me.profile && S.me.profile.boardRoleToday) T.push(['#/boardreport', '📊', 'التقرير الشهري', 'للمجلس']);
+  (S.homeSup || []).forEach(t => T.push([`#/checkin/${t.id}`, '📷', 'تفقد الحضور', `${t.title} · ${numAr(t.present)}/${numAr(t.people)}`]));
+  const tasks = ((S.ntf || {}).tasks || []).reduce((a, t) => a + +t.count, 0);
+  sectionPages().forEach(n => T.push([n[0], n[1], n[2], n[0] === '#/inbox' && tasks ? `${numAr(tasks)} مهمة تنتظرك` : 'إدارة القسم']));
+  if (!T.length) return '';
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>أدواتك</h3>${sectionPages().length ? `<small class="muted">${esc(secTitle())}</small>` : ''}</div>
+    <div class="hm-tools">${T.map(t => `<a href="${esc(t[0])}"><i>${t[1]}</i><span><b>${esc(t[2])}</b><small>${esc(t[3])}</small></span></a>`).join('')}</div></div>`;
+}
+// التبويبات: أخبار النقابة · الشكاوى والمقترحات · محفظة مزاياي
+function hmTabs(ms) {
+  const tab = S.hmTab || 'news', news = (S.homeNews || []).slice(0, 3), ben = +ms.ben || 0;
+  const B = [['news', '📰', 'أخبار النقابة'], ['tk', '💬', 'الشكاوى والمقترحات'], ['wal', '👛', 'محفظة مزاياي']];
+  const body = tab === 'news'
+    ? (S.newsAt == null && !news.length ? '<div class="skel-card"></div>' : news.length ? `<div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div><a class="hm-tlink" href="#/news">كل الأخبار ‹</a>`
+      : '<div class="hm-tempty"><span>📰</span><b>لا توجد أخبار جديدة</b><small>قرارات النقابة ومواعيدها تظهر هنا أول بأول</small></div>')
+    : tab === 'tk'
+    ? `<div class="hm-tk"><p>صوتك مسموع: اكتب شكواك أو اقتراحك للجنة النقابية، وتابع الرد خطوة بخطوة ويصلك إشعار عند الرد.</p>
+        <div class="hm-tk-b"><a class="btn" href="#/tickets">✍️ شكوى أو اقتراح جديد</a><a class="btn sec" href="#/tickets">📂 متابعة رسائلي</a></div></div>`
+    : `<div class="hm-wal"><div class="hm-wal-n"><small>قدّمت لك النقابة</small><b>${Number(ben).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><em>جنيه</em></div>
+        <div class="hm-tk-b"><a class="btn" href="#/wallet">👛 تفاصيل المحفظة</a><button type="button" class="btn sec" data-act="prtMemberBen">🧾 كشف المزايا</button></div></div>`;
+  return `<div class="m-sec hm-tabs-c"><div class="hm-tbar" role="tablist">${B.map(b => `<button type="button" role="tab" aria-selected="${tab === b[0]}" class="${tab === b[0] ? 'on' : ''}" data-hmtab="${b[0]}"><i>${b[1]}</i>${b[2]}</button>`).join('')}</div>
+    <div class="hm-tbody">${body}</div></div>`;
+}
+const hmDate = () => { try { return new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (_) { return ''; } };
 function homeView() {
   const pr = S.me.profile, p = pr.person;
   const ms = S.mySum || { ben: 0, fam: (pr.family || []).length };
   const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
-  const pm = S.promo || {}, promoBox = pm.won ? promoCongratsCard(p, pm)
-    : pm.me ? `<div class="promo-box">⏳ <div><b>أنت مستوفٍ للمدة البينية لدرجة «${esc(pm.me.next)}»</b><small>${esc(pm.round.title)} — في انتظار صدور قرار الحركة (الترقية بالأقدمية والاختيار وفق اللائحة)</small></div></div>` : '';
+  const pm = S.promo || {};
   const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr, open);
-  const news = (S.homeNews || []).slice(0, 3);
   return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="hm-hd">
       <a class="hm-av" href="#/profile">${photoImg(p)}</a>
-      <div class="hm-who"><small>${hmGreet()} 👋</small><b title="${esc(p.full_name)}">${esc(hmName(p.full_name))}</b>
+      <div class="hm-who"><small>${hmGreet()} 👋<span class="hm-date">${esc(hmDate())}</span></small><b title="${esc(p.full_name)}">${esc(hmName(p.full_name))}</b>
         <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div></div>
       <div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div></div>
-    <div class="hm-stats"><a href="#/wallet"><b>${Number(+ms.ben || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })}</b><small>مزاياك</small></a><a href="#/myrequests"><b>${hmN(open.length)}</b><small>طلبات جارية</small></a><a href="#/family"><b>${hmN(ms.fam)}</b><small>أفراد الأسرة</small></a></div>
+    ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
-    ${promoBox}${myBoardHomeCard()}${bvHomeCard()}${retHomeCard()}${supHomeCard()}${officerHomeCard()}
-    <div class="m-sec"><div class="m-sec-hd"><h3>الوصول السريع</h3><a href="#/services">🧩 كل الخدمات ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div>
-      <div class="hm-tabs"><a href="#/news"><i>📰</i><span><b>أخبار النقابة</b><small>${news.length ? `آخر خبر ${ymd(new Date(news[0].published_at))}` : 'القرارات والمواعيد والإعلانات'}</small></span></a>
-        <a href="#/tickets"><i>💬</i><span><b>الشكاوى والمقترحات</b><small>تواصل مع اللجنة النقابية</small></span></a>
-        <a href="#/wallet"><i>👛</i><span><b>محفظة مزاياي</b><small>${ms.ben ? `${Number(+ms.ben).toLocaleString('ar-EG', { maximumFractionDigits: 2, useGrouping: false })} جنيه قدّمتها لك النقابة` : 'كل ما قدّمته لك النقابة'}</small></span></a></div></div>
-    <div class="m-cols"><div class="m-col">
-    <div class="m-sec"><div class="m-sec-hd"><h3>📰 أخبار النقابة</h3><a href="#/news">الكل</a></div>${S.newsAt == null && !news.length ? '<div class="skel-card"></div>' : news.length ? `<div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div>` : '<div class="m-empty"><span>📰</span><b>لا توجد أخبار جديدة</b><small>أخبار وقرارات النقابة تظهر هنا أول بأول</small></div>'}</div>
-    </div><div class="m-col">
-    <div class="m-sec"><div class="m-sec-hd"><h3>متابعة طلباتي</h3><a href="#/myrequests">الكل</a></div>
-      ${S.homeTrack == null ? '<div class="skel-card"></div>' : open.length ? open.slice(0, 3).map(trackItem).join('') : '<div class="m-empty"><span>✅</span><b>لا توجد طلبات جارية</b><small>أي منحة أو حجز تقدّمه يظهر هنا</small></div>'}</div>
-    </div></div>
+    ${hmTools()}
+    <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات</h3><a href="#/services">الكل ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
+    ${hmTabs(ms)}
+    ${open.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>طلباتك الجارية <span class="hm-cnt">${hmN(open.length)}</span></h3><a href="#/myrequests">الكل ‹</a></div>${open.slice(0, 2).map(trackItem).join('')}</div>` : ''}
     ${window.SOC ? window.SOC.homeHTML() : ''}`;
-}
-// بطاقة «قسمي» للمسئول المختص في رئيسية تطبيق العضو: صفحات قسمه + عدد المهام المعلّقة
-function officerHomeCard() {
-  const sec = sectionPages(); if (!sec.length) return '';
-  const tasks = ((S.ntf || {}).tasks || []).reduce((a, t) => a + +t.count, 0);
-  return `<div class="m-sec"><div class="m-sec-hd"><h3>🛠️ ${esc(secTitle())}</h3>${tasks ? `<a href="#/inbox">${numAr(tasks)} مهمة تنتظرك</a>` : ''}</div>
-    ${sec.filter(n => n[0] !== '#/inbox').map(n => `<a class="m-note" href="${n[0]}"><span>${n[1]}</span><div><b>${esc(n[2])}</b><small>لوحة إدارة القسم المسند إليك</small></div><i>‹</i></a>`).join('')}</div>`;
 }
 // صفحة «الترقيات» للعضو: درجته الحالية + موقفه من الحركة المعلنة (لا يظهر إلا ما يخصه)
 function myPromoView() {
@@ -3637,12 +3653,6 @@ function supCheckinCard(a) {
   if (!a || ['ملغى', 'مسودة'].includes(a.status) || !(attIsSup(a) || (isStaff() && can('activities.manage')))) return '';
   return `<a class="card att-cta" href="#/checkin/${a.id}"><span>📷</span><div><b>تسجيل حضور الرحلة</b><small>${attIsSup(a) ? 'أنت مشرف الرحلة دي — ' : ''}امسح بطاقة كل عضو عند الركوب</small></div><i>‹</i></a>`;
 }
-// بطاقة رئيسية العضو: الرحلات التي يشرف عليها (من اليوم −3 أيام فما بعد)
-function supHomeCard() {
-  const L = S.homeSup || []; if (!L.length) return '';
-  return `<div class="m-sec"><div class="m-sec-hd"><h3>🧑‍✈️ رحلات بتشرف عليها</h3></div>
-    ${L.map(t => `<a class="m-note att-note" href="#/checkin/${t.id}"><span>📷</span><div><b>${esc(t.title)}</b><small>${attD(t.start_date)} · حضر ${numAr(t.present)} من ${numAr(t.people)}${t.rollClosedAt ? ' · التفقد مقفول' : ''}</small></div><i>‹</i></a>`).join('')}</div>`;
-}
 
 function checkinView() {
   const r = S.att || {}, a = r.activity || {}, sm = r.summary || {}, F = S.attF || 'all', q = (S.attQ || '').trim();
@@ -3858,11 +3868,6 @@ function bindPolls() {
 // ───────── خدمات المعاش (migration 197): العضو قبل معاشه بـ 6 شهور يعرف موعده والمستندات المطلوبة ومزاياه بعد المعاش،
 const retD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
 const retLeft = d => { d = +d || 0; if (d <= 0) return 'النهارده'; if (d < 45) return `${numAr(d)} يوم`; const m = Math.round(d / 30.4); return `${numAr(m)} ${m <= 10 ? 'شهور' : 'شهر'} تقريباً`; };
-// كارت الرئيسية: يظهر للعضو النشط داخل فترة الـ 6 شهور فقط
-function retHomeCard() {
-  const r = S.homeRet; if (!r || !r.window || r.state === 'معاش' || !(+r.days > 0)) return '';
-  return `<div class="m-sec"><a class="m-note ret-note" href="#/myretire"><span>🎖️</span><div><b>خدمات المعاش — فاضل ${retLeft(r.days)}</b><small>معاشك يوم ${retD(r.ret_date)} · جهّز مستنداتك واعرف مزاياك بعد المعاش</small></div><i>‹</i></a></div>`;
-}
 function myRetireView() {
   const r = S.myRet || {}, done = r.docs_done || [], retired = r.state === 'معاش';
   const docs = (r.docs || []).map((d, i) => `<li class="${done.includes(i) ? 'ret-ok' : ''}"><i>${done.includes(i) ? '✓' : '○'}</i><span>${esc(d)}${done.includes(i) ? ' <small>اتسلّم</small>' : ''}</span></li>`).join('');
@@ -3884,10 +3889,6 @@ const BV_RES = { 'معتمد': 'ok', 'مرفوض': 'bad', 'مؤجل': 'warn' };
 const BV_CH = [['موافق', '✅', 'ok'], ['غير موافق', '❌', 'bad'], ['ممتنع', '⏸️', '']];
 const bvDT = s => { if (!s) return '—'; const d = new Date(s); return `${ymd(d)} ${hm12(d)}`; };
 const bvD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
-function bvHomeCard() {
-  const r = S.homeBv; if (!r || !(+r.pending > 0)) return '';
-  return `<div class="m-sec"><a class="m-note bv-note" href="#/boardvote"><span>🗳️</span><div><b>تصويت المجلس: ${numAr(r.pending)} بند مستني صوتك</b><small>صوّت من الموبايل قبل ما التصويت يقفل</small></div><i>‹</i></a></div>`;
-}
 function bvListView() {
   const r = S.bvHome || {}, L = r.meetings || [];
   return `<div class="card"><h2>🗳️ التصويت الإلكتروني للمجلس</h2>
@@ -4113,10 +4114,6 @@ function mbStats(r) {
 const mbNext = r => (r.meetings || []).filter(m => m.status === 'مجدول' && String(m.date) >= mbToday()).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
 const mbLate = r => (r.meetings || []).filter(m => m.status === 'مجدول' && String(m.date) < mbToday());
 
-function myBoardHomeCard() {
-  if (!isBoardToday()) return '';
-  return `<div class="m-sec"><a class="m-note mb-note" href="#/myboard"><span>🏛️</span><div><b>مجلس الإدارة</b><small>اجتماعاتك وقراراتك وحضورك ومستحقاتك</small></div><i>‹</i></a></div>`;
-}
 
 function myBoardView(tab) {
   const r = S.myBoard || {}, seat = r.seat || {}, t = r.term || {}, st = mbStats(r), nx = mbNext(r);
@@ -4952,6 +4949,7 @@ function bindPage(gridOnly) {
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
     if (el && S.mpScrolled !== location.hash) { S.mpScrolled = location.hash; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } else if (!m) S.mpScrolled = null; }
+  app.querySelectorAll('[data-hmtab]').forEach(b => b.onclick = () => { S.hmTab = b.dataset.hmtab; softRender(); });
   app.querySelectorAll('[data-act=hmAll]').forEach(b => b.onclick = () => { S.hmAll = !S.hmAll; softRender(); });
   if (!gridOnly) bindGrids();
    

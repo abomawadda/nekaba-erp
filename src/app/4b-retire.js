@@ -1,11 +1,6 @@
 // ───────── خدمات المعاش (migration 197): العضو قبل معاشه بـ 6 شهور يعرف موعده والمستندات المطلوبة ومزاياه بعد المعاش،
 const retD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
 const retLeft = d => { d = +d || 0; if (d <= 0) return 'النهارده'; if (d < 45) return `${numAr(d)} يوم`; const m = Math.round(d / 30.4); return `${numAr(m)} ${m <= 10 ? 'شهور' : 'شهر'} تقريباً`; };
-// كارت الرئيسية: يظهر للعضو النشط داخل فترة الـ 6 شهور فقط
-function retHomeCard() {
-  const r = S.homeRet; if (!r || !r.window || r.state === 'معاش' || !(+r.days > 0)) return '';
-  return `<div class="m-sec"><a class="m-note ret-note" href="#/myretire"><span>🎖️</span><div><b>خدمات المعاش — فاضل ${retLeft(r.days)}</b><small>معاشك يوم ${retD(r.ret_date)} · جهّز مستنداتك واعرف مزاياك بعد المعاش</small></div><i>‹</i></a></div>`;
-}
 function myRetireView() {
   const r = S.myRet || {}, done = r.docs_done || [], retired = r.state === 'معاش';
   const docs = (r.docs || []).map((d, i) => `<li class="${done.includes(i) ? 'ret-ok' : ''}"><i>${done.includes(i) ? '✓' : '○'}</i><span>${esc(d)}${done.includes(i) ? ' <small>اتسلّم</small>' : ''}</span></li>`).join('');

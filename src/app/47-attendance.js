@@ -9,12 +9,6 @@ function supCheckinCard(a) {
   if (!a || ['ملغى', 'مسودة'].includes(a.status) || !(attIsSup(a) || (isStaff() && can('activities.manage')))) return '';
   return `<a class="card att-cta" href="#/checkin/${a.id}"><span>📷</span><div><b>تسجيل حضور الرحلة</b><small>${attIsSup(a) ? 'أنت مشرف الرحلة دي — ' : ''}امسح بطاقة كل عضو عند الركوب</small></div><i>‹</i></a>`;
 }
-// بطاقة رئيسية العضو: الرحلات التي يشرف عليها (من اليوم −3 أيام فما بعد)
-function supHomeCard() {
-  const L = S.homeSup || []; if (!L.length) return '';
-  return `<div class="m-sec"><div class="m-sec-hd"><h3>🧑‍✈️ رحلات بتشرف عليها</h3></div>
-    ${L.map(t => `<a class="m-note att-note" href="#/checkin/${t.id}"><span>📷</span><div><b>${esc(t.title)}</b><small>${attD(t.start_date)} · حضر ${numAr(t.present)} من ${numAr(t.people)}${t.rollClosedAt ? ' · التفقد مقفول' : ''}</small></div><i>‹</i></a>`).join('')}</div>`;
-}
 
 function checkinView() {
   const r = S.att || {}, a = r.activity || {}, sm = r.summary || {}, F = S.attF || 'all', q = (S.attQ || '').trim();

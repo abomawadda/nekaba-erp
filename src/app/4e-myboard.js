@@ -19,10 +19,6 @@ function mbStats(r) {
 const mbNext = r => (r.meetings || []).filter(m => m.status === 'مجدول' && String(m.date) >= mbToday()).sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
 const mbLate = r => (r.meetings || []).filter(m => m.status === 'مجدول' && String(m.date) < mbToday());
 
-function myBoardHomeCard() {
-  if (!isBoardToday()) return '';
-  return `<div class="m-sec"><a class="m-note mb-note" href="#/myboard"><span>🏛️</span><div><b>مجلس الإدارة</b><small>اجتماعاتك وقراراتك وحضورك ومستحقاتك</small></div><i>‹</i></a></div>`;
-}
 
 function myBoardView(tab) {
   const r = S.myBoard || {}, seat = r.seat || {}, t = r.term || {}, st = mbStats(r), nx = mbNext(r);

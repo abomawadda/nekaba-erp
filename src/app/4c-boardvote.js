@@ -4,10 +4,6 @@ const BV_RES = { 'معتمد': 'ok', 'مرفوض': 'bad', 'مؤجل': 'warn' };
 const BV_CH = [['موافق', '✅', 'ok'], ['غير موافق', '❌', 'bad'], ['ممتنع', '⏸️', '']];
 const bvDT = s => { if (!s) return '—'; const d = new Date(s); return `${ymd(d)} ${hm12(d)}`; };
 const bvD = s => s ? String(s).slice(0, 10).replace(/-/g, '/') : '—';
-function bvHomeCard() {
-  const r = S.homeBv; if (!r || !(+r.pending > 0)) return '';
-  return `<div class="m-sec"><a class="m-note bv-note" href="#/boardvote"><span>🗳️</span><div><b>تصويت المجلس: ${numAr(r.pending)} بند مستني صوتك</b><small>صوّت من الموبايل قبل ما التصويت يقفل</small></div><i>‹</i></a></div>`;
-}
 function bvListView() {
   const r = S.bvHome || {}, L = r.meetings || [];
   return `<div class="card"><h2>🗳️ التصويت الإلكتروني للمجلس</h2>
