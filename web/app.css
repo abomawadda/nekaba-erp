@@ -2038,7 +2038,6 @@ img.ph{width:100%;height:100%;object-fit:cover;display:block;border-radius:inher
 .login #rf>label:has([name=nationalId]),.login #rf>label:has([name=mobile]){grid-column:auto}
 .login label.f>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:760px){
-  .login #lf>label:has(#lfSec),.login #lf>label:has(#lfMob){grid-column:auto}
   .lg-mob img{display:none}
   .lg-note{font-size:12px}
 }
