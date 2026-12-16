@@ -24,7 +24,7 @@ function trackItem(x) {
 // ── الترقيات: المستوفون للمدة البينية (في الانتظار) + المعتمدون للدرجات (بعد الاعتماد) + تصدير PDF / PNG (مقسّمة لصفحات) / XLSX ──
 // ── بطاقة تهنئة العضو عند اعتماد ترقيته (تظهر في الرئيسية + حفظها صورة للمشاركة) ──
 function promoCongratsCard(p, pm) {
-  const w = pm.won, name = (p.full_name || '').split(' ').slice(0, 3).join(' ');
+  const w = pm.won, name = nameTokens(p.full_name).join(' ');
   const meta = [w.eff ? `<span><i>سريان الدرجة</i><b>${dt(w.eff)}</b></span>` : '',
     w.dec_no ? `<span><i>الأمر الإداري</i><b>رقم ${esc(w.dec_no)}</b></span>` : '',
     w.dec_date ? `<span><i>تاريخ الأمر</i><b>${dt(w.dec_date)}</b></span>` : ''].join('');
@@ -32,7 +32,7 @@ function promoCongratsCard(p, pm) {
     <div class="pcg-conf" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
     <div class="pcg-top"><img src="img/logo-union.png" alt=""><small>${esc(C.ORG_NAME)}</small></div>
     <div class="pcg-k">ألف مبروك</div>
-    <h3 class="pcg-name">${esc(name)}</h3>
+    <h3 class="pcg-name${name.length > 24 ? ' long' : ''}">${esc(name)}</h3>
     <p class="pcg-msg">تتقدّم النقابة بخالص التهنئة بمناسبة صدور قرار ترقيتك إلى</p>
     <div class="pcg-grade"><span>الدرجة</span>${esc(w.to)}</div>
     ${meta ? `<div class="pcg-meta">${meta}</div>` : ''}
@@ -43,7 +43,7 @@ function promoCongratsCard(p, pm) {
 }
 async function promoCardPNG() {
   const pm = S.promo || {}, w = pm.won; if (!w) return;
-  const p = S.me.profile.person, name = (p.full_name || '').split(' ').slice(0, 3).join(' ');
+  const p = S.me.profile.person, name = nameTokens(p.full_name).join(' ');
   try { await Promise.all(['700 60px "Readex Pro"', '600 30px "IBM Plex Sans Arabic"'].map(f => document.fonts.load(f))); await document.fonts.ready; } catch (e) {}
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'); c.direction = 'rtl'; c.textAlign = 'center';
@@ -57,7 +57,7 @@ async function promoCardPNG() {
   const T = (t, y, font, col) => { c.font = font; c.fillStyle = col; c.fillText(t, W / 2, y); };
   T(C.ORG_NAME, 330, '500 34px "IBM Plex Sans Arabic", Cairo', '#e9dcff');
   T('ألف مبروك', 470, '700 104px "Readex Pro", Cairo', '#f9b224');
-  T(name, 590, '700 64px "Readex Pro", Cairo', '#fff');
+  { let fs = 64; c.font = `700 ${fs}px "Readex Pro", Cairo`; while (fs > 34 && c.measureText(name).width > W - 200) { fs -= 2; c.font = `700 ${fs}px "Readex Pro", Cairo`; } T(name, 590, c.font, '#fff'); }   // الاسم كاملاً مع تصغير الخط ليتسع
   T('تتقدّم النقابة بخالص التهنئة بمناسبة صدور قرار ترقيتك إلى', 680, '500 34px "IBM Plex Sans Arabic", Cairo', '#e9dcff');
   c.fillStyle = 'rgba(249,178,36,.14)'; c.strokeStyle = '#f9b224'; c.lineWidth = 3;
   c.beginPath(); c.roundRect(170, 720, W - 340, 150, 36); c.fill(); c.stroke();
@@ -433,7 +433,7 @@ function myProfileView(pr) {
   <div class="mp-hero mp2">
     <div class="mp2-top">
       <button class="mp-av" data-act="mpPhoto" title="الصورة الشخصية">${mpAvatar(p)}<i class="mp-cam">📷</i>${p.photo_status === 'معلّقة' ? '<i class="mp-phst">⏳</i>' : ''}</button>
-      <div class="mp-who">${(() => { const n = nameParts(p.full_name); return `<h1 title="${esc(p.full_name)}"><span>${esc(n.first)}</span>${n.rest ? `<small>${esc(n.rest)}</small>` : ''}</h1>`; })()}
+      <div class="mp-who">${(() => { const n = nameTokens(p.full_name).join(' '); return `<h1 class="mp-nmf${n.length > 28 ? ' long' : ''}"><span>${esc(n)}</span></h1>`; })()}
         <div class="mp-tags"><span class="mp-id">رقم ${esc(p.job_id || '—')}</span>${st ? `<span class="pill ${st === 'نشط' ? 'ok' : 'warn'}">${esc(st)}</span>` : ''}${p.union_org ? `<span class="pill">${esc(p.union_org)}</span>` : ''}${pct === 100 ? '<span class="pill ok mp-full">✓ ملف مكتمل</span>' : ''}</div></div>
     </div>
     <div class="mm-meta">${memberMeta(p)}</div>
@@ -751,7 +751,7 @@ function historyView() {
 // ───────── الصورة الشخصية: رفع وقص مربع في المتصفح ⇒ JPEG صغير ⇒ اعتماد المسؤول ─────────
 function photoModal(p, fm) {
   const st = fm ? fm.photo_status : p.photo_status;
-  return `<h3>📷 ${fm ? 'صورة ' + esc(String(fm.full_name || '').split(' ').slice(0, 2).join(' ')) : 'الصورة الشخصية'}</h3>
+  return `<h3>📷 ${fm ? 'صورة ' + esc(nameTokens(fm.full_name).join(' ')) : 'الصورة الشخصية'}</h3>
     ${st === 'معلّقة' ? '<div class="alert warn">⏳ صورتك الجديدة بانتظار اعتماد النقابة. لحد ما تتعتمد هتفضل الصورة الحالية.</div>' : ''}
     ${st === 'مرفوضة' ? `<div class="alert bad">الصورة الأخيرة اترفضت${p.photo_note ? ': ' + esc(p.photo_note) : ''}. ارفع صورة تانية.</div>` : ''}
     <div class="ph-crop" id="phc"><div class="ph-hint">${fm ? famImg(fm) : photoImg(p)}</div></div>

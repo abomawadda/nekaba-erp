@@ -8,7 +8,9 @@
   const M = { home: null, at: 0, feed: null };
   const ord = n => n >= 3 && n <= 10 ? 'أعوام' : 'عاماً';
   const first = s => String(s || '').trim().split(/\s+/)[0] || '';
-  const short = s => String(s || '').trim().split(/\s+/).slice(0, 3).join(' ');
+  // الاسم كاملاً دائماً (بلا اقتطاع)، ويُصغَّر الخط تلقائياً للأسماء الطويلة عبر الصنف nmL
+  const full = s => String(s || '').trim().replace(/\s+/g, ' ');
+  const nmL = s => full(s).length > 24 ? ' nmL' : '';
   const MILE = [5, 10, 15, 20, 25, 30, 35, 40];
 
   async function loadHome(force) {
@@ -33,7 +35,7 @@
     return `<div class="oc-card oc-bday"><div class="oc-confetti" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
       <div class="oc-balloons" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="oc-ctop"><img src="img/logo-union.png" alt=""><small>${esc(ORG())}</small><span class="oc-day">🎂 ${esc(dayPart())}</span></div>
-      <small class="oc-k">عيد ميلاد سعيد</small><div class="oc-h">كل سنة وأنت طيب</div><div class="oc-name">${esc(short(me.name))}</div>
+      <small class="oc-k">عيد ميلاد سعيد</small><div class="oc-h">كل سنة وأنت طيب</div><div class="oc-name${nmL(me.name)}">${esc(full(me.name))}</div>
       <p>${esc(w)}</p>
       <div class="oc-facts">${me.greets ? `<span>💌 <b>${num(me.greets)}</b> تهنئة من زملائك حتى الآن</span>` : '<span>💌 تهنئات زملائك تصلك هنا طوال اليوم</span>'}${same ? `<span>🎈 يشاركك يوم الميلاد <b>${num(same)}</b> ${same === 1 ? 'زميل' : 'من الزملاء'}</span>` : ''}</div>
       <div class="oc-btns"><button type="button" data-ocard="bday">🖼️ بطاقة التهنئة</button><button type="button" data-ocshare="bday">↗ مشاركة</button>${me.greets ? `<button type="button" data-ocmine>💌 رسائل الزملاء</button>` : ''}</div></div>`;
@@ -44,7 +46,7 @@
     return `<div class="oc-card oc-anniv${t ? ' mile ' + t[1] : ''}"><div class="oc-shine" aria-hidden="true"></div>
       <div class="oc-ctop"><img src="img/logo-union.png" alt=""><small>${esc(ORG())}</small><span class="oc-day">🏅 ذكرى التعيين</span></div>
       <div class="oc-arow"><div class="oc-medal"><b>${num(y)}</b><small>${ord(y)}</small></div>
-      <div class="oc-atx"><small class="oc-k">${t ? esc(t[0]) : 'في مثل هذا اليوم'}</small><div class="oc-h">${num(y)} ${ord(y)} من العطاء</div><div class="oc-name sm">${esc(short(me.name))}</div>
+      <div class="oc-atx"><small class="oc-k">${t ? esc(t[0]) : 'في مثل هذا اليوم'}</small><div class="oc-h">${num(y)} ${ord(y)} من العطاء</div><div class="oc-name sm${nmL(me.name)}">${esc(full(me.name))}</div>
       <p>في مثل هذا اليوم ${esc(fmtD(me.hire))} بدأت رحلتك مع WE — شكراً لعطائك وإخلاصك</p></div></div>
       <div class="oc-facts"><span>📅 <b>${grp(daysSince(me.hire))}</b> يوماً من العطاء</span>${batch ? `<span>🤝 <b>${num(batch)}</b> ${batch === 1 ? 'زميل تعيّن' : 'من زملائك تعيّنوا'} معك في نفس اليوم</span>` : ''}${me.greets ? `<span>💌 <b>${num(me.greets)}</b> تهنئة من زملائك</span>` : ''}</div>
       ${next ? `<div class="oc-next"><div><small>المحطة القادمة: ${esc(TIER[next][0])}</small><small>بعد ${num(next - y)} ${ord(next - y)}</small></div><i><em style="width:${pct}%"></em></i></div>` : ''}
@@ -56,15 +58,15 @@
 
   function mateCard(x) {
     return `<div class="oc-mate ${x.k}"><span class="oc-av">${x.k === 'bday' ? '🎂' : '🏅'}</span>
-      <div class="oc-mi"><b>${esc(short(x.name))}</b><small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE${TIER[x.yrs] ? ' · ⭐ ' + esc(TIER[x.yrs][0]) : ''}` : 'عيد ميلاد سعيد'}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
+      <div class="oc-mi"><b>${esc(full(x.name))}</b><small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE${TIER[x.yrs] ? ' · ⭐ ' + esc(TIER[x.yrs][0]) : ''}` : 'عيد ميلاد سعيد'}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
       <button type="button" class="${x.mine ? 'done' : ''}" data-greet="${x.k}|${x.id}" ${x.mine ? 'disabled' : ''} aria-label="هنّئ">${x.mine ? '✓ هنّأته' : (x.k === 'bday' ? '🎉 هنّئ' : '👏 هنّئ')}${x.n ? `<em>${num(x.n)}</em>` : ''}</button></div>`;
   }
   function feedItem(e, full) {
     const K = KIND[e.k] || KIND.other, d = Array.isArray(e.d) ? e.d.filter(x => x && x.v) : [];
-    const head = e.k === 'death' ? `${e.rel && e.rel !== 'الزميل نفسه' ? esc(e.rel) + ' ' : ''}${e.name ? esc(short(e.name)) : ''}` : esc(e.name ? short(e.name) : '');
+    const head = e.k === 'death' ? `${e.rel && e.rel !== 'الزميل نفسه' ? esc(e.rel) + ' ' : ''}${e.name ? esc(full(e.name)) : ''}` : esc(e.name ? full(e.name) : '');
     const title = e.t || (e.k === 'death' ? `انتقل إلى رحمة الله ${e.sub ? esc(e.sub) : ''}` : e.k === 'wedding' ? `زفاف ${e.sub ? esc(e.sub) : head}` : e.k === 'birth' ? `مولود جديد ${e.sub ? '«' + esc(e.sub) + '»' : ''}` : '');
     return `<article class="oc-ev ${e.k}${e.status === 'pending' ? ' pend' : ''}">
-      <div class="oc-evh"><span class="oc-evi">${K[0]}</span><div><b>${esc(title)}</b><small>${e.k === 'death' && e.rel ? esc(e.rel) + (e.name ? ' / ' + esc(short(e.name)) : '') : head}${e.wp ? ' · ' + esc(e.wp) : ''} · ${esc(fmtD(e.date))}</small></div>${e.status === 'pending' ? '<span class="pill warn">بانتظار الاعتماد</span>' : ''}</div>
+      <div class="oc-evh"><span class="oc-evi">${K[0]}</span><div><b>${esc(title)}</b><small>${e.k === 'death' && e.rel ? esc(e.rel) + (e.name ? ' / ' + esc(full(e.name)) : '') : head}${e.wp ? ' · ' + esc(e.wp) : ''} · ${esc(fmtD(e.date))}</small></div>${e.status === 'pending' ? '<span class="pill warn">بانتظار الاعتماد</span>' : ''}</div>
       ${e.b ? `<p>${esc(e.b)}</p>` : ''}
       ${full && d.length ? `<dl class="oc-det">${d.map(x => `<div><dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl>` : ''}
       <div class="oc-evf"><button type="button" class="${e.mine ? 'done' : ''}" data-react="${e.id}" ${e.mine ? 'disabled' : ''}>${K[3]} ${K[2]}${e.n ? ` <em>${num(e.n)}</em>` : ''}</button>
@@ -251,7 +253,7 @@
   async function openWall(q) {
     const n = N(), r = await n.call('SOC_WALL', q); if (!r.success) return n.toast(r.message, true);
     const it = r.items || [], ev = q.id;
-    const row = x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(short(x.who))}</b><small>${esc(x.wp || '')} · ${esc(new Date(x.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }))}</small>${x.msg ? `<p>${esc(x.msg)}</p>` : `<p class="muted">${x.k === 'anniv' ? '👏 هنّأك بذكرى تعيينك' : '🎉 هنّأك'}</p>`}</div>
+    const row = x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(full(x.who))}</b><small>${esc(x.wp || '')} · ${esc(new Date(x.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }))}</small>${x.msg ? `<p>${esc(x.msg)}</p>` : `<p class="muted">${x.k === 'anniv' ? '👏 هنّأك بذكرى تعيينك' : '🎉 هنّأك'}</p>`}</div>
       <span class="oc-ma">${r.owner || (M.feed && M.feed.mgr) ? `<button type="button" data-mh="${esc(x.ref)}" title="إخفاء">${x.hidden ? '↺' : '🙈'}</button>` : ''}${!x.mine && !r.owner ? `<button type="button" data-mf="${esc(x.ref)}" title="إبلاغ">⚑</button>` : ''}</span></div>`;
     n.openModal(`<h3>${ev ? '💬 رسائل الزملاء' : '💌 تهاني الزملاء لك'}</h3>
       ${r.private && !r.owner ? '<p class="muted">صاحب المناسبة جعل رسائل التهنئة خاصة به.</p>' : ''}
@@ -267,7 +269,7 @@
     const st = r.stats || {};
     n.openModal(`<h3>🛡️ إشراف المناسبات</h3>
       <div class="oc-stats"><div><b>${num(st.greets)}</b><small>تهنئة هذا الشهر</small></div><div><b>${num(st.reacts)}</b><small>تهنئة/مواساة على المناسبات</small></div><div><b>${num(st.pending)}</b><small>بانتظار الاعتماد</small></div></div>
-      <h4>الرسائل المبلّغ عنها</h4><div class="oc-wall">${(r.flagged || []).map(x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(short(x.who))} ← ${esc(short(x.to))}</b><p>${esc(x.msg || '—')}</p></div>
+      <h4>الرسائل المبلّغ عنها</h4><div class="oc-wall">${(r.flagged || []).map(x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(full(x.who))} ← ${esc(full(x.to))}</b><p>${esc(x.msg || '—')}</p></div>
         <span class="oc-ma"><button type="button" data-ms="${esc(x.ref)}|${esc(x.target || '')}|${x.hidden ? 1 : 0}">${x.hidden ? 'إظهار' : 'إخفاء'}</button><button type="button" data-mu="${esc(x.from)}">إيقاف الكاتب</button></span></div>`).join('') || '<p class="muted">لا توجد بلاغات.</p>'}</div>
       <h4>الموقوفون عن الكتابة</h4>${(r.muted || []).map(x => `<div class="oc-msg"><div><b>${esc(x.name)}</b></div><span class="oc-ma"><button type="button" data-um="${esc(x.id)}">إلغاء الإيقاف</button></span></div>`).join('') || '<p class="muted">لا أحد.</p>'}`, m => {
       m.querySelectorAll('[data-ms]').forEach(b => b.onclick = async () => { const [ref, tg, h] = b.dataset.ms.split('|'); await n.call(h === '1' ? 'SOC_MSG_SHOW' : 'SOC_MSG_HIDE', { ref, target: tg }); openMod(); });
