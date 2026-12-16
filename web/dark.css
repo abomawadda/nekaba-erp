@@ -1431,6 +1431,23 @@
 :where(:root[data-theme=dark]) .hm-tabs a:nth-child(2) i{background:#1f3c36}
 :where(:root[data-theme=dark]) .hm-tabs a:nth-child(3) i{background:#241b34}
 :where(:root[data-theme=dark]) .oc-tg{color:#b193d3}
+:where(:root[data-theme=dark]) .oc-balloons i::after{background:rgba(27,21,38,.6)}
+:where(:root[data-theme=dark]) .oc-balloons i:nth-child(1){background:#685d36}
+:where(:root[data-theme=dark]) .oc-balloons i:nth-child(3){background:#512a39}
+:where(:root[data-theme=dark]) .oc-card.oc-anniv.sv .oc-medal{background:radial-gradient(circle at 30% 25%,#1d1526,#354151 45%,#7d8794)}
+:where(:root[data-theme=dark]) .oc-card.oc-anniv.br .oc-medal{background:radial-gradient(circle at 30% 25%,#493826,#cd8a4e 45%,#8a5226)}
+:where(:root[data-theme=dark]) .oc-card.oc-anniv.cr .oc-medal{background:radial-gradient(circle at 30% 25%,#1d1526,#2a4b52 45%,#5aa7b8)}
+:where(:root[data-theme=dark]) .oc-card.oc-anniv.pr .oc-medal{background:radial-gradient(circle at 30% 25%,#1d1526,#2f1d39 45%,#b9a3c9)}
+:where(:root[data-theme=dark]) .oc-card.oc-anniv.rb .oc-medal{background:radial-gradient(circle at 30% 25%,#41222a,#d63a63 45%,#8c1736)}
+:where(:root[data-theme=dark]) .oc-card.oc-anniv.dm .oc-medal{background:radial-gradient(circle at 30% 25%,#1d1526,#1f333c 40%,#7cc4e4)}
+:where(:root[data-theme=dark]) .oc-next em{background:linear-gradient(90deg,#685d36,#e5a11b)}
+:where(:root[data-theme=dark]) .oc-double{color:#cbb4e5;background:linear-gradient(90deg,#3a301e,#391d2c);border:1px dashed #6f3e60}
+:where(:root[data-theme=dark]) .oc-tsi{background:#3a301e}
+:where(:root[data-theme=dark]) .oc-tsec.bday .oc-tsi{background:#351b27}
+:where(:root[data-theme=dark]) .oc-tsh b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .oc-all{background:#3a301e;color:#ebd7b1}
+:where(:root[data-theme=dark]) .oc-tsec.bday .oc-all{background:#351b27;color:#e094b9}
+:where(:root[data-theme=dark]) .oc-page>.oc-tsec{background:var(--card,#1d1526)}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
