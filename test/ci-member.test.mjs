@@ -138,13 +138,13 @@ for (const theme of ['light', 'dark']) try {
     await p.fill('#lfId', '999901'); await p.fill('#lfSec', '1234');
     if (await p.$('#lf [name=mobile]')) await p.fill('#lf [name=mobile]', '01000000001');
     await p.click('#lf [type=submit]');
-    await p.waitForFunction(() => location.hash === '#/home' && document.querySelector('.hm-who'), null, { timeout: 15000 }).catch(() => {});
-    ok(`[${theme}] الدخول يفتح الرئيسية`, (await p.evaluate(() => location.hash)) === '#/home' && !!(await p.$('.hm-who')));
+    await p.waitForFunction(() => location.hash === '#/home' && document.querySelector('.hm-nm'), null, { timeout: 15000 }).catch(() => {});
+    ok(`[${theme}] الدخول يفتح الرئيسية`, (await p.evaluate(() => location.hash)) === '#/home' && !!(await p.$('.hm-nm')));
     await ctx.close();
   }
   // 2) الشاشات بعد الدخول
   const { ctx, p } = await ctxFor(theme, true);
-  await p.goto(BASE + '#/home'); await p.waitForSelector('.hm-who', { timeout: 20000 }); await settle(p);
+  await p.goto(BASE + '#/home'); await p.waitForSelector('.hm-nm', { timeout: 20000 }); await settle(p);
   ok(`[${theme}] الرئيسية: اسم العضو ظاهر`, (await p.textContent('#app')).includes('عضو'));
   ok(`[${theme}] الرئيسية: اختصار مجلس الإدارة في «أدواتك» لعضو المجلس`, !!(await p.$('.hm-tools a[href="#/myboard"]')));
   await noJunk(p, `[${theme}] الرئيسية`); await shot(p, theme, '03-home');
