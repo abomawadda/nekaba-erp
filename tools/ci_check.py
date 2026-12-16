@@ -48,8 +48,14 @@ for f in sorted((ROOT / 'supabase' / 'migrations').glob('*.sql')):
         continue
     sql = f.read_text(encoding='utf-8')
     body = re.sub(r'--[^\n]*', '', sql)
+    # For patch-only migrations, require a matching revoke for every patched signature.
     if DEFINES.search(body) and not re.search(r'revoke\s+all\s+on\s+all\s+functions', body, re.I):
-        errors.append(f'{f.name}: يعرّف/يعدّل دوالاً بلا «revoke all on all functions … from public, anon, authenticated»')
+        compact = re.sub(r'\s+', '', body.lower())
+        targets = re.findall(r"core\.patch_function(?:_re)?\('([\w.]+\([\w,]*\))'::regprocedure,", compact)
+        scoped = (targets and len(targets) == len(DEFINES.findall(body))
+                  and all(f'revokeallonfunction{fn}frompublic,anon,authenticated;' in compact for fn in targets))
+        if not scoped:
+            errors.append(f'{f.name}: يلزم سحب صلاحيات public وanon وauthenticated من كل دالة معدّلة')
     if RAW_PATCH.search(body) and 'patch_function' not in body and 'create or replace function core.patch_function' not in body.lower():
         errors.append(f'{f.name}: تعديل جراحي بـ replace() مباشر — استخدم core.patch_function أو core.patch_function_re (ترفض إن غابت المرساة)')
     # استثناء صريح بموافقة المستخدم: علامة «ci:books-write-approved» في الملف نفسه مع السبب (يُسجَّل في سجل القرارات)

@@ -18,4 +18,4 @@ select core.patch_function('api.handle_board_me(text,jsonb,uuid,uuid)'::regproce
             'type',entry_type,'date',entry_date,'amount',amount,'description',description,'basis',basis
           ) order by entry_date desc,description,amount) end as details
         from entries group by rollup(y)$b$);
-revoke all on all functions in schema api from public, anon, authenticated;
+revoke all on function api.handle_board_me(text,jsonb,uuid,uuid) from public, anon, authenticated;
