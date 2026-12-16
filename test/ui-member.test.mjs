@@ -38,15 +38,15 @@ const nav = await p.$$eval('.mnav a', a => a.map(x => x.textContent.trim()));
 ok(nav.length === 5 && !nav.some(x => x.includes('الشكاوى')), `bottom nav: 5 items without complaints (${nav.join('، ')})`);
 ok(!BAD.test(t), 'home: no undefined/NaN'); await shot('home');
 
-for (const [h, n, re] of [['#/services', 'services', /الرعاية الاجتماعية/], ['#/medical', 'medical', /تغطية الأسرة/], ['#/more', 'more', /الشكاوى والمقترحات/],
+for (const [h, n, re] of [['#/services', 'services', /الرعاية الاجتماعية/], ['#/medical', 'medical', /التصنيفات/], ['#/more', 'more', /الشكاوى والمقترحات/],
   ['#/myrequests', 'myrequests', /طلباتي/], ['#/grants', 'grants', /تقديم طلب منحة/], ['#/card', 'card', /بطاقة/]]) {
   await p.goto(BASE + h); await p.waitForTimeout(2500); t = await p.textContent('.wrap');
   ok(re.test(t) && !BAD.test(t), `${n}: renders`); await shot(n);
 }
 await p.goto(BASE + '#/medical'); await p.waitForTimeout(1500);
-ok((await p.$$('[data-med]')).length >= 4, 'medical: reayati sections from config');
-await p.click('[data-med]'); await p.waitForTimeout(500);
-ok(/رعايتي/.test(await p.textContent('#toast')), 'medical: not-yet-connected message');
+ok((await p.$$('.md-cat')).length === 6, 'medical: six categories');
+await p.goto(BASE + '#/medical/me'); await p.waitForTimeout(1200);
+ok(/البطاقة الطبية/.test(await p.textContent('.wrap')), 'medical: my medical card');
 await p.goto(BASE + '#/dash'); await p.waitForTimeout(2000);
 ok((await p.evaluate(() => location.hash)) === '#/home', 'member cannot open admin dashboard');
 await ctx.close();

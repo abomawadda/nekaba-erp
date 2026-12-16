@@ -2462,7 +2462,6 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   });
   on('stlDraftDel', () => delDraft(S.cheque.settlement.id));
   on('stlReverse', () => revSettle(S.cheque.settlement.id));
-  app.querySelectorAll('[data-med]').forEach(b => b.onclick = () => reayatiOpen(b.dataset.med));
   on('prtPersonBen', () => {
     if (S.person && S.personBen) printDoc(memberBenefitsPrintHTML(S.person, S.personBen));
   });
