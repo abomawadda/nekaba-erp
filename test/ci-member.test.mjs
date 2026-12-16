@@ -146,7 +146,7 @@ for (const theme of ['light', 'dark']) try {
   const { ctx, p } = await ctxFor(theme, true);
   await p.goto(BASE + '#/home'); await p.waitForSelector('.hm-who', { timeout: 20000 }); await settle(p);
   ok(`[${theme}] الرئيسية: اسم العضو ظاهر`, (await p.textContent('#app')).includes('عضو'));
-  ok(`[${theme}] الرئيسية: بطاقة مجلس الإدارة لعضو المجلس`, !!(await p.$('a.mb-note[href="#/myboard"]')));
+  ok(`[${theme}] الرئيسية: اختصار مجلس الإدارة في «أدواتك» لعضو المجلس`, !!(await p.$('.hm-tools a[href="#/myboard"]')));
   await noJunk(p, `[${theme}] الرئيسية`); await shot(p, theme, '03-home');
   const screens = [
     ['04-profile', '#/profile', 'ملفي', PERSON.job_id],
