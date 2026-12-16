@@ -842,7 +842,7 @@ function openPromoSingleModal(item, onDone) {
   const effDef = last.effective || (r && r.cutoff) || todayEg();
   const grds = [...new Set([...PROMO_ORD, ...(item.target ? [item.target] : [])])];
   openModal(`<h3>✅ اعتماد ترقية عضو</h3>
-    <div class="alert" style="margin-bottom:10px"><b>${esc(item.name)}</b> ${item.job ? `<span class="m-job-pill" style="margin-inline-start:6px">${esc(item.job)}</span>` : ''}<br><small class="muted">الدرجة الحالية: ${esc(item.grade || '—')}</small></div>
+    <div class="alert" style="margin-bottom:10px"><b>${ppName(item.id, item.name)}</b> ${item.job ? `<span class="m-job-pill" style="margin-inline-start:6px">${esc(item.job)}</span>` : ''}<br><small class="muted">الدرجة الحالية: ${esc(item.grade || '—')}</small></div>
     <form id="prOneF" class="form">
       <div class="grid2">
         <label class="f"><span>الدرجة المعتمدة *</span><select class="input" name="to_grade" required>${options(grds, item.target || '', false)}</select></label>
@@ -912,7 +912,7 @@ function openPromoBatchModal(onDone) {
           <table class="pr-tbl" style="font-size:12px"><thead><tr><th class="c">الوظيفي</th><th>الاسم</th><th>الحالية</th><th class="c">التالية</th><th class="c">الحالة</th></tr></thead>
           <tbody>${found.map(x => `<tr>
             <td class="c"><span class="m-job-pill">${esc(x.job)}</span></td>
-            <td><b>${esc(x.name)}</b></td>
+            <td><b${gridPP({person_id:x.id,job_id:x.job})}>${esc(x.name)}</b></td>
             <td>${esc(x.grade || '—')}</td>
             <td class="c"><span class="pr-pill ${x.next ? 'ok' : ''}">${esc(x.next || 'غير محددة')}</span></td>
             <td class="c">${x.already ? '<span class="pill ok">معتمد سابقاً (سيُحدَّث)</span>' : esc(x.state || '—')}</td>
@@ -1223,7 +1223,7 @@ function jaConfirmed(list) {
   <div class="jc-list">${list.map(p => { const n = nameParts(p.full_name), c = nCh(p), f = nFam(p);
     return `<details class="jc" data-k="${c ? 'ed' : 'ok'}" data-s="${esc((p.full_name || '') + ' ' + (p.job_id || ''))}"><summary>
       <span class="ja-av">${esc((n.first || '؟').charAt(0))}</span>
-      <span class="jc-nm"><b class="jc-full">${esc(p.full_name || '—')}</b><span class="jc-row"><small class="jc-sub">🪪 <span dir="ltr">${esc(p.job_id || '—')}</span> · 🕒 ${jaWhen(p.at)}</small>
+      <span class="jc-nm"><b class="jc-full"${gridPP({person_id:p.id})}>${esc(p.full_name || '—')}</b><span class="jc-row"><small class="jc-sub">🪪 <span dir="ltr">${esc(p.job_id || '—')}</span> · 🕒 ${jaWhen(p.at)}</small>
       <span class="jc-tags">${c ? `${c - f ? `<span class="jc-t ed">✏️ ${numAr(c - f)} بند</span>` : ''}${f ? `<span class="jc-t fam">👪 ${numAr(f)} أسرة</span>` : ''}` : '<span class="jc-t ok">✔️ بلا تعديل</span>'}</span></span></span>
       <span class="jc-go">${c ? 'التفاصيل' : ''}</span></summary>
       <div class="jc-body">${c ? updChangesList(p.changes) : '<div class="muted">أكّد صحة بياناته دون أي تعديل.</div>'}
@@ -1706,7 +1706,7 @@ function boardView() {
     ${cur.map(seat).join('') || '<div class="empty">لا مقاعد</div>'}</div>
   ${old.length ? `<div class="card"><h2>📁 مقاعد منتهية</h2>${old.map(seat).join('')}</div>` : ''}
   ${t.candidates.length ? `<div class="card"><h2>🗳️ نتيجة الانتخابات</h2>${t.candidates.map(c => `<div class="kv">
-    <span>${esc(c.full_name)} <small class="muted">(${esc(c.position)})</small></span>
+    <span${gridPP(c)}>${esc(c.full_name)} <small class="muted">(${esc(c.position)})</small></span>
     <span>${c.votes ?? '—'} صوت · <span class="pill ${c.result === 'فائز أصلي' ? 'ok' : c.result === 'احتياطي' ? 'warn' : ''}">${esc(c.result || '')}</span></span></div>`).join('')}</div>` : ''}`;
 }
 
@@ -2250,7 +2250,7 @@ function actAdminView() {
   const sumBy = (b, f) => (b.people || []).filter(f).length;
   const isMem = p => /^العضو/.test(p.relation || ''), isComp = p => p.relation === 'مرافق';
   const kpi = (v, l, tone = '') => `<div class="act-kpi ${tone}"><b>${v}</b><small>${l}</small></div>`;
-  const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}${famPh(p) ? ' ph' : ''}">${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}${p.notes ? ' · 🎫 ' + esc(p.notes) : ''}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
+  const pax = (b, p) => `<span class="act-pax${isMem(p) ? ' m' : isComp(p) ? ' c' : ' f'}${famPh(p) ? ' ph' : ''}"${isMem(p) ? gridPP(b) : ''}>${esc(p.full_name)}<small>${esc(p.relation || '')}${p.seat_no ? ' · كرسي ' + p.seat_no : ''} · ${money(p.price)}${p.notes ? ' · 🎫 ' + esc(p.notes) : ''}</small>${!lock && !isMem(p) && b.status !== 'ملغى' ? `<button type="button" class="act-x" data-act="bkCompDel" data-id="${b.id}" data-seq="${p.seq}" title="حذف">×</button>` : ''}</span>`;
   const tot = items.reduce((t, b) => (t.n += (b.people || []).length, t.req += +b.total || 0, t.paid += +b.paid || 0, t.sub += +b.subsidy || 0, t), { n: 0, req: 0, paid: 0, sub: 0 });
   const rows = items.map((b, i) => `<tr class="act-row" data-act="bkToggle" data-id="${b.id}">
       <td class="c">${i + 1}</td><td><b${gridPP(b.person)}>${esc(b.person.full_name)}</b><div class="muted" style="font-size:11.5px">${esc(b.person.job_id || '')} · <span class="dt">${esc(b.booking_no)}</span></div></td>
@@ -3081,7 +3081,7 @@ async function openBdEvent(ev) {
     <div class="row" style="gap:6px;margin:8px 0"><span class="pill">${numAr(ev.n)} مستفيد</span><span class="pill">${money(ev.total)}</span><span style="flex:1"></span>
       ${ev.status === 'معتمد' ? '<button class="btn sm" data-act="bdMore">➕ إضافة مستفيدين</button><button class="btn sm bad" data-act="bdCancel">إلغاء التوزيع</button>' : '<span class="pill bad">ملغى</span>'}</div>
     <div class="gtw" style="max-height:420px;overflow:auto"><table class="pm bd-tbl"><thead><tr><th class="num">الرقم</th><th>الاسم</th><th>جهة العمل</th><th class="num">المبلغ</th><th>ملاحظة</th></tr></thead><tbody>
-    ${r.rows.map(x => `<tr class="${x.status === 'ملغاة' ? 'old' : ''}"><td class="num">${esc(x.job_id || '')}</td><td>${esc(x.name)}</td><td>${esc(x.workplace || '')}</td><td class="num">${money(x.amount)}</td><td>${esc(x.notes || '')}</td></tr>`).join('')}</tbody></table></div>`, m => {
+    ${r.rows.map(x => `<tr class="${x.status === 'ملغاة' ? 'old' : ''}"><td class="num">${esc(x.job_id || '')}</td><td class="nm"${gridPP(x)}>${esc(x.name)}</td><td>${esc(x.workplace || '')}</td><td class="num">${money(x.amount)}</td><td>${esc(x.notes || '')}</td></tr>`).join('')}</tbody></table></div>`, m => {
     const more = m.querySelector('[data-act=bdMore]'); if (more) more.onclick = () => openModal(bdForm(ev), () => bindBdForm(ev));
     const c = m.querySelector('[data-act=bdCancel]'); if (c) c.onclick = async () => { const reason = prompt('سبب إلغاء التوزيع كله (يُلغى من سجلات كل المستفيدين):'); if (!reason) return;
       const x = await call('BEN_DIST_CANCEL', { id: ev.id, reason }); if (!x.success) return toast(x.message, true); closeModal(); toast('أُلغي التوزيع'); render(); };
@@ -7625,7 +7625,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         }
         selBox.innerHTML = selected.map((item, idx) => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg2,rgba(0,0,0,.02))" data-sidx="${idx}">
           <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">
-            <b style="flex:1">${esc(item.full_name)} <small class="muted">(${esc(item.job_id || '—')})</small></b>
+            <b style="flex:1">${ppName(item.id, item.full_name)} <small class="muted">(${esc(item.job_id || '—')})</small></b>
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px"><span>محصّل:</span>
               <input class="input" style="width:92px;padding:4px 6px" inputmode="decimal" data-sdir="${idx}" value="${esc(item.direct_paid)}">
             </label>
@@ -8050,7 +8050,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         if (!mem) { pidIn.value = ''; jobIn.value = ''; picked.innerHTML = ''; return; }
         pidIn.value = mem.id; jobIn.value = mem.job_id || '';
         picked.innerHTML = `<div class="mpicked">
-          <div><b>👤 ${esc(mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || 'بدون رقم وظيفي')})</small>
+          <div><b>👤 ${ppName(mem.id, mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || 'بدون رقم وظيفي')})</small>
             <div class="muted">${esc(mem.workplace || '—')} · ${esc(mem.union_org || '—')} · ${esc(mem.member_state || '—')}</div></div>
           <span class="pill ${mem.eligible ? 'ok' : 'bad'}">${mem.eligible ? '✓ مستحق للمنح' : '⚠️ غير مستحق حالياً'}</span>
         </div>`;
@@ -8646,7 +8646,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
             payeeIn.value = mem.full_name;
             qIn.value = '';
             lst.hidden = true;
-            picked.innerHTML = `<div class="mpicked"><div><b>👤 ${esc(mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || '—')})</small></div>
+            picked.innerHTML = `<div class="mpicked"><div><b>👤 ${ppName(mem.id, mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || '—')})</small></div>
               <button type="button" class="btn sm sec" id="prqClearMem">✕ إلغاء الربط</button></div>`;
             m.querySelector('#prqClearMem').onclick = () => { pidIn.value = ''; picked.innerHTML = ''; };
           });

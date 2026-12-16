@@ -51,7 +51,7 @@ for f in sorted((ROOT / 'supabase' / 'migrations').glob('*.sql')):
     # For patch-only migrations, require a matching revoke for every patched signature.
     if DEFINES.search(body) and not re.search(r'revoke\s+all\s+on\s+all\s+functions', body, re.I):
         compact = re.sub(r'\s+', '', body.lower())
-        targets = re.findall(r"core\.patch_function(?:_re)?\('([\w.]+\([\w,]*\))'::regprocedure,", compact)
+        targets = re.findall(r"core\.patch_function(?:_re)?\('([\w.]+\([\w.,]*\))'::regprocedure,", compact)
         scoped = (targets and len(targets) == len(DEFINES.findall(body))
                   and all(f'revokeallonfunction{fn}frompublic,anon,authenticated;' in compact for fn in targets))
         if not scoped:

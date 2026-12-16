@@ -62,22 +62,23 @@
 
   function mateCard(x) {
     return `<div class="oc-mate ${x.k}"><span class="oc-av">${x.k === 'bday' ? '🎂' : '🏅'}</span>
-      <div class="oc-mi"><b>${esc(full(x.name))}</b><small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE${TIER[x.yrs] ? ' · ⭐ ' + esc(TIER[x.yrs][0]) : ''}` : 'عيد ميلاد سعيد'}</small>${x.wp ? `<small class="oc-wp">📍 ${esc(x.wp)}</small>` : ''}</div>
+      <div class="oc-mi"><b>${N().ppName(x.id, full(x.name))}</b><small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE${TIER[x.yrs] ? ' · ⭐ ' + esc(TIER[x.yrs][0]) : ''}` : 'عيد ميلاد سعيد'}</small>${x.wp ? `<small class="oc-wp">📍 ${esc(x.wp)}</small>` : ''}</div>
       <button type="button" class="${x.mine ? 'done' : ''}" data-greet="${x.k}|${x.id}" ${x.mine ? 'disabled' : ''} aria-label="هنّئ">${x.mine ? '✓ هنّأته' : (x.k === 'bday' ? '🎉 هنّئ' : '👏 هنّئ')}${x.n ? `<em>${num(x.n)}</em>` : ''}</button></div>`;
   }
-  function feedItem(e, full) {
+  function feedItem(e, detailed) {
     const K = KIND[e.k] || KIND.other, d = Array.isArray(e.d) ? e.d.filter(x => x && x.v) : [];
-    const head = e.k === 'death' ? `${e.rel && e.rel !== 'الزميل نفسه' ? esc(e.rel) + ' ' : ''}${e.name ? esc(full(e.name)) : ''}` : esc(e.name ? full(e.name) : '');
-    const title = e.t || (e.k === 'death' ? `انتقل إلى رحمة الله ${e.sub ? esc(e.sub) : ''}` : e.k === 'wedding' ? `زفاف ${e.sub ? esc(e.sub) : head}` : e.k === 'birth' ? `مولود جديد ${e.sub ? '«' + esc(e.sub) + '»' : ''}` : '');
+    const owner = N().ppName(e.person, full(e.name));
+    const head = e.k === 'death' && e.rel ? esc(e.rel) + (owner ? ' / ' + owner : '') : owner;
+    const title = e.t || (e.k === 'death' ? 'انتقل إلى رحمة الله ' + (e.sub || '') : e.k === 'wedding' ? 'زفاف ' + (e.sub || '') : e.k === 'birth' ? 'مولود جديد' + (e.sub ? ' «' + e.sub + '»' : '') : '');
     return `<article class="oc-ev ${e.k}${e.status === 'pending' ? ' pend' : ''}">
-      <div class="oc-evh"><span class="oc-evi">${K[0]}</span><div><b>${esc(title)}</b><small>${e.k === 'death' && e.rel ? esc(e.rel) + (e.name ? ' / ' + esc(full(e.name)) : '') : head}${e.wp ? ' · ' + esc(e.wp) : ''} · ${esc(fmtD(e.date))}</small></div>${e.status === 'pending' ? '<span class="pill warn">بانتظار الاعتماد</span>' : ''}</div>
+      <div class="oc-evh"><span class="oc-evi">${K[0]}</span><div><b>${esc(title)}</b><small>${head}${e.wp ? ' · ' + esc(e.wp) : ''} · ${esc(fmtD(e.date))}</small></div>${e.status === 'pending' ? '<span class="pill warn">بانتظار الاعتماد</span>' : ''}</div>
       ${e.b ? `<p>${esc(e.b)}</p>` : ''}
-      ${full && d.length ? `<dl class="oc-det">${d.map(x => `<div><dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl>` : ''}
+      ${detailed && d.length ? `<dl class="oc-det">${d.map(x => `<div><dt>${esc(x.k)}</dt><dd>${esc(x.v)}</dd></div>`).join('')}</dl>` : ''}
       <div class="oc-evf"><button type="button" class="${e.mine ? 'done' : ''}" data-react="${e.id}" ${e.mine ? 'disabled' : ''}>${K[3]} ${K[2]}${e.n ? ` <em>${num(e.n)}</em>` : ''}</button>
         <button type="button" data-wall="${e.id}">💬 الرسائل</button>
         <button type="button" data-evcard="${e.id}">🖼️ ${e.k === 'death' ? 'بطاقة النعي' : 'البطاقة'}</button>
-        ${!full ? `<a href="#/occasions">التفاصيل</a>` : ''}
-        ${full && M.feed && M.feed.mgr ? `${e.status === 'pending' ? `<button type="button" data-evst="published|${e.id}">✓ نشر</button><button type="button" data-evst="rejected|${e.id}">رفض</button>` : ''}<button type="button" data-evedit="${e.id}">✏️</button><button type="button" data-evst="delete|${e.id}">🗑</button>` : ''}</div></article>`;
+        ${!detailed ? `<a href="#/occasions">التفاصيل</a>` : ''}
+        ${detailed && M.feed && M.feed.mgr ? `${e.status === 'pending' ? `<button type="button" data-evst="published|${e.id}">✓ نشر</button><button type="button" data-evst="rejected|${e.id}">رفض</button>` : ''}<button type="button" data-evedit="${e.id}">✏️</button><button type="button" data-evst="delete|${e.id}">🗑</button>` : ''}</div></article>`;
   }
 
   // ── كتلة الرئيسية: مناسبة العضو نفسه مثبّتة أعلى الصفحة طوال اليوم + مناسبات الزملاء تحت بياناته ──
@@ -257,7 +258,7 @@
   async function openWall(q) {
     const n = N(), r = await n.call('SOC_WALL', q); if (!r.success) return n.toast(r.message, true);
     const it = r.items || [], ev = q.id;
-    const row = x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(full(x.who))}</b><small>${esc(x.wp || '')} · ${esc(new Date(x.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }))}</small>${x.msg ? `<p>${esc(x.msg)}</p>` : `<p class="muted">${x.k === 'anniv' ? '👏 هنّأك بذكرى تعيينك' : '🎉 هنّأك'}</p>`}</div>
+    const row = x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${N().ppName(x.from || String(x.ref || '').split(':')[2], full(x.who))}</b><small>${esc(x.wp || '')} · ${esc(new Date(x.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }))}</small>${x.msg ? `<p>${esc(x.msg)}</p>` : `<p class="muted">${x.k === 'anniv' ? '👏 هنّأك بذكرى تعيينك' : '🎉 هنّأك'}</p>`}</div>
       <span class="oc-ma">${r.owner || (M.feed && M.feed.mgr) ? `<button type="button" data-mh="${esc(x.ref)}" title="إخفاء">${x.hidden ? '↺' : '🙈'}</button>` : ''}${!x.mine && !r.owner ? `<button type="button" data-mf="${esc(x.ref)}" title="إبلاغ">⚑</button>` : ''}</span></div>`;
     n.openModal(`<h3>${ev ? '💬 رسائل الزملاء' : '💌 تهاني الزملاء لك'}</h3>
       ${r.private && !r.owner ? '<p class="muted">صاحب المناسبة جعل رسائل التهنئة خاصة به.</p>' : ''}
@@ -273,9 +274,9 @@
     const st = r.stats || {};
     n.openModal(`<h3>🛡️ إشراف المناسبات</h3>
       <div class="oc-stats"><div><b>${num(st.greets)}</b><small>تهنئة هذا الشهر</small></div><div><b>${num(st.reacts)}</b><small>تهنئة/مواساة على المناسبات</small></div><div><b>${num(st.pending)}</b><small>بانتظار الاعتماد</small></div></div>
-      <h4>الرسائل المبلّغ عنها</h4><div class="oc-wall">${(r.flagged || []).map(x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${esc(full(x.who))} ← ${esc(full(x.to))}</b><p>${esc(x.msg || '—')}</p></div>
+      <h4>الرسائل المبلّغ عنها</h4><div class="oc-wall">${(r.flagged || []).map(x => `<div class="oc-msg${x.hidden ? ' hid' : ''}"><span class="oc-ini">${esc(ini(x.who))}</span><div><b>${N().ppName(x.from, full(x.who))} ← ${N().ppName(x.target, full(x.to))}</b><p>${esc(x.msg || '—')}</p></div>
         <span class="oc-ma"><button type="button" data-ms="${esc(x.ref)}|${esc(x.target || '')}|${x.hidden ? 1 : 0}">${x.hidden ? 'إظهار' : 'إخفاء'}</button><button type="button" data-mu="${esc(x.from)}">إيقاف الكاتب</button></span></div>`).join('') || '<p class="muted">لا توجد بلاغات.</p>'}</div>
-      <h4>الموقوفون عن الكتابة</h4>${(r.muted || []).map(x => `<div class="oc-msg"><div><b>${esc(x.name)}</b></div><span class="oc-ma"><button type="button" data-um="${esc(x.id)}">إلغاء الإيقاف</button></span></div>`).join('') || '<p class="muted">لا أحد.</p>'}`, m => {
+      <h4>الموقوفون عن الكتابة</h4>${(r.muted || []).map(x => `<div class="oc-msg"><div><b>${N().ppName(x.id, x.name)}</b></div><span class="oc-ma"><button type="button" data-um="${esc(x.id)}">إلغاء الإيقاف</button></span></div>`).join('') || '<p class="muted">لا أحد.</p>'}`, m => {
       m.querySelectorAll('[data-ms]').forEach(b => b.onclick = async () => { const [ref, tg, h] = b.dataset.ms.split('|'); await n.call(h === '1' ? 'SOC_MSG_SHOW' : 'SOC_MSG_HIDE', { ref, target: tg }); openMod(); });
       m.querySelectorAll('[data-mu]').forEach(b => b.onclick = async () => { await n.call('SOC_MUTE', { id: b.dataset.mu, on: true }); n.toast('تم إيقافه عن الكتابة'); openMod(); });
       m.querySelectorAll('[data-um]').forEach(b => b.onclick = async () => { await n.call('SOC_MUTE', { id: b.dataset.um, on: false }); openMod(); });

@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '6532d5c1bb2f';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '593f245e5137';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -4450,6 +4450,13 @@ function bindCouncil() {
 // في نافذة منبثقة بدل مغادرة الشاشة، ومنها «فتح الملف الكامل». لمن يملك صلاحية عرض الملفات فقط؛ غيره يبقى السلوك كما هو.
 let ppSeq = 0, PP_BACK = null;   // PP_BACK: دالة لإعادة فتح النافذة السابقة (قائمة) عند الفتح من داخلها
 const ppCan = () => isStaff() && can('profile.view');
+// الربط بالعضو نفسه دون تخمين هويته من اسمه أو رقم المناسبة.
+function ppName(id, name) {
+  const label = esc(name || '');
+  return label && id && ppCan()
+    ? `<a class="pp-name" aria-haspopup="dialog" href="#/person/${esc(id)}">${label}</a>`
+    : label;
+}
 async function personPop(id, jid, back) {
   if (!ppCan()) return;
   const seq = ++ppSeq;
@@ -4514,8 +4521,11 @@ document.addEventListener('click', e => {
   const a = t.closest('a[href^="#/person/"]');
   if (a) id = a.getAttribute('href').split('/')[2];
   else {
-    if (t.closest('button, input, select, textarea, label, a, .pgr')) return;
+    if (t.closest('input, select, textarea, a, .pgr')) return;
     const td = t.closest('[data-pp], [data-ppj]');
+    // داخل صف اختيار، الاسم الصريح وحده يفتح البطاقة وتظل أدوات الاختيار مستقلة.
+    const control = t.closest('button,label');
+    if (control && (!td || td === control || !control.contains(td))) return;
     const el = t.closest('[data-person]');
     if (td) { id = td.dataset.pp || (el && el.dataset.person) || null; jid = id ? null : td.dataset.ppj || null; }
     else if (el && !t.closest('[data-act]')) id = el.dataset.person;
@@ -5398,7 +5408,7 @@ function bindPage(gridOnly) {
 }
 
 // جسر للوحدات المنفصلة (الدليل الطبي js/medical.js)
-window.NKB = { call, esc, toast, numAr, openModal, closeModal, busy, formData, S, rerender: () => render(), srchScore, pagerHTML, bindPager, pgClamp, PG_SIZE, dt, cardQRInto, erpDoc, printDoc, todayEg };
+window.NKB = { ppName, call, esc, toast, numAr, openModal, closeModal, busy, formData, S, rerender: () => render(), srchScore, pagerHTML, bindPager, pgClamp, PG_SIZE, dt, cardQRInto, erpDoc, printDoc, todayEg };
 window.addEventListener('hashchange', () => {
   document.body.classList.remove('drawer-open');
   closeDP();

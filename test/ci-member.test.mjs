@@ -210,6 +210,38 @@ for (const theme of ['light', 'dark']) try {
   await p.click('#mbExF .btn'); ok(`[${theme}] مجلس الإدارة: حفظ تحديث التنفيذ يستدعي الخادم`, await sent);
   await ctx.close();
 } catch (e) { errs.push(`[${theme}] توقف الاختبار: ${e.message.split('\n')[0]}`); }
+// أسماء متطابقة بمعرّفات مختلفة، والمناسبة تحمل رقمًا مختلفًا عن صاحبها.
+for (const staff of [false, true]) try {
+  const { ctx, p } = await ctxFor('light', true);
+  p.setDefaultTimeout(6000);
+  if (staff) {
+    await ctx.addInitScript(() => localStorage.setItem('erp_kind', 'staff'));
+    ME.perms['profile.view'] = null;
+    ME.app = 'staff';
+  }
+  MOCK.SOC_HOME.mates = ['bday', 'anniv'].map((k,i) => ({ id: U(i+2), name: 'عضو اختباري', k, yrs: 10 }));
+  MOCK.SOC_FEED = { success: true, items: [{ id: 45, k: 'death', name: 'صاحب المناسبة', person: U(4), rel: 'والد الزميل', date: D() }] };
+  MOCK.SOC_WALL = { success: true, items: [{ ref: 'r:45:' + U(5), who: 'كاتب الرسالة', msg: 'اختبار', at: D() }] };
+  MOCK.GET_PERSON = { success: true, profile: ME.profile };
+  const ids = [];
+  p.on('request', r => { if (r.postData()?.includes('GET_PERSON')) ids.push(JSON.parse(r.postData()).payload.id); });
+  await p.goto(BASE + '#/occasions');
+  await p.waitForSelector('.oc-evh');
+  if (!staff) {
+    await p.click('.oc-mate.bday b');
+    ok('العضو العادي لا يفتح بيانات الزملاء', !await p.$('.pp-name,.pp-modal') && !ids.length);
+  } else {
+    for (const [sel, i] of [['.oc-mate.bday',2], ['.oc-mate.anniv',3], ['.oc-evh',4], ['.oc-msg',5]]) {
+      if (i === 5) await p.click('[data-wall]');
+      await p.click(sel + ' .pp-name');
+      await p.waitForSelector('.pp-contact');
+      ok('بطاقة العضو الصحيح ' + sel, ids.at(-1) === U(i) && await p.locator('.pp-contact').count() === 3);
+      await p.click('.pp-modal [data-mclose]');
+    }
+    ok('العودة إلى الرسائل', await p.isVisible('.oc-wall') && new URL(p.url()).hash === '#/occasions');
+  }
+  await ctx.close();
+} catch (e) { errs.push('المناسبات ' + e.message.split('\n')[0]); }
 await b.close();
 if (unknown.size) console.log('ℹ️ إجراءات بلا بيانات وهمية مخصّصة (رُدّ عليها بقائمة فارغة):', [...unknown].join(', '));
 console.log(errs.length ? `\n✗ ${errs.length} خطأ:\n` + errs.join('\n') : `\n✓ ${pass} فحصاً بلا أخطاء — اللقطات في ${OUT}/`);

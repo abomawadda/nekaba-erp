@@ -462,7 +462,7 @@ function boardView() {
     ${cur.map(seat).join('') || '<div class="empty">لا مقاعد</div>'}</div>
   ${old.length ? `<div class="card"><h2>📁 مقاعد منتهية</h2>${old.map(seat).join('')}</div>` : ''}
   ${t.candidates.length ? `<div class="card"><h2>🗳️ نتيجة الانتخابات</h2>${t.candidates.map(c => `<div class="kv">
-    <span>${esc(c.full_name)} <small class="muted">(${esc(c.position)})</small></span>
+    <span${gridPP(c)}>${esc(c.full_name)} <small class="muted">(${esc(c.position)})</small></span>
     <span>${c.votes ?? '—'} صوت · <span class="pill ${c.result === 'فائز أصلي' ? 'ok' : c.result === 'احتياطي' ? 'warn' : ''}">${esc(c.result || '')}</span></span></div>`).join('')}</div>` : ''}`;
 }
 

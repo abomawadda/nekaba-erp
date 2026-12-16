@@ -309,7 +309,7 @@ function openPromoSingleModal(item, onDone) {
   const effDef = last.effective || (r && r.cutoff) || todayEg();
   const grds = [...new Set([...PROMO_ORD, ...(item.target ? [item.target] : [])])];
   openModal(`<h3>✅ اعتماد ترقية عضو</h3>
-    <div class="alert" style="margin-bottom:10px"><b>${esc(item.name)}</b> ${item.job ? `<span class="m-job-pill" style="margin-inline-start:6px">${esc(item.job)}</span>` : ''}<br><small class="muted">الدرجة الحالية: ${esc(item.grade || '—')}</small></div>
+    <div class="alert" style="margin-bottom:10px"><b>${ppName(item.id, item.name)}</b> ${item.job ? `<span class="m-job-pill" style="margin-inline-start:6px">${esc(item.job)}</span>` : ''}<br><small class="muted">الدرجة الحالية: ${esc(item.grade || '—')}</small></div>
     <form id="prOneF" class="form">
       <div class="grid2">
         <label class="f"><span>الدرجة المعتمدة *</span><select class="input" name="to_grade" required>${options(grds, item.target || '', false)}</select></label>
@@ -379,7 +379,7 @@ function openPromoBatchModal(onDone) {
           <table class="pr-tbl" style="font-size:12px"><thead><tr><th class="c">الوظيفي</th><th>الاسم</th><th>الحالية</th><th class="c">التالية</th><th class="c">الحالة</th></tr></thead>
           <tbody>${found.map(x => `<tr>
             <td class="c"><span class="m-job-pill">${esc(x.job)}</span></td>
-            <td><b>${esc(x.name)}</b></td>
+            <td><b${gridPP({person_id:x.id,job_id:x.job})}>${esc(x.name)}</b></td>
             <td>${esc(x.grade || '—')}</td>
             <td class="c"><span class="pr-pill ${x.next ? 'ok' : ''}">${esc(x.next || 'غير محددة')}</span></td>
             <td class="c">${x.already ? '<span class="pill ok">معتمد سابقاً (سيُحدَّث)</span>' : esc(x.state || '—')}</td>

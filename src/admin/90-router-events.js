@@ -1003,7 +1003,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         }
         selBox.innerHTML = selected.map((item, idx) => `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg2,rgba(0,0,0,.02))" data-sidx="${idx}">
           <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap">
-            <b style="flex:1">${esc(item.full_name)} <small class="muted">(${esc(item.job_id || '—')})</small></b>
+            <b style="flex:1">${ppName(item.id, item.full_name)} <small class="muted">(${esc(item.job_id || '—')})</small></b>
             <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px"><span>محصّل:</span>
               <input class="input" style="width:92px;padding:4px 6px" inputmode="decimal" data-sdir="${idx}" value="${esc(item.direct_paid)}">
             </label>
@@ -1428,7 +1428,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         if (!mem) { pidIn.value = ''; jobIn.value = ''; picked.innerHTML = ''; return; }
         pidIn.value = mem.id; jobIn.value = mem.job_id || '';
         picked.innerHTML = `<div class="mpicked">
-          <div><b>👤 ${esc(mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || 'بدون رقم وظيفي')})</small>
+          <div><b>👤 ${ppName(mem.id, mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || 'بدون رقم وظيفي')})</small>
             <div class="muted">${esc(mem.workplace || '—')} · ${esc(mem.union_org || '—')} · ${esc(mem.member_state || '—')}</div></div>
           <span class="pill ${mem.eligible ? 'ok' : 'bad'}">${mem.eligible ? '✓ مستحق للمنح' : '⚠️ غير مستحق حالياً'}</span>
         </div>`;
@@ -2024,7 +2024,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
             payeeIn.value = mem.full_name;
             qIn.value = '';
             lst.hidden = true;
-            picked.innerHTML = `<div class="mpicked"><div><b>👤 ${esc(mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || '—')})</small></div>
+            picked.innerHTML = `<div class="mpicked"><div><b>👤 ${ppName(mem.id, mem.full_name)}</b> <small class="muted">(${esc(mem.job_id || '—')})</small></div>
               <button type="button" class="btn sm sec" id="prqClearMem">✕ إلغاء الربط</button></div>`;
             m.querySelector('#prqClearMem').onclick = () => { pidIn.value = ''; picked.innerHTML = ''; };
           });

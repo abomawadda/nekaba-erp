@@ -3,6 +3,13 @@
 // في نافذة منبثقة بدل مغادرة الشاشة، ومنها «فتح الملف الكامل». لمن يملك صلاحية عرض الملفات فقط؛ غيره يبقى السلوك كما هو.
 let ppSeq = 0, PP_BACK = null;   // PP_BACK: دالة لإعادة فتح النافذة السابقة (قائمة) عند الفتح من داخلها
 const ppCan = () => isStaff() && can('profile.view');
+// الربط بالعضو نفسه دون تخمين هويته من اسمه أو رقم المناسبة.
+function ppName(id, name) {
+  const label = esc(name || '');
+  return label && id && ppCan()
+    ? `<a class="pp-name" aria-haspopup="dialog" href="#/person/${esc(id)}">${label}</a>`
+    : label;
+}
 async function personPop(id, jid, back) {
   if (!ppCan()) return;
   const seq = ++ppSeq;
@@ -67,8 +74,11 @@ document.addEventListener('click', e => {
   const a = t.closest('a[href^="#/person/"]');
   if (a) id = a.getAttribute('href').split('/')[2];
   else {
-    if (t.closest('button, input, select, textarea, label, a, .pgr')) return;
+    if (t.closest('input, select, textarea, a, .pgr')) return;
     const td = t.closest('[data-pp], [data-ppj]');
+    // داخل صف اختيار، الاسم الصريح وحده يفتح البطاقة وتظل أدوات الاختيار مستقلة.
+    const control = t.closest('button,label');
+    if (control && (!td || td === control || !control.contains(td))) return;
     const el = t.closest('[data-person]');
     if (td) { id = td.dataset.pp || (el && el.dataset.person) || null; jid = id ? null : td.dataset.ppj || null; }
     else if (el && !t.closest('[data-act]')) id = el.dataset.person;
