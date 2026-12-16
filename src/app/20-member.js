@@ -125,7 +125,7 @@ function hmTools() {
 // التبويبات: أخبار النقابة · الشكاوى والمقترحات · محفظة مزاياي
 function hmTabs(ms) {
   const tab = S.hmTab || 'news', news = (S.homeNews || []).slice(0, 3), ben = +ms.ben || 0;
-  const B = [['news', '📰', 'أخبار النقابة'], ['tk', '💬', 'الشكاوى والمقترحات'], ['wal', '👛', 'محفظة مزاياي']];
+  const B = [['news', '📰', 'أخبار النقابة'], ['tk', '💬', 'الشكاوى'], ['wal', '👛', 'محفظة مزاياي']];
   const body = tab === 'news'
     ? (S.newsAt == null && !news.length ? '<div class="skel-card"></div>' : news.length ? `<div class="hm-news">${news.map(n => `<a href="#/news"><i>${NEWS_ICON[n.category] || '📰'}</i><span><b>${esc(n.title)}</b>${n.body ? `<small>${esc(n.body.slice(0, 90))}</small>` : ''}<em>${ymd(new Date(n.published_at))}</em></span></a>`).join('')}</div><a class="hm-tlink" href="#/news">كل الأخبار ‹</a>`
       : '<div class="hm-tempty"><span>📰</span><b>لا توجد أخبار جديدة</b><small>قرارات النقابة ومواعيدها تظهر هنا أول بأول</small></div>')
@@ -147,9 +147,11 @@ function homeView() {
   return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="hm-hd hm2">
       <div class="hm-top"><a class="hm-av" href="#/profile" aria-label="ملفي">${photoImg(p)}</a>
         <div class="hm-hi"><small>${hmGreet()} 👋</small><span class="hm-date">${esc(hmDate())}</span></div>
-        <div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div></div>
+        <div class="hm-side"><div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
+          ${p.member_state ? `<span class="hm-st${/نشط|عامل/.test(p.member_state) ? ' ok' : ''}">● ${esc(p.member_state)}</span>` : ''}</div></div>
       <div class="hm-id"><b class="hm-nm${String(p.full_name || '').length > 30 ? ' long' : ''}">${esc(String(p.full_name || '').trim())}</b>
-        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span>${p.workplace ? `<span>📍 ${esc(p.workplace)}</span>` : ''}</div></div></div>
+        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span>${p.workplace ? `<span>📍 ${esc(p.workplace)}</span>` : ''}</div>
+        <a class="hm-ben" href="#/wallet"><i>🎁</i><span>استفدت من النقابة</span><b>${S.mySum ? `${Number(+ms.ben || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} <small>جنيه</small>` : '…'}</b><em>‹</em></a></div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`

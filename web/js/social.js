@@ -58,7 +58,7 @@
 
   function mateCard(x) {
     return `<div class="oc-mate ${x.k}"><span class="oc-av">${x.k === 'bday' ? '🎂' : '🏅'}</span>
-      <div class="oc-mi"><b>${esc(full(x.name))}</b><small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE${TIER[x.yrs] ? ' · ⭐ ' + esc(TIER[x.yrs][0]) : ''}` : 'عيد ميلاد سعيد'}${x.wp ? ' · ' + esc(x.wp) : ''}</small></div>
+      <div class="oc-mi"><b>${esc(full(x.name))}</b><small>${x.k === 'anniv' ? `${num(x.yrs)} ${ord(x.yrs)} في WE${TIER[x.yrs] ? ' · ⭐ ' + esc(TIER[x.yrs][0]) : ''}` : 'عيد ميلاد سعيد'}</small>${x.wp ? `<small class="oc-wp">📍 ${esc(x.wp)}</small>` : ''}</div>
       <button type="button" class="${x.mine ? 'done' : ''}" data-greet="${x.k}|${x.id}" ${x.mine ? 'disabled' : ''} aria-label="هنّئ">${x.mine ? '✓ هنّأته' : (x.k === 'bday' ? '🎉 هنّئ' : '👏 هنّئ')}${x.n ? `<em>${num(x.n)}</em>` : ''}</button></div>`;
   }
   function feedItem(e, full) {
