@@ -106,7 +106,7 @@ async function boot() {
   if (S.kind === 'guest') { if (location.hash !== '#/events') location.hash = '#/events'; return render(); }
   if (!isStaff() && r.profile && /^(#\/home|#\/login|#?)$/.test(location.hash || '')) homeLoad();   // بيانات الرئيسية بالتوازي مع القوائم
   await Promise.all([loadLists(), isStaff() && (can('governance.view') || can('governance.manage')) ? loadGov() : null]);
-  refreshNtf(); pushSync(); if (!S.ntfTimer) S.ntfTimer = setInterval(() => { if (S.token && !document.hidden) refreshNtf(); }, 120000);
+  refreshNtf(); pushSync().then(() => { if (location.hash.startsWith('#/home') && S.me && S.me.profile) softRender(); }); if (!S.ntfTimer) S.ntfTimer = setInterval(() => { if (S.token && !document.hidden) refreshNtf(); }, 120000);
   if (isStaff() && r.mustChange) location.hash = '#/account';
   else if (!location.hash || location.hash === '#/login') location.hash = isStaff() ? '#/dash' : '#/home';
   render();
@@ -420,6 +420,7 @@ function bindPage(gridOnly) {
   });
   on('pushOn', b => busy(b, pushEnable));
   on('pushOff', b => busy(b, () => pushDisable()));
+  on('pushHelp', () => toast('افتح إعدادات الموقع في المتصفح (🔒 جنب العنوان) ← الإشعارات ← سماح، وبعدين ارجع هنا'));
   on('pushSkip', () => { try { localStorage.setItem('nk_push_skip', '1'); } catch (_) {} render(); });
   on('pushTest', b => busy(b, () => call('NTF_PUSH_TEST')).then(r => toast(r.success ? 'اتبعت إشعار تجربة — هيظهر خلال ثواني' : r.message, !r.success)));
   const admin = location.hash.startsWith('#/person/');
