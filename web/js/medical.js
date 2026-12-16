@@ -10,7 +10,7 @@
   const KN = Object.fromEntries(KINDS.map(k => [k[0], k]));
   const NETS = { nd: ['NiceDeer', 'منظومة الموظفين'], gm: ['GlobMed', 'الأسر والمعاشات'] };
   const AUD = [['emp', 'موظف', 'nd'], ['fam', 'أسرة موظف', 'gm'], ['ret', 'معاش', 'gm']];
-  const M = { data: null, ver: '', aud: null, q: '', sp: '', city: '', fav: [], tab: 'qa', page: 0, recent: [], me: null };
+  const M = { data: null, ver: '', aud: null, q: '', sp: '', city: '', fav: [], tab: 'qa', page: 0, recent: [], me: null, rt: {} };
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } } };
   M.fav = LS.get('med:fav', []); M.recent = LS.get('med:recent', []);
@@ -71,9 +71,22 @@
   const telA = (ph, cls = '') => { const d = digits(ph); return d ? `<a class="${cls}" href="tel:${d}">📞 ${esc(ph)}</a>` : ''; };
   const firstPhone = p => ((p.s || []).flatMap(s => s.p || [])).find(x => digits(x));
   const mapsOf = (p, s) => (s && s.m) || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.n, s && s.a, s && s.c].filter(Boolean).join(' '));
+  // «خذني إليه»: مسار القيادة مباشرة من موقعك الحالي (أو رابط الموقع المسجّل إن وُجد)
+  const goOf = (p, s) => (s && s.m) || 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([p.n, s && s.a, s && s.c].filter(Boolean).join(' '));
+  // مراكز المدن (تقريبية) لتحديد أقرب مدينة لموقع العضو دون إرسال موقعه لأي خادم
+  const GEO = { 'المنصورة': [31.041, 31.378], 'طلخا': [31.054, 31.378], 'ميت غمر': [30.719, 31.263], 'شربين': [31.194, 31.509], 'دكرنس': [31.087, 31.598],
+    'السنبلاوين': [30.887, 31.460], 'المنزلة': [31.159, 31.939], 'أجا': [30.942, 31.293], 'بلقاس': [31.214, 31.358], 'المطرية': [31.182, 32.031],
+    'منية النصر': [31.132, 31.643], 'صهرجت الصغرى': [30.690, 31.262], 'نبروه': [31.096, 31.302], 'تمي الأمديد': [30.940, 31.530], 'الجمالية': [31.180, 31.860],
+    'بني عبيد': [31.020, 31.650], 'ميت سلسيل': [31.170, 31.800], 'الكردي': [31.110, 31.720], 'محلة دمنة': [31.070, 31.470], 'جمصة': [31.440, 31.530] };
+  const km = (a, b) => { const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dg = (b[1] - a[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dg / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
   const dayTag = p => daysKnown(p) ? (openToday(p) ? '<span class="md-net op">● يعمل اليوم</span>' : '<span class="md-net no">مغلق اليوم</span>') : '';
   const netTags = p => `${dayTag(p)}${p.nd ? '<span class="md-net nd">NiceDeer</span>' : ''}${p.gm ? '<span class="md-net gm">GlobMed</span>' : ''}${!p.nd && !p.gm ? '<span class="md-net no">الشبكة غير محددة</span>' : ''}${p.on === false ? '<span class="md-net no">موقوف</span>' : ''}`;
   const title = p => (p.k === 'doctor' ? (p.t || 'د/') + ' ' : '') + p.n;
+  // ── تقييمات الأعضاء: [المتوسط، العدد] لكل جهة ──
+  const rtOf = p => (M.rt || {})[p.id] || null;
+  const rtTag = p => { const r = rtOf(p); return r ? `<span class="md-net rt">★ ${N().numAr((+r[0]).toFixed(1))} <em>(${N().numAr(r[1])})</em></span>` : ''; };
+  const myRt = p => +(((M.me || {}).my || {})[p.id] || 0);
+  const starsRow = (v, attr) => `<span class="md-stars" ${attr || ''}>${[1, 2, 3, 4, 5].map(i => `<button type="button" data-star="${i}" class="${i <= v ? 'on' : ''}" aria-label="${i} نجوم">★</button>`).join('')}</span>`;
   const sub = p => [p.sp || KN[p.k][2], p.rk && p.rk !== 'طبيب متخصص' ? p.rk : ''].filter(Boolean).join(' · ');
   const shortAddr = a => String(a || '').split(/\s+[-–—]\s+/)[0].slice(0, 42);
   const place = p => { const s = (p.s || [])[0] || {}; const l = s.l && s.l.split(' · ')[0];
@@ -85,7 +98,7 @@
     if (!force && M.data && M.at && Date.now() - M.at < 120000) return true;
     const r = await N().call('MED_DATA', { ver: force ? '' : M.ver });
     if (r.success) {
-      M.me = r.me || null; if (r.canDel != null) M.canDel = r.canDel;
+      M.me = r.me || null; if (r.canDel != null) M.canDel = r.canDel; if (r.rt) M.rt = r.rt;
       if (!r.same) { M.data = r; M.ver = r.ver; if (!r.mgr) LS.set('med:data', { ver: r.ver, items: r.items, links: r.links, aud: r.aud, copay: r.copay }); }
       M.at = Date.now();
     }
@@ -107,7 +120,7 @@
     return `<div class="md-card${dim ? ' dim' : ''}" data-mdp="${p.id}">
       ${thumb(p)}
       <div class="md-cb"><b>${esc(title(p))}</b><small>${esc(sub(p))}</small>${place(p) ? `<small class="md-pl">📍 ${esc(place(p))}${(p.s || []).length > 1 ? ` <em>+${(p.s.length - 1)} مقر</em>` : ''}</small>` : ''}
-        <div class="md-tags">${netTags(p)}</div></div>
+        <div class="md-tags">${rtTag(p)}${netTags(p)}</div></div>
       <div class="md-qa">${ph ? `<a href="tel:${digits(ph)}" data-stop title="اتصال">📞</a>` : ''}<a href="${esc(mapsOf(p, s))}" target="_blank" rel="noopener" data-stop title="الموقع">🗺️</a>
         <button type="button" data-fav="${p.id}" data-stop class="${M.fav.includes(p.id) ? 'on' : ''}" title="حفظ">${M.fav.includes(p.id) ? '★' : '☆'}</button></div></div>`;
   }
@@ -141,6 +154,9 @@
       ${mgr() ? `<div class="md-ra"><button type="button" class="btn ghost sm" data-lnknew="emergency">➕ رقم طوارئ</button><button type="button" class="btn ghost sm" data-lnknew="rota">➕ مناوبة يوم</button></div>` : ''}
       ${rest.length ? `<div class="md-h sm">أرقام طوارئ المستشفيات والخدمات</div><div class="md-ems">${rest.map(e => `<a class="md-emr" href="tel:${digits(e.v)}"><span><b>${esc(e.t)}</b><small>${esc(e.b || '')}</small></span><em>${esc(e.v || '')}</em></a>`).join('')}</div>` : ''}`;
   }
+  // الأعلى تقييماً: ترتيب بايزي بسيط (متوسط مرجّح بعدد التقييمات) حتى لا يتصدر تقييم واحد
+  const bayes = p => { const r = rtOf(p); return r ? (r[0] * r[1] + 3.5 * 3) / (r[1] + 3) : 0; };
+  const topRated = list => list.filter(rtOf).sort((a, b) => bayes(b) - bayes(a));
   const KIND_RANK = { hospital: 0, pharmacy: 1, lab: 2, radiology: 3, center: 4, doctor: 5 };
   const nearList = city => items().filter(p => p[netOf()] && (p.s || []).some(s => s.c === city)).sort((a, b) => KIND_RANK[a.k] - KIND_RANK[b.k] || (b.vf ? 1 : 0) - (a.vf ? 1 : 0));
   function medCard() {
@@ -157,7 +173,8 @@
     const em = links('emergency'), ups = links('update').slice(0, 3);
     const amb = em.find(e => e.v === '123') || em.find(e => /إسعاف/.test(e.t || '')) || em[0];
     const rec = M.recent.map(id => all.find(p => p.id === id)).filter(Boolean).slice(0, 8);
-    const mini = p => `<a class="md-mini" href="#/medical/p/${p.id}">${thumb(p, 46)}<b>${esc(title(p))}</b><small>${esc(place(p) || sub(p))}</small></a>`;
+    const mini = p => `<a class="md-mini" href="#/medical/p/${p.id}">${thumb(p, 46)}<b>${esc(title(p))}</b><small>${rtOf(p) ? '★ ' + N().numAr((+rtOf(p)[0]).toFixed(1)) + ' · ' : ''}${esc(place(p) || sub(p))}</small></a>`;
+    const top = topRated(mine).slice(0, 10);
     return `<div class="md">
       <div class="md-hero">${medCard() || `<small>دليل الرعاية الطبية</small><h2>أين تجد خدمتك الطبية؟</h2>`}
         ${searchBox()}<small class="md-hero-n">${N().numAr(mine.length)} جهة طبية في شبكة ${NETS[net][0]}${city ? ' · ' + esc(city) : ''}</small></div>
@@ -165,6 +182,7 @@
         ${amb ? `<a href="tel:${digits(amb.v)}" class="em"><i>🚑</i><b>الإسعاف</b><small>${esc(amb.v)}</small></a>` : ''}
         <a href="#/medical/near"><i>📍</i><b>الأقرب إليك</b><small>${esc(city || 'مدينتك')}</small></a>
         <a href="#/medical/cost"><i>💰</i><b>كم سأدفع؟</b><small>نسبة التحمل</small></a>
+        <a href="#/medical/visits"><i>🗓️</i><b>زياراتي</b><small>ومصروفاتي</small></a>
         <a href="#/medical/saved"><i>⭐</i><b>المحفوظ</b><small>${N().numAr(M.fav.length)} جهة</small></a>
         <a href="#/medical/info"><i>☎️</i><b>شبكتي</b><small>تواصل وتعليمات</small></a>
       </div>
@@ -173,6 +191,7 @@
       <div class="md-h">التصنيفات</div>
       <div class="md-cats">${KINDS.map(k => `<a href="#/medical/list/${k[0]}" class="md-cat">${icon({ k: k[0] }, 46)}<b>${k[1]}</b><small>${N().numAr(cnt(k[0]))}</small></a>`).join('')}</div>
       ${near.length ? `<div class="md-h md-hl"><span>قريب منك في ${esc(city)}</span><a href="#/medical/near">الكل ‹</a></div><div class="md-rail">${near.map(mini).join('')}</div>` : ''}
+      ${top.length ? `<div class="md-h md-hl"><span>⭐ الأعلى تقييماً من زملائك</span><a href="#/medical/search" data-top>الكل ‹</a></div><div class="md-rail">${top.map(mini).join('')}</div>` : ''}
       ${rec.length ? `<div class="md-h md-hl"><span>شاهدتها مؤخراً</span></div><div class="md-rail">${rec.map(mini).join('')}</div>` : ''}
       ${ups.length ? `<div class="md-h">آخر تحديثات الشبكة</div>${ups.map(u => `<div class="md-up"><b>${esc(u.t)}</b>${u.b ? `<span>${esc(u.b)}</span>` : ''}<small>${esc(u.at || '')}</small></div>`).join('')}` : ''}
       ${mgr() ? `<a class="btn md-admin-btn" href="#/medical/admin">⚙️ إدارة الدليل الطبي</a>` : ''}
@@ -209,20 +228,39 @@
         <div class="md-netc ${net}"><b>${NETS[net][0]}</b><small>${net === 'nd' ? 'تغطيتك كموظف · إلزامي' : 'تغطيتك كصاحب معاش'}</small><span class="md-ok">✓ مشمول</span></div>
         <div class="md-netc gm${fam ? '' : ' off'}"><b>GlobMed</b><small>أسرتك · اختياري</small><span class="${fam ? 'md-ok' : 'md-no'}">${fam ? '✓ ' + N().numAr(fam.n) + ' فرد مشترك' : 'غير مشتركة'}</span></div>
       </div>
-      ${(me.kin || []).length ? `<div class="md-h">أسرتي</div><div class="md-kin">${me.kin.map(k => `<div><i>${rel(k.r)}</i><b>${esc(k.n)}</b><small>${esc(k.r || '')}${k.age != null ? ' · ' + N().numAr(k.age) + ' سنة' : ''}</small></div>`).join('')}</div>` : ''}
+      ${(me.kin || []).length ? `<div class="md-h md-hl"><span>بطاقات أسرتي الطبية</span><small class="muted">${fam ? 'مشمولة في GlobMed' : 'غير مشتركة في GlobMed'}</small></div>
+        <div class="md-kc">${me.kin.map((k, i) => `<div class="md-kcard${fam ? '' : ' off'}"><div class="md-kc-h"><i>${rel(k.r)}</i><div><b>${esc(k.n)}</b><small>${esc(k.r || 'فرد أسرة')}${k.age != null ? ' · ' + N().numAr(k.age) + ' سنة' : ''}</small></div><span class="md-net ${fam ? 'gm' : 'no'}">${fam ? 'GlobMed ✓' : 'غير مشترك'}</span></div>
+          <div class="md-kc-b"><span><small>تابع للعضو</small><b>${esc(firstName(me.name))} — ${esc(me.job || '')}</b></span><span><small>رقم التأمين</small><b class="ltr">${esc(me.ins || '—')}</b></span></div>
+          <div class="md-kc-a"><button type="button" class="linkbtn" data-kinshare="${i}">↗ مشاركة</button><button type="button" class="linkbtn" data-kinvisit="${i}">🗓️ زيارة له</button></div></div>`).join('')}</div>
+        ${fam ? '' : '<div class="md-note">ℹ️ أسرتك غير مشتركة في GlobMed — للاشتراك راجع النقابة؛ الأسعار في شبكتك قد لا تنطبق عليهم.</div>'}` : ''}
+      ${watchCard()}
       <div class="md-ra" style="margin-top:12px"><button type="button" class="btn" data-meshare>↗ مشاركة البطاقة الطبية</button><a class="btn sec" href="#/medical/near" style="text-decoration:none">📍 الأقرب إليّ</a></div>
     </div>`;
+  }
+  // متابعة الجديد: جهة جديدة في مدينتي + تغيير جدول مناوبات الطوارئ (إشعار يومي)
+  function watchCard() {
+    if (!M.me) return '';
+    const w = M.me.watch || {}, on = !!(w.news || w.rota), city = w.city || myCity();
+    const cities = [...new Set((M.data.items || []).flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+    return `<div class="md-rem md-watch"><div class="md-rem-h"><b>🔔 نبّهني بالجديد</b><label class="md-sw"><input type="checkbox" data-won ${on ? 'checked' : ''}><span></span></label></div>
+      <div class="md-rem-b"${on ? '' : ' hidden'}><label>مدينتي<select data-wcity>${cities.map(c => `<option ${c === city ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+        <label class="md-chk"><input type="checkbox" data-wnews ${on ? (w.news ? 'checked' : '') : 'checked'}> جهة طبية جديدة في شبكتي بمدينتي</label>
+        <label class="md-chk"><input type="checkbox" data-wrota ${on ? (w.rota ? 'checked' : '') : 'checked'}> تغيير جدول مستشفيات الطوارئ</label>
+        <button type="button" class="btn sm" data-wsave>حفظ</button></div>
+      <small>${on ? `مفعّل${w.news && w.city ? ' لمدينة ' + esc(w.city) : ''} — يصلك إشعار مساءً عند وجود جديد فقط.` : 'إشعار واحد مساءً عند وجود جديد فقط، بلا إزعاج.'}</small></div>`;
   }
   function nearView() {
     const city = M.city || myCity(), all = nearList(city);
     const cities = [...new Set(items().filter(p => p[netOf()]).flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))];
     const cc = c => items().filter(p => p[netOf()] && (p.s || []).some(s => s.c === c)).length;
-    cities.sort((a, b) => cc(b) - cc(a));
+    const dist = c => M.geo && GEO[c] ? km(M.geo, GEO[c]) : null;
+    cities.sort((a, b) => M.geo ? (dist(a) ?? 999) - (dist(b) ?? 999) : cc(b) - cc(a));
     const by = KINDS.map(k => [k, all.filter(p => p.k === k[0])]).filter(x => x[1].length);
     return `<div class="md">
       <div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>الأقرب إليك</b><small>${N().numAr(all.length)} جهة</small></div>
       ${seg()}
-      <div class="md-chips">${cities.map(c => `<button type="button" class="md-chip${c === city ? ' on' : ''}" data-ncity="${esc(c)}">${esc(c)} <em>${N().numAr(cc(c))}</em></button>`).join('')}</div>
+      <div class="md-geo"><button type="button" class="btn sm${M.geo ? ' sec' : ''}" data-geo>📍 ${M.geo ? 'تحديث موقعي' : 'حدّد موقعي تلقائياً'}</button><small>${M.geo ? `الأقرب إليك: <b>${esc(cities[0] || '')}</b>${dist(cities[0]) != null ? ' (~' + N().numAr(Math.round(dist(cities[0]))) + ' كم)' : ''}` : 'يُستخدم موقعك على جهازك فقط لترتيب المدن ولا يُرسل لأحد'}</small></div>
+      <div class="md-chips">${cities.map(c => `<button type="button" class="md-chip${c === city ? ' on' : ''}" data-ncity="${esc(c)}">${esc(c)} <em>${dist(c) != null ? N().numAr(Math.round(dist(c))) + ' كم' : N().numAr(cc(c))}</em></button>`).join('')}</div>
       ${by.map(([k, l]) => `<div class="md-h md-hl"><span>${k[1]} (${N().numAr(l.length)})</span><a href="#/medical/list/${k[0]}" data-lcity="${esc(city)}">الكل ‹</a></div><div class="md-list">${l.slice(0, 4).map(p => card(p)).join('')}</div>`).join('') || '<div class="m-empty"><span>📍</span><b>لا توجد جهات في شبكتك بهذه المدينة</b><small>اختر مدينة أخرى</small></div>'}
     </div>`;
   }
@@ -273,7 +311,7 @@
     const net = netOf(), q = M.q.trim(), all = items().filter(p => !kind || p.k === kind);
     const R = q ? smartRank(all, q) : null, sc = R ? R.sc : new Map(all.map(p => [p.id, 2]));
     const f = all.filter(p => sc.get(p.id) > 0 && (!M.sp || p.sp === M.sp) && (!M.city || (p.s || []).some(s => s.c === M.city)) && (!M.open || openToday(p)))
-      .sort((a, b) => sc.get(b.id) - sc.get(a.id) || (openToday(b) ? 1 : 0) - (openToday(a) ? 1 : 0));
+      .sort((a, b) => (M.top ? bayes(b) - bayes(a) : 0) || sc.get(b.id) - sc.get(a.id) || (openToday(b) ? 1 : 0) - (openToday(a) ? 1 : 0));
     return { mine: f.filter(p => p[net] || (mgr() && !p.nd && !p.gm)), other: f.filter(p => !p[net] && (p.nd || p.gm)), base: all, R };
   }
   function understood(R) {
@@ -297,7 +335,7 @@
       ${seg()}
       ${sps.length > 1 ? `<div class="md-chips">${chip('', M.sp, 'data-sp', 'كل التخصصات')}${sps.map(s => chip(s, M.sp, 'data-sp')).join('')}</div>` : ''}
       ${cities.length > 1 ? `<div class="md-chips">${chip('', M.city, 'data-city', 'كل المدن')}${cities.map(s => chip(s, M.city, 'data-city')).join('')}</div>` : ''}
-      <div class="md-chips"><button type="button" class="md-chip md-open${M.open ? ' on' : ''}" data-open>🟢 مفتوح اليوم (${DAYS[new Date().getDay()]})</button></div>
+      <div class="md-chips"><button type="button" class="md-chip md-open${M.open ? ' on' : ''}" data-open>🟢 مفتوح اليوم (${DAYS[new Date().getDay()]})</button><button type="button" class="md-chip${M.top ? ' on' : ''}" data-topsort>⭐ الأعلى تقييماً</button></div>
       <div data-mdres>${listBody(mine, other, R)}</div>
       ${mgr() ? `<button type="button" class="btn ghost md-admin-btn" data-mdnew="${kind || 'doctor'}">➕ إضافة جهة</button>` : ''}
     </div>`;
@@ -315,10 +353,11 @@
       <div class="md-acts">
         ${ph[0] ? `<a href="tel:${digits(ph[0])}"><i>📞</i>اتصال</a>` : '<span class="off"><i>📞</i>اتصال</span>'}
         ${mob ? `<a href="https://wa.me/2${mob}" target="_blank" rel="noopener"><i>💬</i>واتساب</a>` : '<span class="off"><i>💬</i>واتساب</span>'}
-        <a href="${esc(mapsOf(p, s))}" target="_blank" rel="noopener"><i>🗺️</i>الاتجاهات</a>
+        <a href="${esc(goOf(p, s))}" target="_blank" rel="noopener"><i>🧭</i>خذني إليه</a>
         <button type="button" data-share="${p.id}"><i>↗</i>مشاركة</button>
         <button type="button" data-fav="${p.id}" class="${M.fav.includes(p.id) ? 'on' : ''}"><i>${M.fav.includes(p.id) ? '★' : '☆'}</i>${M.fav.includes(p.id) ? 'محفوظ' : 'حفظ'}</button>
       </div>
+      ${rateBlock(p)}
       ${(p.s || []).length > 1 ? `<div class="md-h sm">أماكن العمل (${N().numAr(p.s.length)}) — اختر المقر</div><div class="md-sites">${p.s.map((x, i) => `<button type="button" data-site="${i}" class="${i === si ? 'on' : ''}"><b>${esc((x.l || x.c || 'مقر ' + (i + 1)).split(' · ')[0])}</b><small>${esc([x.l && x.l.split(' · ')[1], x.ar || x.c].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>` : ''}
       <dl class="md-box">
         ${row('العنوان', esc([s.a, s.ar && !String(s.a || '').includes(s.ar) ? s.ar : '', s.c && !String(s.a || '').includes(s.c) ? s.c : ''].filter(Boolean).join(' — ')))}
@@ -334,6 +373,40 @@
       ${Object.keys(spc).length ? `<div class="md-h sm">في نفس المكان</div><div class="md-chips wrap">${Object.entries(spc).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `<button type="button" class="md-chip" data-same="${esc(k)}" data-place="${esc(s.l.split(' · ')[0])}">${esc(k)} (${N().numAr(v)})</button>`).join('')}</div>` : ''}
       <div class="md-foot2"><button type="button" class="linkbtn" data-report="${p.id}">⚠️ الإبلاغ عن خطأ في البيانات</button>${mgr() ? `<button type="button" class="btn sm" data-mdedit="${p.id}">✏️ تعديل الجهة</button>` : ''}</div>
     </div>`;
+  }
+  // كتلة التقييم في صفحة الجهة: متوسط الأعضاء + تقييمك + التعليقات + تسجيل زيارة
+  function rateBlock(p) {
+    const r = rtOf(p), mine = myRt(p), n = N().numAr, me = !!M.me;
+    const full = r ? Math.round(+r[0]) : 0;
+    return `<div class="md-rate">
+      <div class="md-rate-h">
+        <div class="md-rate-avg">${r ? `<b>${n((+r[0]).toFixed(1))}</b><span class="md-st">${'★'.repeat(full)}<i>${'★'.repeat(5 - full)}</i></span><small>${n(r[1])} تقييم من الأعضاء</small>` : '<b class="nil">—</b><small>لا تقييمات بعد<br>كن أول من يقيّم</small>'}</div>
+        ${me ? `<div class="md-rate-me"><small>${mine ? 'تقييمك' : 'قيّم تجربتك'}</small>${starsRow(mine, `data-rateid="${p.id}"`)}</div>` : ''}
+      </div>
+      <div class="md-rate-a">${r ? `<button type="button" class="linkbtn" data-rvw="${p.id}">💬 آراء الأعضاء</button>` : ''}${me ? `<button type="button" class="linkbtn" data-visitadd="${p.id}">🗓️ سجّل زيارتك هنا</button>` : ''}</div>
+      <div data-rvbox></div></div>`;
+  }
+  function openRate(p, stars) {
+    const n = N(), cur = myRt(p), my = stars || cur || 0;
+    n.openModal(`<h3>قيّم ${esc(title(p))}</h3><form id="mdRt" class="form"><div class="md-rate-pick">${starsRow(my)}<small data-sl>${['', 'سيئة', 'مقبولة', 'جيدة', 'جيدة جداً', 'ممتازة'][my] || 'اختر عدد النجوم'}</small></div>
+      <label>رأيك (اختياري — يظهر للأعضاء بدون اسمك)<textarea name="note" rows="3" maxlength="300" placeholder="مثال: التعامل محترم والانتظار قصير، والشبكة مقبولة بلا مشاكل"></textarea></label>
+      <div class="md-ra"><button class="btn">حفظ التقييم</button>${cur ? '<button type="button" class="btn ghost danger" id="mdRtDel">حذف تقييمي</button>' : ''}</div>
+      <small class="muted">التقييم لتجربتك الفعلية مع الجهة؛ تُخفى الآراء المسيئة من الإدارة.</small></form>`, m => {
+      let v = my; const L = ['', 'سيئة', 'مقبولة', 'جيدة', 'جيدة جداً', 'ممتازة'];
+      m.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { v = +b.dataset.star; m.querySelectorAll('[data-star]').forEach(x => x.classList.toggle('on', +x.dataset.star <= v)); m.querySelector('[data-sl]').textContent = L[v]; });
+      const save = async (stars, btn) => { const r = await n.busy(btn, () => n.call('MED_RATE', { id: p.id, stars, note: m.querySelector('[name=note]').value }));
+        if (!r.success) return n.toast(r.message, true); M.rt = r.rt || M.rt; M.me = r.me || M.me; n.closeModal(); n.toast(stars ? 'شكراً — وصل تقييمك ✓' : 'حُذف تقييمك'); n.rerender(); };
+      const d = m.querySelector('#mdRtDel'); if (d) d.onclick = () => save(null, d);
+      m.querySelector('#mdRt').onsubmit = e => { e.preventDefault(); if (!v) return n.toast('اختر عدد النجوم أولاً', true); save(v, e.submitter || e.target.querySelector('.btn')); };
+    });
+  }
+  async function showReviews(id, box) {
+    const n = N(); box.innerHTML = '<div class="spin"></div>';
+    const r = await n.call('MED_RATINGS', { id }); if (!r.success) { box.innerHTML = ''; return n.toast(r.message, true); }
+    const it = r.items || [];
+    box.innerHTML = `<div class="md-rvs">${it.map(x => `<div class="${x.h ? 'hid' : ''}"><span class="md-st">${'★'.repeat(x.s)}<i>${'★'.repeat(5 - x.s)}</i></span>${x.mine ? '<em>تقييمك</em>' : ''}${x.h ? '<em class="bad">مخفي</em>' : ''}
+      ${x.n ? `<p>${esc(x.n)}</p>` : ''}<small>${esc(x.who ? x.who + ' · ' : '')}${esc(x.at || '')}</small>${x.pp && mgr() ? `<button type="button" class="linkbtn" data-rvhide="${esc(x.pp)}" data-h="${x.h ? 0 : 1}">${x.h ? 'إظهار' : 'إخفاء'}</button>` : ''}</div>`).join('') || '<small class="muted">لا توجد آراء مكتوبة بعد.</small>'}</div>`;
+    box.querySelectorAll('[data-rvhide]').forEach(b => b.onclick = async () => { const q = await n.call('MED_RATE_HIDE', { id, pp: b.dataset.rvhide, hide: b.dataset.h === '1' }); if (!q.success) return n.toast(q.message, true); M.at = 0; await load(true); showReviews(id, box); });
   }
   function infoView() {
     const net = netOf(), ct = links('contact'), gd = links('guide'), em = links('emergency');
@@ -397,6 +470,52 @@
     N().openModal(`<h3>🚨 ماذا أفعل الآن؟</h3>${t ? `<a class="md-today" href="tel:${digits(t.v)}"><span>🏥</span><div><small>طوارئ اليوم</small><b>${esc(t.t)}</b></div><em>📞 اتصال</em></a>` : ''}${block(now)}${block(docs)}
       <div class="md-ra"><a class="btn" href="tel:123" style="text-decoration:none">🚑 الإسعاف 123</a><a class="btn sec" href="#/medical/info" style="text-decoration:none" data-close>☎️ خطوط الشبكة</a></div>`);
   }
+  // ── سجل زياراتي ومصروفاتي: سجل شخصي للعضو فقط (للمتابعة، والملخص السنوي يُحسب على الخادم) ──
+  const SERVICES = ['كشف', 'استشارة', 'تحاليل', 'أشعة', 'أدوية', 'أسنان', 'علاج طبيعي', 'عملية', 'إقامة بالمستشفى', 'طوارئ'];
+  const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function visitsView() {
+    const V = M.vis || {}, it = V.items || [], yrs = V.years || [], n = N().numAr, cy = new Date().getFullYear(), y0 = yrs.find(y => +y.y === cy);
+    if (!M.me) return `<div class="md"><div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>زياراتي</b></div><div class="m-empty"><span>🗓️</span><b>السجل متاح لحسابات الأعضاء</b></div></div>`;
+    const groups = []; it.forEach(v => { const k = String(v.d).slice(0, 7); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, l: [] }); g.l.push(v); });
+    return `<div class="md md-vis">
+      <div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>زياراتي ومصروفاتي</b><button type="button" class="btn sm" data-visitadd>➕ زيارة</button></div>
+      <div class="md-vsum"><div><small>زيارات ${n(cy)}</small><b>${n(y0 ? y0.n : 0)}</b></div><div class="pay"><small>دفعتُ في ${n(cy)}</small><b>${money2(y0 ? y0.a : 0)}</b><em>جنيه</em></div></div>
+      ${yrs.filter(y => +y.y !== cy).length ? `<div class="md-chips">${yrs.filter(y => +y.y !== cy).map(y => `<span class="md-chip">${n(y.y)}: ${n(y.n)} زيارة · ${money2(y.a)} جنيه</span>`).join('')}</div>` : ''}
+      ${groups.map(g => `<div class="md-h sm">${MONTHS[+g.k.slice(5, 7) - 1]} ${n(g.k.slice(0, 4))}</div><div class="md-vl">${g.l.map(v => `<div class="md-vi" data-visit="${v.id}">
+          <span class="md-vd"><b>${n(+String(v.d).slice(8, 10))}</b><small>${MONTHS[+String(v.d).slice(5, 7) - 1].slice(0, 3)}</small></span>
+          <span class="md-vb"><b>${esc(v.pl || '—')}</b><small>${esc([v.sv, v.w && v.w !== 'أنا' ? 'لـ ' + v.w : ''].filter(Boolean).join(' · '))}</small>${v.n ? `<small class="nt">${esc(v.n)}</small>` : ''}</span>
+          <span class="md-va">${v.a != null ? `<b>${money2(v.a)}</b><small>جنيه</small>` : '<small>—</small>'}</span></div>`).join('')}</div>`).join('')
+        || '<div class="m-empty"><span>🗓️</span><b>لم تسجّل زيارات بعد</b><small>سجّل زياراتك الطبية وما دفعته لتعرف مصروفاتك السنوية، ويفيدك ذلك عند طلب أي دعم علاجي</small></div>'}
+      <p class="md-foot">🔒 سجل شخصي لا يراه غيرك. المبالغ كما تدوّنها أنت للمتابعة فقط.</p>
+    </div>`;
+  }
+  function openVisit(v, pid) {
+    const n = N(), net = netOf(), today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    v = v || { d: today, pid, w: 'أنا' };
+    const prov = v.pid ? (M.data.items || []).find(x => x.id === +v.pid) : null;
+    const names = items().filter(x => x[net]).map(x => title(x));
+    const who = ['أنا', ...((M.me || {}).kin || []).map(k => k.n + (k.r ? ' (' + k.r + ')' : ''))];
+    n.openModal(`<h3>${v.id ? 'تعديل زيارة' : 'تسجيل زيارة'}</h3><form id="mdV" class="form">
+      <label>الجهة الطبية<input name="place" list="mdVL" required value="${esc(prov ? title(prov) : v.pl || '')}" placeholder="اكتب اسم الطبيب أو الجهة" autocomplete="off"></label>
+      <datalist id="mdVL">${names.slice(0, 600).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+      <div class="grid2"><label>التاريخ<input name="date" type="date" required max="${today}" value="${esc(v.d || today)}"></label>
+        <label>المريض<select name="who">${who.map(w => `<option ${String(v.w || 'أنا') === w || (w.startsWith(v.w + ' (')) ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label></div>
+      <div class="grid2"><label>الخدمة<input name="service" list="mdVS" value="${esc(v.sv || '')}" placeholder="كشف، تحاليل…"></label><label>ما دفعته (جنيه)<input name="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(v.a ?? '')}"></label></div>
+      <datalist id="mdVS">${SERVICES.map(x => `<option value="${x}">`).join('')}</datalist>
+      <label>ملاحظة<input name="note" maxlength="300" value="${esc(v.n || '')}" placeholder="مثال: متابعة كل 3 شهور"></label>
+      ${v.id ? '' : '<p class="muted" style="margin:0">💡 «كم سأدفع؟» يحسب لك نسبة تحمّلك قبل الدفع.</p>'}
+      <div class="md-ra"><button class="btn">حفظ</button>${v.id ? '<button type="button" class="btn ghost danger" id="mdVDel">حذف</button>' : ''}</div></form>`, m => {
+      const d = m.querySelector('#mdVDel'); if (d) d.onclick = async () => { if (!confirm('حذف هذه الزيارة من سجلك؟')) return; await n.call('MED_VISIT_DEL', { id: v.id }); n.closeModal(); M.vis = null; n.rerender(); };
+      m.querySelector('#mdV').onsubmit = async e => {
+        e.preventDefault(); const f = n.formData(e.target), nm = norm(f.place);
+        const hit = (prov && title(prov) === f.place) ? prov : items().find(x => norm(title(x)) === nm);
+        const payload = { id: v.id, pid: hit ? hit.id : null, place: hit ? null : f.place, date: f.date, who: String(f.who || '').replace(/\s*\(.*\)$/, ''), service: f.service, amount: f.amount, note: f.note };
+        const r = await n.busy(e.submitter || e.target.querySelector('.btn'), () => n.call('MED_VISIT_SAVE', payload)); if (!r.success) return n.toast(r.message, true);
+        n.closeModal(); M.vis = null; n.toast('سُجّلت الزيارة ✓');
+        if (!v.id && hit && M.me && !myRt(hit)) setTimeout(() => openRate(hit), 250); else n.rerender();
+      };
+    });
+  }
   function savedView() {
     const f = M.fav.map(id => (M.data.items || []).find(p => p.id === id)).filter(Boolean);
     return `<div class="md"><div class="md-bar"><a href="#/medical" class="md-back">→</a><b>المحفوظ</b><small>على هذا الجهاز</small></div>
@@ -411,7 +530,9 @@
     ['noph', '📵 بلا هاتف', 'زر الاتصال معطّل للعضو', p => !phonesOf(p).some(x => digits(x))],
     ['badph', '⚠️ رقم مشكوك فيه', 'رقم وهمي أو بطول خاطئ أو نص مكان الرقم', p => phonesOf(p).some(badPh)],
     ['nosch', '🕘 بلا مواعيد', 'العضو لا يعرف متى يذهب', p => !(p.s || []).some(s => s.h && !/^يومياً?$/.test(s.h.trim()))],
-    ['unver', '🔎 لم يُتحقق منها', 'تحتاج اتصالاً للتأكد ثم «تم التأكد»', p => !p.vf]];
+    ['unver', '🔎 لم يُتحقق منها', 'تحتاج اتصالاً للتأكد ثم «تم التأكد»', p => !p.vf],
+    ['old', '📅 بيانات قديمة', 'تم التأكد منها قبل أكثر من 6 أشهر — اتصل للتأكد مجدداً ثم «تم التأكد»', p => !!p.vf && (Date.now() - Date.parse(p.vf)) / 864e5 > 180]];
+  const VERQ = ['unver', 'old'];
   const LOGF = { name: 'الاسم', kind: 'النوع', specialty: 'التخصص', rank: 'الدرجة', nd: 'NiceDeer', gm: 'GlobMed', active: 'الظهور', verified_at: 'التأكد', photo_url: 'الصورة',
     logo_url: 'الشعار', about: 'النبذة', services: 'الخدمات', badge: 'الشارة', affiliation: 'التبعية', title: 'العنوان', value: 'الرقم', url: 'الرابط', body: 'الوصف', steps: 'الخطوات', sort: 'الترتيب', tag: 'الشارة', gender: 'الرسم' };
   function adminView() {
@@ -425,17 +546,34 @@
     if (M.tab === 'qa') {
       const g = QA.find(q => q[0] === (M.qa || 'nonet')) || QA[0], rows = issues[g[0]], P = N(), pg = P.pgClamp(M.qpage, rows.length), from = pg * P.PG_SIZE;
       body = `<div class="md-qa-chips">${QA.map(q => `<button type="button" data-qa="${q[0]}" class="${q[0] === g[0] ? 'on' : ''}${issues[q[0]].length ? '' : ' ok'}"><b>${n(issues[q[0]].length)}</b><span>${q[1]}</span></button>`).join('')}</div>
-        <p class="muted" style="margin:6px 0 10px">${g[2]}.${g[0] === 'unver' ? ' اختر الجهات التي اتصلت بها وتأكدت منها ثم اضغط «تم التأكد».' : ' اضغط ✏️ لإصلاح الجهة مباشرة.'}</p>
-        ${g[0] === 'unver' && rows.length ? `<div class="md-ra" style="margin-bottom:8px"><label class="md-chk"><input type="checkbox" data-qaall> تحديد الصفحة</label><button type="button" class="btn sm" data-qaver>✓ تم التأكد للمحدد</button></div>` : ''}
-        <div class="md-qt">${rows.slice(from, from + P.PG_SIZE).map(p => `<div class="md-qr">${g[0] === 'unver' ? `<input type="checkbox" data-qack="${p.id}">` : ''}${thumb(p, 36)}
-          <a href="#/medical/p/${p.id}"><b>${esc(title(p))}</b><small>${esc(KN[p.k][2])}${place(p) ? ' · ' + esc(place(p)) : ''}${g[0] === 'badph' ? ' · <span class="bad">' + esc(phonesOf(p).filter(badPh).join('، ')) + '</span>' : ''}</small></a>
+        <p class="muted" style="margin:6px 0 10px">${g[2]}.${VERQ.includes(g[0]) ? ' اختر الجهات التي اتصلت بها وتأكدت منها ثم اضغط «تم التأكد».' : ' اضغط ✏️ لإصلاح الجهة مباشرة.'}</p>
+        ${VERQ.includes(g[0]) && rows.length ? `<div class="md-ra" style="margin-bottom:8px"><label class="md-chk"><input type="checkbox" data-qaall> تحديد الصفحة</label><button type="button" class="btn sm" data-qaver>✓ تم التأكد للمحدد</button></div>` : ''}
+        <div class="md-qt">${rows.slice(from, from + P.PG_SIZE).map(p => `<div class="md-qr">${VERQ.includes(g[0]) ? `<input type="checkbox" data-qack="${p.id}">` : ''}${thumb(p, 36)}
+          <a href="#/medical/p/${p.id}"><b>${esc(title(p))}</b><small>${esc(KN[p.k][2])}${place(p) ? ' · ' + esc(place(p)) : ''}${g[0] === 'old' ? ' · آخر تأكد ' + esc(p.vf) : ''}${g[0] === 'badph' ? ' · <span class="bad">' + esc(phonesOf(p).filter(badPh).join('، ')) + '</span>' : ''}</small></a>
           <span class="md-qn">${p.nd ? '<i class="nd">ND</i>' : ''}${p.gm ? '<i class="gm">GM</i>' : ''}</span><button type="button" class="btn sm sec" data-mdedit="${p.id}">✏️</button></div>`).join('') || '<div class="m-empty"><span>✅</span><b>لا توجد مشكلات من هذا النوع</b></div>'}</div>${P.pagerHTML('mdq', rows.length, pg)}`;
     }
     else if (M.tab === 'imp') body = impView() + `<div class="md-h sm">سجل تحديثات الشبكة</div><div class="tbl-wrap"><table class="tbl"><tr><th>التاريخ</th><th>الشبكة</th><th>الملف</th><th>جديد</th><th>تعديل</th><th>خروج</th><th>بواسطة</th></tr>${(a.imports || []).map(i => `<tr><td>${esc(String(i.at).slice(0, 16).replace('T', ' '))}</td><td>${NETS[i.net][0]}</td><td>${esc(i.file || '')}</td><td>${n(i.a)}</td><td>${n(i.c)}</td><td>${n(i.r)}</td><td>${esc(i.by || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">لا توجد تحديثات بعد.</td></tr>'}</table></div>`;
     else if (M.tab === 'rep') body = (a.reports || []).map(r => `<div class="md-up ${r.status === 'تم' ? 'done' : ''}"><b>${esc(r.name || 'جهة محذوفة')}</b><span>${esc(r.note)}</span><small>${esc(r.by || '')} · ${esc(String(r.at).slice(0, 10))} · ${esc(r.status)}</small>
         <div class="md-ra">${r.pid ? `<a href="#/medical/p/${r.pid}">فتح الجهة</a><button type="button" class="btn sm sec" data-mdedit="${r.pid}">✏️ تعديل</button>` : ''}${r.status !== 'تم' ? `<button type="button" class="btn sm" data-repdone="${r.id}">✓ تمت المعالجة</button>` : ''}</div></div>`).join('') || '<div class="m-empty"><span>📭</span><b>لا توجد بلاغات</b><small>بلاغات الأعضاء عن أخطاء البيانات تظهر هنا</small></div>';
-    else if (M.tab === 'miss') body = `<p class="muted">كلمات بحث لم يجد لها الأعضاء نتيجة — مؤشر لنقص الشبكة وحجة تفاوض مع الشركتين (بلا أي بيانات شخصية).</p>
-      <div class="md-miss">${(a.misses || []).map(m => { const mx = Math.max(...(a.misses || []).map(x => x.n)); return `<div><span>${esc(m.t)}</span><i><s style="width:${Math.max(6, m.n / mx * 100)}%"></s></i><b>${n(m.n)}</b><small>${esc(m.at)}</small></div>`; }).join('') || '<div class="m-empty"><span>🔎</span><b>لا يوجد بعد</b></div>'}</div>`;
+    else if (M.tab === 'miss') {
+      const ms = a.misses || [], agg = f => Object.entries(ms.reduce((o, m) => { const k = f(m); if (k) o[k] = (o[k] || 0) + m.n; return o; }, {})).sort((x, y) => y[1] - x[1]);
+      const bars = (t, rows) => { const mx = Math.max(1, ...rows.map(r => r[1])); return `<div class="md-dem"><b>${t}</b>${rows.slice(0, 8).map(([k, v]) => `<div><span>${esc(k)}</span><i><s style="width:${Math.max(6, v / mx * 100)}%"></s></i><em>${n(v)}</em></div>`).join('') || '<small class="muted">لا يوجد بعد</small>'}</div>`; };
+      const byGroup = agg(m => { const g = CONCEPTS.find(c => c.some(w => (' ' + m.t + ' ').includes(' ' + w + ' ') || (' ' + m.t + ' ').includes(' ال' + w + ' '))); return g ? g[0] : ''; });
+      body = `<p class="muted">ما يبحث عنه الأعضاء ولا يجدونه — مؤشر لنقص الشبكة وحجة تفاوض مع الشركتين (بلا أي بيانات شخصية).</p>
+      <div class="md-dems">${bars('📍 حسب المدينة', agg(m => m.c || 'غير محددة'))}${bars('🏷️ حسب نوع الجهة', agg(m => m.k ? KN[m.k][1] : ''))}${bars('🩺 حسب التخصص', byGroup)}</div>
+      <div class="md-h sm">كلمات البحث</div>
+      <div class="md-miss">`; }
+    if (M.tab === 'miss') body += `${(a.misses || []).map(m => { const mx = Math.max(...(a.misses || []).map(x => x.n)); return `<div><span>${esc(m.t)}${m.c || m.k ? `<small>${esc([m.k ? KN[m.k][2] : '', m.c].filter(Boolean).join(' · '))}</small>` : ''}</span><i><s style="width:${Math.max(6, m.n / mx * 100)}%"></s></i><b>${n(m.n)}</b><small>${esc(m.at)}</small></div>`; }).join('') || '<div class="m-empty"><span>🔎</span><b>لا يوجد بعد</b></div>'}</div>`;
+    else if (M.tab === 'rt') body = `<p class="muted">آخر تقييمات الأعضاء — أخفِ أي رأي مسيء أو غير لائق (يبقى محفوظاً ويمكن إظهاره).</p><div class="md-rvs">${(a.ratings || []).map(x => `<div class="${x.h ? 'hid' : ''}"><a href="#/medical/p/${x.id}"><b>${esc(x.name)}</b></a> <span class="md-st">${'★'.repeat(x.s)}<i>${'★'.repeat(5 - x.s)}</i></span>${x.h ? '<em class="bad">مخفي</em>' : ''}${x.n ? `<p>${esc(x.n)}</p>` : ''}<small>${esc(x.who || '')} · ${esc(x.at)}</small><button type="button" class="linkbtn" data-admhide="${esc(x.pp)}" data-pid="${x.id}" data-h="${x.h ? 0 : 1}">${x.h ? 'إظهار' : 'إخفاء'}</button></div>`).join('') || '<div class="m-empty"><span>⭐</span><b>لا توجد تقييمات بعد</b></div>'}</div>`;
+    else if (M.tab === 'ann') { const cities = [...new Set(all.flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'ar'));
+      body = `<p class="muted">إشعار طبي موجّه لأعضاء مدينة بعينها (من منطقة السكن أو جهة العمل أو المتابعين لها) — مثل افتتاح فرع جديد أو تغيير مهم. يصل كإشعار داخل التطبيق.</p>
+      <form id="mdAnn" class="form"><div class="grid2"><label>المدينة<select name="city"><option value="">كل الأعضاء</option>${cities.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+        <label>الفئة<select name="aud"><option value="all">الجميع</option><option value="emp">العاملون (NiceDeer)</option><option value="ret">أصحاب المعاش (GlobMed)</option></select></label></div>
+        <label>العنوان<input name="title" required maxlength="120" placeholder="مثال: افتتاح فرع جديد لمعامل المختبر في طلخا"></label>
+        <label>التفاصيل<textarea name="body" rows="3" maxlength="500"></textarea></label>
+        <div class="md-ra"><button class="btn">📣 إرسال</button><small class="muted" data-anncnt>…</small></div></form>
+      <div class="md-h sm">الإعلانات السابقة · المتابعون للجديد: ${n(a.watchers || 0)}</div>
+      ${(a.announces || []).map(x => `<div class="md-up"><b>${esc(x.t)}</b><small>${esc(x.c || 'كل الأعضاء')} · ${{ all: 'الجميع', emp: 'العاملون', ret: 'المعاش' }[x.aud] || ''} · وصل ${n(x.n)} عضو · ${esc(String(x.at).slice(0, 10))} · ${esc(x.by || '')}</small></div>`).join('') || '<small class="muted">لا توجد إعلانات بعد.</small>'}`; }
     else if (M.tab === 'log') { const ic = { INSERT: '➕', UPDATE: '✏️', DELETE: '🗑️' };
       body = `<div class="md-log">${(a.log || []).map(l => `<div><i>${ic[l.act] || '•'}</i><span><b>${esc(l.n || '—')}</b><small>${l.e === 'links' ? 'تواصل/طوارئ' : 'جهة'}${(l.f || []).length ? ' · ' + esc(l.f.map(f => LOGF[f] || f).join('، ')) : ''}</small></span><small>${esc(l.by || 'النظام')}<br>${esc(String(l.at).slice(0, 16).replace('T', ' '))}</small></div>`).join('') || '<div class="m-empty"><span>🕘</span><b>لا يوجد نشاط مسجّل بعد</b></div>'}</div>`; }
     return `<div class="md md-adm">
@@ -446,7 +584,7 @@
           <div><b>${n(all.filter(p => p.nd && p.gm).length)}</b><small>في الشبكتين</small></div><div class="${ver ? '' : 'warn'}"><b>${n(Math.round(ver / Math.max(1, all.length) * 100))}٪</b><small>تم التأكد منها</small></div><div class="${open ? 'warn' : ''}"><b>${n(open)}</b><small>بلاغات مفتوحة</small></div></div>
       </div>
       ${!links('contact').length ? `<div class="md-warn"><b>☎️ صفحة «التواصل والتطبيقات» فارغة</b><span>أضف أرقام خدمة العملاء وروابط تطبيقي NiceDeer وGlobMed من <a href="#/medical/info">صفحة التواصل</a> — الأعضاء يرونها فارغة الآن.</span></div>` : ''}
-      <div class="md-tabs">${tab('qa', '🩺 الجودة', issues.nonet.length + issues.noph.length + issues.badph.length, true)}${tab('rep', '⚠️ البلاغات', open, true)}${tab('miss', '🔎 الفجوات', (a.misses || []).length)}${tab('imp', '⬆️ التحديث')}${tab('log', '🕘 النشاط')}</div>
+      <div class="md-tabs">${tab('qa', '🩺 الجودة', issues.nonet.length + issues.noph.length + issues.badph.length, true)}${tab('rep', '⚠️ البلاغات', open, true)}${tab('miss', '🔎 الفجوات', (a.misses || []).length)}${tab('rt', '⭐ التقييمات', (a.ratings || []).length)}${tab('ann', '📣 إعلان')}${tab('imp', '⬆️ التحديث')}${tab('log', '🕘 النشاط')}</div>
       <div class="md-tb">${body}</div>
       <div class="md-links"><a href="#/medical/info">📞 إدارة التواصل والتعليمات والطوارئ</a></div>
     </div>`;
@@ -574,7 +712,15 @@
   }
 
   let missT = null, lastMiss = '';
-  function missLog(q) { clearTimeout(missT); missT = setTimeout(() => { if (q !== lastMiss && q.length >= 3) { lastMiss = q; N().call('MED_MISS', { q }); } }, 1500); }
+  function missLog(q) {
+    clearTimeout(missT);
+    missT = setTimeout(() => {
+      if (q === lastMiss || q.length < 3) return; lastMiss = q;
+      const nq = ' ' + norm(q) + ' ', cities = [...new Set((M.data.items || []).flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))];
+      const city = cities.find(c => nq.includes(' ' + norm(c) + ' ')) || M.city || '';
+      N().call('MED_MISS', { q, kind: parseQuery(q).kind || '', city });
+    }, 1500);
+  }
 
   // ── التوجيه والربط ──
   async function route(h) {
@@ -591,13 +737,14 @@
     if (sub === 'cost') return costView();
     if (sub.startsWith('info')) return infoView();
     if (sub === 'saved') return savedView();
+    if (sub === 'visits') { if (!M.vis && M.me) { const r = await N().call('MED_VISITS', {}); M.vis = r.success ? r : { items: [], years: [] }; } return visitsView(); }
     if (sub === 'admin' && mgr()) {
       if (!M.adm || M.admAt < Date.now() - 30000) { const r = await N().call('MED_ADMIN', {}); M.adm = r.success ? r : {}; M.admAt = Date.now(); }
       return adminView();
     }
     return homeView();
   }
-  const titleOf = h => /\/admin/.test(h) ? 'إدارة الدليل الطبي' : /\/me\b/.test(h) ? 'ملفي الطبي' : 'الرعاية الطبية';
+  const titleOf = h => /\/admin/.test(h) ? 'إدارة الدليل الطبي' : /\/me\b/.test(h) ? 'ملفي الطبي' : /\/visits/.test(h) ? 'زياراتي' : 'الرعاية الطبية';
   function bind(root) {
     const n = N(), on = (sel, fn) => root.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => fn(el, e)));
     const redraw = () => n.rerender();
@@ -608,6 +755,15 @@
     on('[data-aud]', b => { M.aud = b.dataset.aud; M.page = 0; LS.set('med:aud', M.aud); redraw(); });
     on('[data-back]', () => { if (M.hops > 1) history.back(); else location.hash = '#/medical'; });
     on('[data-ncity]', b => { M.city = b.dataset.ncity; redraw(); });
+    on('[data-geo]', b => {
+      if (!navigator.geolocation) return n.toast('جهازك لا يدعم تحديد الموقع', true);
+      b.disabled = true; b.textContent = '⏳ جارٍ تحديد موقعك…';
+      navigator.geolocation.getCurrentPosition(pos => {
+        M.geo = [pos.coords.latitude, pos.coords.longitude];
+        const cs = [...new Set(items().filter(p => p[netOf()]).flatMap(p => (p.s || []).map(s => s.c)).filter(c => GEO[c]))].sort((a, c) => km(M.geo, GEO[a]) - km(M.geo, GEO[c]));
+        if (cs[0]) M.city = cs[0]; redraw();
+      }, () => { b.disabled = false; b.textContent = '📍 حدّد موقعي تلقائياً'; n.toast('تعذّر تحديد موقعك — اسمح للتطبيق باستخدام الموقع أو اختر مدينتك', true); }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+    });
     on('[data-lcity]', (b, e) => { M.city = b.dataset.lcity; M.sp = ''; M.q = ''; M.page = 0; });
     on('[data-meshare]', async () => {
       const me = M.me || {}, t = ['البطاقة الطبية — ' + (me.name || ''), 'فصيلة الدم: ' + (me.blood || 'غير مسجّلة'), me.chronic ? 'أمراض مزمنة: ' + me.chronic : '', me.ins ? 'رقم التأمين: ' + me.ins : '', me.emer ? 'للطوارئ: ' + me.emer : '', 'الشبكة: ' + NETS[me.st === 'معاش' ? 'gm' : 'nd'][0]].filter(Boolean).join('\n');
@@ -615,6 +771,12 @@
     });
     n.bindPager(root, 'md', pg => { M.page = pg; redraw(); });
     on('[data-open]', () => { M.open = !M.open; M.page = 0; redraw(); });
+    on('[data-visitadd]', b => openVisit(null, b.dataset.visitadd ? +b.dataset.visitadd : null));
+    on('[data-visit]', b => openVisit(((M.vis || {}).items || []).find(v => v.id === +b.dataset.visit)));
+    on('[data-topsort]', () => { M.top = !M.top; M.page = 0; redraw(); });
+    on('[data-top]', () => { M.top = true; M.q = ''; M.sp = M.city = ''; M.page = 0; });
+    root.querySelectorAll('[data-rateid] [data-star]').forEach(b => b.addEventListener('click', () => openRate(M.data.items.find(x => x.id === +b.closest('[data-rateid]').dataset.rateid), +b.dataset.star)));
+    on('[data-rvw]', b => showReviews(+b.dataset.rvw, b.closest('.md-rate').querySelector('[data-rvbox]')));
     on('[data-now]', () => openNow());
     on('[data-copnew]', () => openCopay(null));
     on('[data-copedit]', b => openCopay((M.data.copay || []).find(c => c.id === +b.dataset.copedit)));
@@ -628,6 +790,18 @@
       if (!r.success) return n.toast(r.message, true); M.me = r.me || M.me; n.toast(on ? 'تم ضبط التذكير الشهري ✓' : 'أُوقف التذكير'); redraw(); };
     if (ron) ron.onchange = () => { const b = root.querySelector('.md-rem-b'); if (ron.checked) b.hidden = false; else remSave(false); };
     on('[data-remsave]', b => remSave(true, b));
+    const won = root.querySelector('[data-won]');
+    const wSave = async (news, rota, btn) => { const city = (root.querySelector('[data-wcity]') || {}).value || myCity();
+      const r = await (btn ? n.busy(btn, () => n.call('MED_WATCH_SET', { city, news, rota })) : n.call('MED_WATCH_SET', { city, news, rota }));
+      if (!r.success) return n.toast(r.message, true); M.me = r.me || M.me; n.toast(news || rota ? 'تم تفعيل التنبيهات ✓' : 'أُوقفت التنبيهات'); redraw(); };
+    if (won) won.onchange = () => { const b = won.closest('.md-watch').querySelector('.md-rem-b'); if (won.checked) b.hidden = false; else wSave(false, false); };
+    on('[data-wsave]', b => wSave(!!(root.querySelector('[data-wnews]') || {}).checked, !!(root.querySelector('[data-wrota]') || {}).checked, b));
+    on('[data-kinvisit]', b => { const k = M.me.kin[+b.dataset.kinvisit]; openVisit({ d: new Date().toISOString().slice(0, 10), w: k.n }); });
+    on('[data-kinshare]', async b => {
+      const me = M.me || {}, k = me.kin[+b.dataset.kinshare];
+      const t = ['البطاقة الطبية — ' + k.n + (k.r ? ' (' + k.r + ')' : ''), k.age != null ? 'السن: ' + k.age + ' سنة' : '', 'تابع للعضو: ' + (me.name || '') + ' — رقم وظيفي ' + (me.job || ''), me.ins ? 'رقم التأمين: ' + me.ins : '', 'الشبكة: ' + (me.fam ? 'GlobMed — مشترك' : 'غير مشترك في GlobMed'), me.emer ? 'للطوارئ: ' + me.emer : ''].filter(Boolean).join('\n');
+      try { if (navigator.share) await navigator.share({ title: 'البطاقة الطبية', text: t }); else { await navigator.clipboard.writeText(t); n.toast('تم نسخ البطاقة'); } } catch (_) { }
+    });
     root.querySelectorAll('[data-mdsearch]').forEach(f => {
       const i = f.querySelector('input');
       f.onsubmit = e => { e.preventDefault(); M.q = i.value.trim(); M.sp = M.city = ''; M.page = 0; if (location.hash.startsWith('#/medical/list') || location.hash.startsWith('#/medical/search')) redraw(); else location.hash = '#/medical/search'; };
@@ -676,6 +850,16 @@
       const ids = [...root.querySelectorAll('[data-qack]:checked')].map(c => +c.dataset.qack); if (!ids.length) return n.toast('حدد الجهات التي تأكدت منها أولاً', true);
       const r = await n.busy(b, () => n.call('MED_VERIFY', { ids })); if (!r.success) return n.toast(r.message, true);
       n.toast(`تم اعتماد ${n.numAr(r.n)} جهة «تم التأكد» ✓`); await load(true); M.admAt = 0; redraw(); });
+    on('[data-admhide]', async b => { const r = await n.call('MED_RATE_HIDE', { id: +b.dataset.pid, pp: b.dataset.admhide, hide: b.dataset.h === '1' }); if (!r.success) return n.toast(r.message, true); M.admAt = 0; await load(true); redraw(); });
+    const af = root.querySelector('#mdAnn');
+    if (af) {
+      const cnt = root.querySelector('[data-anncnt]'), upd = async () => { const f = n.formData(af); const r = await n.call('MED_ANNOUNCE', { city: f.city, aud: f.aud, dry: true }); if (r.success && cnt) cnt.textContent = `سيصل إلى ${n.numAr(r.n)} عضو`; };
+      af.querySelectorAll('select').forEach(x => x.onchange = upd); upd();
+      af.onsubmit = async e => { e.preventDefault(); const f = n.formData(af);
+        if (!confirm(`إرسال الإعلان «${f.title}» إلى ${f.city || 'كل الأعضاء'}؟`)) return;
+        const r = await n.busy(e.submitter || af.querySelector('.btn'), () => n.call('MED_ANNOUNCE', f)); if (!r.success) return n.toast(r.message, true);
+        n.toast(`أُرسل الإعلان إلى ${n.numAr(r.n)} عضو ✓`); M.admAt = 0; redraw(); };
+    }
     on('[data-repdone]', async b => { await n.call('MED_REPORT_DONE', { id: +b.dataset.repdone }); M.admAt = 0; redraw(); });
     on('[data-impnet]', b => { M.imp = { net: b.dataset.impnet }; redraw(); });
     on('[data-impreset]', () => { M.imp = { net: (M.imp || {}).net }; redraw(); });

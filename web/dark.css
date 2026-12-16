@@ -1376,6 +1376,28 @@
 :where(:root[data-theme=dark]) .br-ct b{color:#cbb4e5}
 :where(:root[data-theme=dark]) .br-cn b.ok{color:#adeac4}
 :where(:root[data-theme=dark]) .br-cap{background:#2a1d39}
+:where(:root[data-theme=dark]) .md-net.rt{background:#38301d;color:#e9d0a6}
+:where(:root[data-theme=dark]) .md-st{color:#dfba7e}
+:where(:root[data-theme=dark]) .md-stars button.on{color:#dfba7e}
+:where(:root[data-theme=dark]) .md-rate{background:#1d1526}
+:where(:root[data-theme=dark]) .md-rate-avg b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-rate-pick small{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-rvs em{background:#231a32;color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-rvs em.bad{background:#341d1b;color:#e3968e}
+:where(:root[data-theme=dark]) .md-vsum div{background:#1d1526}
+:where(:root[data-theme=dark]) .md-vsum b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-vi{background:#1d1526}
+:where(:root[data-theme=dark]) .md-vd{background:#231a32}
+:where(:root[data-theme=dark]) .md-vd b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-va b{color:#e9d0a6}
+:where(:root[data-theme=dark]) .md-geo b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-kcard{background:linear-gradient(135deg,#1d1526,#22182e);border:1px solid #3e2f54}
+:where(:root[data-theme=dark]) .md-kcard::after{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-kcard.off{background:#1d1526}
+:where(:root[data-theme=dark]) .md-dem{background:#1d1526}
+:where(:root[data-theme=dark]) .md-dem>b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-dem i{background:#281c36}
+:where(:root[data-theme=dark]) #mdAnn input,:where(:root[data-theme=dark]) #mdAnn select,:where(:root[data-theme=dark]) #mdAnn textarea{background:#1d1526}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
