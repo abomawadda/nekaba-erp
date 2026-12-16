@@ -1,5 +1,8 @@
 // ───────── الموجّه ─────────
 async function loadLists() { const r = await call('GET_LISTS'); if (r.success) S.lists = r.lists || {}; }
+// ───────── منع التكبير باللمس (بطلب المستخدم): الشاشة ثابتة كتطبيق — لا تكبير بإصبعين ولا بالنقر المزدوج ─────────
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 // ───────── التثبيت كتطبيق (PWA) ─────────
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (location.hash.startsWith('#/home')) render(); });

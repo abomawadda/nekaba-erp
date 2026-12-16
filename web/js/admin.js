@@ -3691,10 +3691,11 @@ function boardRepView() {
   const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {}, cp = r.caps || {}, du = r.dues || {};
   const late = r.late || [], lateN = late.reduce((s, x) => s + (+x.n || 0), 0);
   const kpi = (l, v, sub, c = '') => `<div class="br-kpi ${c}"><small>${l}</small><b>${v}</b>${sub || ''}</div>`;
-  return `<div class="card br-hd"><div><small>تقرير المجلس الشهري</small><h2>شهر ${brLbl(r.month)}</h2>
+  const mem = !isStaff();   // عضو المجلس في واجهة العضو: الشهر الحالي فقط، بلا اختيار شهور أو إعادة حساب، وتصميم مدمج
+  return `<div class="${mem ? 'br-mem' : ''}"><div class="card br-hd"><div><small>تقرير المجلس الشهري</small><h2>شهر ${brLbl(r.month)}</h2>
       <span class="muted">${S.brepLive ? '● الشهر الجاري — أرقام حية حتى الآن' : 'لقطة محفوظة ' + (r.generatedAt ? ymd(new Date(r.generatedAt)) : '')}</span></div>
-    <div class="br-tools"><input class="input" type="month" id="brM" value="${esc(r.month || '')}" max="${brMonthNow()}">
-      <button class="btn" data-act="brPrint">🖨️ PDF</button>${S.brepLive ? '' : '<button class="btn sec" data-act="brRefresh" title="إعادة الحساب من القيود الحالية">↻ تحديث</button>'}</div></div>
+    <div class="br-tools">${mem ? '' : `<input class="input" type="month" id="brM" value="${esc(r.month || '')}" max="${brMonthNow()}">`}
+      <button class="btn" data-act="brPrint">🖨️ PDF</button>${S.brepLive || mem ? '' : '<button class="btn sec" data-act="brRefresh" title="إعادة الحساب من القيود الحالية">↻ تحديث</button>'}</div></div>
   <div class="br-grid">
     ${kpi('الإيرادات', money(f.revenue), brDelta(f.revenue, f.prevRevenue), 'ok')}
     ${kpi('المصروفات', money(f.expense), brDelta(f.expense, f.prevExpense, true), 'bad')}
@@ -3716,7 +3717,7 @@ function boardRepView() {
     <div class="kv"><span>معيّنون جدد</span><b>${numAr(mb.new || 0)}</b></div><div class="kv"><span>بلغوا المعاش</span><b>${numAr(mb.retired || 0)}</b></div><div class="kv"><span>شكاوى ومقترحات</span><b>${numAr(mb.tickets || 0)}</b></div></div>
   ${r.caps ? `<div class="card"><h2>🏛️ سقوف قرارات المجلس</h2>${(cp.items || []).map(x => { const pc = Math.min(100, Math.round(100 * (+x.spent || 0) / (+x.cap || 1))); return `<div class="br-ci"><div class="br-ct"><b>قرار ${esc(x.no || '')}</b><span>${esc(x.text)}</span></div><div class="br-cap"><s style="width:${pc}%"></s></div><div class="br-cn"><span>المنصرف <b>${money(x.spent)}</b> من ${money(x.cap)} (${numAr(pc)}٪)</span><span>المتبقي <b class="ok">${money(x.left)}</b></span>${+x.monthSpent ? `<span>هذا الشهر <b>${money(x.monthSpent)}</b></span>` : ''}</div></div>`; }).join('') || '<div class="empty">لا قرارات ذات سقف مالي</div>'}</div>` : ''}
   ${r.dues ? `<div class="card"><h2>🧾 مستحقات على الأعضاء</h2><div class="kv"><span>متبقٍ على حجوزات الأنشطة <small class="muted">${numAr(du.bookings || 0)} حجز، ${numAr(du.people || 0)} عضو</small></span><b class="${+du.amount ? 'bad' : 'ok'}">${money(du.amount)}</b></div></div>` : ''}
-  <div class="card"><h2>⏰ الطلبات المتأخرة</h2>${late.map(x => `<div class="kv"><span>${esc(x.k)}</span><b class="${+x.n ? 'bad' : 'ok'}">${+x.n ? numAr(x.n) : '✓ لا يوجد'}</b></div>`).join('')}</div>`;
+  <div class="card"><h2>⏰ الطلبات المتأخرة</h2>${late.map(x => `<div class="kv"><span>${esc(x.k)}</span><b class="${+x.n ? 'bad' : 'ok'}">${+x.n ? numAr(x.n) : '✓ لا يوجد'}</b></div>`).join('')}</div></div>`;
 }
 function boardRepHTML() {
   const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {}, cp = r.caps || {}, du = r.dues || {};
@@ -3754,7 +3755,7 @@ function boardRepHTML() {
     title: 'تقرير المجلس الشهري — ' + brLbl(r.month), sub: S.brepLive ? 'الشهر الجاري (حتى تاريخ الطباعة)' : 'لقطة الشهر المحفوظة', body, style: 'mod' });
 }
 async function brLoad(month, refresh) {
-  const r = await call('REP_BOARD_MONTH', { month, refresh: !!refresh }); if (!r.success) { toast(r.message, true); return false; }
+  const r = await call('REP_BOARD_MONTH', { month, refresh: !!refresh, asMember: !isStaff() }); if (!r.success) { toast(r.message, true); return false; }
   S.brep = r.report; S.brepLive = r.live; return true;
 }
 function bindBoardRep() {
@@ -9322,7 +9323,7 @@ ADM.routes['fair/'] = async (h, app) => {
 ADM.routes['boardreport'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = 'تقرير المجلس الشهري'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    const mo = /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
+    const mo = !isStaff() ? brMonthNow() : /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());   // عضو المجلس (واجهة العضو): الشهر الحالي فقط
     if (!await brLoad(mo)) { location.hash = isStaff() ? '#/dash' : '#/home'; return; }
     body = boardRepView();
   return { title, body };
