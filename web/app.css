@@ -3747,3 +3747,59 @@ button.hm-w{width:100%;font:inherit;text-align:start;cursor:pointer;color:inheri
 .oc-tg{font-size:12.5px;font-weight:700;color:var(--brand2);display:flex;align-items:center;gap:4px}
 .oc-tg::after{content:"▾";transition:transform .2s}.oc-fold[open] .oc-tg::after{transform:rotate(180deg)}
 .oc-fold[open]>summary{margin-bottom:8px}
+/* المناسبات v2: كروت تهنئة ذكية للعضو + أقسام «تم تعيين» و«عيد ميلاد» */
+.oc-card{position:relative;overflow:hidden;border-radius:24px;padding:16px 16px 18px;margin-bottom:14px;text-align:center}
+.oc-ctop{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-bottom:10px;text-align:start}
+.oc-ctop img{width:30px;height:30px;border-radius:50%;background:#fff;padding:2px;flex:none}
+.oc-ctop small{flex:1;min-width:0;font-size:11.5px;font-weight:700;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-day{flex:none;font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18)}
+.oc-card .oc-k,.oc-card .oc-h,.oc-card .oc-name,.oc-card p,.oc-card .oc-btns,.oc-facts,.oc-next,.oc-arow{position:relative;z-index:1}
+.oc-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.oc-facts span{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22)}
+.oc-facts b{font-weight:800}
+.oc-balloons{position:absolute;inset:0;pointer-events:none}
+.oc-balloons i{position:absolute;bottom:-30px;width:34px;height:42px;border-radius:50% 50% 46% 46%;opacity:.55;animation:ocb 9s ease-in-out infinite}
+.oc-balloons i::after{content:"";position:absolute;top:100%;left:50%;width:1px;height:34px;background:rgba(255,255,255,.6)}
+.oc-balloons i:nth-child(1){left:6%;background:#ffe48a;animation-delay:0s}.oc-balloons i:nth-child(2){right:8%;background:#7ee0d0;animation-delay:3s}.oc-balloons i:nth-child(3){left:44%;background:#ffb3d1;animation-delay:6s;width:26px;height:32px}
+@keyframes ocb{0%{transform:translateY(0)}50%{transform:translateY(-140px) rotate(6deg)}100%{transform:translateY(-300px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.oc-balloons{display:none}}
+/* ذكرى التعيين: أزرق ليلي وذهبي، وألوان المحطات المميزة */
+.oc-card.oc-anniv{display:block;color:#fff;border:1.5px solid #e5a11b;background:radial-gradient(circle at 100% 0,rgba(229,161,27,.35),transparent 45%),linear-gradient(140deg,#1b1240,#2a1456 50%,#46256b);box-shadow:0 14px 34px rgba(42,20,86,.4)}
+.oc-card.oc-anniv .oc-h,.oc-card.oc-anniv p{color:#fff}.oc-card.oc-anniv .oc-k{color:#ffe48a}.oc-card.oc-anniv p{opacity:.9;font-size:13px;line-height:1.8;margin:4px 0 0}
+.oc-card.oc-anniv .oc-btns{justify-content:center}.oc-card.oc-anniv .oc-btns button{background:#e5a11b;color:#2a1456}
+.oc-arow{display:flex;gap:14px;align-items:center;text-align:start}.oc-atx{flex:1;min-width:0}
+.oc-name.sm{font-size:24px;line-height:1.35}
+.oc-shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.14) 45%,transparent 60%);background-size:250% 100%;animation:ocs 5s linear infinite}
+@keyframes ocs{0%{background-position:150% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.oc-shine{animation:none}}
+.oc-card.oc-anniv.sv .oc-medal{background:radial-gradient(circle at 30% 25%,#fff,#c9d1dc 45%,#7d8794)}
+.oc-card.oc-anniv.br .oc-medal{background:radial-gradient(circle at 30% 25%,#ffe1c2,#cd8a4e 45%,#8a5226)}
+.oc-card.oc-anniv.cr .oc-medal{background:radial-gradient(circle at 30% 25%,#fff,#bfe9f2 45%,#5aa7b8)}
+.oc-card.oc-anniv.pr .oc-medal{background:radial-gradient(circle at 30% 25%,#fff,#f1e6f7 45%,#b9a3c9)}
+.oc-card.oc-anniv.rb .oc-medal{background:radial-gradient(circle at 30% 25%,#ffd0dc,#d63a63 45%,#8c1736);color:#fff}
+.oc-card.oc-anniv.dm .oc-medal{background:radial-gradient(circle at 30% 25%,#fff,#d9f3ff 40%,#7cc4e4);box-shadow:0 0 0 2px #fff,0 0 22px rgba(124,196,228,.8)}
+.oc-card.oc-anniv.mile{border-width:2px}
+.oc-next{margin-top:12px;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 10px}
+.oc-next div{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;opacity:.9;margin-bottom:5px}
+.oc-next i{display:block;height:7px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}.oc-next em{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffe48a,#e5a11b)}
+.oc-double{text-align:center;font-weight:800;font-size:13.5px;color:#46256b;background:linear-gradient(90deg,#fff2dc,#fbe3f0);border:1px dashed #d9a3c8;border-radius:14px;padding:8px;margin-bottom:8px}
+@media (max-width:520px){.oc-card.oc-anniv .oc-arow{flex-direction:row;text-align:start}.oc-card .oc-medal{width:76px;height:76px}.oc-card .oc-medal b{font-size:26px}.oc-name.sm{font-size:21px}.oc-card .oc-h{font-size:19px}}
+/* الأقسام */
+.oc-tsec{margin-top:10px}
+.oc-tsh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.oc-tsi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px;background:#fff2dc}
+.oc-tsec.bday .oc-tsi{background:#fde7f1}
+.oc-tsh>div{flex:1;min-width:0;display:flex;flex-direction:column}.oc-tsh b{font-size:14.5px;color:var(--brand)}.oc-tsh small{font-size:11.5px;color:var(--mute)}
+.oc-all{flex:none;border:0;border-radius:10px;padding:6px 10px;font:700 12px Cairo;cursor:pointer;background:#fff2dc;color:#8a5a00}
+.oc-tsec.bday .oc-all{background:#fde7f1;color:#b0336f}.oc-all:disabled{opacity:.5}
+.oc-tsec+.oc-tsec{border-top:1px dashed var(--line);padding-top:10px}
+.oc-page>.oc-tsec{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px}
+.oc-page>.oc-tsec+.oc-tsec{border-top:1px solid var(--line);padding-top:12px}
+/* قوائم الأقسام: صفوف مضغوطة (اسم + تفاصيل + زر التهنئة) على كل المقاسات */
+.oc-tsec .oc-mates.wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:7px}
+.oc-tsec .oc-mates.wrap .oc-mate{flex-direction:row;text-align:start;align-items:center;gap:10px;padding:8px 10px;border-top:0;border-inline-start:4px solid #e5a11b;border-radius:14px}
+.oc-tsec.bday .oc-mates.wrap .oc-mate{border-inline-start-color:#d9488f}
+.oc-tsec .oc-mate .oc-mi{flex:1;min-width:0}.oc-tsec .oc-mate .oc-mi b{display:block;font-size:13.5px}
+.oc-tsec .oc-mate small{min-height:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc-tsec .oc-mates.wrap .oc-mate button{width:auto;flex:none;height:34px;padding:0 12px}
+.oc-tsec .oc-mate .oc-av{width:34px;height:34px;font-size:17px}
