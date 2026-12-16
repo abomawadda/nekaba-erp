@@ -19,6 +19,12 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   for (const [width, height] of [[320,480], [320,568], [568,320], [390,844], [1366,768]]) {
     await p.setViewportSize({width,height});
     ok(`احتواء الدخول ${width}×${height}`, await p.$eval('#app>.nk-gate', gate => {
+      const title = gate.querySelector('.hero p');
+      const credit = gate.querySelector('.gate-byline');
+      if (!title.offsetHeight || title.scrollWidth > title.clientWidth + 1 ||
+          title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight) + 1 ||
+          !credit.offsetHeight || credit.getBoundingClientRect().bottom > innerHeight ||
+          !credit.textContent.includes(window.ERP_CONFIG.APP_VERSION)) return false;
       const buttons = [...gate.querySelectorAll('input:not([type=hidden]), button')].filter(el => el.getClientRects().length);
       return gate.scrollHeight <= gate.clientHeight + 1 && gate.scrollWidth <= gate.clientWidth + 1 &&
         buttons.every(el => {

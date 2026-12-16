@@ -4119,7 +4119,7 @@ b[data-pp]:hover,b[data-ppj]:hover{text-decoration:underline}
   .nk-gate #rf .primary{margin-top:8px}
 }
 @media(max-height:690px){
-  .nk-gate .hero{display:none}
+  .nk-gate .hero :is(.art,h1){display:none}
   .nk-gate main{margin-top:8px}
   .nk-gate nav{height:52px;gap:8px}
   .nk-gate .logo img{width:34px}
@@ -4169,7 +4169,7 @@ b[data-pp]:hover,b[data-ppj]:hover{text-decoration:underline}
 .nk-gate #rememberNote{display:block;font-size:11px;line-height:1.35;margin:0 0 4px}
 .nk-gate #rememberNote[hidden]{display:none}
 @media(max-height:730px){
-  .nk-gate:has(#lfOtpBox:not([hidden]),.lg-lo,#rememberNote:not([hidden]),.error,.alert) .hero{display:none}
+  .nk-gate:has(#lfOtpBox:not([hidden]),.lg-lo,#rememberNote:not([hidden]),.error,.alert) .hero :is(.art,h1){display:none}
   .nk-gate:has(#lfOtpBox:not([hidden]),.lg-lo,#rememberNote:not([hidden]),.error,.alert) main{margin-top:6px}
 }
 @media(max-height:550px){
@@ -4216,4 +4216,70 @@ b[data-pp]:hover,b[data-ppj]:hover{text-decoration:underline}
   .nk-gate .modes button{min-height:30px}
   .nk-gate .modes{padding:0}
   .nk-gate .intro{margin-bottom:0}
+}
+
+/* اسم الجهة وتوقيع بوابة الدخول */
+.nk-gate .hero .wrap p{width:auto;white-space:nowrap;font-size:clamp(10px,2.75vw,12px);line-height:1.6}
+.nk-gate .gate-byline{display:flex;justify-content:center;align-items:center;gap:10px;margin:14px auto 0;color:var(--s);font-size:12px;line-height:1.5;white-space:nowrap}
+.nk-gate .gate-byline strong{color:var(--p)}
+.nk-gate .gate-byline span+span{border-inline-start:1px solid var(--line);padding-inline-start:10px}
+.nk-gate .gate-byline bdi{font-family:system-ui,sans-serif;font-weight:600}
+@media(max-width:480px){
+  .nk-gate .art{left:-42px;height:82%}
+  .nk-gate .gate-byline{font-size:clamp(10px,3vw,12px);gap:7px}
+  .nk-gate .gate-byline span+span{padding-inline-start:7px}
+}
+@media(max-width:360px){
+  .nk-gate .art{display:none}
+  .nk-gate .hero .wrap{text-align:center;padding-inline:4px}
+}
+@media(max-height:730px){
+  .nk-gate .gate-byline{margin-top:6px;font-size:11px}
+  .nk-gate:has(#lfOtpBox:not([hidden]),.lg-lo,#rememberNote:not([hidden]),.error,.alert) .hero .wrap{padding:3px 0;text-align:center}
+}
+@media(max-height:690px){
+  .nk-gate .hero .wrap{padding:3px 0;text-align:center}
+}
+@media(max-height:550px){
+  .nk-gate .gate-byline{margin-top:3px;font-size:10px}
+  .nk-gate .hero .wrap p{font-size:10px;line-height:1.3}
+}
+@media(max-height:510px) and (min-width:480px){
+  .nk-gate .hero .wrap p{text-align:right;padding-right:10px}
+  .nk-gate .gate-byline{position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));margin:0;color:white;line-height:19px;gap:5px}
+  .nk-gate .gate-byline strong{color:#ffda93}
+  .nk-gate .gate-byline span+span{padding-inline-start:5px}
+}
+@media(max-height:600px){
+  .nk-gate .f>span{line-height:1.35}
+  .nk-gate .f{margin-block:1px}
+}
+@media(max-height:530px) and (max-width:479px){
+  .nk-gate nav{height:44px}
+  .nk-gate nav button{min-height:36px}
+  .nk-gate .gate-theme{width:36px}
+  .nk-gate .intro{margin-bottom:0}
+  .nk-gate .intro .mark{display:none}
+  .nk-gate .intro p{display:none}
+  .nk-gate .intro .return{min-height:28px}
+  .nk-gate article{padding-block:4px}
+  .nk-gate .other{min-height:36px;padding-block:1px}
+  .nk-gate .error{margin:0}
+  .nk-gate .lg-fi input.input{height:34px}
+  .nk-gate .pw-eye{min-height:34px}
+  .nk-gate .help{min-height:28px}
+  .nk-gate .lg-fi .input{padding-block:2px}
+}
+@media(max-height:350px) and (min-width:480px){
+  .nk-gate .lg-fi input.input{height:32px;padding-block:2px}
+  .nk-gate .pw-eye{min-height:32px}
+  .nk-gate .lf-help .help{min-height:26px}
+  .nk-gate .lf-rem{margin:0}
+}
+@media(max-height:350px) and (min-width:480px){
+  .nk-gate nav{height:44px}
+  .nk-gate nav button,.nk-gate .other{min-height:36px}
+  .nk-gate .gate-byline{top:calc(44px + env(safe-area-inset-top))}
+  .nk-gate article{padding-block:4px}
+  .nk-gate .other{margin-top:3px}
 }
