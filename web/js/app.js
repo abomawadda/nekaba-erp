@@ -100,7 +100,8 @@ async function call(action, payload = {}) {
   if (r && r.success && read) ocPut(ocKey(action, payload), r);
   if (r && r.success && !/^LOGIN_/.test(action)) {
     touchActivity();
-    if (r.token) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
+    // رمز الجلسة المجدَّد فقط (موقّع وفيه حساب ومدة) — ردود أخرى تحمل حقل token بمعنى مختلف (رمز QR البطاقة في SYS_CARD) وكانت تستبدل الجلسة فيخرج المستخدم
+    if (r.token && action !== 'SYS_CARD' && isSessionToken(r.token)) { let rem = true; try { rem = !!localStorage.getItem('erp_token'); } catch (_) {} saveSession(r.token, S.kind, rem); }
   }
   return r || { success: false, message: 'رد غير متوقع.' };
 }
@@ -182,6 +183,7 @@ function checkStale() {
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkStale(); });
 addEventListener('pageshow', () => checkStale());
 // مزامنة تجديد الرمز بين التبويبات المفتوحة حتى لا يحمل تبويب رمزاً قديماً
+const isSessionToken = t => /^[\w-]+\.[\w-]+$/.test(String(t || '')) && !!tokenExp(t) && !!tokenUid(t);
 // يُقبل الرمز الجديد فقط إن كان لنفس الحساب: فتح حسابين في تبويبين (مثلاً حساب الإدارة وحساب أمين الصندوق) كان يجعل كل تبويب يلتقط رمز الآخر فتسقط الجلسة
 const tokenUid = t => { try { const s = JSON.parse(atob(String(t).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).s || {}; return (s.uid || '') + '|' + (s.kind || '') + '|' + (s.asMember ? 1 : 0); } catch (_) { return ''; } };
 addEventListener('storage', e => {
