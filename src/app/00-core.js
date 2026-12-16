@@ -671,6 +671,24 @@ const LG_ICONS = {
 const LG_KEY = 'erp_last_member_v2';
 const lgSaved = () => { try { const v = JSON.parse(localStorage.getItem(LG_KEY) || 'null'); return v && v.id && v.mobile ? v : null; } catch (_) { return null; } };
 const lgGreet = () => { const h = new Date().getHours(); return h < 12 ? ['صباح الخير', '☀️'] : h < 18 ? ['مساء الخير', '🌤️'] : ['مساء الخير', '🌙']; };
+// خطوط الإشارة وشبكة الاتصالات في رأس بوابة الهاتف.
+const gateSignal = `<svg class="gate-signal" viewBox="0 0 390 148" preserveAspectRatio="none" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="gate-thread"><stop stop-color="currentColor"/><stop offset=".3" stop-color="currentColor" stop-opacity="0"/><stop offset=".71" stop-color="currentColor" stop-opacity="0"/><stop offset=".86" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".45"/></linearGradient>
+    <linearGradient id="gate-metal" x2=".8" y2="1"><stop stop-color="#ffde8d"/><stop offset=".5" stop-color="#c59643"/><stop offset="1" stop-color="#76418f"/></linearGradient>
+  </defs>
+  <g stroke="url(#gate-thread)" opacity=".43" stroke-width=".6">
+    ${Array.from({length:15},(_,n)=>`<path d="M-5 ${53+4*n} C60 ${77-3*n} 87 68 152 67 S231 ${102-3*n} 274 ${49+n} S345 ${36+6*n} 398 ${80-3*n}"/>`).join('')}
+  </g>
+  <g stroke="#d4ab61" opacity=".62" stroke-width=".75"><path d="M38 23v105M350 11v101M367 50v31M329 25v32" stroke-dasharray="1 2"/><path d="M21 46v32M38 23v43M350 11v53M367 50v21"/></g>
+  <g fill="#d6a746"><circle cx="38" cy="23" r="2.5"/><circle cx="350" cy="11" r="2.5"/><circle cx="367" cy="50" r="2"/><circle cx="21" cy="46" r="1.5"/></g>
+  <g class="gate-tower"><g stroke="currentColor" stroke-width="1.15"><path d="m23 91 11-33 19 17-30 16 26 14 4-30 20-10"/></g>
+  ${[[23,91],[34,58],[53,75],[49,105]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle r="8" fill="url(#gate-metal)"/><circle cy="-2" r="2.5" fill="#492263"/><path d="M-5 5Q0-2 5 5Q0 10-5 5" fill="#492263"/></g>`).join('')}
+  <g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+    <path d="M63 93h23M66 93l9-32 9 32M68 88l11-10-6-8m9 18L70 78l7-8M75 60v-5"/>
+    <path d="M70 51q-5 5 0 10m10-10q5 5 0 10m-14-14q-9 9 0 18m18-18q9 9 0 18"/>
+  </g><circle cx="75" cy="56" r="3" fill="#d6a746"/></g>
+</svg>`;
 function loginView() {
   if (S.lgTab === 'quick' && !lgSaved()) S.lgTab = 'emp';
   if (!S.lgTab && lgSaved()) S.lgTab = 'quick';
@@ -744,12 +762,12 @@ function loginView() {
   return `<div class="nk-gate"><header><nav><div class="logo"><img alt="" src="img/logo-union.png">نقابتي</div>
     <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}${isAdm?'دخول الأعضاء':'دخول الإدارة'}</button>
     <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></nav></header>
-    <div class="hero">${art}<div class="wrap"><h1>أهلًا بك في <span class="gold">نقابتي</span></h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
-    <main><div><article>${quick ? loginQuickView(quick) : `<div class="row intro">${mark(isAdm?'shield':'id')}<div><h2>${isAdm ? 'دخول الإدارة' : sub ? c.t : 'دخول الموظفين'}</h2><p>${intro}</p></div>
+    <div class="hero">${art}${gateSignal}<div class="wrap"><div class="gate-word" aria-hidden="true">نقابتي</div><h1>أهلًا بك في <span class="gold">نقابتي</span></h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
+    <main><div><article>${quick ? loginQuickView(quick) : `<div class="row intro"><div><h2>${mark(isAdm?'shield':'id')}${isAdm ? 'دخول الإدارة' : sub ? c.t : 'دخول الموظفين'}</h2><p>${intro}</p></div>
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
     ${body}`}${lastLogoutNote()}</article>
-    ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b><small>اختر فئتك للدخول أو التسجيل</small></span>'+icon('left'),'other')}
+    ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other')}
     </div>
     <footer class="gate-byline"><span>إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer>
     </main>
