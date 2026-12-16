@@ -3911,12 +3911,30 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .mb-dues-total,.mb-dues-year header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
 .mb-dues-total{padding:14px;border-radius:13px;background:linear-gradient(120deg,#46256b,#663697);color:white}
 .mb-dues-total strong{font-size:19px}
-.member-board .mb-dues-total~.kv{grid-template-columns:minmax(0,1fr) auto}
 .mb-dues-year{padding:12px 0}
 .mb-dues-year+.mb-dues-year{border-top:1px solid var(--line)}
 .mb-dues-year>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
-.mb-dues-year span{display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);color:var(--mute);border-radius:10px;text-align:center;font-size:11px;padding:8px 3px;overflow-wrap:anywhere}
-.mb-dues-year span b{font-size:14px;color:var(--ink)}
+.mb-dues-year header{justify-content:flex-start;gap:8px 16px}
+.mb-dues-year header bdi{font-size:17px;font-weight:800}
+.mb-dues-year header span{border-radius:20px;background:var(--bg);color:var(--mute);padding:3px 10px;font-size:11px;font-weight:700}
+.mb-dues-year header b{margin-inline-start:auto}
+.mb-due{display:flex;align-items:center;gap:9px;border:0;cursor:pointer;font:inherit;color:inherit;background:none;text-align:start;width:100%;min-height:46px;padding:9px 2px}
+.mb-due+.mb-due{border-top:1px solid var(--line)}
+.mb-due span{color:var(--mute)}
+.mb-due b{margin-inline-start:auto}
+.mb-due i{font:22px/1 sans-serif;color:var(--mute)}
+.mb-dues-year .mb-due{display:grid;grid-template-columns:1fr auto;gap:3px;align-items:end;border:0;background:var(--bg);border-radius:12px;padding:9px 5px;font-size:11px;text-align:center;overflow-wrap:anywhere}
+.mb-dues-year .mb-due span{grid-column:1/-1;align-self:start}
+.mb-dues-year .mb-due b{margin:0;padding-inline-start:10px;font-size:14px}
+.mb-dues-year .mb-due i{align-self:end;font-size:18px;padding-bottom:2px}
+.mb-due:is(:hover,:focus-visible){background:rgba(148,111,200,.14);border-radius:10px}
+.mb-due-sheet{font-size:13px}
+.mb-due-item{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:14px 2px;border-bottom:1px solid var(--line)}
+.mb-due-item div{overflow-wrap:anywhere;min-width:0}
+.mb-due-item small{display:block;color:var(--mute);margin-top:3px}
+.mb-due-item strong{white-space:nowrap}
+.mb-due-sheet .btn{margin-top:12px;width:100%}
+@media(max-width:360px){.mb-dues-year header{column-gap:10px}.mb-dues-year header span{padding-inline:7px}}
 
 /* Birthday greeting */
 @font-face{font-family:BirthdayAlex;src:url(fonts/alexandria.woff2) format('woff2');font-weight:700;font-display:swap}

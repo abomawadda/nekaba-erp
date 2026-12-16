@@ -91,17 +91,47 @@ function mbDecisions(r) {
 
 const mbPounds = amount => numAr(Math.round(Number(amount)));
 const mbDueTypes = [['attendance', 'بدل حضور الجلسات'], ['transport', 'بدل الانتقال'], ['hospitality', 'الضيافة']];
+function mbSessionLabel(n) {
+  if (!n) return 'لا جلسات ببدل';
+  if (+n === 1) return 'جلسة واحدة ببدل';
+  if (+n === 2) return 'جلستان ببدل';
+  return `${numAr(n)} ${n <= 10 ? 'جلسات' : 'جلسة'} ببدل`;
+}
+function mbDueButton(row, [key, label]) {
+  const yearly = row.year != null;
+  const amount = mbPounds(row[key]);
+  return `<button type="button" class="mb-due" data-due="${key}" data-year="${yearly ? Number(row.year) : ''}"
+    aria-haspopup="dialog" aria-label="تفاصيل ${label}، ${yearly ? numAr(row.year) : 'كل السنوات'}، ${amount} جنيه">
+    <span>${label}</span><b>${amount}${yearly ? '' : ' جنيه'}</b><i aria-hidden="true">‹</i></button>`;
+}
+
+function mbDueDetails(key, year) {
+  const [, label] = mbDueTypes.find(([k]) => k === key);
+  const [summary, ...years] = S.myBoard.duesByYear;
+  const rows = year ? years.filter(x => String(x.year) === year) : years;
+  const total = year ? rows[0][key] : summary[key];
+  const items = rows.flatMap(x => (x.details || []).filter(d => d.type === key));
+  const missing = rows.some(x => +x[key] && !Array.isArray(x.details));
+  const empty = missing ? 'تعذّر تحميل التفاصيل. حاول مرة أخرى.' : 'لا توجد مبالغ مسجّلة لهذا البدل في الفترة المحددة.';
+  openModal(`<h3>${label}</h3><div class="mb-due-sheet">
+    <div class="mb-dues-total"><span>${year ? 'سنة ' + numAr(year) : 'كل السنوات'}</span><strong>${mbPounds(total)} جنيه</strong></div>
+    ${!missing && items.length ? items.map(d => `<div class="mb-due-item">
+      <div><b>${esc(d.description || label)}</b><small>${mbD(d.date)}${d.basis && d.basis !== d.description ? ' · ' + esc(d.basis) : ''}</small></div>
+      <strong>${mbPounds(d.amount)} جنيه</strong></div>`).join('') : `<div class="empty">${empty}</div>`}
+    <button type="button" class="btn sec" data-close>إغلاق</button></div>`);
+}
+
 function mbMoney(r) {
   const [summary, ...years] = r.duesByYear || [];
   if (!summary) return '<div class="card empty">تعذّر تحميل المستحقات</div>';
   return `<div class="card"><h2>إجمالي مستحقاتي</h2>
-    <div class="mb-dues-total"><strong>${mbPounds(summary.total)} جنيه</strong><span>${numAr(summary.sessions)} جلسة ببدل</span></div>
-    ${mbDueTypes.map(([key, label]) => mbKv(label, `<b>${mbPounds(summary[key])} جنيه</b>`)).join('')}
+    <div class="mb-dues-total"><strong>${mbPounds(summary.total)} جنيه</strong><span>${mbSessionLabel(summary.sessions)}</span></div>
+    ${mbDueTypes.map(type => mbDueButton(summary, type)).join('')}
     </div>
     ${years.length ? `<div class="card"><h2>المستحقات حسب السنة</h2>
       ${years.map(x => `<section class="mb-dues-year">
-        <header><b>${numAr(x.year)} · ${numAr(x.sessions)} جلسة ببدل</b><b>${mbPounds(x.total)} جنيه</b></header>
-        <div>${mbDueTypes.map(([key, label]) => `<span>${label}<b>${mbPounds(x[key])}</b></span>`).join('')}</div>
+        <header><bdi>${numAr(x.year)}</bdi><span>${mbSessionLabel(x.sessions)}</span><b>${mbPounds(x.total)} جنيه</b></header>
+        <div>${mbDueTypes.map(type => mbDueButton(x, type)).join('')}</div>
       </section>`).join('')}</div>` : '<div class="card empty">لا مستحقات مسجّلة</div>'}`;
 }
 
@@ -140,6 +170,7 @@ function mbPrintHTML() {
 function bindMyBoard() {
   if (!location.hash.startsWith('#/myboard')) return;
   const app = $('#app');
+  app.querySelectorAll('[data-due]').forEach(b => b.onclick = () => mbDueDetails(b.dataset.due, b.dataset.year));
   app.querySelectorAll('[data-mbdecf]').forEach(b => b.onclick = () => { S.mbDecF = b.dataset.mbdecf; render(); });
   const q = $('#mbDecQ');
   if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); app.querySelectorAll('#mbDecL .mb-dec').forEach(x => { x.hidden = !!v && !x.dataset.q.includes(v); }); };

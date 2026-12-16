@@ -58,6 +58,17 @@ const BOARD_ME = { success: true,
     { id: U(43), no: 1, title: 'اجتماع سابق', kind: 'طارئ', date: D(-60), time: null, venue: null, status: 'منعقد', agenda: null, present: 8, seats: 10, mine: 'غائب بعذر', decisions: 1, allowance: null }],
   decisions: [{ id: U(51), no: '2/1', date: D(-20), meeting_no: 2, text: 'اعتماد خطة رحلة تجريبية', category: 'دعم نشاط', amount: 5000, for: 9, against: 0, abstain: 0, status: 'معتمد', exec_status: 'قيد التنفيذ', due_date: D(10), executed_at: null, assignee: PERSON.full_name, follow_up: 'جاري الحجز', mine: true },
     { id: U(52), no: '1/1', date: D(-60), meeting_no: 1, text: 'قرار إداري تجريبي', category: 'إداري', amount: null, for: 8, against: 0, abstain: 0, status: 'معتمد', exec_status: 'منفّذ', due_date: null, executed_at: D(-50), assignee: null, follow_up: null, mine: false }],
+  duesByYear: [
+    { year: null, sessions: 3, attendance: 225, transport: 150, hospitality: 65, total: 440 },
+    { year: 2026, sessions: 2, attendance: 150, transport: 0, hospitality: 45, total: 195, details: [
+      { type: 'attendance', date: '2026-02-01', description: 'اجتماع رقم ٣١', amount: 75 },
+      { type: 'hospitality', date: '2026-02-01', description: 'ضيافة اجتماع المجلس', amount: 45, basis: 'تسوية فبراير' },
+      { type: 'attendance', date: '2026-01-04', description: 'اجتماع رقم ٣٠', amount: 75 }] },
+    { year: 2025, sessions: 1, attendance: 75, transport: 150, hospitality: 20, total: 245, details: [
+      { type: 'attendance', date: '2025-12-07', description: 'اجتماع رقم ٢٩', amount: 75 },
+      { type: 'transport', date: '2025-12-07', description: 'بدل انتقال', amount: 150, basis: 'تسوية ديسمبر' },
+      { type: 'hospitality', date: '2025-12-07', description: 'ضيافة اجتماع المجلس', amount: 20 }] }
+  ],
   allowances: [{ year: 2026, count: 1, total: 75 }, { year: 2025, count: 10, total: 750 }],
   candidates: [{ full_name: 'رئيس تجريبي', position: 'رئيس', votes: 400, rank: 1, result: 'فائز أصلي', me: false },
     { full_name: PERSON.full_name, position: 'عضو', votes: 300, rank: 3, result: 'فائز أصلي', me: true }] };
@@ -175,7 +186,7 @@ for (const theme of ['light', 'dark']) try {
     ['11-board', '#/myboard', 'مجلس الإدارة: مقعدي', 'الاجتماع القادم'],
     ['12-board-meetings', '#/myboard/meetings', 'مجلس الإدارة: الاجتماعات', 'اجتماع منعقد'],
     ['13-board-decisions', '#/myboard/decisions', 'مجلس الإدارة: القرارات', 'تحديث التنفيذ'],
-    ['14-board-money', '#/myboard/money', 'مجلس الإدارة: مستحقاتي', 'بدلات'],
+    ['14-board-money', '#/myboard/money', 'مجلس الإدارة: مستحقاتي', 'المستحقات حسب السنة'],
     ['15-board-elections', '#/myboard/elections', 'مجلس الإدارة: الانتخابات', 'نتيجة الانتخابات'],
     ['16-board-members', '#/myboard/board', 'مجلس الإدارة: التشكيل', 'رئيس تجريبي'],
   ];
@@ -184,6 +195,13 @@ for (const theme of ['light', 'dark']) try {
     const txt = await p.textContent('#app');
     ok(`[${theme}] ${name}: الشاشة مرسومة${expect ? ' وفيها «' + expect + '»' : ''}`, txt.trim().length > 20 && (!expect || txt.includes(expect)));
     await noJunk(p, `[${theme}] ${name}`); await shot(p, theme, file);
+    if (hash === '#/myboard/money') {
+      for (const [year, type, count] of [['', 'attendance', 3], ['2026', 'attendance', 2], ['2026', 'transport', 0], ['2025', 'transport', 1], ['', 'hospitality', 2]]) {
+        await p.click(`[data-due="${type}"][data-year="${year}"]`);
+        ok(`[${theme}] تفاصيل ${type} ${year}`, (await p.$$('.mb-due-item')).length === count && !!(await p.$('.mb-due-sheet')));
+        await p.click('.mb-due-sheet [data-close]');
+      }
+    }
   }
   // تحديث تنفيذ قرار مكلّف به عضو المجلس: النافذة تفتح والحفظ يستدعي BOARD_DEC_EXEC
   await p.evaluate(() => { location.hash = '#/myboard/decisions'; }); await p.waitForTimeout(300); await settle(p);
