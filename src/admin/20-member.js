@@ -593,14 +593,14 @@ function boardMemberReportHTML(rep) {
     <td class="c" style="white-space:nowrap">${s.to_date ? dt(s.to_date) : 'حتى تاريخه'}</td>
     <td class="c">${esc(s.join_method || '—')}${s.end_reason ? ' / ' + esc(s.end_reason) : ''}</td>
   </tr>`).join('') || '<tr><td colspan="6" class="c">—</td></tr>';
-  const mtRows = mts.map((m, i) => `<tr>
-    <td class="c">${numAr(i + 1)}</td>
-    <td class="c"><b>#${numAr(m.meeting_no)}</b></td>
-    <td class="c" style="white-space:nowrap">${dt(m.meeting_date)}</td>
-    <td>${esc(m.title || 'اجتماع مجلس إدارة')}</td>
-    <td class="c" style="white-space:nowrap"><span class="ed-type ${m.status === 'حاضر' ? 'in' : m.status === 'غائب' ? 'out' : ''}">${esc(m.status)}</span></td>
-    <td>${esc(m.notes || '—')}</td>
-  </tr>`).join('') || '<tr><td colspan="6" class="c">لا توجد جلسات مسجّلة في فترة العضوية</td></tr>';
+  // سجل الحضور المضغوط: شبكة خلايا صغيرة (رقم الجلسة + الشهر + الحالة) بدل صف لكل جلسة، ثم الغيابات فقط بملاحظاتها
+  const attCls = x => x === 'حاضر' ? 'in' : x === 'غائب' ? 'out' : /عذر|معتذر/.test(x) ? 'exc' : 'na';
+  const attSym = { in: '✓', out: '✕', exc: '⏸', na: '–' };
+  const mtGrid = mts.length ? `<div class="ed-att">${mts.map(m => `<span class="${attCls(m.status)}" title="${esc(m.title || '')} — ${esc(m.status)}"><b>${numAr(m.meeting_no)}</b><small>${esc(String(m.meeting_date || '').slice(2, 7).replace('-', '/'))}</small><i>${attSym[attCls(m.status)]}</i></span>`).join('')}</div>
+      <div class="ed-att-leg"><span class="in">✓ حاضر ${numAr(st.present_count || 0)}</span><span class="out">✕ غائب ${numAr(st.absent_count || 0)}</span><span class="exc">⏸ بعذر ${numAr(st.excused_count || 0)}</span>${+st.pending_meetings ? `<span class="na">${numAr(st.pending_meetings)} اجتماعاً بانتظار تأكيد الانعقاد — غير محتسبة</span>` : ''}</div>` : '<div class="ed-box">لا توجد جلسات مؤكدة في فترة العضوية</div>';
+  const absRows = mts.filter(m => m.status !== 'حاضر');
+  const mtAbs = absRows.length ? `<table class="ed-tbl ed-fix"><thead><tr><th class="c" style="width:52px">الجلسة</th><th class="c" style="width:84px">التاريخ</th><th class="c" style="width:76px">الحالة</th><th>عنوان الاجتماع / الملاحظات</th></tr></thead>
+      <tbody>${absRows.map(m => `<tr><td class="c"><b>#${numAr(m.meeting_no)}</b></td><td class="c" style="white-space:nowrap">${dt(m.meeting_date)}</td><td class="c"><span class="ed-type ${m.status === 'غائب' ? 'out' : ''}">${esc(m.status)}</span></td><td>${esc(m.title || 'اجتماع مجلس إدارة')}${m.notes ? ' — ' + esc(m.notes) : ''}</td></tr>`).join('')}</tbody></table>` : '';
   const benRows = items.map((x, i) => `<tr>
     <td class="c">${numAr(i + 1)}</td>
     <td class="c" style="white-space:nowrap">${dt(x.date)}</td>
@@ -613,12 +613,12 @@ function boardMemberReportHTML(rep) {
     kind: 'تقرير عضو مجلس إدارة شامل', code: 'BRD-MEM',
     refLbl: 'الرقم الوظيفي', refNo: p.job_id || '—', date: today,
     ctrl: [['الصفة', curSeat.role || 'عضو مجلس إدارة'], ['نسبة الحضور', `${st.attendance_pct || 0}%`]],
-    title: `تقرير جلسات ومستحقات عضو مجلس الإدارة — ${esc(p.full_name)}`,
+    title: `تقرير جلسات ومستحقات عضو مجلس الإدارة<span class="ed-t2">${esc(p.full_name)}</span>`,
     sub: `${esc(curSeat.role || 'عضو مجلس إدارة')} · ${esc(p.workplace || '—')}`,
     status: curSeat.to_date ? `انتهت العضوية (${curSeat.end_reason || ''})` : 'عضو مجلس حالي',
     statusCls: curSeat.to_date ? 'warn' : 'ok',
     body: `<div class="ed-kpi4">
-        <div class="ed-kpi"><small>إجمالي الجلسات بفترة العضوية</small><b>${numAr(st.total_meetings || 0)} جلسة</b></div>
+        <div class="ed-kpi"><small>الجلسات المؤكدة بفترة العضوية</small><b>${numAr(st.total_meetings || 0)} جلسة</b></div>
         <div class="ed-kpi green"><small>جلسات الحضور (${st.attendance_pct || 0}%)</small><b>${numAr(st.present_count || 0)} جلسة</b></div>
         <div class="ed-kpi rose"><small>غياب (${numAr(st.absent_count || 0)}) · اعتذار (${numAr(st.excused_count || 0)})</small><b>${numAr((+st.absent_count || 0) + (+st.excused_count || 0))} جلسة</b></div>
         <div class="ed-kpi amber"><small>إجمالي المبالغ والمزايا</small><b>${money(ben.total || 0)}</b></div>
@@ -638,11 +638,9 @@ function boardMemberReportHTML(rep) {
       <table class="ed-tbl"><thead><tr><th>نوع البدل / الميزة</th><th class="n" style="width:140px">الإجمالي</th></tr></thead>
       <tbody>${byKind.map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="n"><b>${money(v)}</b></td></tr>`).join('')}</tbody>
       <tfoot><tr><th>الإجمالي العام لكافة المبالغ والمزايا</th><th class="n">${money(ben.total || 0)}</th></tr></tfoot></table>` : '')
-    + `<div class="ed-sec">ثالثاً: سجل حضور اجتماعات مجلس الإدارة (${numAr(mts.length)} جلسة)</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:26px">م</th><th class="c" style="width:52px">الجلسة</th><th class="c" style="width:78px">التاريخ</th><th>عنوان الاجتماع</th><th class="c" style="width:68px">الحضور</th><th>ملاحظات</th></tr></thead>
-      <tbody>${mtRows}</tbody></table>`
+    + `<div class="ed-sec">ثالثاً: سجل حضور اجتماعات مجلس الإدارة (${numAr(mts.length)} جلسة مؤكدة)</div>${mtGrid}${mtAbs}`
     + `<div class="ed-sec">رابعاً: كشف تفصيلي بكافة المبالغ والبدلات والمزايا المنصرفة (${numAr(items.length)} بند)</div>
-      <table class="ed-tbl"><thead><tr><th class="c" style="width:26px">م</th><th class="c" style="width:76px">التاريخ</th><th class="c" style="width:64px">النوع</th><th style="width:120px">البند</th><th>السند والبيان</th><th class="n" style="width:82px">المبلغ</th></tr></thead>
+      <table class="ed-tbl ed-fix"><thead><tr><th class="c" style="width:30px">م</th><th class="c" style="width:78px">التاريخ</th><th class="c" style="width:46px">النوع</th><th style="width:108px">البند</th><th>السند والبيان</th><th class="n" style="width:78px">المبلغ</th></tr></thead>
       <tbody>${benRows}</tbody>
       <tfoot><tr><th colspan="5">إجمالي المبالغ والمزايا المنصرفة للعضو</th><th class="n">${money(ben.total || 0)}</th></tr></tfoot></table>`
   });
