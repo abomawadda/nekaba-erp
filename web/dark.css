@@ -1398,6 +1398,34 @@
 :where(:root[data-theme=dark]) .md-dem>b{color:#cbb4e5}
 :where(:root[data-theme=dark]) .md-dem i{background:#281c36}
 :where(:root[data-theme=dark]) #mdAnn input,:where(:root[data-theme=dark]) #mdAnn select,:where(:root[data-theme=dark]) #mdAnn textarea{background:#1d1526}
+:where(:root[data-theme=dark]) .md-cmpt{background:#1d1526}
+:where(:root[data-theme=dark]) .md-cmph{background:#22182e}
+:where(:root[data-theme=dark]) .md-cmpr>span{background:#1e162b}
+:where(:root[data-theme=dark]) .md-cmpr>div{border-inline-start:1px solid #392a4b}
+:where(:root[data-theme=dark]) .md-cmpr b.ok{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-cmpr b.bad{color:#e3968e}
+:where(:root[data-theme=dark]) .md-off{background:#38301d;border:1px solid #645538;color:#ebd7b1}
+:where(:root[data-theme=dark]) .md-next{background:#1b3425;border:1px solid #376148}
+:where(:root[data-theme=dark]) .md-next small{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-next em{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-where{background:linear-gradient(135deg,#1d1526,#241930);border:1.5px solid #3f3158}
+:where(:root[data-theme=dark]) .md-where b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-where em{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-wq{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-wred{color:#e3968e}
+:where(:root[data-theme=dark]) .md-warea button{background:#1d1526}
+:where(:root[data-theme=dark]) .md-wres{background:#231a32}
+:where(:root[data-theme=dark]) .md-wres b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-wres em{color:#e3968e}
+:where(:root[data-theme=dark]) .md-wp em{color:#e9d0a6}
+:where(:root[data-theme=dark]) .md-wp em.op{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-wem>b{color:#e3968e}
+:where(:root[data-theme=dark]) .md-ups div{background:#1b3425;border:1px solid #376148}
+:where(:root[data-theme=dark]) .md-ups b{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-ups em{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-campf{border:1px dashed #3f3158}
+:where(:root[data-theme=dark]) .md-campf summary{color:#cbb4e5}
+:where(:root[data-theme=dark]) input[type=month]{background:#1d1526}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

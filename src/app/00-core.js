@@ -150,7 +150,7 @@ function logout(expired, msg, why) {
   if (had) lsSet('nk_lo', JSON.stringify({ at: Date.now(), why: why || (expired ? 'expired' : 'manual'), h: String(location.hash || '').slice(0, 40) }));
   S.token = null; S.me = null; S.kind = null; S.viewAs = '';
   ocClear(); if (!expired && window.nkDraftsClear) nkDraftsClear();   // انتهاء الجلسة لا يمسح ما كتبه المستخدم
-  try { ['erp_token', 'erp_kind', 'erp_view'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (_) {}
+  try { ['erp_token', 'erp_kind', 'erp_view', 'med:me', 'med:cmp'].forEach(k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch (_) {}   // med:me = الملف الطبي المحفوظ للعمل بلا إنترنت
   if (expired && had) { toast(msg || 'انتهت الجلسة. سجّل الدخول تاني — ما كتبته محفوظ.', true); try { if (!/^#\/login/.test(location.hash)) sessionStorage.setItem('nk_back', location.hash); } catch (_) {} }
   if (location.hash !== '#/login') location.hash = '#/login';
   render();

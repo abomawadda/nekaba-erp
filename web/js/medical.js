@@ -14,7 +14,7 @@
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
     // عند امتلاء مساحة المتصفح: تُفرَّغ ذاكرة العمل دون اتصال للتطبيق ثم تُعاد المحاولة، ولا تُزاحم الجلسة أبداً
     set(k, v) { const t = JSON.stringify(v); try { localStorage.setItem(k, t); } catch (_) { try { Object.keys(localStorage).filter(x => x.startsWith('erp_oc:')).forEach(x => localStorage.removeItem(x)); localStorage.setItem(k, t); } catch (__) { try { localStorage.removeItem(k); } catch (___) { } } } } };
-  M.fav = LS.get('med:fav', []); M.recent = LS.get('med:recent', []);
+  M.fav = LS.get('med:fav', []); M.recent = LS.get('med:recent', []); M.cmp = LS.get('med:cmp', []);
 
   // ── التطبيع العربي للبحث ──
   const norm = s => String(s || '').toLowerCase().replace(/^\s*(د|دكتور|دكتورة)\s*[/.]\s*/, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
@@ -98,11 +98,15 @@
     if (!M.data) { const c = LS.get('med:data', null); if (c) { M.data = c; M.ver = c.ver; } }
     if (!force && M.data && M.at && Date.now() - M.at < 120000) return true;
     const r = await N().call('MED_DATA', { ver: force ? '' : M.ver });
+    M.offline = !r.success && !!r.offline;
     if (r.success) {
       M.me = r.me || null; if (r.canDel != null) M.canDel = r.canDel; if (r.rt) M.rt = r.rt;
       if (!r.same) { M.data = r; M.ver = r.ver; if (!r.mgr) LS.set('med:data', { ver: r.ver, items: r.items, links: r.links, aud: r.aud, copay: r.copay }); }
+      LS.set('med:sync', Date.now());
+      // نسخة الملف الطبي والتقييمات للعمل بلا إنترنت (تُمسح عند تسجيل الخروج)
+      LS.set('med:me', { me: M.me, rt: M.rt });
       M.at = Date.now();
-    }
+    } else if (M.offline && !M.me) { const c = LS.get('med:me', null); if (c) { M.me = c.me; M.rt = c.rt || {}; } }
     if (!M.aud) M.aud = LS.get('med:aud', null) || (M.data && M.data.aud) || 'emp';
     return !!M.data;
   }
@@ -140,6 +144,12 @@
   const mainEm = () => links('emergency').filter(e => e.tg === 'رئيسي').sort((a, b) => emRank(a.v) - emRank(b.v));
   const rota = () => links('rota').sort((a, b) => ((a.o + 1) % 7) - ((b.o + 1) % 7));   // يبدأ بالسبت
   const todayRota = () => links('rota').find(r => +r.o === new Date().getDay());
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 2 ? 'الآن' : m < 60 ? 'منذ ' + N().numAr(m) + ' دقيقة' : m < 1440 ? 'منذ ' + N().numAr(Math.round(m / 60)) + ' ساعة' : 'منذ ' + N().numAr(Math.round(m / 1440)) + ' يوم'; };
+  const dayDiff = d => Math.round((Date.parse(d) - Date.parse(new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10))) / 864e5);
+  function nextBanner() {
+    const x = (M.me || {}).nx; if (!x || !x.d) return ''; const dd = dayDiff(x.d); if (dd > 14) return '';
+    return `<a class="md-next" href="#/medical/visits"><span>🗓️</span><div><small>${dd <= 0 ? 'موعد متابعتك اليوم' : dd === 1 ? 'موعد متابعتك غداً' : 'موعد متابعتك بعد ' + N().numAr(dd) + ' أيام'}</small><b>${esc(x.pl || '')}</b>${x.w && x.w !== 'أنا' ? `<small>لـ ${esc(x.w)}</small>` : ''}</div><em>${esc(N().dt ? N().dt(x.d) : x.d)}</em></a>`;
+  }
   function rotaBanner() {
     const t = todayRota(); if (!t) return '';
     return `<div class="md-today"><span>🏥</span><div><small>طوارئ اليوم (${DAYS[new Date().getDay()]}) بالمنصورة</small><b>${esc(t.t)}</b></div>${t.v ? `<a href="tel:${digits(t.v)}">📞 اتصال</a>` : ''}<button type="button" class="sec" data-now>ماذا أفعل؟</button></div>`;
@@ -154,6 +164,20 @@
         <div class="md-note">⚠️ <b>تنبيه هام:</b> جدول المناوبات وفق البيانات المتاحة؛ تأكد من المستشفى أو الجهة المختصة قبل التوجه إليها لاحتمال تغيّر المناوبات.</div>` : ''}
       ${mgr() ? `<div class="md-ra"><button type="button" class="btn ghost sm" data-lnknew="emergency">➕ رقم طوارئ</button><button type="button" class="btn ghost sm" data-lnknew="rota">➕ مناوبة يوم</button></div>` : ''}
       ${rest.length ? `<div class="md-h sm">أرقام طوارئ المستشفيات والخدمات</div><div class="md-ems">${rest.map(e => `<a class="md-emr" href="tel:${digits(e.v)}"><span><b>${esc(e.t)}</b><small>${esc(e.b || '')}</small></span><em>${esc(e.v || '')}</em></a>`).join('')}</div>` : ''}`;
+  }
+  // جهات شبكتي المطابقة لكلمات تخصص: مدينتي أولاً ثم المفتوح اليوم ثم الأعلى تقييماً
+  function bySpec(words, kinds) {
+    const city = myCity(), W = words.map(w => norm(w));
+    return items().filter(p => p[netOf()] && (!kinds || kinds.includes(p.k)) && W.some(w => (' ' + norm([p.sp, p.k === 'center' ? p.n : '', p.sv].filter(Boolean).join(' ')) + ' ').includes(w)))
+      .sort((a, b) => ((b.s || []).some(x => x.c === city) ? 1 : 0) - ((a.s || []).some(x => x.c === city) ? 1 : 0) || (openToday(b) ? 1 : 0) - (openToday(a) ? 1 : 0) || bayes(b) - bayes(a));
+  }
+  // الأمراض المزمنة ⇐ التخصصات المناسبة للمتابعة
+  const CHRONIC = { 'سكر': ['باطنه', 'سكر', 'غدد'], 'ضغط': ['باطنه', 'قلب', 'ضغط'], 'أمراض القلب': ['قلب'], 'ربو/حساسية صدر': ['صدر', 'حساسيه'],
+    'روماتيزم/مفاصل': ['روماتيزم', 'مفاصل', 'عظام'], 'أورام': ['اورام'], 'كلى': ['كلي', 'مسالك'], 'غدة': ['غدد'], 'كبد': ['كبد', 'باطنه'] };
+  const myChronic = () => [].concat((M.me || {}).chronic || []).map(String).filter(c => c && !/لا يوجد|أخرى/.test(c));
+  function chronicPicks() {
+    const cs = myChronic().filter(c => CHRONIC[c]); if (!cs.length) return null;
+    return { label: cs.join(' و'), list: bySpec([...new Set(cs.flatMap(c => CHRONIC[c]))], ['doctor', 'center']) };
   }
   // الأعلى تقييماً: ترتيب بايزي بسيط (متوسط مرجّح بعدد التقييمات) حتى لا يتصدر تقييم واحد
   const bayes = p => { const r = rtOf(p); return r ? (r[0] * r[1] + 3.5 * 3) / (r[1] + 3) : 0; };
@@ -175,7 +199,7 @@
     const amb = em.find(e => e.v === '123') || em.find(e => /إسعاف/.test(e.t || '')) || em[0];
     const rec = M.recent.map(id => all.find(p => p.id === id)).filter(Boolean).slice(0, 8);
     const mini = p => `<a class="md-mini" href="#/medical/p/${p.id}">${thumb(p, 46)}<b>${esc(title(p))}</b><small>${rtOf(p) ? '★ ' + N().numAr((+rtOf(p)[0]).toFixed(1)) + ' · ' : ''}${esc(place(p) || sub(p))}</small></a>`;
-    const top = topRated(mine).slice(0, 10);
+    const top = topRated(mine).slice(0, 10), cp = chronicPicks();
     return `<div class="md">
       <div class="md-hero">${medCard() || `<small>دليل الرعاية الطبية</small><h2>أين تجد خدمتك الطبية؟</h2>`}
         ${searchBox()}<small class="md-hero-n">${N().numAr(mine.length)} جهة طبية في شبكة ${NETS[net][0]}${city ? ' · ' + esc(city) : ''}</small></div>
@@ -187,11 +211,15 @@
         <a href="#/medical/saved"><i>⭐</i><b>المحفوظ</b><small>${N().numAr(M.fav.length)} جهة</small></a>
         <a href="#/medical/info"><i>☎️</i><b>شبكتي</b><small>تواصل وتعليمات</small></a>
       </div>
+      ${M.offline ? `<div class="md-off">📡 بدون إنترنت — تتصفح نسخة الدليل المحفوظة على جهازك${LS.get('med:sync', 0) ? ' (محدّثة ' + ago(LS.get('med:sync', 0)) + ')' : ''}. الطوارئ والاتصال يعملان.</div>` : ''}
+      ${nextBanner()}
       ${rotaBanner()}
+      <button type="button" class="md-where" data-where><i>🧭</i><span><b>أين أذهب؟</b><small>أجب عن سؤالين ونرشدك للتخصص والجهة المناسبة</small></span><em>‹</em></button>
       ${seg()}
       <div class="md-h">التصنيفات</div>
       <div class="md-cats">${KINDS.map(k => `<a href="#/medical/list/${k[0]}" class="md-cat">${icon({ k: k[0] }, 46)}<b>${k[1]}</b><small>${N().numAr(cnt(k[0]))}</small></a>`).join('')}</div>
       ${near.length ? `<div class="md-h md-hl"><span>قريب منك في ${esc(city)}</span><a href="#/medical/near">الكل ‹</a></div><div class="md-rail">${near.map(mini).join('')}</div>` : ''}
+      ${cp && cp.list.length ? `<div class="md-h md-hl"><span>🩺 مناسب لمتابعة ${esc(cp.label)}</span></div><div class="md-rail">${cp.list.slice(0, 10).map(mini).join('')}</div>` : ''}
       ${top.length ? `<div class="md-h md-hl"><span>⭐ الأعلى تقييماً من زملائك</span><a href="#/medical/search" data-top>الكل ‹</a></div><div class="md-rail">${top.map(mini).join('')}</div>` : ''}
       ${rec.length ? `<div class="md-h md-hl"><span>شاهدتها مؤخراً</span></div><div class="md-rail">${rec.map(mini).join('')}</div>` : ''}
       ${ups.length ? `<div class="md-h">آخر تحديثات الشبكة</div>${ups.map(u => `<div class="md-up"><b>${esc(u.t)}</b>${u.b ? `<span>${esc(u.b)}</span>` : ''}<small>${esc(u.at || '')}</small></div>`).join('')}` : ''}
@@ -353,7 +381,7 @@
       <div class="md-phero"><button type="button" class="md-back" data-back>→</button>${art(p)}<h2>${esc(title(p))}</h2><small>${esc(sub(p))}</small><div class="md-tags">${netTags(p)}${p.bd ? `<span class="md-net bd">${esc(p.bd)}</span>` : ''}</div></div>
       <div class="md-acts">
         ${ph[0] ? `<a href="tel:${digits(ph[0])}"><i>📞</i>اتصال</a>` : '<span class="off"><i>📞</i>اتصال</span>'}
-        ${mob ? `<a href="https://wa.me/2${mob}" target="_blank" rel="noopener"><i>💬</i>واتساب</a>` : '<span class="off"><i>💬</i>واتساب</span>'}
+        ${mob ? `<a href="https://wa.me/2${mob}?text=${encodeURIComponent(bookMsg(p, s))}" target="_blank" rel="noopener"><i>💬</i>احجز واتساب</a>` : '<span class="off"><i>💬</i>واتساب</span>'}
         <a href="${esc(goOf(p, s))}" target="_blank" rel="noopener"><i>🧭</i>خذني إليه</a>
         <button type="button" data-share="${p.id}"><i>↗</i>مشاركة</button>
         <button type="button" data-fav="${p.id}" class="${M.fav.includes(p.id) ? 'on' : ''}"><i>${M.fav.includes(p.id) ? '★' : '☆'}</i>${M.fav.includes(p.id) ? 'محفوظ' : 'حفظ'}</button>
@@ -376,6 +404,13 @@
     </div>`;
   }
   // كتلة التقييم في صفحة الجهة: متوسط الأعضاء + تقييمك + التعليقات + تسجيل زيارة
+  // رسالة حجز جاهزة: اسم العضو وشبكته ورقم التأمين (يراها العضو ويعدّلها قبل الإرسال)
+  function bookMsg(p, s) {
+    const me = M.me || {}, net = netOf();
+    return ['السلام عليكم،', `أرغب في حجز موعد ${p.k === 'doctor' ? 'كشف لدى ' + title(p) : 'لدى ' + title(p)}${s && s.l ? ' (' + s.l.split(' · ')[0] + ')' : ''}.`,
+      me.name ? 'الاسم: ' + me.name : '', 'الشبكة: ' + NETS[net][0] + ' — ' + NETS[net][1], me.ins ? 'رقم التأمين: ' + me.ins : '',
+      'برجاء إفادتي بأقرب موعد متاح. وشكراً.'].filter(Boolean).join('\n');
+  }
   function rateBlock(p) {
     const r = rtOf(p), mine = myRt(p), n = N().numAr, me = !!M.me;
     const full = r ? Math.round(+r[0]) : 0;
@@ -384,8 +419,31 @@
         <div class="md-rate-avg">${r ? `<b>${n((+r[0]).toFixed(1))}</b><span class="md-st">${'★'.repeat(full)}<i>${'★'.repeat(5 - full)}</i></span><small>${n(r[1])} تقييم من الأعضاء</small>` : '<b class="nil">—</b><small>لا تقييمات بعد<br>كن أول من يقيّم</small>'}</div>
         ${me ? `<div class="md-rate-me"><small>${mine ? 'تقييمك' : 'قيّم تجربتك'}</small>${starsRow(mine, `data-rateid="${p.id}"`)}</div>` : ''}
       </div>
-      <div class="md-rate-a">${r ? `<button type="button" class="linkbtn" data-rvw="${p.id}">💬 آراء الأعضاء</button>` : ''}${me ? `<button type="button" class="linkbtn" data-visitadd="${p.id}">🗓️ سجّل زيارتك هنا</button>` : ''}</div>
+      <div class="md-rate-a">${r ? `<button type="button" class="linkbtn" data-rvw="${p.id}">💬 آراء الأعضاء</button>` : ''}${me ? `<button type="button" class="linkbtn" data-visitadd="${p.id}">🗓️ سجّل زيارتك هنا</button>` : ''}<button type="button" class="linkbtn" data-cmp="${p.id}">${M.cmp.includes(p.id) ? '✓ في المقارنة' : '⚖️ أضف للمقارنة'}</button></div>
       <div data-rvbox></div></div>`;
+  }
+  // ── المقارنة بين جهتين أو ثلاث ──
+  const cmpBar = () => M.cmp.length ? `<div class="md-cmpbar"><a href="#/medical/compare">⚖️ مقارنة <b>${N().numAr(M.cmp.length)}</b> ${M.cmp.length < 2 ? '<small>— أضف جهة أخرى</small>' : '‹'}</a><button type="button" data-cmpclr aria-label="مسح المقارنة">✕</button></div>` : '';
+  function compareView() {
+    const L = M.cmp.map(id => (M.data.items || []).find(p => p.id === id)).filter(Boolean), n = N().numAr, today = new Date().getDay();
+    if (!L.length) return `<div class="md"><div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>المقارنة</b></div><div class="m-empty"><span>⚖️</span><b>لم تختر جهات للمقارنة</b><small>افتح أي جهة واضغط «أضف للمقارنة»</small></div></div>`;
+    const site = p => (p.s || [])[0] || {};
+    const rows = [
+      ['النوع', p => esc(sub(p))],
+      ['الشبكة', p => [p.nd ? '<span class="md-net nd">NiceDeer</span>' : '', p.gm ? '<span class="md-net gm">GlobMed</span>' : ''].join(' ') || '—'],
+      ['في شبكتي', p => p[netOf()] ? '<b class="ok">✓ نعم</b>' : '<b class="bad">✗ لا</b>'],
+      ['التقييم', p => rtOf(p) ? `<span class="md-st">${'★'.repeat(Math.round(rtOf(p)[0]))}</span> ${n((+rtOf(p)[0]).toFixed(1))} <small>(${n(rtOf(p)[1])})</small>` : '<small class="muted">لا تقييم</small>'],
+      ['اليوم', p => daysKnown(p) ? (openToday(p) ? '<b class="ok">● يعمل</b>' : '<b class="bad">مغلق</b>') : '<small class="muted">غير معروف</small>'],
+      ['أيام العمل', p => { const d = (p.s || []).flatMap(x => x.d || []); return d.length ? [6, 0, 1, 2, 3, 4, 5].filter(x => d.includes(x)).map(x => DAYS[x].replace('ال', '')).join('، ') : '—'; }],
+      ['المواعيد', p => esc(site(p).h || '—')],
+      ['المكان', p => esc(place(p) || '—') + ((p.s || []).length > 1 ? ` <small>+${n(p.s.length - 1)} مقر</small>` : '')],
+      ['المسافة', p => { const c = site(p).c; return M.geo && GEO[c] ? '~' + n(Math.round(km(M.geo, GEO[c]))) + ' كم' : '<small class="muted">حدّد موقعك من «الأقرب»</small>'; }],
+      ['البيانات', p => p.vf ? '<span class="md-vf">✓ مؤكدة</span>' : '<span class="md-nvf">لم تُؤكد</span>'],
+      ['', p => `<div class="md-cmpa">${firstPhone(p) ? `<a class="btn sm" href="tel:${digits(firstPhone(p))}">📞</a>` : ''}<a class="btn sm sec" href="#/medical/p/${p.id}">فتح</a><button type="button" class="btn sm ghost" data-cmpdel="${p.id}">إزالة</button></div>`]];
+    return `<div class="md md-cmp"><div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>المقارنة</b><button type="button" class="btn sm ghost" data-cmpclr>مسح</button></div>
+      <div class="md-cmpt" style="--n:${L.length}"><div class="md-cmph"><span></span>${L.map(p => `<a href="#/medical/p/${p.id}">${thumb(p, 44)}<b>${esc(title(p))}</b></a>`).join('')}</div>
+        ${rows.map(([k, f]) => `<div class="md-cmpr"><span>${k}</span>${L.map(p => `<div>${f(p)}</div>`).join('')}</div>`).join('')}</div>
+      ${L.length < 3 ? '<p class="md-foot">💡 يمكنك مقارنة حتى 3 جهات — افتح جهة أخرى واضغط «أضف للمقارنة».</p>' : ''}</div>`;
   }
   function openRate(p, stars) {
     const n = N(), cur = myRt(p), my = stars || cur || 0;
@@ -464,6 +522,37 @@
         n.closeModal(); n.toast('تم الحفظ'); await load(true); n.rerender(); };
     });
   }
+  // ── «أين أذهب؟»: توجيه عام للتخصص والجهة (ليس تشخيصاً) ──
+  const AREAS = [['❤️', 'القلب والضغط', ['قلب'], 'ألم الصدر مع ضيق تنفس أو عرق = طوارئ فوراً'], ['🫁', 'الصدر والتنفس', ['صدر', 'حساسيه']], ['🍽️', 'البطن والهضم والسكر', ['باطنه', 'جهاز هضمي', 'كبد', 'سكر']],
+    ['🦴', 'العظام والمفاصل والظهر', ['عظام', 'روماتيزم', 'مفاصل', 'علاج طبيعي']], ['🧴', 'الجلد والشعر', ['جلديه', 'جلد', 'تجميل']], ['👁️', 'العيون والنظر', ['عيون', 'رمد', 'بصريات']],
+    ['👂', 'الأنف والأذن والحنجرة', ['انف', 'اذن', 'حنجره']], ['🦷', 'الأسنان', ['اسنان', 'فم']], ['💧', 'الكلى والمسالك', ['مسالك', 'كلي']], ['🧠', 'الصداع والأعصاب', ['مخ', 'اعصاب']],
+    ['🧘', 'النفسية والنوم', ['نفسي', 'نفسيه']], ['🤰', 'النساء والحمل', ['نساء', 'توليد']], ['🧪', 'أحتاج تحاليل', null, '', 'lab'], ['🩻', 'أحتاج أشعة', null, '', 'radiology'], ['💊', 'أحتاج دواء', null, '', 'pharmacy']];
+  function openWhere() {
+    const n = N(); let st = { who: '' };
+    const draw = m => {
+      const b = m.querySelector('#mdW');
+      if (!st.urg) b.innerHTML = `<p class="md-wq">هل توجد علامة خطر الآن؟</p><ul class="md-wred"><li>ألم شديد بالصدر أو ضيق تنفس شديد</li><li>فقدان وعي أو تشنجات أو ضعف مفاجئ بنصف الجسم</li><li>نزيف شديد أو إصابة كبيرة أو حرق شديد</li></ul>
+        <div class="md-wbtns"><button type="button" class="btn danger" data-w="urg:y">نعم — حالة طارئة</button><button type="button" class="btn sec" data-w="urg:n">لا — حالة عادية</button></div>`;
+      else if (st.urg === 'y') { const t = todayRota(); b.innerHTML = `<div class="md-wem"><b>🚑 اتصل بالإسعاف فوراً</b><a class="btn danger" href="tel:123">📞 123</a>${t ? `<div class="md-today"><span>🏥</span><div><small>طوارئ اليوم بالمنصورة</small><b>${esc(t.t)}</b></div>${t.v ? `<a href="tel:${digits(t.v)}">📞</a>` : ''}</div>` : ''}<small>لا تنتظر الموافقة في الحالات الحرجة — الطوارئ تُستقبل مباشرة.</small></div>`; }
+      else if (!st.who) b.innerHTML = `<p class="md-wq">لمن الكشف؟</p><div class="md-wbtns">${[['me', '🙋 لي'], ['child', '🧒 لطفل'], ['preg', '🤰 لسيدة حامل'], ['old', '👴 لكبير سن']].map(x => `<button type="button" class="btn sec" data-w="who:${x[0]}">${x[1]}</button>`).join('')}</div>`;
+      else if (st.area == null) b.innerHTML = `<p class="md-wq">ما الذي تحتاجه أو تشكو منه؟</p><div class="md-warea">${AREAS.map((a, i) => `<button type="button" data-w="area:${i}"><i>${a[0]}</i>${a[1]}</button>`).join('')}</div>`;
+      else {
+        const a = AREAS[st.area], words = st.who === 'child' && a[2] ? ['اطفال', ...(st.area === 7 ? ['اسنان'] : [])] : st.who === 'preg' && a[2] ? ['نساء', 'توليد'] : a[2];
+        const list = a[4] ? items().filter(p => p[netOf()] && p.k === a[4]).sort((x, y) => ((y.s || []).some(s => s.c === myCity()) ? 1 : 0) - ((x.s || []).some(s => s.c === myCity()) ? 1 : 0) || (openToday(y) ? 1 : 0) - (openToday(x) ? 1 : 0) || bayes(y) - bayes(x)) : bySpec(words, ['doctor', 'center', 'hospital']);
+        const spec = a[4] ? KN[a[4]][1] : (st.who === 'child' && a[2] ? 'طب الأطفال' : st.who === 'preg' && a[2] ? 'النساء والتوليد' : 'تخصص ' + a[1]);
+        b.innerHTML = `<div class="md-wres"><small>ننصحك بالتوجه إلى</small><b>${esc(spec)}</b>${a[3] ? `<em>⚠️ ${esc(a[3])}</em>` : ''}</div>
+          <div class="md-list">${list.slice(0, 5).map(p => `<a class="md-wp" href="#/medical/p/${p.id}" data-close>${thumb(p, 40)}<span><b>${esc(title(p))}</b><small>${esc(sub(p))} · ${esc(place(p))}</small></span>${rtOf(p) ? `<em>★ ${N().numAr((+rtOf(p)[0]).toFixed(1))}</em>` : openToday(p) ? '<em class="op">● اليوم</em>' : ''}</a>`).join('') || '<div class="muted">لا توجد جهة مطابقة في شبكتك — جرّب البحث أو اتصل بخط الشبكة.</div>'}</div>
+          ${list.length > 5 ? `<a class="btn sec sm" href="#/medical/search" data-wall="${esc(words ? words[0] : '')}" data-wk="${a[4] || ''}">عرض كل النتائج (${N().numAr(list.length)})</a>` : ''}
+          <p class="md-foot">ℹ️ هذا توجيه عام لاختيار التخصص وليس تشخيصاً طبياً. استشر طبيبك، وعند أي علامة خطر اتصل بالإسعاف 123.</p>`;
+      }
+      b.querySelectorAll('[data-w]').forEach(x => x.onclick = () => { const [k, v] = x.dataset.w.split(':'); st[k] = k === 'area' ? +v : v; draw(m); });
+      b.querySelectorAll('[data-close]').forEach(x => x.addEventListener('click', () => n.closeModal()));
+      b.querySelectorAll('[data-wall]').forEach(x => x.addEventListener('click', () => { M.q = x.dataset.wall || (x.dataset.wk ? KN[x.dataset.wk][1] : ''); M.sp = M.city = ''; M.page = 0; n.closeModal(); }));
+      const back = m.querySelector('#mdWb'); if (back) back.hidden = !st.urg;
+    };
+    n.openModal(`<h3>🧭 أين أذهب؟</h3><div id="mdW"></div><div class="md-ra"><button type="button" class="btn ghost sm" id="mdWb" hidden>↺ البداية</button></div>`, m => {
+      m.querySelector('#mdWb').onclick = () => { st = { who: '' }; draw(m); }; draw(m); });
+  }
   // «ماذا أفعل الآن؟» + مستندات الموافقة
   function openNow() {
     const g = links('guide'), now = g.find(x => x.tg === 'الآن'), docs = g.find(x => x.tg === 'موافقة'), t = todayRota();
@@ -481,6 +570,8 @@
     return `<div class="md md-vis">
       <div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>زياراتي ومصروفاتي</b><button type="button" class="btn sm" data-visitadd>➕ زيارة</button></div>
       <div class="md-vsum"><div><small>زيارات ${n(cy)}</small><b>${n(y0 ? y0.n : 0)}</b></div><div class="pay"><small>دفعتُ في ${n(cy)}</small><b>${money2(y0 ? y0.a : 0)}</b><em>جنيه</em></div></div>
+      ${(() => { const up = it.filter(v => v.nx && dayDiff(v.nx) >= 0).sort((a, b) => String(a.nx).localeCompare(String(b.nx)));
+        return up.length ? `<div class="md-h sm">🗓️ مواعيد المتابعة القادمة</div><div class="md-ups">${up.map(v => `<div data-visit="${v.id}"><b>${esc(N().dt ? N().dt(v.nx) : v.nx)}</b><span>${esc(v.pl || '')}${v.w && v.w !== 'أنا' ? ' · لـ ' + esc(v.w) : ''}</span><em>${dayDiff(v.nx) === 0 ? 'اليوم' : dayDiff(v.nx) === 1 ? 'غداً' : 'بعد ' + n(dayDiff(v.nx)) + ' يوم'}</em></div>`).join('')}</div>` : ''; })()}
       ${yrs.filter(y => +y.y !== cy).length ? `<div class="md-chips">${yrs.filter(y => +y.y !== cy).map(y => `<span class="md-chip">${n(y.y)}: ${n(y.n)} زيارة · ${money2(y.a)} جنيه</span>`).join('')}</div>` : ''}
       ${groups.map(g => `<div class="md-h sm">${MONTHS[+g.k.slice(5, 7) - 1]} ${n(g.k.slice(0, 4))}</div><div class="md-vl">${g.l.map(v => `<div class="md-vi" data-visit="${v.id}">
           <span class="md-vd"><b>${n(+String(v.d).slice(8, 10))}</b><small>${MONTHS[+String(v.d).slice(5, 7) - 1].slice(0, 3)}</small></span>
@@ -503,16 +594,17 @@
         <label>المريض<select name="who">${who.map(w => `<option ${String(v.w || 'أنا') === w || (w.startsWith(v.w + ' (')) ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label></div>
       <div class="grid2"><label>الخدمة<input name="service" list="mdVS" value="${esc(v.sv || '')}" placeholder="كشف، تحاليل…"></label><label>ما دفعته (جنيه)<input name="amount" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(v.a ?? '')}"></label></div>
       <datalist id="mdVS">${SERVICES.map(x => `<option value="${x}">`).join('')}</datalist>
-      <label>ملاحظة<input name="note" maxlength="300" value="${esc(v.n || '')}" placeholder="مثال: متابعة كل 3 شهور"></label>
+      <div class="grid2"><label>موعد المتابعة القادم (اختياري)<input name="next" type="date" min="${today}" value="${esc(v.nx || '')}"></label><label>ملاحظة<input name="note" maxlength="300" value="${esc(v.n || '')}" placeholder="مثال: إعادة التحاليل"></label></div>
+      <small class="muted">🔔 نذكّرك بإشعار قبل موعد المتابعة بيوم وفي يومه.</small>
       ${v.id ? '' : '<p class="muted" style="margin:0">💡 «كم سأدفع؟» يحسب لك نسبة تحمّلك قبل الدفع.</p>'}
       <div class="md-ra"><button class="btn">حفظ</button>${v.id ? '<button type="button" class="btn ghost danger" id="mdVDel">حذف</button>' : ''}</div></form>`, m => {
       const d = m.querySelector('#mdVDel'); if (d) d.onclick = async () => { if (!confirm('حذف هذه الزيارة من سجلك؟')) return; await n.call('MED_VISIT_DEL', { id: v.id }); n.closeModal(); M.vis = null; n.rerender(); };
       m.querySelector('#mdV').onsubmit = async e => {
         e.preventDefault(); const f = n.formData(e.target), nm = norm(f.place);
         const hit = (prov && title(prov) === f.place) ? prov : items().find(x => norm(title(x)) === nm);
-        const payload = { id: v.id, pid: hit ? hit.id : null, place: hit ? null : f.place, date: f.date, who: String(f.who || '').replace(/\s*\(.*\)$/, ''), service: f.service, amount: f.amount, note: f.note };
+        const payload = { id: v.id, pid: hit ? hit.id : null, place: hit ? null : f.place, date: f.date, who: String(f.who || '').replace(/\s*\(.*\)$/, ''), service: f.service, amount: f.amount, note: f.note, next: f.next || '' };
         const r = await n.busy(e.submitter || e.target.querySelector('.btn'), () => n.call('MED_VISIT_SAVE', payload)); if (!r.success) return n.toast(r.message, true);
-        n.closeModal(); M.vis = null; n.toast('سُجّلت الزيارة ✓');
+        n.closeModal(); M.vis = null; M.at = 0; n.toast(f.next ? 'سُجّلت الزيارة ✓ وسنذكّرك بموعد المتابعة' : 'سُجّلت الزيارة ✓');
         if (!v.id && hit && M.me && !myRt(hit)) setTimeout(() => openRate(hit), 250); else n.rerender();
       };
     });
@@ -533,6 +625,7 @@
     ['nosch', '🕘 بلا مواعيد', 'العضو لا يعرف متى يذهب', p => !(p.s || []).some(s => s.h && !/^يومياً?$/.test(s.h.trim()))],
     ['unver', '🔎 لم يُتحقق منها', 'تحتاج اتصالاً للتأكد ثم «تم التأكد»', p => !p.vf],
     ['old', '📅 بيانات قديمة', 'تم التأكد منها قبل أكثر من 6 أشهر — اتصل للتأكد مجدداً ثم «تم التأكد»', p => !!p.vf && (Date.now() - Date.parse(p.vf)) / 864e5 > 180]];
+  QA.unshift(['lowq', '🚩 تحتاج مراجعة', 'تقييمات منخفضة متكررة أو بلاغات مفتوحة متعددة — راجع الجهة وتواصل معها', p => ((M.adm || {}).quality || []).some(q => q.id === p.id)]);
   const VERQ = ['unver', 'old'];
   const LOGF = { name: 'الاسم', kind: 'النوع', specialty: 'التخصص', rank: 'الدرجة', nd: 'NiceDeer', gm: 'GlobMed', active: 'الظهور', verified_at: 'التأكد', photo_url: 'الصورة',
     logo_url: 'الشعار', about: 'النبذة', services: 'الخدمات', badge: 'الشارة', affiliation: 'التبعية', title: 'العنوان', value: 'الرقم', url: 'الرابط', body: 'الوصف', steps: 'الخطوات', sort: 'الترتيب', tag: 'الشارة', gender: 'الرسم' };
@@ -540,17 +633,17 @@
     const a = M.adm || {}, all = (M.data.items || []).filter(p => p.on !== false), n = N().numAr;
     const st = k => all.filter(p => p[k]).length, ver = all.filter(p => p.vf).length;
     const issues = Object.fromEntries(QA.map(q => [q[0], all.filter(q[3])]));
-    const clean = all.filter(p => !QA.slice(0, 4).some(q => q[3](p))).length, score = all.length ? Math.round(clean / all.length * 100) : 0;
+    const clean = all.filter(p => !QA.filter(q => ['nonet', 'noph', 'badph', 'nosch'].includes(q[0])).some(q => q[3](p))).length, score = all.length ? Math.round(clean / all.length * 100) : 0;
     const tab = (k, l, c, bad) => `<button type="button" data-mtab="${k}" class="${M.tab === k ? 'on' : ''}">${l}${c ? ` <em class="${bad ? '' : 'g'}">${n(c)}</em>` : ''}</button>`;
     const open = (a.reports || []).filter(r => r.status !== 'تم').length;
     let body = '';
     if (M.tab === 'qa') {
-      const g = QA.find(q => q[0] === (M.qa || 'nonet')) || QA[0], rows = issues[g[0]], P = N(), pg = P.pgClamp(M.qpage, rows.length), from = pg * P.PG_SIZE;
+      const g = QA.find(q => q[0] === (M.qa || ((a.quality || []).length ? 'lowq' : 'nonet'))) || QA[0], rows = issues[g[0]], P = N(), pg = P.pgClamp(M.qpage, rows.length), from = pg * P.PG_SIZE;
       body = `<div class="md-qa-chips">${QA.map(q => `<button type="button" data-qa="${q[0]}" class="${q[0] === g[0] ? 'on' : ''}${issues[q[0]].length ? '' : ' ok'}"><b>${n(issues[q[0]].length)}</b><span>${q[1]}</span></button>`).join('')}</div>
         <p class="muted" style="margin:6px 0 10px">${g[2]}.${VERQ.includes(g[0]) ? ' اختر الجهات التي اتصلت بها وتأكدت منها ثم اضغط «تم التأكد».' : ' اضغط ✏️ لإصلاح الجهة مباشرة.'}</p>
         ${VERQ.includes(g[0]) && rows.length ? `<div class="md-ra" style="margin-bottom:8px"><label class="md-chk"><input type="checkbox" data-qaall> تحديد الصفحة</label><button type="button" class="btn sm" data-qaver>✓ تم التأكد للمحدد</button></div>` : ''}
         <div class="md-qt">${rows.slice(from, from + P.PG_SIZE).map(p => `<div class="md-qr">${VERQ.includes(g[0]) ? `<input type="checkbox" data-qack="${p.id}">` : ''}${thumb(p, 36)}
-          <a href="#/medical/p/${p.id}"><b>${esc(title(p))}</b><small>${esc(KN[p.k][2])}${place(p) ? ' · ' + esc(place(p)) : ''}${g[0] === 'old' ? ' · آخر تأكد ' + esc(p.vf) : ''}${g[0] === 'badph' ? ' · <span class="bad">' + esc(phonesOf(p).filter(badPh).join('، ')) + '</span>' : ''}</small></a>
+          <a href="#/medical/p/${p.id}"><b>${esc(title(p))}</b><small>${esc(KN[p.k][2])}${place(p) ? ' · ' + esc(place(p)) : ''}${g[0] === 'old' ? ' · آخر تأكد ' + esc(p.vf) : ''}${g[0] === 'lowq' ? ' · <span class="bad">' + esc((a.quality || []).filter(q => q.id === p.id).map(q => q.k === 'low_rating' ? n(q.n) + ' تقييم منخفض' : n(q.n) + ' بلاغ مفتوح').join('، ')) + '</span>' : ''}${g[0] === 'badph' ? ' · <span class="bad">' + esc(phonesOf(p).filter(badPh).join('، ')) + '</span>' : ''}</small></a>
           <span class="md-qn">${p.nd ? '<i class="nd">ND</i>' : ''}${p.gm ? '<i class="gm">GM</i>' : ''}</span><button type="button" class="btn sm sec" data-mdedit="${p.id}">✏️</button></div>`).join('') || '<div class="m-empty"><span>✅</span><b>لا توجد مشكلات من هذا النوع</b></div>'}</div>${P.pagerHTML('mdq', rows.length, pg)}`;
     }
     else if (M.tab === 'imp') body = impView() + `<div class="md-h sm">سجل تحديثات الشبكة</div><div class="tbl-wrap"><table class="tbl"><tr><th>التاريخ</th><th>الشبكة</th><th>الملف</th><th>جديد</th><th>تعديل</th><th>خروج</th><th>بواسطة</th></tr>${(a.imports || []).map(i => `<tr><td>${esc(String(i.at).slice(0, 16).replace('T', ' '))}</td><td>${NETS[i.net][0]}</td><td>${esc(i.file || '')}</td><td>${n(i.a)}</td><td>${n(i.c)}</td><td>${n(i.r)}</td><td>${esc(i.by || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">لا توجد تحديثات بعد.</td></tr>'}</table></div>`;
@@ -565,16 +658,24 @@
       <div class="md-h sm">كلمات البحث</div>
       <div class="md-miss">`; }
     if (M.tab === 'miss') body += `${(a.misses || []).map(m => { const mx = Math.max(...(a.misses || []).map(x => x.n)); return `<div><span>${esc(m.t)}${m.c || m.k ? `<small>${esc([m.k ? KN[m.k][2] : '', m.c].filter(Boolean).join(' · '))}</small>` : ''}</span><i><s style="width:${Math.max(6, m.n / mx * 100)}%"></s></i><b>${n(m.n)}</b><small>${esc(m.at)}</small></div>`; }).join('') || '<div class="m-empty"><span>🔎</span><b>لا يوجد بعد</b></div>'}</div>`;
+    else if (M.tab === 'rpt') { const R = M.mrep;
+      body = `<div class="md-ra"><label class="md-cl" style="margin:0">الشهر<input type="month" data-mrm value="${esc(M.mrm || new Date().toISOString().slice(0, 7))}"></label>${R ? '<button type="button" class="btn sm" data-mrprint>🖨️ طباعة / PDF للمجلس</button>' : ''}</div>
+        ${R ? monthHTML(R, false) : '<div class="spin"></div>'}`; }
     else if (M.tab === 'rt') body = `<p class="muted">آخر تقييمات الأعضاء — أخفِ أي رأي مسيء أو غير لائق (يبقى محفوظاً ويمكن إظهاره).</p><div class="md-rvs">${(a.ratings || []).map(x => `<div class="${x.h ? 'hid' : ''}"><a href="#/medical/p/${x.id}"><b>${esc(x.name)}</b></a> <span class="md-st">${'★'.repeat(x.s)}<i>${'★'.repeat(5 - x.s)}</i></span>${x.h ? '<em class="bad">مخفي</em>' : ''}${x.n ? `<p>${esc(x.n)}</p>` : ''}<small>${esc(x.who || '')} · ${esc(x.at)}</small><button type="button" class="linkbtn" data-admhide="${esc(x.pp)}" data-pid="${x.id}" data-h="${x.h ? 0 : 1}">${x.h ? 'إظهار' : 'إخفاء'}</button></div>`).join('') || '<div class="m-empty"><span>⭐</span><b>لا توجد تقييمات بعد</b></div>'}</div>`;
     else if (M.tab === 'ann') { const cities = [...new Set(all.flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'ar'));
       body = `<p class="muted">إشعار طبي موجّه لأعضاء مدينة بعينها (من منطقة السكن أو جهة العمل أو المتابعين لها) — مثل افتتاح فرع جديد أو تغيير مهم. يصل كإشعار داخل التطبيق.</p>
       <form id="mdAnn" class="form"><div class="grid2"><label>المدينة<select name="city"><option value="">كل الأعضاء</option>${cities.map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
         <label>الفئة<select name="aud"><option value="all">الجميع</option><option value="emp">العاملون (NiceDeer)</option><option value="ret">أصحاب المعاش (GlobMed)</option></select></label></div>
+        <details class="md-campf"><summary>🎯 استهداف حملة توعية (اختياري)</summary><div class="grid2">
+          <label>النوع<select name="gender"><option value="">الكل</option><option>ذكر</option><option>أنثى</option></select></label>
+          <label>مرض مزمن مسجّل<select name="chronic"><option value="">الكل</option>${['سكر', 'ضغط', 'أمراض القلب', 'ربو/حساسية صدر', 'روماتيزم/مفاصل', 'أورام'].map(c => `<option>${c}</option>`).join('')}</select></label>
+          <label>السن من<input name="ageMin" type="number" min="0" max="120" inputmode="numeric"></label><label>إلى<input name="ageMax" type="number" min="0" max="120" inputmode="numeric"></label></div>
+          <small class="muted">🔒 تظهر لك أعداد المستهدفين فقط، ولا تُكشف أسماء أو بيانات صحية لأحد. مثال: «تذكير بقياس السكر الدوري» لمرضى السكر، أو «الفحص المبكر» لمن تجاوز 45.</small></details>
         <label>العنوان<input name="title" required maxlength="120" placeholder="مثال: افتتاح فرع جديد لمعامل المختبر في طلخا"></label>
         <label>التفاصيل<textarea name="body" rows="3" maxlength="500"></textarea></label>
         <div class="md-ra"><button class="btn">📣 إرسال</button><small class="muted" data-anncnt>…</small></div></form>
       <div class="md-h sm">الإعلانات السابقة · المتابعون للجديد: ${n(a.watchers || 0)}</div>
-      ${(a.announces || []).map(x => `<div class="md-up"><b>${esc(x.t)}</b><small>${esc(x.c || 'كل الأعضاء')} · ${{ all: 'الجميع', emp: 'العاملون', ret: 'المعاش' }[x.aud] || ''} · وصل ${n(x.n)} عضو · ${esc(String(x.at).slice(0, 10))} · ${esc(x.by || '')}</small></div>`).join('') || '<small class="muted">لا توجد إعلانات بعد.</small>'}`; }
+      ${(a.announces || []).map(x => `<div class="md-up"><b>${esc(x.t)}</b><small>${esc(x.c || 'كل الأعضاء')} · ${{ all: 'الجميع', emp: 'العاملون', ret: 'المعاش' }[x.aud] || ''}${x.f ? ' · 🎯 ' + esc([x.f.gender, x.f.chronic, x.f.ageMin || x.f.ageMax ? 'سن ' + (x.f.ageMin || '0') + '–' + (x.f.ageMax || '∞') : ''].filter(Boolean).join('، ')) : ''} · وصل ${n(x.n)} عضو · ${esc(String(x.at).slice(0, 10))} · ${esc(x.by || '')}</small></div>`).join('') || '<small class="muted">لا توجد إعلانات بعد.</small>'}`; }
     else if (M.tab === 'log') { const ic = { INSERT: '➕', UPDATE: '✏️', DELETE: '🗑️' };
       body = `<div class="md-log">${(a.log || []).map(l => `<div><i>${ic[l.act] || '•'}</i><span><b>${esc(l.n || '—')}</b><small>${l.e === 'links' ? 'تواصل/طوارئ' : 'جهة'}${(l.f || []).length ? ' · ' + esc(l.f.map(f => LOGF[f] || f).join('، ')) : ''}</small></span><small>${esc(l.by || 'النظام')}<br>${esc(String(l.at).slice(0, 16).replace('T', ' '))}</small></div>`).join('') || '<div class="m-empty"><span>🕘</span><b>لا يوجد نشاط مسجّل بعد</b></div>'}</div>`; }
     return `<div class="md md-adm">
@@ -585,10 +686,24 @@
           <div><b>${n(all.filter(p => p.nd && p.gm).length)}</b><small>في الشبكتين</small></div><div class="${ver ? '' : 'warn'}"><b>${n(Math.round(ver / Math.max(1, all.length) * 100))}٪</b><small>تم التأكد منها</small></div><div class="${open ? 'warn' : ''}"><b>${n(open)}</b><small>بلاغات مفتوحة</small></div></div>
       </div>
       ${!links('contact').length ? `<div class="md-warn"><b>☎️ صفحة «التواصل والتطبيقات» فارغة</b><span>أضف أرقام خدمة العملاء وروابط تطبيقي NiceDeer وGlobMed من <a href="#/medical/info">صفحة التواصل</a> — الأعضاء يرونها فارغة الآن.</span></div>` : ''}
-      <div class="md-tabs">${tab('qa', '🩺 الجودة', issues.nonet.length + issues.noph.length + issues.badph.length, true)}${tab('rep', '⚠️ البلاغات', open, true)}${tab('miss', '🔎 الفجوات', (a.misses || []).length)}${tab('rt', '⭐ التقييمات', (a.ratings || []).length)}${tab('ann', '📣 إعلان')}${tab('imp', '⬆️ التحديث')}${tab('log', '🕘 النشاط')}</div>
+      <div class="md-tabs">${tab('qa', '🩺 الجودة', issues.nonet.length + issues.noph.length + issues.badph.length, true)}${tab('rep', '⚠️ البلاغات', open, true)}${tab('miss', '🔎 الفجوات', (a.misses || []).length)}${tab('rpt', '📊 تقرير الشهر')}${tab('rt', '⭐ التقييمات', (a.ratings || []).length)}${tab('ann', '📣 إعلان')}${tab('imp', '⬆️ التحديث')}${tab('log', '🕘 النشاط')}</div>
       <div class="md-tb">${body}</div>
       <div class="md-links"><a href="#/medical/info">📞 إدارة التواصل والتعليمات والطوارئ</a></div>
     </div>`;
+  }
+  // ── تقرير الرعاية الطبية الشهري للمجلس (إجماليات فقط) ──
+  function monthHTML(R, doc) {
+    const n = N().numAr, pv = R.providers || {}, rt = R.ratings || {}, rp = R.reports || {}, vs = R.visits || {};
+    const kv = rows => doc ? `<table class="ed-tbl"><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td class="c"><b>${v}</b></td></tr>`).join('')}</tbody></table>` : `<div class="md-box">${rows.map(([k, v]) => `<div class="md-row"><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</div>`;
+    const sec = t => doc ? `<div class="ed-sec">${t}</div>` : `<div class="md-h sm">${t}</div>`;
+    const lst = (rows, f, empty) => rows.length ? (doc ? `<table class="ed-tbl"><tbody>${rows.map(r => `<tr>${f(r).map((c, i) => `<td${i ? ' class="c"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<div class="md-box">${rows.map(r => { const c = f(r); return `<div class="md-row"><dt>${c[0]}</dt><dd>${c.slice(1).join(' · ')}</dd></div>`; }).join('')}</div>`) : `<p class="muted">${empty}</p>`;
+    return `${sec('أولاً: الشبكة')}${kv([['جهات ظاهرة للأعضاء', n(pv.active || 0)], ['في NiceDeer / GlobMed', n(pv.nd || 0) + ' / ' + n(pv.gm || 0)], ['تم التأكد من بياناتها', n(pv.verified || 0)], ['بيانات قديمة (> 6 أشهر)', n(pv.stale || 0)], ['جهات أُضيفت هذا الشهر', n(R.added || 0)]])}
+      ${sec('ثانياً: رضا الأعضاء')}${kv([['تقييمات هذا الشهر', n(rt.n || 0)], ['متوسط التقييم', rt.avg ? n((+rt.avg).toFixed(2)) + ' من 5' : '—'], ['بلاغات جديدة / عولجت / مفتوحة', n(rp.new || 0) + ' / ' + n(rp.done || 0) + ' / ' + n(rp.open || 0)]])}
+      ${sec('الأعلى تقييماً')}${lst(R.top || [], r => [esc(r.name), '★ ' + n((+r.avg).toFixed(1)), n(r.n) + ' تقييم'], 'لا توجد جهات بتقييمين أو أكثر بعد.')}
+      ${sec('تحتاج متابعة (تقييم 3 فأقل)')}${lst(R.low || [], r => [esc(r.name), '★ ' + n((+r.avg).toFixed(1)), n(r.n) + ' تقييم'], 'لا توجد جهات منخفضة التقييم ✓')}
+      ${sec('ثالثاً: فجوات الشبكة (بحث بلا نتيجة)')}${lst(R.misses || [], r => [esc(r.t), esc(r.c || '—'), n(r.n) + ' مرة'], 'لا توجد عمليات بحث فاشلة هذا الشهر.')}
+      ${sec('رابعاً: الاستخدام')}${kv([['زيارات سجّلها الأعضاء', n(vs.n || 0) + ' (' + n(vs.members || 0) + ' عضو)'], ['متابعو الجديد', n(R.watchers || 0)], ['إعلانات وحملات مرسلة', n(R.announces || 0)]])}
+      ${sec('توزيع الجهات على المدن')}${lst((R.byCity || []).slice(0, 12), r => [esc(r.c), n(r.n) + ' جهة'], '—')}`;
   }
   // تعرف الأعمدة من عناوين ملف Excel أياً كان ترتيبها
   const COLS = [['name', /اسم|الجهه|الجهة|مقدم|الطبيب/], ['kind', /نوع|تصنيف|فئه|فئة|التخصص العام/], ['specialty', /تخصص/], ['address', /عنوان/],
@@ -738,6 +853,7 @@
     if (sub === 'cost') return costView();
     if (sub.startsWith('info')) return infoView();
     if (sub === 'saved') return savedView();
+    if (sub === 'compare') return compareView();
     if (sub === 'visits') { if (!M.vis && M.me) { const r = await N().call('MED_VISITS', {}); M.vis = r.success ? r : { items: [], years: [] }; } return visitsView(); }
     if (sub === 'admin' && mgr()) {
       if (!M.adm || M.admAt < Date.now() - 30000) { const r = await N().call('MED_ADMIN', {}); M.adm = r.success ? r : {}; M.admAt = Date.now(); }
@@ -745,6 +861,7 @@
     }
     return homeView();
   }
+  async function routeWrap(h) { const html = await route(h); return /\/(compare|admin)/.test(h) ? html : html + cmpBar(); }
   const titleOf = h => /\/admin/.test(h) ? 'إدارة الدليل الطبي' : /\/me\b/.test(h) ? 'ملفي الطبي' : /\/visits/.test(h) ? 'زياراتي' : 'الرعاية الطبية';
   function bind(root) {
     const n = N(), on = (sel, fn) => root.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => fn(el, e)));
@@ -774,11 +891,16 @@
     on('[data-open]', () => { M.open = !M.open; M.page = 0; redraw(); });
     on('[data-visitadd]', b => openVisit(null, b.dataset.visitadd ? +b.dataset.visitadd : null));
     on('[data-visit]', b => openVisit(((M.vis || {}).items || []).find(v => v.id === +b.dataset.visit)));
+    on('[data-cmp]', b => { const id = +b.dataset.cmp; if (M.cmp.includes(id)) M.cmp = M.cmp.filter(x => x !== id); else { if (M.cmp.length >= 3) M.cmp.shift(); M.cmp.push(id); }
+      LS.set('med:cmp', M.cmp); n.toast(M.cmp.includes(id) ? (M.cmp.length > 1 ? 'أُضيفت — اضغط «مقارنة» أسفل الشاشة' : 'أُضيفت — اختر جهة أخرى للمقارنة') : 'أُزيلت من المقارنة'); redraw(); });
+    on('[data-cmpdel]', b => { M.cmp = M.cmp.filter(x => x !== +b.dataset.cmpdel); LS.set('med:cmp', M.cmp); redraw(); });
+    on('[data-cmpclr]', () => { M.cmp = []; LS.set('med:cmp', M.cmp); if (location.hash.includes('/compare')) location.hash = '#/medical'; else redraw(); });
     on('[data-topsort]', () => { M.top = !M.top; M.page = 0; redraw(); });
     on('[data-top]', () => { M.top = true; M.q = ''; M.sp = M.city = ''; M.page = 0; });
     root.querySelectorAll('[data-rateid] [data-star]').forEach(b => b.addEventListener('click', () => openRate(M.data.items.find(x => x.id === +b.closest('[data-rateid]').dataset.rateid), +b.dataset.star)));
     on('[data-rvw]', b => showReviews(+b.dataset.rvw, b.closest('.md-rate').querySelector('[data-rvbox]')));
     on('[data-now]', () => openNow());
+    on('[data-where]', () => openWhere());
     on('[data-copnew]', () => openCopay(null));
     on('[data-copedit]', b => openCopay((M.data.copay || []).find(c => c.id === +b.dataset.copedit)));
     root.querySelectorAll('[data-cs]').forEach(x => x.onchange = () => { M.cs = +x.value; redraw(); });
@@ -844,6 +966,12 @@
     on('[data-lnk]', b => openLink(M.data.links.find(x => x.id === +b.dataset.lnk)));
     on('[data-lnknew]', b => openLink(null, b.dataset.lnknew));
     on('[data-mtab]', b => { M.tab = b.dataset.mtab; redraw(); });
+    const mrm = root.querySelector('[data-mrm]');
+    const mrLoad = async () => { const r = await n.call('MED_MONTH', { month: M.mrm || new Date().toISOString().slice(0, 7) }); M.mrep = r.success ? r.report : null; if (!r.success) n.toast(r.message, true); redraw(); };
+    if (mrm) { mrm.onchange = () => { M.mrm = mrm.value; M.mrep = null; mrLoad(); }; if (!M.mrep || M.mrep.month !== (M.mrm || new Date().toISOString().slice(0, 7))) mrLoad(); }
+    on('[data-mrprint]', () => { const R = M.mrep, lbl = String(R.month).replace('-', '/');
+      n.printDoc(n.erpDoc({ kind: 'تقرير الرعاية الطبية الشهري', code: 'MED-M', refLbl: 'الشهر', refNo: lbl, date: n.todayEg(), ctrl: [['الفترة', String(R.from).replace(/-/g, '/') + ' — ' + String(R.to).replace(/-/g, '/')]],
+        title: 'تقرير الرعاية الطبية — ' + lbl, sub: 'إجماليات فقط بلا أي بيانات شخصية', body: monthHTML(R, true), style: 'mod' })); });
     on('[data-qa]', b => { M.qa = b.dataset.qa; M.qpage = 0; redraw(); });
     n.bindPager(root, 'mdq', pg => { M.qpage = pg; redraw(); });
     const qall = root.querySelector('[data-qaall]'); if (qall) qall.onchange = () => root.querySelectorAll('[data-qack]').forEach(c => c.checked = qall.checked);
@@ -854,8 +982,8 @@
     on('[data-admhide]', async b => { const r = await n.call('MED_RATE_HIDE', { id: +b.dataset.pid, pp: b.dataset.admhide, hide: b.dataset.h === '1' }); if (!r.success) return n.toast(r.message, true); M.admAt = 0; await load(true); redraw(); });
     const af = root.querySelector('#mdAnn');
     if (af) {
-      const cnt = root.querySelector('[data-anncnt]'), upd = async () => { const f = n.formData(af); const r = await n.call('MED_ANNOUNCE', { city: f.city, aud: f.aud, dry: true }); if (r.success && cnt) cnt.textContent = `سيصل إلى ${n.numAr(r.n)} عضو`; };
-      af.querySelectorAll('select').forEach(x => x.onchange = upd); upd();
+      let ut; const cnt = root.querySelector('[data-anncnt]'), upd = async () => { const f = n.formData(af); const r = await n.call('MED_ANNOUNCE', { city: f.city, aud: f.aud, gender: f.gender, chronic: f.chronic, ageMin: f.ageMin, ageMax: f.ageMax, dry: true }); if (cnt) cnt.textContent = r.success ? `سيصل إلى ${n.numAr(r.n)} عضو` : r.message; };
+      af.querySelectorAll('select').forEach(x => x.onchange = upd); af.querySelectorAll('[name=ageMin],[name=ageMax]').forEach(x => x.oninput = () => { clearTimeout(ut); ut = setTimeout(upd, 400); }); upd();
       af.onsubmit = async e => { e.preventDefault(); const f = n.formData(af);
         if (!confirm(`إرسال الإعلان «${f.title}» إلى ${f.city || 'كل الأعضاء'}؟`)) return;
         const r = await n.busy(e.submitter || af.querySelector('.btn'), () => n.call('MED_ANNOUNCE', f)); if (!r.success) return n.toast(r.message, true);
@@ -883,5 +1011,5 @@
     });
     const anchor = location.hash.split('#')[2]; if (anchor) { const el = root.querySelector('#' + anchor); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }
   }
-  window.MED = { route, bind, titleOf, icon };
+  window.MED = { route: routeWrap, bind, titleOf, icon };
 })();

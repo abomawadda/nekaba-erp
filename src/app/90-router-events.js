@@ -695,7 +695,7 @@ function bindPage(gridOnly) {
 }
 
 // جسر للوحدات المنفصلة (الدليل الطبي js/medical.js)
-window.NKB = { call, esc, toast, numAr, openModal, closeModal, busy, formData, S, rerender: () => render(), srchScore, pagerHTML, bindPager, pgClamp, PG_SIZE, dt, cardQRInto };
+window.NKB = { call, esc, toast, numAr, openModal, closeModal, busy, formData, S, rerender: () => render(), srchScore, pagerHTML, bindPager, pgClamp, PG_SIZE, dt, cardQRInto, erpDoc, printDoc, todayEg };
 window.addEventListener('hashchange', () => {
   document.body.classList.remove('drawer-open');
   closeDP();
