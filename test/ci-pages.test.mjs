@@ -16,7 +16,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   ok(`شاشة الدخول [${vp.width}]`, await p.isVisible('#lfId'));
   ok('واجهة الدخول فقط', !await p.locator('.nk-gate .public, #gateMenu, [data-gate=services]').count());
   await p.evaluate(() => document.fonts.ready);
-  for (const [width, height] of [[320,480], [320,568], [568,320], [375,667], [390,844], [1366,768]]) {
+  for (const [width, height] of [[320,480], [320,568], [360,585], [568,320], [375,667], [390,844], [1366,768]]) {
     await p.setViewportSize({width,height});
     ok(`احتواء الدخول ${width}×${height}`, await p.$eval('#app>.nk-gate', gate => {
       const title = gate.querySelector('.hero p');
@@ -26,6 +26,11 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
             !gate.querySelector('.gate-signal').getBoundingClientRect().width) return false;
       }
       const credit = gate.querySelector('.gate-byline');
+      if (innerWidth === 360 && innerHeight === 585) {
+        const fields = [...gate.querySelectorAll('#lf .f')].filter(el => el.offsetHeight);
+        if (innerHeight - credit.getBoundingClientRect().bottom > 16 ||
+            fields[1].getBoundingClientRect().top - fields[0].getBoundingClientRect().bottom < 4) return false;
+      }
       if (!title.offsetHeight || title.scrollWidth > title.clientWidth + 1 ||
           title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight) + 1 ||
           !credit.offsetHeight || credit.getBoundingClientRect().bottom > innerHeight ||
