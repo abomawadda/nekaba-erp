@@ -245,6 +245,11 @@ async function drawCardQR(personId, reissue) {
     const q = Q(0, 'M'); q.addData(location.origin + '/#/verify/' + r.token); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
   } catch (_) { box.innerHTML = ''; }
 }
+// رمز QR للتحقق من العضوية داخل أي عنصر (يُستخدم في البطاقة الطبية)
+async function cardQRInto(box) {
+  if (!box) return; const r = await call('SYS_CARD', {}); if (!r.success) { box.innerHTML = ''; return; }
+  try { const Q = await loadQR(); const q = Q(0, 'M'); q.addData(location.origin + '/#/verify/' + r.token); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true }); } catch (_) { box.innerHTML = ''; }
+}
 function verifyView(r) {
   const c = r && r.card;
   return `<div class="login"><div class="box" style="max-width:440px">

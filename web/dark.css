@@ -1350,6 +1350,28 @@
 :where(:root[data-theme=dark]) .md-rota div.on{background:#341d1b;border-color:#5a3333}
 :where(:root[data-theme=dark]) .md-rota div.on b,:where(:root[data-theme=dark]) .md-rota div.on span{color:#e7a49d}
 :where(:root[data-theme=dark]) .md-rota b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-today button{background:#341d1b;color:#e3968e}
+:where(:root[data-theme=dark]) .md-und{background:#231a32;color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-und b{background:#1d1526}
+:where(:root[data-theme=dark]) .md-net.op{background:#1d392a;color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-week i{background:#291d36}
+:where(:root[data-theme=dark]) .md-week i.on{background:#1d392a;color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-cost{background:#1d1526}
+:where(:root[data-theme=dark]) .md-cl input,:where(:root[data-theme=dark]) .md-cl select{background:#1d1526}
+:where(:root[data-theme=dark]) .md-calc div{background:#341d1b}
+:where(:root[data-theme=dark]) .md-calc div.ok{background:#1d392a}
+:where(:root[data-theme=dark]) .md-calc div b{color:#e3968e}
+:where(:root[data-theme=dark]) .md-calc div.ok b{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-calc em{color:#a6e9c2}
+:where(:root[data-theme=dark]) .md-cpl div{background:#1d1526}
+:where(:root[data-theme=dark]) .md-cpl span{color:#cbb4e5}
+:where(:root[data-theme=dark]) .md-now{background:#1d1526}
+:where(:root[data-theme=dark]) .md-now b{color:#e3968e}
+:where(:root[data-theme=dark]) .md-qrbox #mdQR{background:#1d1526}
+:where(:root[data-theme=dark]) .md-rem{background:#1d1526}
+:where(:root[data-theme=dark]) .md-rem-b select,:where(:root[data-theme=dark]) .md-rem-b input{background:#1d1526}
+:where(:root[data-theme=dark]) .md-sw span{background:#3a294c}
+:where(:root[data-theme=dark]) .md-sw span::after{background:#1d1526}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

@@ -71,7 +71,8 @@
   const telA = (ph, cls = '') => { const d = digits(ph); return d ? `<a class="${cls}" href="tel:${d}">📞 ${esc(ph)}</a>` : ''; };
   const firstPhone = p => ((p.s || []).flatMap(s => s.p || [])).find(x => digits(x));
   const mapsOf = (p, s) => (s && s.m) || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.n, s && s.a, s && s.c].filter(Boolean).join(' '));
-  const netTags = p => `${p.nd ? '<span class="md-net nd">NiceDeer</span>' : ''}${p.gm ? '<span class="md-net gm">GlobMed</span>' : ''}${!p.nd && !p.gm ? '<span class="md-net no">الشبكة غير محددة</span>' : ''}${p.on === false ? '<span class="md-net no">موقوف</span>' : ''}`;
+  const dayTag = p => daysKnown(p) ? (openToday(p) ? '<span class="md-net op">● يعمل اليوم</span>' : '<span class="md-net no">مغلق اليوم</span>') : '';
+  const netTags = p => `${dayTag(p)}${p.nd ? '<span class="md-net nd">NiceDeer</span>' : ''}${p.gm ? '<span class="md-net gm">GlobMed</span>' : ''}${!p.nd && !p.gm ? '<span class="md-net no">الشبكة غير محددة</span>' : ''}${p.on === false ? '<span class="md-net no">موقوف</span>' : ''}`;
   const title = p => (p.k === 'doctor' ? (p.t || 'د/') + ' ' : '') + p.n;
   const sub = p => [p.sp || KN[p.k][2], p.rk && p.rk !== 'طبيب متخصص' ? p.rk : ''].filter(Boolean).join(' · ');
   const shortAddr = a => String(a || '').split(/\s+[-–—]\s+/)[0].slice(0, 42);
@@ -85,7 +86,7 @@
     const r = await N().call('MED_DATA', { ver: force ? '' : M.ver });
     if (r.success) {
       M.me = r.me || null; if (r.canDel != null) M.canDel = r.canDel;
-      if (!r.same) { M.data = r; M.ver = r.ver; if (!r.mgr) LS.set('med:data', { ver: r.ver, items: r.items, links: r.links, aud: r.aud }); }
+      if (!r.same) { M.data = r; M.ver = r.ver; if (!r.mgr) LS.set('med:data', { ver: r.ver, items: r.items, links: r.links, aud: r.aud, copay: r.copay }); }
       M.at = Date.now();
     }
     if (!M.aud) M.aud = LS.get('med:aud', null) || (M.data && M.data.aud) || 'emp';
@@ -127,7 +128,7 @@
   const todayRota = () => links('rota').find(r => +r.o === new Date().getDay());
   function rotaBanner() {
     const t = todayRota(); if (!t) return '';
-    return `<div class="md-today"><span>🏥</span><div><small>طوارئ اليوم (${DAYS[new Date().getDay()]}) بالمنصورة</small><b>${esc(t.t)}</b></div>${t.v ? `<a href="tel:${digits(t.v)}">📞 اتصال</a>` : ''}<a href="#/medical/info#emergency" class="sec">الجدول</a></div>`;
+    return `<div class="md-today"><span>🏥</span><div><small>طوارئ اليوم (${DAYS[new Date().getDay()]}) بالمنصورة</small><b>${esc(t.t)}</b></div>${t.v ? `<a href="tel:${digits(t.v)}">📞 اتصال</a>` : ''}<button type="button" class="sec" data-now>ماذا أفعل؟</button></div>`;
   }
   function emergencyBlock() {
     const main = mainEm(), r = rota(), t = todayRota(), rest = links('emergency').filter(e => e.tg !== 'رئيسي');
@@ -163,6 +164,7 @@
       <div class="md-quick">
         ${amb ? `<a href="tel:${digits(amb.v)}" class="em"><i>🚑</i><b>الإسعاف</b><small>${esc(amb.v)}</small></a>` : ''}
         <a href="#/medical/near"><i>📍</i><b>الأقرب إليك</b><small>${esc(city || 'مدينتك')}</small></a>
+        <a href="#/medical/cost"><i>💰</i><b>كم سأدفع؟</b><small>نسبة التحمل</small></a>
         <a href="#/medical/saved"><i>⭐</i><b>المحفوظ</b><small>${N().numAr(M.fav.length)} جهة</small></a>
         <a href="#/medical/info"><i>☎️</i><b>شبكتي</b><small>تواصل وتعليمات</small></a>
       </div>
@@ -189,7 +191,7 @@
       <div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>ملفي الطبي</b><a class="btn sm sec" href="#/profile/health" style="text-decoration:none">✏️ تعديل</a></div>
       <div class="md-id">
         <div class="md-id-h"><span>✚</span><b>البطاقة الطبية</b><small>اعرضها لأي جهة طبية أو في الطوارئ</small></div>
-        <div class="md-id-n"><b>${esc(me.name)}</b><small>رقم وظيفي ${esc(me.job || '—')}${me.age ? ' · ' + N().numAr(me.age) + ' سنة' : ''}</small></div>
+        <div class="md-id-top"><div class="md-id-n"><b>${esc(me.name)}</b><small>رقم وظيفي ${esc(me.job || '—')}${me.age ? ' · ' + N().numAr(me.age) + ' سنة' : ''}</small></div><div class="md-qrbox"><div id="mdQR"></div><small>امسح للتحقق</small></div></div>
         <div class="md-id-g"><div class="bl"><small>فصيلة الدم</small><b class="ltr">${esc(me.blood || '—')}</b></div><div><small>الشبكة</small><b>${NETS[net][0]}</b><em>${NETS[net][1]}</em></div><div><small>رقم التأمين</small><b class="ltr">${esc(me.ins || '—')}</b></div></div>
       </div>
       ${miss.length ? `<a class="md-warn" href="#/profile/health"><b>⚠️ أكمل بياناتك الصحية</b><span>${miss.map(m => m[1]).join('، ')} — تفيد في الطوارئ ولا يراها إلا أنت والمسؤول الطبي</span></a>` : ''}
@@ -198,6 +200,10 @@
         ${row('رقم للطوارئ', me.emer ? `<a class="md-tel" href="tel:${digits(me.emer)}">📞 ${esc(me.emer)}</a>` : 'غير مسجّل')}
         ${row('جهة العمل', esc(me.wp || '—'))}
       </dl>
+      <div class="md-rem"><div class="md-rem-h"><b>💊 تذكير صرف العلاج الشهري</b><label class="md-sw"><input type="checkbox" data-remon ${me.rem && me.rem.on ? 'checked' : ''}><span></span></label></div>
+        <div class="md-rem-b"${me.rem && me.rem.on ? '' : ' hidden'}><label>يوم الشهر<select data-remday>${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}" ${me.rem && me.rem.day === i + 1 ? 'selected' : ''}>${N().numAr(i + 1)}</option>`).join('')}</select></label>
+          <label>ملاحظة (اختياري)<input data-remnote maxlength="200" value="${esc((me.rem && me.rem.note) || '')}" placeholder="مثال: علاج الضغط والسكر"></label><button type="button" class="btn sm" data-remsave>حفظ التذكير</button></div>
+        <small>يصلك إشعار صباح اليوم الذي تختاره كل شهر.</small></div>
       <div class="md-h">التغطية</div>
       <div class="md-cov">
         <div class="md-netc ${net}"><b>${NETS[net][0]}</b><small>${net === 'nd' ? 'تغطيتك كموظف · إلزامي' : 'تغطيتك كصاحب معاش'}</small><span class="md-ok">✓ مشمول</span></div>
@@ -221,20 +227,66 @@
     </div>`;
   }
   const itemText = p => [p.n, p.sp, p.rk, p.af, p.sv, p.bd, KN[p.k][2], ...(p.s || []).flatMap(s => [s.l, s.a, s.c, s.ar])].filter(Boolean).join(' ');
+  // ── البحث الذكي: يفهم المقصود (التخصص بالعامية، نوع الجهة، المدينة) ويتحمّل الأخطاء ويتجاهل الهمزات والتاء المربوطة ──
+  const CONCEPTS = [
+    ['قلب', 'قسطره', 'قلبيه', 'شرايين'], ['اسنان', 'سنان', 'ضرس', 'تقويم', 'فم'], ['عيون', 'رمد', 'بصريات', 'نظر', 'نظاره', 'شبكيه'],
+    ['اطفال', 'طفل', 'حديثي', 'رضع'], ['نساء', 'نسا', 'توليد', 'حمل', 'ولاده'], ['عظام', 'كسر', 'كسور', 'مفاصل', 'فقري', 'ركبه', 'غضروف', 'ظهر'],
+    ['جلديه', 'جلد', 'بشره', 'تجميل'], ['انف', 'اذن', 'حنجره', 'سمع', 'لوز', 'جيوب'], ['مسالك', 'كلي', 'بوليه', 'بروستاتا', 'حصوه'],
+    ['باطنه', 'معده', 'هضم', 'كبد', 'سكر', 'ضغط', 'قولون'], ['مخ', 'اعصاب', 'صداع', 'جلطه'], ['نفسي', 'نفسيه', 'اكتئاب'],
+    ['صدر', 'رئه', 'ربو', 'تنفس', 'كحه'], ['علاج طبيعي', 'تاهيل'], ['اورام', 'سرطان', 'كيماوي'], ['جراحه', 'عمليه', 'عمليات'], ['سمنه', 'تخسيس', 'تغذيه']];
+  const KIND_WORDS = [['pharmacy', 'صيدليه', 'صيدليات', 'اجزخانه', 'دوا', 'دواء', 'ادويه'], ['lab', 'معمل', 'معامل', 'تحليل', 'تحاليل', 'مختبر'],
+    ['radiology', 'اشعه', 'رنين', 'سونار', 'مقطعيه', 'ايكو', 'دوبلر'], ['hospital', 'مستشفي', 'مستشفيات', 'مستشفه'],
+    ['doctor', 'دكتور', 'دكتوره', 'دكاتره', 'طبيب', 'طبيبه', 'اطباء', 'عياده'], ['center', 'مركز', 'مراكز']];
+  const STOP = new Set(['عايز', 'عاوز', 'محتاج', 'ابحث', 'عن', 'في', 'من', 'مني', 'قريب', 'قريبه', 'كويس', 'كويسه', 'احسن', 'افضل', 'شاطر', 'اريد', 'لو', 'سمحت', 'فين', 'اين', 'يا', 'او', 'علي', 'الي', 'د', 'دكتورة', 'متخصص', 'تخصص', 'اخصائي']);
+  const bare = w => w.replace(/^(و|ب|ل|ف)?ال(?=\S\S\S)/, '');
+  function parseQuery(q) {
+    let s = ' ' + norm(q) + ' '; const out = { kind: '', groups: [], label: [] };
+    CONCEPTS.forEach(c => c.forEach(w => { if (w.includes(' ') && s.includes(' ' + w + ' ')) { out.groups.push(c); out.label.push(c[0]); s = s.replace(' ' + w + ' ', ' '); } }));
+    s.trim().split(' ').filter(Boolean).forEach(t => {
+      const b = bare(t);
+      if (STOP.has(t) || STOP.has(b)) return;
+      const kw = KIND_WORDS.find(k => k.includes(b) || k.includes(t));
+      if (kw && !out.kind) { out.kind = kw[0]; return; }
+      const c = CONCEPTS.find(c => c.includes(b) || c.includes(t));
+      if (c) { if (!out.groups.includes(c)) { out.groups.push(c); out.label.push(c[0]); } return; }
+      out.groups.push([b.length >= 3 ? b : t]); out.label.push(t);
+    });
+    return out;
+  }
+  function smartScore(Q, p, useKind) {
+    if (useKind && Q.kind && p.k !== Q.kind) return 0;
+    if (!Q.groups.length) return useKind && Q.kind ? 2 : 0;
+    const t = itemText(p); let m = 2;
+    for (const g of Q.groups) { const sc = Math.max(...g.map(a => N().srchScore(a, t))); if (!sc) return 0; m = Math.min(m, sc); }
+    return m;
+  }
+  // ترتيب الاحتمالات: بالنوع المفهوم ← بدون النوع ← بحث نصي عادي
+  function smartRank(all, q) {
+    const Q = parseQuery(q); let sc = new Map(), how = 'smart';
+    const run = f => { sc = new Map(); all.forEach(p => { const v = f(p); if (v > 0) sc.set(p.id, v); }); return sc.size; };
+    if (!run(p => smartScore(Q, p, true)) && (Q.kind ? !run(p => smartScore(Q, p, false)) : true)) { how = 'plain'; run(p => N().srchScore(q, itemText(p))); }
+    return { sc, Q, how };
+  }
+  const openToday = p => (p.s || []).some(s => (s.d || []).includes(new Date().getDay()));
+  const daysKnown = p => (p.s || []).some(s => (s.d || []).length);
   function filterList(kind) {
     const net = netOf(), q = M.q.trim(), all = items().filter(p => !kind || p.k === kind);
-    const sc = new Map(); all.forEach(p => sc.set(p.id, q ? N().srchScore(q, itemText(p)) : 2));
-    const f = all.filter(p => sc.get(p.id) > 0 && (!M.sp || p.sp === M.sp) && (!M.city || (p.s || []).some(s => s.c === M.city)))
-      .sort((a, b) => sc.get(b.id) - sc.get(a.id));
-    return { mine: f.filter(p => p[net] || (mgr() && !p.nd && !p.gm)), other: f.filter(p => !p[net] && (p.nd || p.gm)), base: all };
+    const R = q ? smartRank(all, q) : null, sc = R ? R.sc : new Map(all.map(p => [p.id, 2]));
+    const f = all.filter(p => sc.get(p.id) > 0 && (!M.sp || p.sp === M.sp) && (!M.city || (p.s || []).some(s => s.c === M.city)) && (!M.open || openToday(p)))
+      .sort((a, b) => sc.get(b.id) - sc.get(a.id) || (openToday(b) ? 1 : 0) - (openToday(a) ? 1 : 0));
+    return { mine: f.filter(p => p[net] || (mgr() && !p.nd && !p.gm)), other: f.filter(p => !p[net] && (p.nd || p.gm)), base: all, R };
   }
-  function listBody(mine, other) {
+  function understood(R) {
+    if (!R || R.how !== 'smart' || (!R.Q.kind && R.Q.groups.every(g => g.length === 1))) return '';
+    return `<div class="md-und">🧠 فهمت بحثك: ${[R.Q.kind ? KN[R.Q.kind][1] : '', ...R.Q.label].filter(Boolean).map(x => `<b>${esc(x)}</b>`).join(' · ')}</div>`;
+  }
+  function listBody(mine, other, R) {
     const P = N(), pg = P.pgClamp(M.page, mine.length), from = pg * P.PG_SIZE;
-    return `<div class="md-list" id="g-md">${mine.slice(from, from + P.PG_SIZE).map(p => card(p)).join('') || `<div class="m-empty"><span>🔎</span><b>لا توجد نتائج في شبكتك</b><small>جرّب كلمة أخرى أو غيّر الفلاتر</small></div>`}</div>${P.pagerHTML('md', mine.length, pg)}`
+    return understood(R) + `<div class="md-list" id="g-md">${mine.slice(from, from + P.PG_SIZE).map(p => card(p)).join('') || `<div class="m-empty"><span>🔎</span><b>لا توجد نتائج في شبكتك</b><small>جرّب كلمة أخرى أو غيّر الفلاتر</small></div>`}</div>${P.pagerHTML('md', mine.length, pg)}`
       + (other.length && pg === 0 ? `<div class="md-h sm">خارج شبكتك (${NETS[netOf()][0]}) · ${N().numAr(other.length)}</div><div class="md-list">${other.slice(0, 20).map(p => card(p, true)).join('')}</div>` : '');
   }
   function listView(kind) {
-    const { mine, other, base } = filterList(kind);
+    const { mine, other, base, R } = filterList(kind);
     const sps = [...new Set(base.map(p => p.sp).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
     const cities = [...new Set(base.flatMap(p => (p.s || []).map(s => s.c)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
     const chip = (v, cur, attr, lbl) => `<button type="button" class="md-chip${cur === v ? ' on' : ''}" ${attr}="${esc(v)}">${esc(lbl || v || 'الكل')}</button>`;
@@ -245,7 +297,8 @@
       ${seg()}
       ${sps.length > 1 ? `<div class="md-chips">${chip('', M.sp, 'data-sp', 'كل التخصصات')}${sps.map(s => chip(s, M.sp, 'data-sp')).join('')}</div>` : ''}
       ${cities.length > 1 ? `<div class="md-chips">${chip('', M.city, 'data-city', 'كل المدن')}${cities.map(s => chip(s, M.city, 'data-city')).join('')}</div>` : ''}
-      <div data-mdres>${listBody(mine, other)}</div>
+      <div class="md-chips"><button type="button" class="md-chip md-open${M.open ? ' on' : ''}" data-open>🟢 مفتوح اليوم (${DAYS[new Date().getDay()]})</button></div>
+      <div data-mdres>${listBody(mine, other, R)}</div>
       ${mgr() ? `<button type="button" class="btn ghost md-admin-btn" data-mdnew="${kind || 'doctor'}">➕ إضافة جهة</button>` : ''}
     </div>`;
   }
@@ -270,6 +323,7 @@
       <dl class="md-box">
         ${row('العنوان', esc([s.a, s.ar && !String(s.a || '').includes(s.ar) ? s.ar : '', s.c && !String(s.a || '').includes(s.c) ? s.c : ''].filter(Boolean).join(' — ')))}
         ${row('المواعيد', s.h ? esc(s.h) : '<span class="muted">غير مسجّلة — اتصل للتأكد قبل الذهاب</span>')}
+        ${(s.d || []).length ? row('أيام العمل', `<span class="md-week">${[6, 0, 1, 2, 3, 4, 5].map(d => `<i class="${s.d.includes(d) ? 'on' : ''}${d === new Date().getDay() ? ' td' : ''}">${DAYS[d].replace('ال', '')}</i>`).join('')}</span>`) : ''}
         ${row('أرقام التواصل', ph.map(x => telA(x, 'md-tel')).join(' '))}
         ${row('مكان العمل', esc(s.l))}
       </dl>
@@ -296,6 +350,52 @@
       ${mgr() ? `<button type="button" class="btn ghost sm" data-lnknew="guide">➕ تعليمات جديدة</button>` : ''}
       ${emergencyBlock()}
     </div>`;
+  }
+  // ── «كم سأدفع؟»: نسبة التحمل لكل خدمة وحاسبة فورية ──
+  const share = (amt, c) => { const v = (+amt || 0) * (+c.p || 0) / 100; return c.cap != null && c.cap !== '' ? Math.min(v, +c.cap) : v; };
+  const money2 = v => N().numAr((+v || 0).toFixed(2));
+  function costView() {
+    const net = netOf(), rows = (M.data.copay || []).filter(c => c.net === net);
+    const sel = rows.find(c => c.id === M.cs) || rows.find(c => c.s === 'جميع الخدمات') || rows[0];
+    return `<div class="md">
+      <div class="md-bar"><button type="button" class="md-back" data-back>→</button><b>كم سأدفع؟</b>${mgr() ? '<button type="button" class="btn sm" data-copnew>➕ خدمة</button>' : ''}</div>
+      ${seg()}
+      ${sel ? `<div class="md-cost">
+        <div class="md-cost-h"><small>نسبة تحمّلك في ${NETS[net][0]}${rows.length > 1 ? ' — ' + esc(sel.s) : ''}</small><b>${N().numAr(+sel.p)}٪</b><span>${sel.cap != null ? 'بحد أقصى ' + money2(sel.cap) + ' جنيه للخدمة' : 'بلا حد أقصى'}</span></div>
+        ${rows.length > 1 ? `<label class="md-cl">الخدمة<select data-cs>${rows.map(c => `<option value="${c.id}" ${c.id === sel.id ? 'selected' : ''}>${esc(c.s)}</option>`).join('')}</select></label>` : ''}
+        <label class="md-cl">قيمة الفاتورة أو الخدمة (جنيه)<input type="number" inputmode="decimal" min="0" data-camt value="${esc(M.camt || '')}" placeholder="مثال: 1500"></label>
+        <div class="md-calc" data-cres>${calcHTML(M.camt, sel)}</div>
+      </div>` : '<div class="m-empty"><span>💰</span><b>لم تُحدَّد نسب التحمل بعد</b></div>'}
+      <div class="md-h">نسب التحمل حسب الخدمة</div>
+      <div class="md-cpl">${rows.map(c => `<div><b>${esc(c.s)}</b><span>${N().numAr(+c.p)}٪${c.cap != null ? ' · حد أقصى ' + money2(c.cap) : ''}</span>${c.n ? `<small>${esc(c.n)}</small>` : ''}${mgr() ? `<button type="button" class="linkbtn" data-copedit="${c.id}">✏️</button>` : ''}</div>`).join('')}</div>
+      <p class="md-foot">ℹ️ النسب للإرشاد وفق آخر تحديث من الشبكة؛ قد تختلف بعض الخدمات حسب الموافقة. استفسر من خط شبكتك قبل الإجراءات الكبيرة.</p>
+    </div>`;
+  }
+  function calcHTML(amt, c) {
+    if (!c || !(+amt > 0)) return '<small>اكتب قيمة الفاتورة لتعرف ما ستدفعه</small>';
+    const sh = share(amt, c), capped = c.cap != null && (+amt) * (+c.p) / 100 > +c.cap;
+    return `<div><small>ستدفع أنت</small><b>${money2(sh)}</b></div><div class="ok"><small>تتحمله الشبكة</small><b>${money2(+amt - sh)}</b></div>${capped ? `<em>✓ وصلت للحد الأقصى ${money2(c.cap)} جنيه — لن تدفع أكثر منه</em>` : ''}`;
+  }
+  function openCopay(c) {
+    const n = N(); c = c || { net: netOf(), p: 20, cap: 200 };
+    n.openModal(`<h3>${c.id ? 'تعديل نسبة تحمل' : 'نسبة تحمل لخدمة'}</h3><form id="mdC" class="form">
+      <div class="grid2"><label>الشبكة<select name="net"><option value="nd" ${c.net === 'nd' ? 'selected' : ''}>NiceDeer — الموظفون</option><option value="gm" ${c.net === 'gm' ? 'selected' : ''}>GlobMed — الأسر والمعاشات</option></select></label>
+        <label>الخدمة<input name="service" required value="${esc(c.s || '')}" placeholder="مثال: الكشف، التحاليل، الأشعة، الأدوية"></label></div>
+      <div class="grid2"><label>نسبة التحمل ٪<input name="pct" type="number" min="0" max="100" step="0.5" required value="${esc(c.p ?? 20)}"></label><label>الحد الأقصى (جنيه — فارغ = بلا حد)<input name="cap" type="number" min="0" step="0.01" value="${esc(c.cap ?? '')}"></label></div>
+      <label>ملاحظة<input name="note" value="${esc(c.n || '')}"></label>
+      <div class="md-ra"><button class="btn">حفظ</button>${c.id ? '<button type="button" class="btn danger ghost" id="mdCDel">حذف</button>' : ''}</div></form>`, m => {
+      const d = m.querySelector('#mdCDel'); if (d) d.onclick = async () => { if (!confirm('حذف هذه النسبة؟')) return; const r = await n.call('MED_COPAY_DEL', { id: c.id }); if (!r.success) return n.toast(r.message, true); n.closeModal(); await load(true); n.rerender(); };
+      m.querySelector('#mdC').onsubmit = async e => { e.preventDefault(); const f = n.formData(e.target); f.id = c.id;
+        const r = await n.busy(e.submitter || e.target.querySelector('.btn'), () => n.call('MED_COPAY_SAVE', f)); if (!r.success) return n.toast(r.message, true);
+        n.closeModal(); n.toast('تم الحفظ'); await load(true); n.rerender(); };
+    });
+  }
+  // «ماذا أفعل الآن؟» + مستندات الموافقة
+  function openNow() {
+    const g = links('guide'), now = g.find(x => x.tg === 'الآن'), docs = g.find(x => x.tg === 'موافقة'), t = todayRota();
+    const block = x => x ? `<div class="md-now"><b>${esc(x.t)}</b><ol>${(x.st || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>` : '';
+    N().openModal(`<h3>🚨 ماذا أفعل الآن؟</h3>${t ? `<a class="md-today" href="tel:${digits(t.v)}"><span>🏥</span><div><small>طوارئ اليوم</small><b>${esc(t.t)}</b></div><em>📞 اتصال</em></a>` : ''}${block(now)}${block(docs)}
+      <div class="md-ra"><a class="btn" href="tel:123" style="text-decoration:none">🚑 الإسعاف 123</a><a class="btn sec" href="#/medical/info" style="text-decoration:none" data-close>☎️ خطوط الشبكة</a></div>`);
   }
   function savedView() {
     const f = M.fav.map(id => (M.data.items || []).find(p => p.id === id)).filter(Boolean);
@@ -407,7 +507,8 @@
       <div class="grid2"><label>اسم المكان (مستشفى/عيادة)<input data-k="l" value="${esc(s.l || '')}"></label><label>المدينة<input data-k="c" value="${esc(s.c || '')}"></label></div>
       <label>العنوان<input data-k="a" value="${esc(s.a || '')}"></label>
       <div class="grid2"><label>الأرقام (افصل بفاصلة)<input data-k="p" value="${esc((s.p || []).join('، '))}" dir="ltr"></label><label>المواعيد<input data-k="h" value="${esc(s.h || '')}"></label></div>
-      <div class="grid2"><label>المنطقة<input data-k="ar" value="${esc(s.ar || '')}"></label><label>رابط الموقع على الخريطة<input data-k="m" value="${esc(s.m || '')}" dir="ltr"></label></div></fieldset>`;
+      <div class="grid2"><label>المنطقة<input data-k="ar" value="${esc(s.ar || '')}"></label><label>رابط الموقع على الخريطة<input data-k="m" value="${esc(s.m || '')}" dir="ltr"></label></div>
+      <div class="md-days"><span>أيام العمل:</span>${[6, 0, 1, 2, 3, 4, 5].map(d => `<label><input type="checkbox" data-day value="${d}" ${(s.d || []).includes(d) ? 'checked' : ''}>${DAYS[d].replace('ال', '')}</label>`).join('')}<small>فارغ = تُستنتج من نص المواعيد</small></div></fieldset>`;
     return `<h3>${p.id ? 'تعديل جهة' : 'جهة جديدة'}</h3><form id="mdF" class="form">
       <div class="grid2"><label>النوع<select name="kind">${KINDS.map(k => `<option value="${k[0]}" ${p.k === k[0] ? 'selected' : ''}>${k[2]}</option>`).join('')}</select></label>
         <label>الاسم<input name="name" required value="${esc(p.n || '')}"></label></div>
@@ -438,7 +539,7 @@
       m.querySelector('#mdF').onsubmit = async e => {
         e.preventDefault(); const f = n.formData(e.target);
         const payload = { ...f, id: p && p.id, photo: driveImg(f.photo), logo: driveImg(f.logo),
-          sites: [...sites.querySelectorAll('[data-sf]')].map(x => { const o = {}; x.querySelectorAll('[data-k]').forEach(i => o[i.dataset.k] = i.value.trim()); o.p = o.p ? o.p.split(/[،,]/).map(s => s.trim()).filter(Boolean) : []; return o; }) };
+          sites: [...sites.querySelectorAll('[data-sf]')].map(x => { const o = {}; x.querySelectorAll('[data-k]').forEach(i => o[i.dataset.k] = i.value.trim()); o.p = o.p ? o.p.split(/[،,]/).map(s => s.trim()).filter(Boolean) : []; o.d = [...x.querySelectorAll('[data-day]:checked')].map(c => +c.value); return o; }) };
         const r = await n.busy(e.submitter || e.target.querySelector('.btn'), () => n.call('MED_SAVE', payload));
         if (!r.success) return n.toast(r.message, true);
         n.closeModal(); n.toast('تم الحفظ'); await load(true); M.admAt = 0;
@@ -487,6 +588,7 @@
     if (sub === 'p') { const id = +arg; M.recent = [id, ...M.recent.filter(x => x !== id)].slice(0, 12); LS.set('med:recent', M.recent); return provView(arg); }
     if (sub === 'me') return meView();
     if (sub === 'near') return nearView();
+    if (sub === 'cost') return costView();
     if (sub.startsWith('info')) return infoView();
     if (sub === 'saved') return savedView();
     if (sub === 'admin' && mgr()) {
@@ -512,6 +614,20 @@
       try { if (navigator.share) await navigator.share({ title: 'البطاقة الطبية', text: t }); else { await navigator.clipboard.writeText(t); n.toast('تم نسخ البطاقة الطبية'); } } catch (_) { }
     });
     n.bindPager(root, 'md', pg => { M.page = pg; redraw(); });
+    on('[data-open]', () => { M.open = !M.open; M.page = 0; redraw(); });
+    on('[data-now]', () => openNow());
+    on('[data-copnew]', () => openCopay(null));
+    on('[data-copedit]', b => openCopay((M.data.copay || []).find(c => c.id === +b.dataset.copedit)));
+    root.querySelectorAll('[data-cs]').forEach(x => x.onchange = () => { M.cs = +x.value; redraw(); });
+    root.querySelectorAll('[data-camt]').forEach(x => x.oninput = () => { M.camt = x.value; const net = netOf(), rows = (M.data.copay || []).filter(c => c.net === net);
+      const sel = rows.find(c => c.id === M.cs) || rows.find(c => c.s === 'جميع الخدمات') || rows[0]; const box = root.querySelector('[data-cres]'); if (box) box.innerHTML = calcHTML(M.camt, sel); });
+    const qr = root.querySelector('#mdQR'); if (qr && n.cardQRInto) n.cardQRInto(qr);
+    const ron = root.querySelector('[data-remon]');
+    const remSave = async (on, btn) => { const r = await (btn ? n.busy(btn, () => n.call('MED_REMIND_SET', { on, day: +(root.querySelector('[data-remday]') || {}).value || 1, note: (root.querySelector('[data-remnote]') || {}).value || '' }))
+        : n.call('MED_REMIND_SET', { on, day: +(root.querySelector('[data-remday]') || {}).value || 1, note: (root.querySelector('[data-remnote]') || {}).value || '' }));
+      if (!r.success) return n.toast(r.message, true); M.me = r.me || M.me; n.toast(on ? 'تم ضبط التذكير الشهري ✓' : 'أُوقف التذكير'); redraw(); };
+    if (ron) ron.onchange = () => { const b = root.querySelector('.md-rem-b'); if (ron.checked) b.hidden = false; else remSave(false); };
+    on('[data-remsave]', b => remSave(true, b));
     root.querySelectorAll('[data-mdsearch]').forEach(f => {
       const i = f.querySelector('input');
       f.onsubmit = e => { e.preventDefault(); M.q = i.value.trim(); M.sp = M.city = ''; M.page = 0; if (location.hash.startsWith('#/medical/list') || location.hash.startsWith('#/medical/search')) redraw(); else location.hash = '#/medical/search'; };
@@ -525,11 +641,11 @@
             if (!res) return redraw();
             const parts = ('#' + (location.hash.split('#')[1] || '')).split('/');
             const kind = parts[2] === 'list' ? (parts[3] || '') : '';
-            const { mine, other } = filterList(kind);
+            const { mine, other, R } = filterList(kind);
             if (M.q.trim() && !mine.length && !other.length) missLog(M.q.trim());
             const cnt = root.querySelector('[data-mdcnt]');
             if (cnt) cnt.textContent = `${n.numAr(mine.length)} نتيجة`;
-            res.innerHTML = listBody(mine, other);
+            res.innerHTML = listBody(mine, other, R);
             bindCards(res); n.bindPager(res, 'md', pg => { M.page = pg; redraw(); });
           }, 180);
         };
