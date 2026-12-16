@@ -2002,6 +2002,7 @@ function decisionModalHTML(d, canManage) {
     </form>` : `<div class="acts"><button class="btn sec" type="button" data-close>إغلاق</button></div>`}
     ${docsBox('decision', d.id, '📎 مستندات ومرفقات القرار (خطابات، عروض أسعار، محاضر)').replace('class="card docbox"', 'class="docbox inl"')}`;
 }
+const MEET_PENDING = 'بانتظار التأكيد';
 function meetingsView() {
   const all = S.meetings || [], g = S.gov || {}, mf = S.meetF || 'all', rate = S.govRate || g.allowanceRate || 75;
   const withAtt = all.filter(m => m.present > 0), noAtt = all.filter(m => !m.present), unpaid = withAtt.filter(m => !m.allowance_paid);
@@ -2025,7 +2026,7 @@ function meetingsView() {
             <b><span class="dec-no" style="margin-inline-end:6px">#${numAr(m.meeting_no)}</span>${esc(m.title)}</b>
             <span class="muted">${dt(m.meeting_date)} · ${esc(m.kind)}${m.venue ? ' · ' + esc(m.venue) : ''} · ${numAr(m.decisions_count)} قرار</span></div>
           <div class="row" style="gap:4px;justify-content:flex-end">
-            ${m.allowance_paid ? `<span class="pill ok" title="صُرف بدل الجلسة">💼 ${money(m.allowance_amount)}</span>` : m.present ? `<span class="pill warn">💼 ${money(m.allowance_amount)} لم يُصرف</span>` : ''}
+            ${m.status === MEET_PENDING ? '<span class="pill warn" title="البدل لا يظهر في المزايا والكشوف حتى يؤكد مدير النظام انعقاد الاجتماع">⏳ بانتظار التأكيد</span>' : m.allowance_paid ? `<span class="pill ok" title="صُرف بدل الجلسة">💼 ${money(m.allowance_amount)}</span>` : m.present ? `<span class="pill warn">💼 ${money(m.allowance_amount)} لم يُصرف</span>` : ''}
             <span class="pill ${m.present ? (q ? 'ok' : 'bad') : ''}">${m.present ? `${numAr(m.present)}/${numAr(m.seats)} ${q ? 'نصاب' : 'بلا نصاب'}` : 'حضور غير مسجّل'}</span>
           </div></div>`;
       }).join('') || '<div class="empty">لا اجتماعات مطابقة للفلتر</div>'}</div></div>`;
@@ -2054,9 +2055,11 @@ function meetingView() {
       <span class="gh-chip gh-gold">جلسة رقم ${numAr(m.meeting_no)} · ${esc(m.kind)}</span>
       <span class="gh-chip">📅 ${dt(m.meeting_date)}${m.meeting_time ? ' · ' + esc(hhmm(m.meeting_time)) : ''}</span>
       <span class="gh-chip">📍 ${esc(m.venue || 'مقر اللجنة النقابية')}</span>
-      <span class="gh-chip">${esc(m.status)}</span>
+      <span class="gh-chip${m.status === MEET_PENDING ? ' gh-warn' : ''}">${m.status === MEET_PENDING ? '⏳ ' : ''}${esc(m.status)}</span>
     </div>
     <h2>${esc(m.title)}</h2>
+    ${m.status === MEET_PENDING ? `<div class="mt-pend"><div><b>⏳ هذا الاجتماع بانتظار تأكيد الانعقاد من الإدارة</b><small>بدل الجلسة لا يظهر في سجل المزايا ولا في كشوف البدلات حتى يُؤكَّد، ولا تُعتمد تسوية جديدة لبدله قبل التأكيد.</small></div>
+      ${isSysAdmin() ? '<button class="btn sm gold" data-act="meetConfirm">✅ تأكيد انعقاد الاجتماع</button>' : '<span class="pill warn">التأكيد لمدير النظام</span>'}</div>` : ''}
     <div style="font-size:13px;opacity:.95">النصاب القانوني: <b>${m.present ? `${numAr(m.present)} حاضرون من ${numAr(m.seats)} (${q ? 'نصاب مكتمل ✓' : 'أقل من النصاب'})` : 'الحضور غير مسجّل بعد'}</b></div>
     <div class="qbar ${!m.present ? 'empty' : q ? '' : 'bad'}"><i style="width:${pct}%"></i></div>
     <div class="gh-acts">
@@ -2064,7 +2067,7 @@ function meetingView() {
       <a class="btn sm" href="#/boardvote/${m.id}" style="text-decoration:none">🗳️ التصويت الإلكتروني</a>
       <button class="btn sm" data-act="prtAttend">🖨️ كشف الحضور والتوقيع</button>
       ${!m.attendance.length ? '<button class="btn sm" data-act="prtAttendBlank">🖨️ كشف توقيع فارغ</button>' : ''}
-      <button class="btn sm" data-act="prtAllow">🖨️ كشف صرف البدلات</button>
+      ${m.status !== MEET_PENDING ? '<button class="btn sm" data-act="prtAllow">🖨️ كشف صرف البدلات</button>' : ''}
       ${g.canManage ? '<button class="btn sm" data-act="meetEdit">✏️ تعديل شامل</button>' : ''}
     </div>
   </div>
@@ -2072,7 +2075,7 @@ function meetingView() {
   <div class="alw-card">
     <div class="row" style="align-items:center;gap:8px">
       <b style="font-size:16px;color:var(--brand)">💼 بدل حضور الجلسة</b><span class="sp"></span>
-      ${alw.paid ? `<span class="pill ok">✓ صُرف البدل${alw.cheque_no ? ' — شيك ' + esc(alw.cheque_no) : ''} (${dt(alw.settle_date)})</span>`
+      ${m.status === MEET_PENDING ? '<span class="pill warn">⏳ البدل معلّق حتى تأكيد انعقاد الاجتماع</span>' : alw.paid ? `<span class="pill ok">✓ صُرف البدل${alw.cheque_no ? ' — شيك ' + esc(alw.cheque_no) : ''} (${dt(alw.settle_date)})</span>`
                  : m.present ? '<span class="pill warn">⏳ محسوب وجاهز للصرف في التسوية</span>' : '<span class="pill">سجّل الحضور لحساب البدل</span>'}
     </div>
     <div class="alw-stats">
@@ -2080,9 +2083,12 @@ function meetingView() {
       <div class="alw-stat"><small>الحاضرون المستحقون</small><b>${numAr(m.present || 0)} عضو</b></div>
       <div class="alw-stat"><small>إجمالي بدل الجلسة</small><b>${money(alw.total)}</b></div>
     </div>
-    ${presentList.length ? `<div class="mchips">${presentList.map(a => `<span class="mchip"><b>${esc(a.full_name)}</b><small class="muted">${esc(a.role)}</small><i>+${money(alw.rate)}</i></span>`).join('')}</div>` : ''}
+    ${presentList.length ? (() => { const abs = sortBoard((m.attendance || []).filter(a => a.status !== 'حاضر')), miss = Math.max(0, (+m.seats || 0) - (m.attendance || []).length);
+      return !abs.length && !miss ? `<div class="alw-all">✅ حضر الجميع <small>(${numAr(presentList.length)} ${presentList.length > 10 ? 'عضواً' : 'أعضاء'} — لكل منهم ${money(alw.rate)})</small></div>`
+        : `<div class="alw-all part">👥 حضر ${numAr(presentList.length)} من ${numAr(presentList.length + abs.length + miss)} — <span>لم يحضر:</span></div>
+          <div class="mchips">${abs.map(a => `<span class="mchip abs"><b>${esc(a.full_name)}</b><small class="muted">${esc(a.role || '')}</small><i>${esc(a.status || 'غائب')}</i></span>`).join('')}${miss ? `<span class="mchip abs"><b>${numAr(miss)} غير مسجّل حضوره</b></span>` : ''}</div>`; })() : ''}
     <div class="row" style="margin-top:10px;gap:8px">
-      <button class="btn sm sec" data-act="prtAllow">🖨️ طباعة كشف البدلات للتوقيع</button>
+      ${m.status !== MEET_PENDING ? '<button class="btn sm sec" data-act="prtAllow">🖨️ طباعة كشف البدلات للتوقيع</button>' : ''}
       ${alw.paid && alw.cheque_id ? `<a class="btn sm sec" href="#/cheque/${alw.cheque_id}" style="text-decoration:none">🧾 فتح شيك التسوية</a>`
         : !alw.paid && m.present && can('treasury.settlement') ? '<a class="btn sm gold" href="#/settlements" style="text-decoration:none">💰 إدراج البدل في تسوية عهدة</a>' : ''}
     </div>
@@ -7449,7 +7455,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   on('prtMinutes', () => S.meeting && printDoc(meetingMinutesHTML(S.meeting)));
   on('prtAttend', () => S.meeting && printDoc(attendanceSheetHTML(S.meeting, false)));
   on('prtAttendBlank', () => S.meeting && printDoc(attendanceSheetHTML(S.meeting, true)));
-  on('prtAllow', () => S.meeting && printDoc(allowanceSheetHTML(S.meeting)));
+  on('prtAllow', () => { if (!S.meeting) return; if (S.meeting.status === MEET_PENDING) return toast('كشف البدلات متاح بعد تأكيد انعقاد الاجتماع', true); printDoc(allowanceSheetHTML(S.meeting)); });
   on('decExecRep', () => printDoc(decisionsExecReportHTML()));
   const meetBuild = (f, id) => ({ termId: S.gov.term.id, meeting: { ...formData(f), id,
     agenda: f.agenda.value.split('\n').map(x => x.trim()).filter(Boolean),
@@ -8477,6 +8483,10 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (byf) byf.onsubmit = e => { e.preventDefault(); S.benYear = formData(byf).year; gridPage0(); render(); };
   on('benRepPrint', () => printDoc(benefitsSummaryReportHTML()));
   on('benCat', b => benCatOpen(b.dataset.k, b.dataset.c));
+  on('meetConfirm', async b => {
+    const m = S.meeting; if (!m || !confirm(`تأكيد انعقاد الاجتماع رقم ${m.meeting_no} (${fmtDate(m.meeting_date)})؟\nسيظهر بدل الجلسة بعدها في سجل المزايا وكشوف البدلات.`)) return;
+    const r = await busy(b, () => call('GOV_CONFIRM_MEETING', { id: m.id })); if (!r.success) return toast(r.message, true);
+    S.meeting = r.meeting || S.meeting; S.gov = null; toast(`تم تأكيد انعقاد الاجتماع ✓${+r.activated ? ' — فُعّل بدل ' + numAr(r.activated) + ' عضو في سجل المزايا' : ''}`); render(); });
   on('benRepXls', () => { const r = S.benRep || {};
     xlsxDownload('benefits-report', 'تقرير المزايا', ['البند', 'النوع', 'عدد المستفيدين', 'الإجمالي'],
       (r.byCategory || []).map(c => [c.category, c.kind, +c.people || 0, +c.total || 0]), 'تقرير مزايا النقابة' + (r.year ? ' — ' + r.year : '')); });
