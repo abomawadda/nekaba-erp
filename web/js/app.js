@@ -660,6 +660,7 @@ const NUM_ATTR = 'inputmode="numeric" pattern="[0-9]*" autocorrect="off" spellch
 const pinAttr = () => `type="${PIN_TXT ? 'text' : 'password'}" class="input pin-mask" ${NUM_ATTR}`;
 // رمز الخروج: زر تشغيل/إيقاف حديث بدل الباب
 const uiPaths={
+  case:'M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 5 20 0M12 13v3',
   wifi:'M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20v-.5',
   bus:'M4 17V6Q4 3 12 3T20 6V17Q20 19 18 19H6Q4 19 4 17M4 12H20M8 15.5h1m6 0h1M6 19v2m12-2v2M4 7h16',
   rise:'M3 18l6-6 4 4 8-10M14 6h7v7',
@@ -998,8 +999,8 @@ function navModel() {
   const sec = sectionPages();
   return [
     ...(sec.length ? [[secTitle(), sec]] : []),
-    ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'رعايتي', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'الدعم', true], ['#/devices', '📱', 'حجز الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'المجلس', true], ['#/mypromo', '📈', 'الترقيات', true]]],
+    ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
+    ['خدماتي', [['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'الدعم النقدي', true], ['#/devices', '📱', 'حجز الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'المجلس', true], ['#/mypromo', '📈', 'الترقيات', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/wallet', '👛', 'محفظة مزاياي', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/council/inbox', '📥', 'رسائل الأعضاء', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
     ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
@@ -1029,7 +1030,7 @@ function officerAllowed(h) {
   return member.some(x => h.startsWith(x)) || sectionPages().some(n => h.startsWith(n[0])) || detail.some(([x, ok]) => ok && h.startsWith(x));
 }
 const MEMBER_TABS = [['#/home', '🏠', 'الرئيسية'], ['#/services', '🧩', 'الخدمات', ['#/grants', '#/trips', '#/trip/', '#/summer', '#/devices', '#/umrah', '#/mytrips', '#/council']],
-  ['#/medical', '🩺', 'رعايتي'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/myboard', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls', '#/myretire', '#/boardvote']]];
+  ['#/medical', '🩺', 'الرعاية الطبية'], ['#/myrequests', '📋', 'طلباتي'], ['#/more', '☰', 'المزيد', ['#/occasions', '#/myboard', '#/card', '#/wallet', '#/profile', '#/family', '#/history', '#/mybenefits', '#/tickets', '#/help', '#/account', '#/notifications', '#/calendar', '#/news', '#/polls', '#/myretire', '#/boardvote']]];
 function shell(title, body) {
   const me = S.me, p = me && me.profile && me.profile.person;
   const name = p ? p.full_name : (me && me.username) || '';
@@ -1380,8 +1381,8 @@ const parseAnyDate = v => { v = String(v || '').trim().replace(/[٠-٩]/g, d => 
 // ───────── بوابة العضو المؤسسية (المرحلة 36) ─────────
 // ───────── تطبيق العضو ─────────
 const MEMBER_SERVICES = [
-  { i: '🎁', b: 'الدعم', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
-  { i: '🩺', b: 'رعايتي', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
+  { i: '🎁', b: 'الدعم النقدي', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
+  { i: '🩺', b: 'الرعاية الطبية', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
@@ -1452,10 +1453,10 @@ async function promoCardPNG() {
 // اختصارات الرئيسية، مع إبقاء قائمة الخدمات الكاملة مستقلة.
 const HOME_QUICK = [
   ['hall','المجلس','#/council','تعرّف على مجلس الإدارة وراسله'],
-  ['gift','الدعم','#/grants','زواج · مولود · تفوق · علاج'],
-  ['heart','رعايتي','#/medical','الدليل وبطاقتك الطبية'],
+  ['gift','الدعم النقدي','#/grants','زواج · مولود · تفوق · علاج'],
+  ['heart','الرعاية الطبية','#/medical','الدليل وبطاقتك الطبية'],
   ['bus','الرحلات','#/trips','احجز لك ولأسرتك'],
-  ['wifi','خدمات الإنترنت والموبايل',null,'قريبًا'],
+  ['wifi','الإنترنت والموبايل',null,'قريبًا'],
   ['phone','حجز الأجهزة','#/devices','موبايلات وأجهزة بالتقسيط'],
   ['book','حجز الكتب','#','كتب الأولاد بالتقسيط'],
   ['rise','الترقيات','#/mypromo','درجتك وحركة الترقيات']
@@ -1546,12 +1547,18 @@ function homeView() {
         <div class="hm-side"><div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
           ${p.member_state ? `<span class="hm-st${/نشط|عامل/.test(p.member_state) ? ' ok' : ''}">● ${esc(p.member_state)}</span>` : ''}</div></div>
       <div class="hm-id"><b class="hm-nm${String(p.full_name || '').length > 30 ? ' long' : ''}">${esc(String(p.full_name || '').trim())}</b>
-        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div>
-        ${p.workplace || p.grade ? `<div class="hm-job">${p.workplace ? `<span>${uiIcon('pin')}${esc(p.workplace)}</span>` : ''}${p.grade ? `<span>الدرجة الوظيفية <b>${esc(p.grade)}</b></span>` : ''}</div>` : ''}
-        <div class="hm-union"><span>${uiIcon('hall')}<span>${esc(p.union_org || 'نوع النقابة غير مسجّل')}</span></span>
+        <div class="hm-tags">
+          <span class="hm-number">رقم <bdi>${esc(p.job_id || '—')}</bdi></span>
           ${typeof pr.eligibleToday === 'boolean'
             ? `<b class="${pr.eligibleToday ? 'eligible' : 'ineligible'}">${pr.eligibleToday ? 'مستحق للدعم' : 'غير مستحق للدعم'}</b>`
-            : '<b>الاستحقاق غير متاح</b>'}</div>
+            : '<b>الاستحقاق غير متاح</b>'}
+          ${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}
+        </div>
+        <div class="hm-job">
+          ${p.workplace ? `<span title="جهة العمل">${uiIcon('pin')}${esc(p.workplace)}</span>` : ''}
+          ${p.grade ? `<span title="الدرجة الوظيفية">${uiIcon('case')}${esc(p.grade)}</span>` : ''}
+          <span class="hm-union" title="نوع النقابة">${uiIcon('hall')}${esc(p.union_org || 'نوع النقابة غير مسجّل')}</span>
+        </div>
         ${hmBenefit(S.mySum)}</div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>خلي بالك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
@@ -5059,7 +5066,7 @@ async function render() {
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
-    title = 'الدعم'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    title = 'الدعم النقدي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
     S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
   }
@@ -5122,6 +5129,11 @@ function bindPage(gridOnly) {
   bindBoardVote();
   bindMyBoard(); bindCouncil();
   bindNtf();
+  // الضغط مجدداً على الرئيسية يعيد العضو إلى بداية البطاقة بعد التمرير.
+  if (location.hash === '#/home') {
+    const home = app.querySelector('.mnav a[href="#/home"]');
+    if (home) home.addEventListener('click', scrollPageToTop);
+  }
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
     if (el && S.mpScrolled !== location.hash) { S.mpScrolled = location.hash; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } else if (!m) S.mpScrolled = null; }
@@ -5447,6 +5459,11 @@ function bindPage(gridOnly) {
 
 // جسر للوحدات المنفصلة (الدليل الطبي js/medical.js)
 window.NKB = { ppName, call, esc, toast, numAr, openModal, closeModal, busy, formData, S, rerender: () => render(), srchScore, pagerHTML, bindPager, pgClamp, PG_SIZE, dt, cardQRInto, erpDoc, printDoc, todayEg };
+function scrollPageToTop() {
+  window.scrollTo(0, 0);
+  if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+  document.querySelectorAll('.main,.content').forEach(e => e.scrollTop = 0);
+}
 window.addEventListener('hashchange', () => {
   document.body.classList.remove('drawer-open');
   closeDP();
@@ -5454,9 +5471,8 @@ window.addEventListener('hashchange', () => {
   if (!$('#modal').hidden) closeModal();
   // الانتقال لتبويب/صفحة أخرى يبدأ من أعلى الصفحة (لا عند تغيير مرشحات نفس الصفحة)
   const base = (location.hash || '').split('?')[0], top = base !== lastRoute; lastRoute = base;
-  const toTop = () => { window.scrollTo(0, 0); document.scrollingElement && (document.scrollingElement.scrollTop = 0); document.querySelectorAll('.main,.content').forEach(e => e.scrollTop = 0); };
-  if (top) toTop();
-  Promise.resolve(render()).finally(() => { if (top) requestAnimationFrame(toTop); });
+  if (top) scrollPageToTop();
+  Promise.resolve(render()).finally(() => { if (top) requestAnimationFrame(scrollPageToTop); });
 });
 let lastRoute = (location.hash || '').split('?')[0];
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

@@ -320,7 +320,7 @@ async function render() {
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
-    title = 'الدعم'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    title = 'الدعم النقدي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
     S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
   }
@@ -383,6 +383,11 @@ function bindPage(gridOnly) {
   bindBoardVote();
   bindMyBoard(); bindCouncil();
   bindNtf();
+  // الضغط مجدداً على الرئيسية يعيد العضو إلى بداية البطاقة بعد التمرير.
+  if (location.hash === '#/home') {
+    const home = app.querySelector('.mnav a[href="#/home"]');
+    if (home) home.addEventListener('click', scrollPageToTop);
+  }
   app.querySelectorAll('[data-act=hmMine]').forEach(b => b.onclick = hmMineSheet);
   { const m = location.hash.match(/^#\/profile\/([a-z]+)/), el = m && document.getElementById('mp-' + m[1]);
     if (el && S.mpScrolled !== location.hash) { S.mpScrolled = location.hash; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } else if (!m) S.mpScrolled = null; }
@@ -708,6 +713,11 @@ function bindPage(gridOnly) {
 
 // جسر للوحدات المنفصلة (الدليل الطبي js/medical.js)
 window.NKB = { ppName, call, esc, toast, numAr, openModal, closeModal, busy, formData, S, rerender: () => render(), srchScore, pagerHTML, bindPager, pgClamp, PG_SIZE, dt, cardQRInto, erpDoc, printDoc, todayEg };
+function scrollPageToTop() {
+  window.scrollTo(0, 0);
+  if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+  document.querySelectorAll('.main,.content').forEach(e => e.scrollTop = 0);
+}
 window.addEventListener('hashchange', () => {
   document.body.classList.remove('drawer-open');
   closeDP();
@@ -715,9 +725,8 @@ window.addEventListener('hashchange', () => {
   if (!$('#modal').hidden) closeModal();
   // الانتقال لتبويب/صفحة أخرى يبدأ من أعلى الصفحة (لا عند تغيير مرشحات نفس الصفحة)
   const base = (location.hash || '').split('?')[0], top = base !== lastRoute; lastRoute = base;
-  const toTop = () => { window.scrollTo(0, 0); document.scrollingElement && (document.scrollingElement.scrollTop = 0); document.querySelectorAll('.main,.content').forEach(e => e.scrollTop = 0); };
-  if (top) toTop();
-  Promise.resolve(render()).finally(() => { if (top) requestAnimationFrame(toTop); });
+  if (top) scrollPageToTop();
+  Promise.resolve(render()).finally(() => { if (top) requestAnimationFrame(scrollPageToTop); });
 });
 let lastRoute = (location.hash || '').split('?')[0];
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

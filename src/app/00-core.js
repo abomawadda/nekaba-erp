@@ -660,6 +660,7 @@ const NUM_ATTR = 'inputmode="numeric" pattern="[0-9]*" autocorrect="off" spellch
 const pinAttr = () => `type="${PIN_TXT ? 'text' : 'password'}" class="input pin-mask" ${NUM_ATTR}`;
 // رمز الخروج: زر تشغيل/إيقاف حديث بدل الباب
 const uiPaths={
+  case:'M4 7h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 5 20 0M12 13v3',
   wifi:'M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 20v-.5',
   bus:'M4 17V6Q4 3 12 3T20 6V17Q20 19 18 19H6Q4 19 4 17M4 12H20M8 15.5h1m6 0h1M6 19v2m12-2v2M4 7h16',
   rise:'M3 18l6-6 4 4 8-10M14 6h7v7',

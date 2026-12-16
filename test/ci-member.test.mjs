@@ -181,10 +181,11 @@ for (const theme of ['light', 'dark']) try {
   ok(`[${theme}] الرئيسية: اسم العضو ظاهر`, (await p.textContent('#app')).includes('عضو'));
   ok(`[${theme}] الرئيسية: اختصار مجلس الإدارة في «أدواتك» لعضو المجلس`, !!(await p.$('.hm-tools a[href="#/myboard"]')));
   await noJunk(p, `[${theme}] الرئيسية`); await shot(p, theme, '03-home');
+  const quick = await p.textContent('.hm-quick');
   ok('خدمات العضو والدرجة الوظيفية', await p.locator('.hm-quick > *').count() === 8 &&
-    (await p.innerText('.hm-quick')).includes('رعايتي') && (await p.innerText('.hm-job')).includes(PERSON.grade));
+    ['الرعاية الطبية', 'الدعم النقدي', 'الإنترنت والموبايل'].every(label => quick.includes(label)) && (await p.innerText('.hm-job')).includes(PERSON.grade));
   ok('نوع النقابة وحالة الدعم من ملف العضو', (await p.innerText('.hm-union')).includes(PERSON.union_org) &&
-    await p.innerText('.hm-union b') === (ME.profile.eligibleToday ? 'مستحق للدعم' : 'غير مستحق للدعم'));
+    await p.innerText('.hm-tags .hm-number + b') === (ME.profile.eligibleToday ? 'مستحق للدعم' : 'غير مستحق للدعم'));
   ok('استبعاد التهاني من موجز الأخبار', await p.locator('[data-hnews]').count() === 1);
   await p.click('[data-hnews="0"]');
   ok('فتح الخبر دون مغادرة الرئيسية', (await p.innerText('.hn-detail')).includes('تفاصيل القرار') && p.url().endsWith('#/home'));

@@ -3,8 +3,8 @@
 // ───────── بوابة العضو المؤسسية (المرحلة 36) ─────────
 // ───────── تطبيق العضو ─────────
 const MEMBER_SERVICES = [
-  { i: '🎁', b: 'الدعم', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
-  { i: '🩺', b: 'رعايتي', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
+  { i: '🎁', b: 'الدعم النقدي', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
+  { i: '🩺', b: 'الرعاية الطبية', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
@@ -75,10 +75,10 @@ async function promoCardPNG() {
 // اختصارات الرئيسية، مع إبقاء قائمة الخدمات الكاملة مستقلة.
 const HOME_QUICK = [
   ['hall','المجلس','#/council','تعرّف على مجلس الإدارة وراسله'],
-  ['gift','الدعم','#/grants','زواج · مولود · تفوق · علاج'],
-  ['heart','رعايتي','#/medical','الدليل وبطاقتك الطبية'],
+  ['gift','الدعم النقدي','#/grants','زواج · مولود · تفوق · علاج'],
+  ['heart','الرعاية الطبية','#/medical','الدليل وبطاقتك الطبية'],
   ['bus','الرحلات','#/trips','احجز لك ولأسرتك'],
-  ['wifi','خدمات الإنترنت والموبايل',null,'قريبًا'],
+  ['wifi','الإنترنت والموبايل',null,'قريبًا'],
   ['phone','حجز الأجهزة','#/devices','موبايلات وأجهزة بالتقسيط'],
   ['book','حجز الكتب','#','كتب الأولاد بالتقسيط'],
   ['rise','الترقيات','#/mypromo','درجتك وحركة الترقيات']
@@ -169,12 +169,18 @@ function homeView() {
         <div class="hm-side"><div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div>
           ${p.member_state ? `<span class="hm-st${/نشط|عامل/.test(p.member_state) ? ' ok' : ''}">● ${esc(p.member_state)}</span>` : ''}</div></div>
       <div class="hm-id"><b class="hm-nm${String(p.full_name || '').length > 30 ? ' long' : ''}">${esc(String(p.full_name || '').trim())}</b>
-        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div>
-        ${p.workplace || p.grade ? `<div class="hm-job">${p.workplace ? `<span>${uiIcon('pin')}${esc(p.workplace)}</span>` : ''}${p.grade ? `<span>الدرجة الوظيفية <b>${esc(p.grade)}</b></span>` : ''}</div>` : ''}
-        <div class="hm-union"><span>${uiIcon('hall')}<span>${esc(p.union_org || 'نوع النقابة غير مسجّل')}</span></span>
+        <div class="hm-tags">
+          <span class="hm-number">رقم <bdi>${esc(p.job_id || '—')}</bdi></span>
           ${typeof pr.eligibleToday === 'boolean'
             ? `<b class="${pr.eligibleToday ? 'eligible' : 'ineligible'}">${pr.eligibleToday ? 'مستحق للدعم' : 'غير مستحق للدعم'}</b>`
-            : '<b>الاستحقاق غير متاح</b>'}</div>
+            : '<b>الاستحقاق غير متاح</b>'}
+          ${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}
+        </div>
+        <div class="hm-job">
+          ${p.workplace ? `<span title="جهة العمل">${uiIcon('pin')}${esc(p.workplace)}</span>` : ''}
+          ${p.grade ? `<span title="الدرجة الوظيفية">${uiIcon('case')}${esc(p.grade)}</span>` : ''}
+          <span class="hm-union" title="نوع النقابة">${uiIcon('hall')}${esc(p.union_org || 'نوع النقابة غير مسجّل')}</span>
+        </div>
         ${hmBenefit(S.mySum)}</div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>خلي بالك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>

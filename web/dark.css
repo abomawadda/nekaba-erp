@@ -1464,15 +1464,15 @@
 :where(:root[data-theme=dark]) .nk-gate article{border:1px solid #332541}
 :where(:root[data-theme=dark]) .nk-gate input.input,:where(:root[data-theme=dark]) .nk-gate select{background:#1d1526;border-color:#4b445b}
 :where(:root[data-theme=dark]) .nk-gate .lg-fi-ic{color:#b3abba}
-}:where(:root[data-theme=dark]) .hm-quick .hq-soon small{background:#5a4e2e;color:#efddbe}
+}:where(:root[data-theme=dark]) .hm-tags .eligible{background:#244639;color:#bdeee0}
+:where(:root[data-theme=dark]) .hm-tags .ineligible{background:#413421;color:#eccfb3}
+:where(:root[data-theme=dark]) .hm-quick .hq-soon small{background:#5a4e2e;color:#efddbe}
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-gift,:where(:root[data-theme=dark]) .hq-rise){background:#3d3320;color:#e9cfa7}
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-heart,:where(:root[data-theme=dark]) .hq-phone){background:#203e33;color:#b5ede6}
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-wifi,:where(:root[data-theme=dark]) .hq-bus){background:#1c2936;color:#9bc5e6}
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-hall,:where(:root[data-theme=dark]) .hq-book){background:#261b35;color:#ba9ede}
 :where(:root[data-theme=dark]) .hn-meta strong{background:#271d38;color:#c5a9df}
 :where(:root[data-theme=dark]) .hn-meta small{color:#ebd4b0;background:#463c24}
-:where(:root[data-theme=dark]) .hm-union .eligible{background:#244639;color:#bdeee0}
-:where(:root[data-theme=dark]) .hm-union .ineligible{background:#413421;color:#eccfb3}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
