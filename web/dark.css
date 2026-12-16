@@ -1341,6 +1341,15 @@
 :where(:root[data-theme=dark]) .md-qn .nd{background:#1f3a3b;color:#ade5eb}
 :where(:root[data-theme=dark]) .md-qn .gm{background:#34231b;color:#e3a78f}
 :where(:root[data-theme=dark]) .md-miss i{background:#281c36}
+:where(:root[data-theme=dark]) .md-today{background:#1d1526;border:1px solid #5a3333}
+:where(:root[data-theme=dark]) .md-today small{color:#e3968e}
+:where(:root[data-theme=dark]) .md-today a.sec{background:#341d1b;color:#e3968e}
+:where(:root[data-theme=dark]) .md-emc{background:#1d1526}
+:where(:root[data-theme=dark]) .md-emc em{color:#d1d7eb}
+:where(:root[data-theme=dark]) .md-rota div{background:#1d1526}
+:where(:root[data-theme=dark]) .md-rota div.on{background:#341d1b;border-color:#5a3333}
+:where(:root[data-theme=dark]) .md-rota div.on b,:where(:root[data-theme=dark]) .md-rota div.on span{color:#e7a49d}
+:where(:root[data-theme=dark]) .md-rota b{color:#cbb4e5}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
