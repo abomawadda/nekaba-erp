@@ -701,37 +701,6 @@ function loginView() {
   const paths={
   shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6',menu:'M3 6h18M3 12h18M3 18h18',id:'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2 M6 15q2-4 5 0 M10 10a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0 M14 10h4m-4 4h4',lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 1 1 10 0v3M12 14v3',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',eye:'M2 12Q12-4 22 12 12 28 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',left:'M15 6l-6 6 6 6',go:'M21 12H3m7-7-7 7 7 7',people:'M15 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2q0-5 8-5t8 5v2 M18 4q5 3 0 6m2 5q3 1 3 5',x:'M6 6l12 12M18 6 6 18',gift:'M3 8h18v5H3z M5 13v8h14v-8M12 8v13M12 8Q2 8 6 3q4-2 6 5 2-7 6-5 4 5-6 5',heart:'M12 21Q-4 9 5 4q4-2 7 2 3-4 7-2 9 5-7 17 M2 12h6l2-3 3 6 2-3h7',book:'M12 6Q8 3 2 4v15q5-1 10 2 5-3 10-2V4Q16 3 12 6v15',sun:'M3 16Q0 3 16 2q-2 7-13 14M3 16Q4 7 16 2q5 2 5 7-7-1-18 7M12 10l4 9M3 21h18',hall:'M2 9l10-6 10 6H2M5 12v6m5-6v6m4-6v6m5-6v6M2 21h20',cal:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h1M7 17h2',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'}
   const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>',mark=(k,c='')=>'<span class="mark '+c+'">'+icon(k)+'</span>',bt=(key,html,c='')=>'<button type="button" class="'+c+'" data-gate="'+key+'">'+html+'</button>',line=(key,ic,title,desc='',c='')=>bt(key,mark(ic,c)+'<span>'+title+'<small>'+desc+'</small></span>'+icon('left'),'line')
-  // رسم متجهي محلي لبرج الاتصالات والكوبري والنيل.
-  const art = `<svg class="art" viewBox="0 0 420 278" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="gateSun" x2="0" y2="1"><stop stop-color="#ffe49b"/><stop offset="1" stop-color="#f99458"/></linearGradient>
-      <linearGradient id="gateWater" x2="0" y2="1"><stop stop-color="#8761c2"/><stop offset="1" stop-color="#321966"/></linearGradient>
-      <linearGradient id="gateGlow"><stop stop-color="#e8a2f8" stop-opacity=".4"/><stop offset="1" stop-color="#ffae82" stop-opacity="0"/></linearGradient>
-      <pattern id="gateWindows" width="10" height="11" patternUnits="userSpaceOnUse"><path d="M2 4h4" stroke="#fcdca5" stroke-width="2"/></pattern>
-    </defs>
-    <g stroke="#e2c9fa" opacity=".16"><circle cx="135" cy="60" r="92"/><circle cx="135" cy="60" r="124"/><circle cx="135" cy="60" r="160"/></g>
-    <circle cx="208" cy="117" r="76" fill="#ffbb79" opacity=".08"/><circle cx="208" cy="117" r="59" fill="#ffbb79" opacity=".12"/><circle cx="208" cy="117" r="48" fill="url(#gateSun)"/>
-    <path stroke="#ffebcf" stroke-width="2.3" stroke-linecap="round" d="M244 55q8-2 14 4 3-8 12-10m1 22q6-2 10 2 3-5 8-6M186 43q6-2 9 2 3-5 8-6"/>
-    <path d="M0 117Q62 93 112 117T246 114Q301 91 420 136V205H0Z" fill="url(#gateGlow)"/>
-    <path fill="#9164bf" d="M0 140h25v-30h24v34h9V98h15v39h9v-18h24v28h45v-22h20v9h15v-26h7v-6h5v6h6v42h23v-23h23v14h10v-34h13v-7h8v7h10v44h16v-22h18v26h12v-17h20v40H0Z"/>
-    <path fill="#603998" d="M0 173V87h25v52h12v-17h25v27h23v-42h18v52h54v-14h11v-12h18v22h18v-26h13v-8h8v8h11v27h34v-17h39v-19h20v30h10v-21h19v41h28v19H0Z"/>
-    <path fill="url(#gateWindows)" opacity=".64" d="M0 92h22v52H0zm42 36h16v24H42zm46-15h12v36H88zm124 21h20v25h-20zm102-8h11v23h-11z"/>
-    <g stroke="#dcc6ff" stroke-width="2.4" stroke-linejoin="round">
-      <path d="M108 184 135 55l28 129M113 161l38-29-27-21 17-14-10-9m24 73-36-29 28-21-18-14 10-9M135 55V23M114 151h41M121 117h27M125 96h20"/>
-      <path d="M128 59h14v13h-14zM125 78h20" stroke-width="4"/>
-      <path stroke="#ffcf80" stroke-linecap="round" stroke-width="3" d="M123 23q-13 12 0 24m24-24q13 12 0 24M115 15q-21 20 0 40m40-40q21 20 0 40"/>
-    </g>
-    <circle cx="135" cy="35" r="5" fill="#ffe593"/>
-    <path fill="#422275" d="M0 187v-40h25v11h20v-26h19v27h12v-8h18v18h17v-9h26v8h44v-9h23v13h68v16z"/>
-    <path fill="url(#gateWater)" d="M0 184h420v94H0z"/>
-    <path stroke="#ffca8d" stroke-width="2.6" stroke-linecap="round" opacity=".8" d="M179 192h62m-51 7h35m-23 7h30m-39 8h17m-12 8h31m-19 9h9"/>
-    <g stroke="#e9c6ff" stroke-width="2" opacity=".85"><path d="M177 167q55-12 101-87 25 62 116 87M197 167l81-87-48 87m26 0 22-87 22 87m21 0-43-87 76 87"/></g>
-    <path fill="#361961" d="M155 164h265v8H155zm114 8h18v24h-18zm92 0h11v19h-11z"/>
-    <path d="M273 189l5-110 6 110M152 164h268" stroke="#ffdda7" stroke-width="3"/>
-    <path stroke="#cfafff" stroke-width="2.5" opacity=".55" d="M0 198h119m-67 11h56m-8 11h63m-43 13h32m88-20h89m-29-10h120m-140 31h119m-349 8h51"/>
-    <path fill="#30155d" d="M0 185q45-14 93 10t106 58q38 15 92 0t129-30v55H0Z"/>
-    <path d="M0 224q82-6 153 38t267-7v23H0z" fill="#221046"/>
-  </svg>`;
     if (c && c.reg && mode === 'register') body = `<div class="lg-note">بعد التسجيل، ادخل برقم العضوية وآخر ٤ أرقام من الرقم القومي.</div>
       <form id="rf" data-nodraft novalidate>
         <label class="f"><span>الاسم ثلاثياً على الأقل</span><input class="input" name="name" required autocomplete="name"></label>
@@ -762,7 +731,7 @@ function loginView() {
   return `<div class="nk-gate"><header><nav><div class="logo"><img alt="" src="img/logo-union.png">نقابتي</div>
     <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}${isAdm?'دخول الأعضاء':'دخول الإدارة'}</button>
     <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></nav></header>
-    <div class="hero">${art}${gateSignal}<div class="wrap"><div class="gate-word" aria-hidden="true">نقابتي</div><h1>أهلًا بك</h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
+    <div class="hero">${gateSignal}<div class="wrap"><div class="gate-word" aria-hidden="true">نقابتي</div><h1>أهلًا بك</h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
     <main><div><article>${quick ? loginQuickView(quick) : `<div class="row intro"><div><h2>${mark(isAdm?'shield':'id')}${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}

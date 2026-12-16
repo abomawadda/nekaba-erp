@@ -1466,7 +1466,7 @@
 :where(:root[data-theme=dark]) .nk-gate .gate-theme:before{background:linear-gradient(90deg,#5b4e2f 50%,transparent 50%)}
 :where(:root[data-theme=dark]) .nk-gate .lf-rem input[type=checkbox]:before{background:#1d1526}
 @media(min-height:551px){:where(:root[data-theme=dark]) .nk-gate .intro h2{background:linear-gradient(100deg,#322b1a,#2c2617);color:#d3beea}
-}@media(min-height:691px) and (max-width:899px){:where(:root[data-theme=dark]) #app>.nk-gate{background:radial-gradient(ellipse at 97% 5%,#423622,transparent 34%),radial-gradient(ellipse at 0 47%,#342344,transparent 42%),#1c182e}
+}@media all{:where(:root[data-theme=dark]) #app>.nk-gate{background:radial-gradient(ellipse at 97% 5%,#423622,transparent 34%),radial-gradient(ellipse at 0 47%,#342344,transparent 42%),#1c182e}
 :where(:root[data-theme=dark]) .nk-gate .admin,:where(:root[data-theme=dark]) .nk-gate .gate-theme{color:#d3beea}
 :where(:root[data-theme=dark]) .nk-gate .admin svg{color:#c1b6ca}
 :where(:root[data-theme=dark]) .nk-gate .hero .gate-signal{color:#c7a8dd}

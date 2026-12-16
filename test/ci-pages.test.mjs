@@ -16,10 +16,15 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   ok(`شاشة الدخول [${vp.width}]`, await p.isVisible('#lfId'));
   ok('واجهة الدخول فقط', !await p.locator('.nk-gate .public, #gateMenu, [data-gate=services]').count());
   await p.evaluate(() => document.fonts.ready);
-  for (const [width, height] of [[320,480], [320,568], [568,320], [390,844], [1366,768]]) {
+  for (const [width, height] of [[320,480], [320,568], [568,320], [375,667], [390,844], [1366,768]]) {
     await p.setViewportSize({width,height});
     ok(`احتواء الدخول ${width}×${height}`, await p.$eval('#app>.nk-gate', gate => {
       const title = gate.querySelector('.hero p');
+      if (innerHeight >= 551) {
+        const word = gate.querySelector('.gate-word').getBoundingClientRect();
+        if (!word.width || Math.abs(word.left + word.width / 2 - innerWidth / 2) > 2 ||
+            !gate.querySelector('.gate-signal').getBoundingClientRect().width) return false;
+      }
       const credit = gate.querySelector('.gate-byline');
       if (!title.offsetHeight || title.scrollWidth > title.clientWidth + 1 ||
           title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight) + 1 ||
