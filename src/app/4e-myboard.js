@@ -91,14 +91,13 @@ function mbDecisions(r) {
 
 const mbPounds = amount => numAr(Math.round(Number(amount)));
 const mbDueTypes = [['attendance', 'بدل حضور الجلسات'], ['transport', 'بدل الانتقال'], ['hospitality', 'الضيافة']];
-const mbRounding = 'المبالغ بالجنيه، مقرّبة لأقرب جنيه بعد الجمع.';
 function mbMoney(r) {
   const [summary, ...years] = r.duesByYear || [];
   if (!summary) return '<div class="card empty">تعذّر تحميل المستحقات</div>';
   return `<div class="card"><h2>إجمالي مستحقاتي</h2>
     <div class="mb-dues-total"><strong>${mbPounds(summary.total)} جنيه</strong><span>${numAr(summary.sessions)} جلسة ببدل</span></div>
     ${mbDueTypes.map(([key, label]) => mbKv(label, `<b>${mbPounds(summary[key])} جنيه</b>`)).join('')}
-    <small class="muted">${mbRounding}</small></div>
+    </div>
     ${years.length ? `<div class="card"><h2>المستحقات حسب السنة</h2>
       ${years.map(x => `<section class="mb-dues-year">
         <header><b>${numAr(x.year)} · ${numAr(x.sessions)} جلسة ببدل</b><b>${mbPounds(x.total)} جنيه</b></header>
@@ -113,7 +112,7 @@ function mbDuesPrint(r) {
     ${mbDueTypes.map(([key]) => `<td>${mbPounds(x[key])}</td>`).join('')}<td>${mbPounds(x.total)}</td></tr>`;
   return `<h3>المستحقات حسب السنة</h3><table class="pm"><thead><tr><th>السنة</th><th>جلسات ببدل</th>
     ${mbDueTypes.map(([, label]) => `<th>${label}</th>`).join('')}<th>الإجمالي</th></tr></thead>
-    <tbody>${years.map(row).join('')}</tbody><tfoot>${row(summary)}</tfoot></table><small>${mbRounding}</small>`;
+    <tbody>${years.map(row).join('')}</tbody><tfoot>${row(summary)}</tfoot></table>`;
 }
 
 function mbElections(r) {
