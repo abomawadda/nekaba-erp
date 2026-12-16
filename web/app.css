@@ -3824,3 +3824,14 @@ button.hm-w{width:100%;font:inherit;text-align:start;cursor:pointer;color:inheri
 .hm-wal-n{display:flex;align-items:baseline;justify-content:center;gap:6px;flex-wrap:wrap;padding:12px;margin-bottom:10px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#46256b,#7c4bb6)}
 .hm-wal-n small{width:100%;text-align:center;font-size:12px;opacity:.85}.hm-wal-n b{font-family:var(--f-kufi,Cairo);font-size:30px;line-height:1.2;color:#ffe48a}.hm-wal-n em{font-style:normal;font-size:13px;opacity:.9}
 @media(min-width:900px){.hm-tools a{min-width:220px}.hm-tbar button{flex-direction:row;justify-content:center;gap:6px;font-size:13.5px;padding:10px}}
+/* هيدر الرئيسية: الاسم كاملاً في سطر مستقل بعرض البطاقة (لا يزاحمه زرا بطاقتي/بياناتي) */
+.hm-hd.hm2{display:block;padding:14px 14px 13px}
+.hm2 .hm-top{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.hm2 .hm-av{width:52px;height:52px}
+.hm2 .hm-hi{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.hm2 .hm-hi small{font-size:13px;font-weight:700}.hm2 .hm-hi .hm-date{font-size:11.5px;opacity:.75}
+.hm2 .hm-id{position:relative;z-index:1;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
+.hm-nm{display:block;font-family:var(--f-kufi,Cairo);font-size:19px;font-weight:700;line-height:1.45;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
+.hm-nm.long{font-size:16.5px}
+.hm2 .hm-tags{margin-top:6px}
+@media(min-width:700px){.hm-nm{font-size:22px}.hm-nm.long{font-size:19px}}

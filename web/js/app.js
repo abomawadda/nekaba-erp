@@ -1394,7 +1394,6 @@ const HOME_QUICK = [['🏛️', 'المجلس', '#/council', 'تعرّف على 
   ['🏖️', 'المصايف', '#/summer', 'قدّم وتابع الفوج'], ['📱', 'حجز الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
 const hmQuickA = q => q[4] === 'books' ? `<a href="#" data-books-sso><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>` : `<a href="${q[2]}"><i>${q[0]}</i><span>${q[1]}<small>${q[3]}</small></span></a>`;
 const hmN = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
-const hmName = n => { const w = nameTokens(n); return w.length > 2 ? `${w[0]} ${w[1]} ${w[w.length - 1]}` : w.join(' '); };
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي
 function hmMineSheet() {
   const c = (S.me.profile || {}).pcomp || {}, row = (h, i, t, sub) => `<a class="hm-mr" href="${h}" data-close><i>${i}</i><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</span><em>‹</em></a>`;
@@ -1461,11 +1460,12 @@ function homeView() {
   const open = (S.homeTrack || []).filter(x => +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
   const pm = S.promo || {};
   const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr, open);
-  return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="hm-hd">
-      <a class="hm-av" href="#/profile">${photoImg(p)}</a>
-      <div class="hm-who"><small>${hmGreet()} 👋<span class="hm-date">${esc(hmDate())}</span></small><b title="${esc(p.full_name)}">${esc(hmName(p.full_name))}</b>
-        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div></div>
-      <div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div></div>
+  return (window.SOC ? window.SOC.pinnedHTML() : '') + `<div class="hm-hd hm2">
+      <div class="hm-top"><a class="hm-av" href="#/profile" aria-label="ملفي">${photoImg(p)}</a>
+        <div class="hm-hi"><small>${hmGreet()} 👋</small><span class="hm-date">${esc(hmDate())}</span></div>
+        <div class="hm-btns"><a class="hm-card" href="#/card" aria-label="بطاقتي"><i>💳</i><small>بطاقتي</small></a><button type="button" class="hm-card" data-act="hmMine" aria-label="بياناتي"><i>🪪</i><small>بياناتي</small></button></div></div>
+      <div class="hm-id"><b class="hm-nm${String(p.full_name || '').length > 30 ? ' long' : ''}">${esc(String(p.full_name || '').trim())}</b>
+        <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}${p.member_state ? `<span>${esc(p.member_state)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span>${p.workplace ? `<span>📍 ${esc(p.workplace)}</span>` : ''}</div></div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
