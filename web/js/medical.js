@@ -259,7 +259,7 @@
       </div>
       ${(me.kin || []).length ? `<div class="md-h md-hl"><span>بطاقات أسرتي الطبية</span><small class="muted">${fam ? 'مشمولة في GlobMed' : 'غير مشتركة في GlobMed'}</small></div>
         <div class="md-kc">${me.kin.map((k, i) => `<div class="md-kcard${fam ? '' : ' off'}"><div class="md-kc-h"><i>${rel(k.r)}</i><div><b>${esc(k.n)}</b><small>${esc(k.r || 'فرد أسرة')}${k.age != null ? ' · ' + N().numAr(k.age) + ' سنة' : ''}</small></div><span class="md-net ${fam ? 'gm' : 'no'}">${fam ? 'GlobMed ✓' : 'غير مشترك'}</span></div>
-          <div class="md-kc-b"><span><small>تابع للعضو</small><b>${esc(firstName(me.name))} — ${esc(me.job || '')}</b></span><span><small>رقم التأمين</small><b class="ltr">${esc(me.ins || '—')}</b></span></div>
+          <div class="md-kc-b"><span><small>تابع للعضو</small><b class="md-full">${esc(me.name || '')}${me.job ? ' — ' + esc(me.job) : ''}</b></span><span><small>رقم التأمين</small><b class="ltr">${esc(me.ins || '—')}</b></span></div>
           <div class="md-kc-a"><button type="button" class="linkbtn" data-kinshare="${i}">↗ مشاركة</button><button type="button" class="linkbtn" data-kinvisit="${i}">🗓️ زيارة له</button></div></div>`).join('')}</div>
         ${fam ? '' : '<div class="md-note">ℹ️ أسرتك غير مشتركة في GlobMed — للاشتراك راجع النقابة؛ الأسعار في شبكتك قد لا تنطبق عليهم.</div>'}` : ''}
       ${watchCard()}
