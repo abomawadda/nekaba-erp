@@ -3865,3 +3865,28 @@ button.hm-w{width:100%;font:inherit;text-align:start;cursor:pointer;color:inheri
 /* المناسبات: مكان العمل في سطر مستقل كاملاً */
 .oc-mi small.oc-wp,.oc-tsec .oc-mate small.oc-wp{white-space:normal;overflow:visible;color:#6b5a86}
 .oc-tsec .oc-mate .oc-mi small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+/* الشاشة ثابتة: لا تكبير ولا سحب أفقي (بطلب المستخدم) */
+html{touch-action:pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:hidden;overscroll-behavior-x:none}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+/* «خلي بالك»: البنود لا تتجاوز عرض الشاشة مهما طال نصها */
+.hm-wait{grid-template-columns:minmax(0,1fr)}
+@media(min-width:700px){.hm-wait{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hm-w{min-width:0;max-width:100%;box-sizing:border-box}
+.hm-w span{min-width:0;overflow:hidden}
+.hm-w b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* لمسة هادئة: حدود أنعم وظلال أخف لبنود «خلي بالك» */
+.hm-w{border-color:#ece6f3;border-inline-start-width:3px;box-shadow:0 2px 8px -6px rgba(70,37,107,.25)}
+.hm-w i{border-radius:10px}
+.m-sec{margin-bottom:16px}
+/* مجلس الإدارة: التبويبات شبكة ثابتة بلا تمرير */
+.mb-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}
+.mb-tabs a{flex:initial;justify-content:center;padding:8px 4px;border-radius:12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+@media(min-width:700px){.mb-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* التقرير الشهري لعضو المجلس: خطوط أصغر وتصميم مدمج هادئ */
+.br-mem .card{padding:12px 14px;border-radius:16px}
+.br-mem .card h2{font-size:15px;margin:0 0 6px}
+.br-mem .br-hd h2{font-size:17px}
+.br-mem .kv{font-size:13px;padding:7px 0;gap:10px}
+.br-mem .kv span{line-height:1.5}.br-mem .kv b{font-size:13px;white-space:nowrap}
+.br-mem .br-grid{gap:8px}.br-mem .br-kpi{padding:10px}.br-mem .br-kpi b{font-size:16px}.br-mem .br-kpi small{font-size:11px}
