@@ -3,6 +3,7 @@
 // ───────── بوابة العضو المؤسسية (المرحلة 36) ─────────
 // ───────── تطبيق العضو ─────────
 const MEMBER_SERVICES = [
+  { i: '📶', b: 'الإنترنت والموبايل', s: 'باقات المنزل ودعم الشركة وأسعار الجمهور', href: '#/telecom', key: 'telecom' },
   { i: '🎁', b: 'الدعم النقدي', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
   { i: '🩺', b: 'الرعاية الطبية', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
@@ -78,15 +79,14 @@ const HOME_QUICK = [
   ['gift','الدعم النقدي','#/grants','زواج · مولود · تفوق · علاج'],
   ['heart','الرعاية الطبية','#/medical','الدليل وبطاقتك الطبية'],
   ['bus','الرحلات','#/trips','احجز لك ولأسرتك'],
-  ['wifi','الإنترنت والموبايل',null,'قريبًا'],
+  ['wifi','الإنترنت والموبايل','#/telecom','باقات الإنترنت ودعم الشركة'],
   ['phone','حجز الأجهزة','#/devices','موبايلات وأجهزة بالتقسيط'],
   ['book','حجز الكتب','#','كتب الأولاد بالتقسيط'],
   ['rise','الترقيات','#/mypromo','درجتك وحركة الترقيات']
 ];
 function hmQuickA([icon, label, href, hint]) {
   const text = `<i class="hq-${icon}">${uiIcon(icon)}</i><span>${label}<small>${hint}</small></span>`;
-  return href ? `<a href="${href}"${icon === 'book' ? ' data-books-sso' : ''}>${text}</a>`
-    : `<div class="hq-soon">${text}</div>`;
+  return `<a href="${href}"${icon === 'book' ? ' data-books-sso' : ''}>${text}</a>`;
 }
 const hmN = v => Number(v || 0).toLocaleString('ar-EG', { useGrouping: false });
 // قائمة «بياناتي» من الرئيسية: بطاقتي + أقسام ملفي + أسرتي

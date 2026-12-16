@@ -1466,7 +1466,6 @@
 :where(:root[data-theme=dark]) .nk-gate .lg-fi-ic{color:#b3abba}
 }:where(:root[data-theme=dark]) .hm-tags .eligible{background:#244639;color:#bdeee0}
 :where(:root[data-theme=dark]) .hm-tags .ineligible{background:#413421;color:#eccfb3}
-:where(:root[data-theme=dark]) .hm-quick .hq-soon small{background:#5a4e2e;color:#efddbe}
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-gift,:where(:root[data-theme=dark]) .hq-rise){background:#3d3320;color:#e9cfa7}
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-heart,:where(:root[data-theme=dark]) .hq-phone){background:#203e33;color:#b5ede6}
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-wifi,:where(:root[data-theme=dark]) .hq-bus){background:#1c2936;color:#9bc5e6}

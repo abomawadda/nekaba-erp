@@ -208,6 +208,7 @@ async function render() {
     } else if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
+  else if (h === '#/telecom') { title = 'الإنترنت والموبايل'; body = Telecom.view(); }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
   else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); body = await window.SOC.route(); }
@@ -359,6 +360,7 @@ async function render() {
   closeDP();
   app.innerHTML = shell(title, body);
   bindPage();
+  if (h === '#/telecom') Telecom.bind(app);
   if (h.startsWith('#/medical')) window.MED.bind(app);
   if (h.startsWith('#/occasions') && window.SOC) { window.SOC.bind(app); window.SOC.popup(); }
   enhanceUI(app);

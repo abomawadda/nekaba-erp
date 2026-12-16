@@ -190,6 +190,23 @@ for (const theme of ['light', 'dark']) try {
   await p.click('[data-hnews="0"]');
   ok('فتح الخبر دون مغادرة الرئيسية', (await p.innerText('.hn-detail')).includes('تفاصيل القرار') && p.url().endsWith('#/home'));
   await p.click('#modal [data-mclose]');
+  await p.click('.hm-quick a[href="#/telecom"]');
+  await p.waitForSelector('#netPlans button');
+  ok('سعر أول خط', (await p.innerText('#netSummary')).includes('131.40'));
+  await p.click('[data-net-rate="2"]');
+  ok('سعر ثاني خط', (await p.innerText('#netSummary')).includes('231.40'));
+  await p.click('[data-net-rate="0"]');
+  ok('سعر الجمهور', (await p.innerText('#netSummary')).includes('296.40'));
+  await p.click('[data-net-rate="1"]');
+  await p.click('.net-pair summary');
+  await p.selectOption('#netLine1','8');
+  ok('دعم خطين مختلفين', (await p.innerText('#netPair')).includes('523.00'));
+  await p.click('.net-pair summary');
+  await p.selectOption('#netData','1');
+  await p.selectOption('#netGames','3');
+  ok('الإضافات والتوفير البديل', (await p.innerText('.net-total')).includes('245.40') && (await p.innerText('.net-tip')).includes('6.10'));
+  await p.click('[data-net-speed="200"]');
+  ok('باقة ماكس', (await p.innerText('#netSummary')).includes('1991.50'));
   const screens = [
     ['04-profile', '#/profile', 'ملفي', PERSON.job_id],
     ['05-family', '#/family', 'أسرتي', 'زوجة تجريبية'],
