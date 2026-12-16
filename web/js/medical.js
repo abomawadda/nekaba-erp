@@ -12,7 +12,8 @@
   const AUD = [['emp', 'موظف', 'nd'], ['fam', 'أسرة موظف', 'gm'], ['ret', 'معاش', 'gm']];
   const M = { data: null, ver: '', aud: null, q: '', sp: '', city: '', fav: [], tab: 'qa', page: 0, recent: [], me: null, rt: {} };
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { } } };
+    // عند امتلاء مساحة المتصفح: تُفرَّغ ذاكرة العمل دون اتصال للتطبيق ثم تُعاد المحاولة، ولا تُزاحم الجلسة أبداً
+    set(k, v) { const t = JSON.stringify(v); try { localStorage.setItem(k, t); } catch (_) { try { Object.keys(localStorage).filter(x => x.startsWith('erp_oc:')).forEach(x => localStorage.removeItem(x)); localStorage.setItem(k, t); } catch (__) { try { localStorage.removeItem(k); } catch (___) { } } } } };
   M.fav = LS.get('med:fav', []); M.recent = LS.get('med:recent', []);
 
   // ── التطبيع العربي للبحث ──
