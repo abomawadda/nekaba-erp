@@ -129,6 +129,7 @@ const noJunk = async (p, name) => { const t = await p.textContent('#app'); ok(`$
 for (const theme of ['light', 'dark']) try {
   // 1) الدخول (من الشاشة الفعلية: رقم وظيفي + آخر 4 من القومي + موبايل)
   {
+    MOCK.SOC_HOME.me.bday = true;
     const { ctx, p } = await ctxFor(theme, false);
     await p.goto(BASE); await p.waitForSelector('.lg-cta', { timeout: 20000 });
     ok(`[${theme}] الوضع مطبّق`, (await p.getAttribute('html', 'data-theme')) === theme);
@@ -140,6 +141,14 @@ for (const theme of ['light', 'dark']) try {
     await p.click('#lf [type=submit]');
     await p.waitForFunction(() => location.hash === '#/home' && document.querySelector('.hm-nm'), null, { timeout: 15000 }).catch(() => {});
     ok(`[${theme}] الدخول يفتح الرئيسية`, (await p.evaluate(() => location.hash)) === '#/home' && !!(await p.$('.hm-nm')));
+    await p.waitForSelector('.bd-art img', { timeout: 10000 });
+    ok(`[${theme}] بطاقة الميلاد جاهزة للحفظ`, await p.$eval('.bd-art img', img =>
+      img.naturalWidth === 1080 && img.naturalHeight === 1350 && img.getBoundingClientRect().right <= innerWidth));
+    await p.click('.bd-view [data-close]');
+    await p.click('[data-ocard=bday]');
+    await p.waitForSelector('.bd-art img');
+    await shot(p, theme, 'birthday');
+    MOCK.SOC_HOME.me.bday = false;
     await ctx.close();
   }
   // 2) الشاشات بعد الدخول

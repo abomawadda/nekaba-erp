@@ -3917,3 +3917,34 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .mb-dues-year>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
 .mb-dues-year span{display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);color:var(--mute);border-radius:10px;text-align:center;font-size:11px;padding:8px 3px;overflow-wrap:anywhere}
 .mb-dues-year span b{font-size:14px;color:var(--ink)}
+
+/* Birthday greeting */
+@font-face{font-family:BirthdayAlex;src:url(fonts/alexandria.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:BirthdayMessiri;src:url(fonts/el-messiri.woff2) format('woff2');font-weight:700;font-display:swap}
+.bd-greeting{position:relative;isolation:isolate;overflow:hidden;border-radius:22px;padding:21px 18px;text-align:center;color:#fff;background:radial-gradient(ellipse at 50% 5%,#794497 0,#472366 49%,#211139 100%);box-shadow:0 8px 22px #28103d24}
+.bd-greeting::before{content:'';position:absolute;inset:7px;z-index:-1;border-radius:16px;border:1px solid #eed09880;background:repeating-radial-gradient(ellipse 74% 47% at 50% -22%,transparent 0 6px,#ffdf9617 7px,transparent 8px 10px) top/100% 100px no-repeat;mask-image:linear-gradient(#000 0 12%,transparent 30%,#000 65%)}
+.bd-portrait{width:82px;height:82px;padding:3px;--bd-frame:linear-gradient(135deg,#fffac5,#c08a3f,#ffdf98);background:var(--bd-frame);border-radius:50%;margin:auto;position:relative;box-shadow:0 0 0 4px #522b73,0 0 0 5px #f1d18d99}
+.bd-portrait img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.bd-portrait::before,.bd-portrait::after{content:'✦';position:absolute;top:18px;right:-45px;font-size:23px;color:#ffe7a6;text-shadow:16px -25px 0 #ffdf9366,-23px 20px 0 #fff3cc66;animation:bdGlow 3s ease-in-out 2}
+.bd-portrait::after{right:auto;left:-45px;transform:scaleX(-1)}
+@keyframes bdGlow{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.bd-portrait::before,.bd-portrait::after{animation:none}}
+.bd-title{font:700 29px/1.4 BirthdayMessiri,serif;margin-top:13px}
+.bd-greeting strong{font:700 17px/1.8 BirthdayAlex,sans-serif;color:#ffe2a0;display:block;text-wrap:balance;overflow-wrap:anywhere}
+.bd-greeting p{font:700 15px/1.65 BirthdayMessiri,serif;max-width:355px;margin:7px auto;color:#fff7ea;text-wrap:balance}
+.bd-notes{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 9px;font-size:11px;color:#efe1fc;margin:8px auto 12px}
+.bd-notes button{background:none;color:#ffe2a0;font:inherit;border:0;text-decoration:underline;cursor:pointer;padding:6px 0}
+.bd-greeting [data-ocard],.bd-actions button{font:700 12px/1.5 BirthdayAlex,sans-serif;border:none;cursor:pointer;padding:11px 12px;min-height:42px;border-radius:12px;--bd-button:linear-gradient(115deg,#ffe9ad,#e5b565);--bd-ink:#301445;background:var(--bd-button);color:var(--bd-ink)}
+.bd-greeting [data-ocard]{width:min(100%,310px)}
+.bd-view{display:grid;gap:10px;text-align:center;grid-template-columns:minmax(0,1fr)}
+.bd-view small{color:var(--mute)}
+.bd-art img{width:100%;max-width:440px;height:auto;display:block;margin:auto;border-radius:14px}
+.bd-actions{display:flex;gap:7px;flex-wrap:wrap}
+.bd-actions button{flex:auto;padding-inline:7px}
+.bd-actions button:not([data-save]){background:#4a2369;color:white}
+.bd-actions button:disabled{opacity:.55}
+@media print{
+  body:has(#modal.bd-modal:not([hidden]))>:not(#modal),#modal.bd-modal .m-head,#modal.bd-modal .bd-view>:not(.bd-art){display:none!important}
+  #modal.bd-modal:not([hidden]),#modal.bd-modal .sheet,#modal.bd-modal .m-body,#modal.bd-modal .bd-view{display:block!important;position:static!important;background:white!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;transform:none!important}
+  #modal.bd-modal .bd-art img{width:160mm;max-width:100%;border-radius:0}
+}
