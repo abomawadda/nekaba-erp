@@ -1454,6 +1454,14 @@
 :where(:root[data-theme=dark]) .hm-tlink{color:#b193d3}
 :where(:root[data-theme=dark]) .hm-tk p{color:#c9c3d3}
 :where(:root[data-theme=dark]) .oc-mi small.oc-wp,:where(:root[data-theme=dark]) .oc-tsec .oc-mate small.oc-wp{color:#b8adc8}
+:where(:root[data-theme=dark]) .nk-gate .admin{border:1px solid #412f54}
+:where(:root[data-theme=dark]) .nk-gate article,:where(:root[data-theme=dark]) .nk-gate .tile,:where(:root[data-theme=dark]) .nk-gate .other{border:1px solid #372b4d}
+:where(:root[data-theme=dark]) .nk-gate input.input,:where(:root[data-theme=dark]) .nk-gate select{border:1px solid #383154}
+:where(:root[data-theme=dark]) .nk-gate .teal{color:#b9edea;background:#1f3c36}
+:where(:root[data-theme=dark]) .nk-gate .amber{background:#3e3320;color:#e9caa6}
+:where(:root[data-theme=dark]) .nk-gate .blue{background:#1b2634;color:#9dbfe6}
+:where(:root[data-theme=dark]) .nk-gate .line+.line{border-top:1px solid #372b4c}
+:where(:root[data-theme=dark]) .nk-gate .error{color:#e596a4}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

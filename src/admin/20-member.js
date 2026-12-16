@@ -595,7 +595,7 @@ function boardMemberReportHTML(rep) {
         <div class="ed-kpi amber"><small>إجمالي المبالغ والمزايا</small><b>${money(ben.total || 0)}</b></div>
       </div>`
     + edGrid([
-      [5, 'الاسم الرباعي', `<b>${esc(p.full_name)}</b>`],
+      [5, 'الاسم الرباعي', `<b${gridPP(p)}>${esc(p.full_name)}</b>`],
       [3, 'الرقم الوظيفي', `<span class="dt">${esc(p.job_id || '—')}</span>`],
       [4, 'جهة العمل', esc(p.workplace || '—')],
       [4, 'الصفة النقابية', esc(curSeat.role || '—')],
@@ -626,7 +626,7 @@ function activationsView() {
     ${grid('actv', [
       { t: 'التاريخ', v: x => dt(x.created_at), raw: x => x.created_at },
       { t: 'الرقم الوظيفي', v: x => `<b>${esc(x.job_id)}</b>`, raw: x => x.job_id },
-      { t: 'الاسم بالقاعدة', v: x => `<b>${esc(x.full_name)}</b>`, raw: x => x.full_name },
+      { t: 'الاسم بالقاعدة', v: x => `<b${gridPP(x)}>${esc(x.full_name)}</b>`, raw: x => x.full_name },
       { t: 'الرقم القومي المقدّم', v: x => `<span class="dt">${esc(x.national_id)}</span>`, raw: x => x.national_id },
       { t: 'الموبايل', v: x => `<span class="dt">${esc(x.phone)}</span>`, raw: x => x.phone },
       { t: 'الحالة', v: x => `<span class="pill ${x.status === 'معتمد' ? 'ok' : x.status === 'مرفوض' ? 'bad' : 'warn'}">${esc(x.status)}</span>`, raw: x => x.status },

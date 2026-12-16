@@ -143,10 +143,10 @@ for (const theme of ['light', 'dark']) try {
     MOCK.SOC_HOME.me.bday = true;
     MOCK.SOC_HOME.me.anniv = theme === 'dark' ? 25 : null;
     const { ctx, p } = await ctxFor(theme, false);
-    await p.goto(BASE); await p.waitForSelector('.lg-cta', { timeout: 20000 });
+    await p.goto(BASE); await p.waitForSelector('#lfId', { timeout: 20000 });
     ok(`[${theme}] الوضع مطبّق`, (await p.getAttribute('html', 'data-theme')) === theme);
     await settle(p); await shot(p, theme, '01-entry');
-    await p.click('[data-lg=emp]'); await p.waitForSelector('#lf');
+    await p.waitForSelector('#lf');
     await shot(p, theme, '02-login');
     await p.fill('#lfId', '999901'); await p.fill('#lfSec', '1234');
     if (await p.$('#lf [name=mobile]')) await p.fill('#lf [name=mobile]', '01000000001');

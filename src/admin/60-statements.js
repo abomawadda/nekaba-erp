@@ -705,7 +705,7 @@ function settleTransGridHTML(dateStr, existingBens) {
     const on = j && (j in byJob);
     const val = on ? byJob[j] : '';
     return `<div class="stl-trans-item ${on ? 'on' : ''}" data-titem>
-      <label><input type="checkbox" data-tchk value="${esc(j)}" ${on ? 'checked' : ''}><span><b>${esc(m.full_name)}</b></span></label>
+      <label><input type="checkbox" data-tchk value="${esc(j)}" ${on ? 'checked' : ''}><span><b${gridPP(m)}>${esc(m.full_name)}</b></span></label>
       <input class="input stl-trans-amt" data-tamt inputmode="decimal" placeholder="0.00" value="${esc(val)}" ${on ? '' : 'disabled'}>
     </div>`;
   }).join('') || '<div class="muted" style="font-size:12px">لا يوجد أعضاء مجلس إدارة</div>';

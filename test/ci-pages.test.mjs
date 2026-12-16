@@ -12,13 +12,27 @@ const ok = (name, cond) => { console.log(cond ? '✓' : '✗', name); if (!cond)
 
 for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   const p = await page(vp);
-  await p.goto(BASE); await p.waitForSelector('.lg-cta', { timeout: 20000 });
-  ok(`شاشة الدخول [${vp.width}]`, await p.isVisible('.lg-cta'));
-  for (const k of ['emp', 'retiree', 'outsource', 'guest', 'adm']) {
-    await p.click(`[data-lg=${k}]`); await p.waitForSelector('#lf, #rf', { timeout: 5000 });
+  await p.goto(BASE); await p.waitForSelector('#lfId', { timeout: 20000 });
+  ok(`شاشة الدخول [${vp.width}]`, await p.isVisible('#lfId'));
+  ok('تذكرني اختياري', !await p.isChecked('[name=remember]'));
+  await p.click('#lfBtn');
+  ok('التركيز على الحقل الناقص', await p.evaluate(() => document.activeElement.id === 'lfId'));
+  await p.click('#lfEye');
+  ok('تحديث وصف زر الإظهار', await p.getAttribute('#lfEye','aria-label') === 'إخفاء');
+  for (const k of ['retiree', 'outsource', 'guest', 'adm']) {
+    if (k === 'adm') await p.click('[data-lg=adm]');
+    else {
+      await p.click('[data-gate=other]');
+      await p.click(`#modal [data-gate=${k}]`);
+      await p.click('[data-lgm=register]');
+      await p.click('#rf [type=submit]');
+      ok('رفض التسجيل الفارغ ' + k, await p.evaluate(() => document.activeElement.name === 'name'));
+      await p.click('[data-lgm=login]');
+    }
+    await p.waitForSelector('#lf', { timeout: 5000 });
     ok(`فئة ${k} [${vp.width}]`, await p.isVisible('#lfId, [name=name]'));
     if (k === 'adm') { const w = await p.$eval('#lfSec', e => e.getBoundingClientRect().width); const W = await p.$eval('#lfId', e => e.getBoundingClientRect().width); ok(`حقل كلمة المرور بعرض كامل [${vp.width}]`, w >= W - 2); }
-    await p.click('[data-lg=pick]'); await p.waitForSelector('.lg-cta');
+    await p.click('[data-lg=pick]'); await p.waitForSelector('#lfId');
   }
   // رابط تسجيل/تحديث برمز غير صالح ⇒ رسالة واضحة بلا انهيار
   await p.goto(BASE + '#/join/zz-invalid-token'); await p.waitForTimeout(4000);

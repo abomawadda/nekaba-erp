@@ -1241,7 +1241,7 @@ function generalAssemblyReportHTML(rep) {
   const memRows = items.map((m, i) => `<tr>
     <td class="c">${numAr(i + 1)}</td>
     <td class="c"><span class="dt"><b>${esc(m.job_id || '—')}</b></span></td>
-    <td class="nm"><b>${esc(m.full_name)}</b></td>
+    <td class="nm"><b${gridPP(m)}>${esc(m.full_name)}</b></td>
     <td class="c"><span class="dt">${esc(m.national_id || '—')}</span></td>
     <td>${esc(m.workplace || '—')}</td>
     <td>${esc(m.job_title || m.grade || '—')}</td>
@@ -1305,12 +1305,12 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
   const gstSec = (bus) => gsts.length ? `<div class="ed-sec">الضيوف من خارج النقابة العامة (${numAr(gsts.length)} طلب، ${numAr(gstN)} أفراد)</div>
     <table class="ed-tbl tp-tbl"><thead><tr><th class="c" style="width:28px">م</th><th class="c" style="width:84px">رقم الطلب</th><th>اسم الضيف</th><th class="c" style="width:60px">الأفراد</th><th class="c" style="width:92px">الموبايل</th>${bus ? '<th class="c" style="width:74px">تفقد (ذهاب/عودة)</th>' : '<th class="n" style="width:70px">المبلغ</th><th class="n" style="width:70px">المسدّد</th>'}</tr></thead>
     <tbody>${gsts.map((g, i) => `<tr class="tp-r tp-main"><td class="c">${numAr(i + 1)}</td><td class="c"><span class="dt">${esc(g.booking_no || g.member_no || '')}</span></td>
-      <td class="tp-nm"><b>${esc(g.full_name)}</b> <small class="muted">${esc(g.member_no || '')}${g.org ? ' — ' + esc(g.org) : ''}</small></td>
+      <td class="tp-nm"><b${gridPP(g)}>${esc(g.full_name)}</b> <small class="muted">${esc(g.member_no || '')}${g.org ? ' — ' + esc(g.org) : ''}</small></td>
       <td class="c">${numAr(1 + (+g.companions || 0))}</td><td class="c"><span class="dt">${esc(g.phone || '—')}</span></td>
       ${bus ? '<td class="c tp-chk">☐ ذ &nbsp; ☐ ع</td>' : `<td class="n">${money(g.amount)}</td><td class="n">${money(g.paid)}</td>`}</tr>`).join('')}</tbody></table>` : '';
   const invSecHTML = invs.length ? `<div class="ed-sec">المدعوون للحفل بدون تحمل مالي أو ميزة (${numAr(invs.length)} مدعو)</div>
     <table class="ed-tbl"><thead><tr><th class="c" style="width:32px">م</th><th>اسم المدعو</th><th>الصفة الوظيفية</th><th>الجهة</th><th class="c" style="width:95px">الموبايل</th><th>ملاحظات</th></tr></thead>
-    <tbody>${invs.map((iv, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(iv.full_name)}</b></td><td>${esc(iv.job_title)}</td><td>${esc(iv.organization || '—')}</td><td class="c"><span class="dt">${esc(iv.phone || '—')}</span></td><td>${esc(iv.notes || 'بدون تحمل أو ميزة')}</td></tr>`).join('')}</tbody></table>` : '';
+    <tbody>${invs.map((iv, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b${gridPP(iv)}>${esc(iv.full_name)}</b></td><td>${esc(iv.job_title)}</td><td>${esc(iv.organization || '—')}</td><td class="c"><span class="dt">${esc(iv.phone || '—')}</span></td><td>${esc(iv.notes || 'بدون تحمل أو ميزة')}</td></tr>`).join('')}</tbody></table>` : '';
 
   if (mode === 'bus') {
     // كل حجز مجموعة: العضو الأساسي ثم أسرته ومرافقوه متفرّعون منه؛ الموبايل والسداد مرة واحدة للمجموعة
@@ -1326,7 +1326,7 @@ function tripManifestReportHTML(a, items, sum, mode = 'full') {
       return `<tr class="tp-r ${main ? 'tp-main' : 'tp-sub'} ${last ? 'tp-last' : ''} ${gi % 2 ? 'tp-alt' : ''}">
       <td class="c tp-seat"><b>${p.seat_no ? numAr(p.seat_no) : '—'}</b></td>
       <td class="c tp-n">${numAr(n)}</td>
-      <td class="tp-nm">${main ? '' : `<span class="tp-br">${last ? '└' : '├'}</span>`}<b>${esc(p.full_name)}</b>${main && g.b.person?.job_id ? ` <small class="muted">(${esc(g.b.person.job_id)})</small>` : ''}${main && k > 1 ? ` <span class="tp-cnt">+${numAr(k - 1)}</span>` : ''}</td>
+      <td class="tp-nm">${main ? '' : `<span class="tp-br">${last ? '└' : '├'}</span>`}<b${gridPP(p)}>${esc(p.full_name)}</b>${main && g.b.person?.job_id ? ` <small class="muted">(${esc(g.b.person.job_id)})</small>` : ''}${main && k > 1 ? ` <span class="tp-cnt">+${numAr(k - 1)}</span>` : ''}</td>
       <td class="c tp-rel">${esc(main ? 'العضو' : (p.relation || 'مرافق'))}${p.age ? ' · ' + numAr(p.age) : ''}</td>
       ${main ? `<td class="c" rowspan="${k}"><span class="dt">${esc(p.phone || g.b.person?.phone || '—')}</span></td>
       <td class="c" rowspan="${k}">${g.ok ? '<span class="tp-ok">✓ خالص</span>' : `<span class="tp-due">متبقي ${money(g.rest)}</span>`}</td>` : ''}
@@ -1524,7 +1524,7 @@ function benefitsSummaryReportHTML(r = S.benRep) {
   if (!r) return '';
   const yrLbl = r.year ? `سنة ${r.year}` : 'شامل كافة السنوات';
   const catRows = (r.byCategory || []).map((c, i) => `<tr><td class="c">${numAr(i + 1)}</td><td><b>${esc(c.category)}</b></td><td class="c">${esc(c.kind || '—')}</td><td class="c">${numAr(c.people)}</td><td class="n"><b>${money(c.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة</td></tr>';
-  const brdRows = (r.board || []).map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b>${esc(b.full_name)}</b></td><td>${b.role ? esc(b.role) : '<span class="muted">عضو مجلس إدارة سابق</span>'}</td><td>${Object.entries(b.byKind || {}).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ')}</td><td class="n"><b>${money(b.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة لأعضاء المجلس</td></tr>';
+  const brdRows = (r.board || []).map((b, i) => `<tr><td class="c">${numAr(i + 1)}</td><td class="nm"><b${gridPP(b)}>${esc(b.full_name)}</b></td><td>${b.role ? esc(b.role) : '<span class="muted">عضو مجلس إدارة سابق</span>'}</td><td>${Object.entries(b.byKind || {}).map(([k, v]) => `${esc(k)}: ${money(v)}`).join(' · ')}</td><td class="n"><b>${money(b.total)}</b></td></tr>`).join('') || '<tr><td colspan="5" class="c">لا توجد مزايا مسجّلة لأعضاء المجلس</td></tr>';
   return erpDoc({
     kind: 'تقرير عدالة توزيع المزايا', code: 'BEN-REP',
     refLbl: 'النطاق الزمني', refNo: r.year || 'ALL',

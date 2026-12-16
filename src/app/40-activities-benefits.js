@@ -492,7 +492,13 @@ function grid(id, cols, rows, o = {}) {
     <tbody data-gb="${id}">${gridRows(id)}</tbody>${o.foot ? `<tfoot>${o.foot}</tfoot>` : ''}</table></div>${pagerHTML(id, gridView(id).length, st.page)}</div>`;
 }
 // خلية الاسم تفتح نافذة ملف العضو: بالمعرّف إن وُجد وإلا بالرقم الوظيفي
-const gridPP = r => r && r.person_id ? ` data-pp="${esc(r.person_id)}"` : r && r.job_id ? ` data-ppj="${esc(r.job_id)}"` : '';
+function gridPP(r) {
+  if (!r || !ppCan()) return '';
+  const id = r.person_id || r.personId || r.person?.id;
+  const job = r.job_id || r.jobId || r.person?.job_id;
+  const attr = id ? `data-pp="${esc(id)}"` : job ? `data-ppj="${esc(job)}"` : '';
+  return attr ? ' ' + attr : '';
+}
 const isNameCol = c => /^(الاسم|اسم |المستفيد|صاحب العهدة|العضو$)/.test(c.t || '');
 const cellRaw = (c, r) => c.raw ? c.raw(r) : plain(c.v(r));
 function gridView(id) {

@@ -54,7 +54,7 @@ function dvbStats(rows) {
     ck: (() => { const m = {}; by('ملغى').forEach(r => { const k = DVB_CK[r.cancel_kind] || 'أخرى'; m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); })() };
 }
 function dvbResultsHTML(rows) {
-  const cards = rows.map(r => `<div class="dvrc ${r.status === 'ملغى' ? 'dvx' : ''}"><div class="dvrc-h">${r.priority ? '<span class="dvpr">⭐</span>' : ''}<b>${esc(r.person.full_name)}</b><span class="sp"></span>${dvbPill(r.status, r.wait_pos)}</div>
+  const cards = rows.map(r => `<div class="dvrc ${r.status === 'ملغى' ? 'dvx' : ''}"><div class="dvrc-h">${r.priority ? '<span class="dvpr">⭐</span>' : ''}<b${gridPP(r.person)}>${esc(r.person.full_name)}</b><span class="sp"></span>${dvbPill(r.status, r.wait_pos)}</div>
       <div class="dvrc-g"><span><small>الوظيفي</small><b class="mono">${esc(r.person.job_id || '—')}</b></span><span><small>الجهاز</small><b>${esc(r.item.product)}</b></span>
         <span><small>السعر</small><b>${dvbN(r.item.total_price)}</b></span><span><small>الخطة</small><b>${r.item.plan ? dvbPlanShort(r.item.plan) : '—'}</b></span></div>
       <div class="dvrc-f"><span>🏢 ${esc(r.person.workplace || '—')}</span><span>🕒 ${dvbTs(r.requested_at)}</span></div></div>`).join('');
@@ -80,7 +80,7 @@ function dvbDocHTML(kind) {
   const scope = offer ? `${esc(offer.title)}${offer.code ? ' (' + esc(offer.code) + ')' : ''} — ${esc(offer.status)}` : 'كل العروض';
   const today = todayEg(), sigs = s => [['مسئول حجز الأجهزة', dvbMe()], ['رئيس اللجنة النقابية', s.chair]];
   const th = a => `<thead><tr>${a.map(x => `<th${x[1] ? ` class="c" style="width:${x[1]}"` : ''}>${x[0]}</th>`).join('')}</tr></thead>`;
-  const per = (r, i) => `<td class="c">${numAr(i + 1)}</td><td class="c"><b dir="ltr">${esc(r.person.job_id || '—')}</b></td><td class="nm"><b>${esc(r.person.full_name)}</b>${r.priority ? ' <small style="color:#b45309">⭐</small>' : ''}</td><td>${esc(r.person.workplace || '')}</td>`;
+  const per = (r, i) => `<td class="c">${numAr(i + 1)}</td><td class="c"><b dir="ltr">${esc(r.person.job_id || '—')}</b></td><td class="nm"><b${gridPP(r.person)}>${esc(r.person.full_name)}</b>${r.priority ? ' <small style="color:#b45309">⭐</small>' : ''}</td><td>${esc(r.person.workplace || '')}</td>`;
   const kpi = (l, v, c = '') => `<div class="ed-kpi ${c}"><small>${l}</small><b>${v}</b></div>`;
   const dist = (t, g, tot) => `<table class="ed-tbl">${th([[t], ['العدد', '70px'], ['النسبة', '70px']])}<tbody>${g.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="c"><b>${numAr(v)}</b></td><td class="c">${numAr(dvbPct(v, tot))}٪</td></tr>`).join('') || '<tr><td colspan="3" class="c">—</td></tr>'}</tbody></table>`;
   const sortRank = a => a.slice().sort((x, y) => String(x.item.product).localeCompare(String(y.item.product), 'ar') || new Date(x.requested_at) - new Date(y.requested_at));

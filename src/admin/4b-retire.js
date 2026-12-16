@@ -17,7 +17,7 @@ function retireAdminView() {
           <small>المعاش: <b>${retD(x.ret_date)}</b>${+x.days > 0 ? ' (بعد ' + retLeft(x.days) + ')' : ''}${x.farewell_date ? ` · التكريم: <b>${retD(x.farewell_date)}</b>${x.place ? ' ' + esc(x.place) : ''}` : ''} · المستندات ${numAr((x.docs_done || []).length)}/${numAr((cfg.docs || []).length)}</small>
           ${x.notes ? `<small class="muted">📝 ${esc(x.notes)}</small>` : ''}</div>
         <div class="ret-acts"><span class="pill ${RET_ST[x.status] || ''}">${esc(x.status)}</span><button class="btn sm sec" data-retedit="${x.personId}">تحديث</button></div></div>`).join('') || '<div class="empty">لا يوجد</div>'}</div>
-    ${(r.upcoming || []).length ? `<div class="card"><h3>⏳ بعدهم (خلال الـ 6 شهور اللي بعد كده)</h3><div class="fair-list">${r.upcoming.map(x => `<div class="fair-it"><div class="fair-b"><b>${esc(x.full_name)}</b><small><span dir="ltr">${esc(x.job_id || '')}</span>${x.workplace ? ' · ' + esc(x.workplace) : ''} · المعاش ${retD(x.ret_date)}</small></div></div>`).join('')}</div></div>` : ''}`;
+    ${(r.upcoming || []).length ? `<div class="card"><h3>⏳ بعدهم (خلال الـ 6 شهور اللي بعد كده)</h3><div class="fair-list">${r.upcoming.map(x => `<div class="fair-it"><div class="fair-b"><b${gridPP(x)}>${esc(x.full_name)}</b><small><span dir="ltr">${esc(x.job_id || '')}</span>${x.workplace ? ' · ' + esc(x.workplace) : ''} · المعاش ${retD(x.ret_date)}</small></div></div>`).join('')}</div></div>` : ''}`;
 }
 function retireHTML() {
   const r = S.retA || {}, L = (r.items || []).filter(x => x.status !== 'لا يلزم');

@@ -1041,7 +1041,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         resBox.innerHTML = `<div style="border:1px solid var(--line);border-radius:10px;overflow:hidden">${lastResults.map((p, i) => {
           const added = selIds.has(p.id), booked = existingPids.has(p.id);
           return `<div data-pick="${i}" style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;background:${added ? 'rgba(22,163,74,.08)' : 'transparent'}">
-            <div style="flex:1"><b>${esc(p.full_name)}</b> <small class="muted" dir="ltr">${esc(p.job_id || '')}</small>${p.workplace ? ` <small class="muted">· ${esc(p.workplace)}</small>` : ''}</div>
+            <div style="flex:1"><b${gridPP(p)}>${esc(p.full_name)}</b> <small class="muted" dir="ltr">${esc(p.job_id || '')}</small>${p.workplace ? ` <small class="muted">· ${esc(p.workplace)}</small>` : ''}</div>
             ${added ? '<span class="pill ok">✓ مضاف</span>' : booked ? '<span class="pill warn">مسجّل سابقاً (+ تحديث)</span>' : '<span class="btn sm sec">+ إضافة</span>'}
           </div>`;
         }).join('')}</div>`;
@@ -1165,7 +1165,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
         <div class="rolebox" style="max-height:260px;overflow-y:auto;margin-top:6px">
           ${allOpts.length ? allOpts.map(bm => `<label style="display:flex;align-items:center;gap:8px;padding:6px 4px">
             <input type="checkbox" name="sup_pid" value="${bm.person_id}" ${curIds.has(bm.person_id) ? 'checked' : ''}>
-            <span style="flex:1"><b>${esc(bm.full_name)}</b> <small class="muted">(${esc(bm.role || 'عضو مجلس إدارة')}${bm.job_id ? ' · ' + esc(bm.job_id) : ''})</small></span>
+            <span style="flex:1"><b${gridPP(bm)}>${esc(bm.full_name)}</b> <small class="muted">(${esc(bm.role || 'عضو مجلس إدارة')}${bm.job_id ? ' · ' + esc(bm.job_id) : ''})</small></span>
           </label>`).join('') : '<div class="muted">لا توجد بيانات لمجلس الإدارة حالياً.</div>'}
         </div>
       </div>
@@ -1274,7 +1274,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     openModal(`<h3>🧾 تحصيل مجمّع — إيصال قبض واحد</h3>
       <p class="muted">اختر الحجوزات وعدّل المبلغ عند الحاجة؛ يصدر إيصال قبض مرقّم واحد بأسماء الأعضاء وقيد واحد بالصندوق.</p>
       <div class="pb-list" style="max-height:55vh;overflow:auto">${due.map(b => `<label class="row" style="gap:8px;align-items:center;margin:4px 0">
-        <input type="checkbox" data-pb="${b.id}"><span style="flex:1"><b>${esc(b.person.full_name)}</b> <small class="muted">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</small></span>
+        <input type="checkbox" data-pb="${b.id}"><span style="flex:1"><b${gridPP(b.person)}>${esc(b.person.full_name)}</b> <small class="muted">${esc(b.person.job_id || '')} · ${esc(b.booking_no)}</small></span>
         <input type="number" step="0.01" min="0" style="width:100px" data-pba="${b.id}" value="${(+b.total - +b.paid).toFixed(2)}"></label>`).join('')}</div>
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm sec" type="button" data-pball>تحديد الكل</button><b style="flex:1;text-align:center" id="pbTot">0</b>
       <button class="btn gold" type="button" data-pbgo>تحصيل وإصدار الإيصال</button></div>`, m => {
@@ -1464,7 +1464,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
           const items = (r.success && r.items) || [];
           if (!items.length) { lst.innerHTML = '<div class="mlookup-item"><small>لا يوجد عضو مطابق</small></div>'; lst.hidden = false; return; }
           lst.innerHTML = items.map((x, idx) => `<div class="mlookup-item" data-midx="${idx}">
-            <b>${esc(x.full_name)}</b> <span class="pill ${x.eligible ? 'ok' : 'warn'}" style="float:left">${x.eligible ? 'مستحق' : esc(x.union_org || 'غير مستحق')}</span>
+            <b${gridPP(x)}>${esc(x.full_name)}</b> <span class="pill ${x.eligible ? 'ok' : 'warn'}" style="float:left">${x.eligible ? 'مستحق' : esc(x.union_org || 'غير مستحق')}</span>
             <small>رقم وظيفي: ${esc(x.job_id || '—')} · ${esc(x.workplace || '—')} · أسرة مسجّلة: ${numAr((x.family || []).length)}</small>
           </div>`).join('');
           lst.hidden = false;
@@ -2016,7 +2016,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
           const items = (r.success && r.items) || [];
           if (!items.length) { lst.innerHTML = '<div class="mlookup-item"><small>لا يوجد عضو مطابق</small></div>'; lst.hidden = false; return; }
           lst.innerHTML = items.map((x, idx) => `<div class="mlookup-item" data-pidx="${idx}">
-            <b>${esc(x.full_name)}</b><small>رقم وظيفي: ${esc(x.job_id || '—')} · ${esc(x.workplace || '—')}</small></div>`).join('');
+            <b${gridPP(x)}>${esc(x.full_name)}</b><small>رقم وظيفي: ${esc(x.job_id || '—')} · ${esc(x.workplace || '—')}</small></div>`).join('');
           lst.hidden = false;
           lst.querySelectorAll('[data-pidx]').forEach(el => el.onclick = () => {
             const mem = items[+el.dataset.pidx];

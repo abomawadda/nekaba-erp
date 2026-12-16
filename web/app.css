@@ -3974,3 +3974,130 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .bd-service .oc-next{margin:12px auto;max-width:410px}
 .bd-service .oc-facts{margin:8px auto}
 .bd-service .bd-portrait{box-shadow:0 0 0 4px #175356,0 0 0 5px #f1d18d99}
+
+/* بوابة نقابتي */
+.nk-gate{--p:#532787;--l:#f3eefc;--s:#68647b;color:var(--ink);font:14px/1.65 Cairo,system-ui,sans-serif}
+#app>.nk-gate{height:100vh;height:100dvh;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom));background:var(--bg)}
+[data-theme=dark] .nk-gate{--p:#d2affe;--l:#392650;--s:#c6bfd3}
+.nk-gate button,.nk-gate input,.nk-gate select{font:inherit;color:inherit}
+.nk-gate button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;padding:0;font-weight:bold;color:var(--p);min-height:44px}
+.nk-gate button:hover{filter:brightness(.91)}
+.nk-gate svg{width:20px;height:20px;flex:none}
+.nk-gate h1,.nk-gate h2,.nk-gate h3,.nk-gate b,.nk-gate .primary{font-family:Alexandria,Tahoma,sans-serif;font-weight:700;margin:0}
+.nk-gate h2{font-size:18px}
+.nk-gate h3{font-size:15px}
+.nk-gate p{margin:0}
+.nk-gate small,.nk-gate .sub{font-size:12px;color:var(--s)}
+.nk-gate header{background:var(--card)}
+.nk-gate nav,.nk-gate main,.nk-gate .wrap{max-width:1100px;margin:auto;padding:0 16px}
+.nk-gate nav,.nk-gate .row,.nk-gate .between,.nk-gate .logo,.nk-gate .line{display:flex;align-items:center;gap:10px}
+.nk-gate nav{height:70px;gap:13px}
+.nk-gate .logo{margin-left:auto;color:var(--ink);font:22px Alexandria}
+.nk-gate .logo img{width:45px}
+.nk-gate .admin{border:1px solid #e4daef;padding:0 12px;border-radius:14px;font-size:13px}
+.nk-gate .between{justify-content:space-between}
+.nk-gate .links{display:flex;gap:25px;margin-left:auto}
+.nk-gate .menu{display:none}
+.nk-gate .hero{background:linear-gradient(118deg,#7747ac,#4a207b 64%,#341558);color:white;position:relative;overflow:hidden}
+.nk-gate .art{position:absolute;left:0;bottom:0;height:100%;width:auto}
+.nk-gate .wrap{position:relative;padding:30px 22px 63px}
+.nk-gate .wrap h1{font-size:29px}
+.nk-gate .wrap p{font-size:15px;color:#f6eaff;margin-top:5px}
+.nk-gate .gold{color:#ffce71}
+.nk-gate main{position:relative;margin-top:-37px;padding-bottom:42px;display:grid;grid-template-columns:405px 1fr;gap:24px}
+.nk-gate article,.nk-gate .tile,.nk-gate .other{background:var(--card);border-radius:22px;border:1px solid #ece8f4;box-shadow:0 7px 23px #38134d09;padding:19px}
+.nk-gate .mark{width:43px;height:43px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--l);color:var(--p)}
+.nk-gate .mark svg{width:23px;height:23px}
+.nk-gate .row>div{min-width:0}
+.nk-gate .intro{margin-bottom:13px}
+.nk-gate .intro p{color:var(--s);font-size:12px}
+.nk-gate label{display:block;font-weight:bold;font-size:13px;margin:10px 0 4px}
+.nk-gate input.input,.nk-gate select{color:var(--ink);background:var(--bg);width:100%;border:1px solid #dedbea;border-radius:12px;padding:0 40px;height:45px;outline-color:#7440ba;text-align:right;font-size:16px}
+.nk-gate input[inputmode=numeric]{direction:ltr}
+.nk-gate input::placeholder{font-size:13px;color:#89859b}
+.nk-gate input[type=checkbox]{accent-color:var(--p);width:17px;height:17px;margin:0}
+.nk-gate .check{margin:0;min-height:43px;font-weight:400;font-size:12px;display:flex;align-items:center;gap:7px}
+.nk-gate .primary{background:linear-gradient(115deg,#6432a3,#482076);color:white;border-radius:13px;width:100%;height:48px;gap:12px;font-size:15px}
+.nk-gate .primary svg{color:#ffd27b}
+.nk-gate .help{width:100%;font-size:13px;margin-top:4px}
+.nk-gate form article{padding-bottom:8px}
+.nk-gate .other{margin-top:12px;border-radius:16px;width:100%;justify-content:flex-start;padding:11px 15px;text-align:right;gap:12px}
+.nk-gate .other small,.nk-gate .other b,.nk-gate .line small{display:block}
+.nk-gate .other b{font-size:13px}
+.nk-gate .other>svg,.nk-gate .line>svg{margin-right:auto}
+.nk-gate .teal{color:#00746d;background:#e2f6f2}
+.nk-gate .amber{background:#fff0d6;color:#a55b04}
+.nk-gate .blue{background:#e7f2ff;color:#225da0}
+.nk-gate .public{margin-top:55px}
+.nk-gate .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:13px 0 20px}
+.nk-gate .tile{flex-direction:column;align-items:start;gap:5px;color:var(--ink);border-radius:17px;padding:16px;text-align:right}
+.nk-gate .tile b{margin-top:5px}
+.nk-gate .tile small{font-weight:400}
+.nk-gate .line{width:100%;text-align:right;color:var(--ink);justify-content:flex-start;padding:11px 0;font-size:14px}
+.nk-gate .line+.line{border-top:1px solid #eeeaf5}
+.nk-gate .line small{font-weight:400}
+.nk-gate .line>svg,.nk-gate .other>svg{width:17px;color:#897e9b}
+.nk-gate .slim{padding:5px 16px;border-radius:17px}
+.nk-gate .error{color:#ac2840;font-size:12px;margin-top:4px}
+.nk-gate .error:empty{display:none}
+.nk-gate [aria-invalid=true]{border-color:#c74957!important}
+
+@media(max-width:840px){.nk-gate .links{display:none}
+.nk-gate .menu{display:flex;width:32px}
+.nk-gate nav{height:63px}
+.nk-gate .logo img{width:40px}
+.nk-gate .logo{font-size:20px;gap:7px}
+.nk-gate .wrap{padding:18px 18px 51px}
+.nk-gate .wrap h1{font-size:21px}
+.nk-gate .wrap p{font-size:12px;width:58%;line-height:1.75}
+.nk-gate .art{left:-37px;height:93%}
+.nk-gate main{display:block;max-width:550px;margin-top:-31px}
+.nk-gate .public{margin-top:24px}
+.nk-gate .tile{padding:13px}
+.nk-gate .tile small{font-size:11px}
+.nk-gate .tiles{gap:9px}
+.nk-gate .admin{font-size:12px}
+.nk-gate .admin svg{width:17px}
+.nk-gate article{padding:16px}
+.nk-gate .intro{margin-bottom:7px}
+}
+@media(max-width:365px){.nk-gate nav,.nk-gate main{padding-inline:10px}
+.nk-gate .wrap h1{font-size:17px}
+.nk-gate .art{left:-48px}
+.nk-gate .wrap{padding-right:13px}
+.nk-gate .intro p,.nk-gate .other small{font-size:11px}
+.nk-gate .intro h2{font-size:16px}
+.nk-gate .other{gap:8px;padding-inline:10px}
+.nk-gate .tile b{font-size:12px}
+}
+
+.nk-gate .hero{border-radius:0;margin:0;padding:0;display:block}
+.nk-gate .hero h1,.nk-gate .primary{color:white}
+.nk-gate .lg-fi{width:100%;display:block}
+.nk-gate .f{display:block;margin:10px 0 4px}
+.nk-gate .f>span{color:var(--ink);display:block;font-size:13px;margin-bottom:4px}
+.nk-gate .f[hidden]{display:none}
+.nk-gate .lf-rem{display:flex;align-items:center;gap:8px;min-height:42px;margin:0;font-weight:400;font-size:12px}
+.nk-gate .pw-eye{width:44px;color:var(--s)}
+.nk-gate .modes{display:flex;background:var(--bg);border-radius:13px;margin-top:12px;padding:4px}
+.nk-gate .modes button{flex:1;font-size:12px}
+.nk-gate .modes button[aria-pressed=true]{background:var(--card);border-radius:11px;box-shadow:var(--sh)}
+.nk-gate .return{margin-right:auto;min-width:44px}
+.nk-gate .note{padding:12px;background:var(--l);border-radius:14px;margin-bottom:10px}
+.nk-gate #rf .primary{margin-top:16px}
+.nk-gate .row{flex-wrap:nowrap}
+.nk-gate .intro h2{margin:0;color:var(--ink)}
+.nk-gate .lf-help{margin:0}
+.nk-gate .lg-sig{text-align:center}
+.nk-gate main>*{min-width:0}
+.nk-gate #rememberNote{margin-bottom:8px}
+.nk-gate .admin,.nk-gate .tile,.nk-gate .slim,.nk-gate article,.nk-gate .other,.nk-gate input.input,.nk-gate select{border-color:var(--line)}
+.pp-grid>div.pp-contact{grid-column:1/-1;min-width:0;grid-template-columns:auto minmax(0,1fr)}
+.pp-contact b{overflow-wrap:anywhere;user-select:text}
+.pp-grid .pp-contact b{white-space:normal;overflow-wrap:anywhere}
+.pp-act .pp-full{flex-basis:100%}
+.nk-gate .lf-help{padding:0;border:0}
+.nk-gate .intro h2{font-size:18px}
+.nk-gate .stack{margin-top:12px}
+b[data-pp],b[data-ppj]{cursor:pointer}
+b[data-pp]:hover,b[data-ppj]:hover{text-decoration:underline}
