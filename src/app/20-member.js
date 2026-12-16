@@ -72,7 +72,7 @@ async function promoCardPNG() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
 }
-// ── الرئيسية v3: هيدر + «مستنيك» (كل ما ينتظر إجراءك في مكان واحد) + أدواتك + الخدمات + تبويبات (الأخبار/الشكاوى/المحفظة) + طلباتي الجارية + المناسبات ──
+// ── الرئيسية v3: هيدر + «خلي بالك» (كل ما ينتظر إجراءك في مكان واحد) + أدواتك + الخدمات + تبويبات (الأخبار/الشكاوى/المحفظة) + طلباتي الجارية + المناسبات ──
 // الخدمات بلا تكرار مع الشريط السفلي («طلباتي» هناك وفي متابعة الطلبات)
 const HOME_QUICK = [['🏛️', 'المجلس', '#/council', 'تعرّف على مجلس الإدارة وراسله'], ['🎁', 'الرعاية الاجتماعية', '#/grants', 'زواج · مولود · تفوق · علاج'], ['🩺', 'الرعاية الطبية', '#/medical', 'الدليل وبطاقتك الطبية'], ['🚌', 'الرحلات', '#/trips', 'احجز لك ولأسرتك'],
   ['🏖️', 'المصايف', '#/summer', 'قدّم وتابع الفوج'], ['📱', 'حجز الأجهزة', '#/devices', 'موبايلات وأجهزة بالتقسيط'], ['📚', 'حجز الكتب', '', 'كتب الأولاد بالتقسيط', 'books'], ['📈', 'الترقيات', '#/mypromo', 'درجتك وحركة الترقيات']];
@@ -87,12 +87,12 @@ function hmMineSheet() {
     <div class="hm-ml">${row('#/profile/personal', '👤', 'البيانات الشخصية')}${row('#/profile/contact', '📞', 'التواصل والعنوان')}${row('#/profile/job', '💼', 'بيانات العمل')}${row('#/profile/edu', '🎓', 'المؤهلات والخبرات')}${row('#/profile/hq', '🏅', 'المؤهلات الأعلى')}${row('#/profile/health', '🩺', 'الصحة والطوارئ')}</div>
     <div class="hm-ml">${row('#/family', '👨‍👩‍👧', 'أسرتي', `${hmN(((S.me.profile || {}).family || []).length)} من أفراد الأسرة`)}</div>`, null, 'hm-sheet');
 }
-// عنصر «مستنيك»: رابط، أو زر إجراء (تفعيل الإشعارات / التثبيت)
+// عنصر «خلي بالك»: رابط، أو زر إجراء (تفعيل الإشعارات / التثبيت)
 const hmWItem = w => { const in_ = `<i>${w[1]}</i><span><b>${esc(w[2])}</b>${w[3] ? `<small>${esc(w[3])}</small>` : ''}</span><em>‹</em>`;
   return w[5] ? `<button type="button" class="hm-w ${w[0]}" data-act="${w[5]}">${in_}</button>` : `<a class="hm-w ${w[0]}" href="${esc(w[4])}">${in_}</a>`; };
 const hmGreet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : h < 17 ? 'نهارك سعيد' : 'مساء الخير'; };
 function hmWaiting(pr, open) {
-  const L = [], c = pr.completeness || {}, of = S.homeDvb || [], bv = S.homeBv, rt = S.homeRet, pm = S.promo || {};
+  const L = [], c = pr.pcomp || pr.completeness || {}, of = S.homeDvb || [], bv = S.homeBv, rt = S.homeRet, pm = S.promo || {};
   if (bv && +bv.pending > 0) L.push(['r', '🗳️', `تصويت المجلس: ${hmN(bv.pending)} بند مستني صوتك`, 'صوّت قبل ما التصويت يقفل', '#/boardvote']);
   of.forEach(f => (f.mine || []).forEach(m => { if (m.status === 'جاهز للاستلام') L.push(['b', '📦', 'جهازك جاهز للاستلام', dvbName(m.item), '#/mytrips']); }));
   const unread = +(S.ntf || {}).unread || 0; if (unread) L.push(['v', '🔔', `${hmN(unread)} ${unread === 1 ? 'إشعار جديد' : 'إشعارات جديدة'}`, 'اضغط للعرض', '#/notifications']);
@@ -101,8 +101,9 @@ function hmWaiting(pr, open) {
   open.slice(0, 1).forEach(x => L.push(['v', x.icon || '📄', x.module || x.title || 'طلبك', `المرحلة: ${x.status || (x.stages || [])[+x.idx] || ''}`, x.mylink || '#/myrequests']));
   if (rt && rt.window && rt.state !== 'معاش' && +rt.days > 0) L.push(['y', '🎖️', `خدمات المعاش — فاضل ${retLeft(rt.days)}`, `معاشك يوم ${retD(rt.ret_date)} · جهّز مستنداتك`, '#/myretire']);
   if (!pm.won && pm.me) L.push(['g', '📈', `مستوفٍ لدرجة «${pm.me.next}»`, 'في انتظار صدور قرار حركة الترقيات', '#/mypromo']);
-  if (c.percent < 100) L.push(['r', '🪪', `أكمل ملفك (${hmN(c.percent)}%)`, (c.missing || []).slice(0, 2).join('، '), '#/profile']);
-  // تفعيل الإشعارات والتثبيت على الهاتف: يظهران في «مستنيك» حتى يتمّا على هذا الجهاز
+  const pct = c.pct ?? c.percent;
+  if (pct != null && pct < 100) L.push(['r', '🪪', `أكمل ملفك (${hmN(pct)}%)`, (c.missing || []).slice(0, 2).map(m => m.label || m).join('، '), '#/profile']);
+  // تفعيل الإشعارات والتثبيت على الهاتف: يظهران في «خلي بالك» حتى يتمّا على هذا الجهاز
   const ps = S.pushSt;
   if (ps === 'off') L.push(['b', '🔔', 'فعّل الإشعارات على هاتفك', 'تذكير الرحلة وجاهزية الجهاز وردّ المنحة حتى والتطبيق مقفول', '', 'pushOn']);
   else if (ps === 'denied') L.push(['r', '🔕', 'الإشعارات مقفولة من المتصفح', 'اضغط لمعرفة طريقة تفعيلها', '', 'pushHelp']);
@@ -153,9 +154,9 @@ function homeView() {
         <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span>${p.workplace ? `<span>📍 ${esc(p.workplace)}</span>` : ''}</div>
         <a class="hm-ben" href="#/wallet"><i>🎁</i><span>استفدت من النقابة</span><b>${S.mySum ? `${Number(+ms.ben || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })} <small>جنيه</small>` : '…'}</b><em>‹</em></a></div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
-    <div class="m-sec"><div class="m-sec-hd"><h3>مستنيك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
-      ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
-        : '<div class="hm-ok"><i>✓</i><span><b>مفيش حاجة مستنياك</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>خلي بالك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>
+      ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 4 ? `<button type="button" class="hm-more" data-act="hmAll" aria-expanded="${!!S.hmAll}">${S.hmAll ? 'عرض أقل' : `عرض الكل (${hmN(W.length)})`}</button>` : ''}`
+        : '<div class="hm-ok"><i>✓</i><span><b>لا توجد تنبيهات حالياً</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
     ${hmTools()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات</h3><a href="#/services">الكل ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
     ${hmTabs(ms)}

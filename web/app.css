@@ -3865,3 +3865,46 @@ button.hm-w{width:100%;font:inherit;text-align:start;cursor:pointer;color:inheri
 /* المناسبات: مكان العمل في سطر مستقل كاملاً */
 .oc-mi small.oc-wp,.oc-tsec .oc-mate small.oc-wp{white-space:normal;overflow:visible;color:#6b5a86}
 .oc-tsec .oc-mate .oc-mi small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+/* Member screens */
+html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-y;overflow-x:clip}
+.member-app :is(.main,.wrap,.m-sec,.hm-wait,.hm-w,.hm-quick a){min-width:0;max-width:100%}
+.member-app .hm-wait{grid-auto-columns:minmax(0,1fr)}
+.hm-w small{white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+.member-board .mb-tabs{grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}
+.member-board .mb-tabs a{padding:6px 2px;min-height:40px;justify-content:center;border-radius:12px;font-size:12px;font-weight:700}
+:is(.monthly-report,.member-board) .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;overflow-wrap:anywhere}
+.monthly-report .kv b:last-child{white-space:nowrap}
+.member-board .kv{grid-template-columns:32% minmax(0,1fr)}
+.member-board .kv>:last-child{text-align:end}
+@media(max-width:700px){
+  .member-board .mb-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  :is(.monthly-report,.member-board) .card{padding:14px;border-radius:16px;margin-bottom:12px;font-size:13px;line-height:1.65}
+  :is(.monthly-report,.member-board) h2,.member-app .m-sec-hd h3{font-size:15px;margin-bottom:8px}
+  :is(.monthly-report,.member-board) .kv{padding:10px 0;font-size:13px;line-height:1.65}
+  .monthly-report .kv>:last-child{max-width:40vw;text-align:end}
+  .monthly-report .br-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .monthly-report .br-kpi{padding:10px;overflow-wrap:anywhere}
+  .monthly-report .br-kpi b,.member-board .mb-att b,.member-board .mb-kpis b{font-size:16px}
+  .member-board .mb-att{gap:5px}
+  .member-board .mb-att span{font-size:11px}
+  .member-app .top .t b{font-size:13px;white-space:normal;line-height:1.4}
+  .member-app .top .t .nm{font-size:11px}
+  .member-app .hm-quick{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hm-quick a,.hm-w b{font-size:12px}
+}
+@media(max-width:360px){
+  .member-board .mb-tabs a i{display:none}
+}
+.member-board .mb-tabs{display:grid}
+.hm-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));overflow:visible}
+.hm-tools a{min-width:0;max-width:none;gap:6px;padding:10px 8px}
+.hm-tools small,.hm-tools b{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){
+  .hm-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hm-tools b{font-size:12px}
+  .hm-tools i{width:32px;height:32px;font-size:16px}
+  .hm-tools small{font-size:11px}
+  .hm-tools a:only-child{grid-column:1/-1}
+  .hm-hd .hm-tags span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:355px){.hm-tools a{flex-direction:column;text-align:center}}

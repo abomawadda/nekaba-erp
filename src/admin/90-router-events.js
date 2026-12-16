@@ -2694,9 +2694,9 @@ ADM.routes['fair/'] = async (h, app) => {
 ADM.routes['boardreport'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = 'تقرير المجلس الشهري'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    const mo = /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
+    const mo = brCurrentOnly() ? brMonthNow() : /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
     if (!await brLoad(mo)) { location.hash = isStaff() ? '#/dash' : '#/home'; return; }
-    body = boardRepView();
+    body = `<section class="monthly-report">${boardRepView()}</section>`;
   return { title, body };
 };
 // h.startsWith('#/actadmin/')

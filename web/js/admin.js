@@ -3687,13 +3687,14 @@ const brPrevMonth = m => { const [y, mo] = m.split('-').map(Number), d = new Dat
 const brLbl = m => String(m || '').replace('-', '/');
 const brDelta = (cur, prev, inv) => { cur = +cur || 0; prev = +prev || 0; if (!prev) return ''; const d = Math.round((cur - prev) * 100 / Math.abs(prev)); return d ? `<small class="${(d > 0) !== !!inv ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${numAr(Math.abs(d))}٪ عن الشهر السابق</small>` : '<small>بدون تغيير</small>'; };
 const canBoardRep = () => (isStaff() && (can('reports.view') || can('finance.view') || can('governance.view'))) || !!(S.me && S.me.profile && S.me.profile.boardRoleToday);
+const brCurrentOnly = () => isBoardToday() && (!isStaff() || !can('users.manage'));
 function boardRepView() {
   const r = S.brep || {}, f = r.finance || {}, b = r.benefits || {}, a = r.activities || {}, dv = r.devices || {}, g = r.grants || {}, mb = r.members || {}, cp = r.caps || {}, du = r.dues || {};
   const late = r.late || [], lateN = late.reduce((s, x) => s + (+x.n || 0), 0);
   const kpi = (l, v, sub, c = '') => `<div class="br-kpi ${c}"><small>${l}</small><b>${v}</b>${sub || ''}</div>`;
   return `<div class="card br-hd"><div><small>تقرير المجلس الشهري</small><h2>شهر ${brLbl(r.month)}</h2>
       <span class="muted">${S.brepLive ? '● الشهر الجاري — أرقام حية حتى الآن' : 'لقطة محفوظة ' + (r.generatedAt ? ymd(new Date(r.generatedAt)) : '')}</span></div>
-    <div class="br-tools"><input class="input" type="month" id="brM" value="${esc(r.month || '')}" max="${brMonthNow()}">
+    <div class="br-tools">${brCurrentOnly() ? '' : `<input class="input" type="month" id="brM" value="${esc(r.month || '')}" max="${brMonthNow()}">`}
       <button class="btn" data-act="brPrint">🖨️ PDF</button>${S.brepLive ? '' : '<button class="btn sec" data-act="brRefresh" title="إعادة الحساب من القيود الحالية">↻ تحديث</button>'}</div></div>
   <div class="br-grid">
     ${kpi('الإيرادات', money(f.revenue), brDelta(f.revenue, f.prevRevenue), 'ok')}
@@ -3754,7 +3755,8 @@ function boardRepHTML() {
     title: 'تقرير المجلس الشهري — ' + brLbl(r.month), sub: S.brepLive ? 'الشهر الجاري (حتى تاريخ الطباعة)' : 'لقطة الشهر المحفوظة', body, style: 'mod' });
 }
 async function brLoad(month, refresh) {
-  const r = await call('REP_BOARD_MONTH', { month, refresh: !!refresh }); if (!r.success) { toast(r.message, true); return false; }
+  if (brCurrentOnly()) { month = brMonthNow(); refresh = false; }
+  const r = await call('REP_BOARD_MONTH', { month, refresh: !!refresh, asMember: brCurrentOnly() }); if (!r.success) { toast(r.message, true); return false; }
   S.brep = r.report; S.brepLive = r.live; return true;
 }
 function bindBoardRep() {
@@ -9322,9 +9324,9 @@ ADM.routes['fair/'] = async (h, app) => {
 ADM.routes['boardreport'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = 'تقرير المجلس الشهري'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    const mo = /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
+    const mo = brCurrentOnly() ? brMonthNow() : /^\d{4}-\d{2}$/.test(h.split('/')[2] || '') ? h.split('/')[2] : brPrevMonth(brMonthNow());
     if (!await brLoad(mo)) { location.hash = isStaff() ? '#/dash' : '#/home'; return; }
-    body = boardRepView();
+    body = `<section class="monthly-report">${boardRepView()}</section>`;
   return { title, body };
 };
 // h.startsWith('#/actadmin/')

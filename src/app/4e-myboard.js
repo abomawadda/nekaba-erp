@@ -11,7 +11,7 @@ const mbKv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${v || '<spa
 const mbD = s => s ? dt(String(s).slice(0, 10)) : '—';
 const mbToday = () => todayEg();
 function mbStats(r) {
-  const mine = (r.meetings || []).filter(m => m.mine);
+  const mine = (r.meetings || []).filter(m => m.status === 'منعقد' && m.mine);
   const pr = mine.filter(m => m.mine === 'حاضر').length;
   return { held: mine.length, pr, ex: mine.filter(m => m.mine === 'غائب بعذر').length, ab: mine.filter(m => m.mine === 'غائب').length,
     rate: mine.length ? Math.round(100 * pr / mine.length) : 0 };
@@ -21,7 +21,9 @@ const mbLate = r => (r.meetings || []).filter(m => m.status === 'مجدول' && 
 
 
 function myBoardView(tab) {
-  const r = S.myBoard || {}, seat = r.seat || {}, t = r.term || {}, st = mbStats(r), nx = mbNext(r);
+  const data = S.myBoard || {};
+  const r = can('users.manage') ? data : { ...data, meetings: (data.meetings || []).filter(m => m.status !== 'بانتظار التأكيد') };
+  const seat = r.seat || {}, t = r.term || {}, st = mbStats(r), nx = mbNext(r);
   const mineDec = (r.decisions || []).filter(d => d.mine && !['منفّذ', 'لا يتطلب تنفيذ'].includes(d.exec_status));
   const pending = +((S.homeBv || {}).pending || 0);
   const hero = `<div class="card mb-hero"><div class="mb-hd"><span class="mb-ic">${MB_ROLE_IC[seat.role] || '🏛️'}</span>
@@ -34,7 +36,7 @@ function myBoardView(tab) {
     </div></div>`;
   const tabs = `<nav class="mb-tabs" aria-label="أقسام مجلس الإدارة">${MB_TABS.map(([k, i, l]) => `<a href="#/myboard${k ? '/' + k : ''}" class="${(tab || '') === k ? 'on' : ''}"><i>${i}</i>${l}</a>`).join('')}</nav>`;
   const body = { '': mbSeat, board: mbBoard, meetings: mbMeetings, decisions: mbDecisions, money: mbMoney, elections: mbElections }[tab || ''] || mbSeat;
-  return hero + tabs + body(r, st, nx);
+  return '<section class="member-board">' + hero + tabs + body(r, st, nx) + '</section>';
 }
 
 function mbSeat(r, st, nx) {
@@ -64,7 +66,7 @@ function mbBoard(r) {
 
 function mbMeetings(r, st) {
   const L = r.meetings || [];
-  return `<div class="card"><h2>🗓️ اجتماعات الدورة <span class="pill">${numAr(L.length)}</span></h2>
+  return `<div class="card"><h2>🗓️ الاجتماعات المنعقدة <span class="pill">${numAr(L.filter(m => m.status === 'منعقد').length)}</span></h2>
     <div class="muted" style="margin-bottom:6px">حضرت ${numAr(st.pr)} من ${numAr(st.held)} اجتماعاً منذ عضويتي (${numAr(st.rate)}%).</div>
     ${L.map(m => { const a = MB_ATT[m.mine];
       return `<div class="fair-it mb-mt"><span class="fair-rk">${numAr(m.no)}</span>
@@ -75,7 +77,7 @@ function mbMeetings(r, st) {
 function mbDecisions(r) {
   const L = r.decisions || [], f = S.mbDecF || 'all';
   const rows = L.filter(d => f === 'all' || (f === 'mine' && d.mine) || (f === 'open' && !['منفّذ', 'لا يتطلب تنفيذ'].includes(d.exec_status)));
-  return `<div class="card"><h2>⚖️ قرارات الدورة <span class="pill">${numAr(L.length)}</span></h2>
+  return `<div class="card"><h2>⚖️ قرارات الدورة <span class="pill">${numAr(L.filter(m => m.status === 'منعقد').length)}</span></h2>
     <div class="chips" style="margin-bottom:8px">${[['all', 'الكل'], ['mine', 'المكلّف بها'], ['open', 'لم تُنفّذ بعد']].map(([k, l]) => `<button type="button" class="btn sm ${f === k ? '' : 'sec'}" data-mbdecf="${k}">${l}</button>`).join('')}</div>
     <input class="input" id="mbDecQ" placeholder="🔎 ابحث في نص القرار أو رقمه…" style="margin-bottom:8px">
     <div id="mbDecL">${rows.map(d => `<div class="mb-dec${d.mine ? ' mine' : ''}" data-q="${esc((d.no + ' ' + d.text + ' ' + (d.category || '')).toLowerCase())}">
@@ -109,7 +111,7 @@ function mbElections(r) {
 
 function mbPrintHTML() {
   const r = S.myBoard || {}, p = (S.me.profile || {}).person || {}, st = mbStats(r), A = r.allowances || [];
-  const mt = (r.meetings || []).filter(m => m.mine).slice().reverse();
+  const mt = (r.meetings || []).filter(m => m.status === 'منعقد' && m.mine).slice().reverse();
   return `<h2 style="text-align:center">سجل عضو مجلس الإدارة</h2>
     <p><b>${esc(p.full_name || '')}</b> — ${esc((r.seat || {}).role || '')} · ${esc((r.term || {}).title || '')}</p>
     <p>حضر ${numAr(st.pr)} · بعذر ${numAr(st.ex)} · غائب ${numAr(st.ab)} من ${numAr(st.held)} اجتماعاً (${numAr(st.rate)}%)</p>
@@ -122,7 +124,6 @@ function mbPrintHTML() {
 function bindMyBoard() {
   if (!location.hash.startsWith('#/myboard')) return;
   const app = $('#app');
-  const on = app.querySelector('.mb-tabs a.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   app.querySelectorAll('[data-mbdecf]').forEach(b => b.onclick = () => { S.mbDecF = b.dataset.mbdecf; render(); });
   const q = $('#mbDecQ');
   if (q) q.oninput = () => { const v = q.value.trim().toLowerCase(); app.querySelectorAll('#mbDecL .mb-dec').forEach(x => { x.hidden = !!v && !x.dataset.q.includes(v); }); };

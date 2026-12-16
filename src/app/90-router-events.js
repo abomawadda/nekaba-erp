@@ -243,7 +243,7 @@ async function render() {
   else if (h.startsWith('#/myboard')) {
     title = 'مجلس الإدارة';
     if (!isBoardToday()) { location.hash = '#/home'; return; }
-    const mbWho = S.me.profile.person.id;   // الكاش لصاحبه فقط (خروج ودخول حساب آخر في نفس التبويب)
+    const mbWho = S.me.profile.person.id + ':' + S.kind + ':' + can('users.manage');   // الكاش لصاحبه فقط (خروج ودخول حساب آخر في نفس التبويب)
     if (!S.myBoard || S.myBoardFor !== mbWho || Date.now() - (S.myBoardAt || 0) > 60000) {
       S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
       const [r, bv] = await Promise.all([call('BOARD_ME'), S.homeBv ? Promise.resolve({ success: true, ...S.homeBv }) : call('BVOTE_HOME')]);
