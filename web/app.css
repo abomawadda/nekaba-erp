@@ -3849,3 +3849,19 @@ button.hm-w{width:100%;font:inherit;text-align:start;cursor:pointer;color:inheri
 .md-id-n b{white-space:normal;text-wrap:balance}
 /* الشريط العلوي: الاسم كاملاً على سطرين صغيرين بدل القطع */
 .top .t .nm{white-space:normal;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;font-size:11.5px}
+/* هيدر الرئيسية v3.1: أزرار مدمجة + الحالة تحتها + «استفدت من النقابة» */
+.hm2 .hm-side{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:5px;position:relative;z-index:1}
+.hm2 .hm-btns .hm-card{padding:5px 8px;min-width:52px;border-radius:12px}
+.hm2 .hm-btns .hm-card i{font-size:17px;line-height:1.2}.hm2 .hm-btns .hm-card small{font-size:10.5px}
+.hm-st{display:block;text-align:center;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.14)}
+.hm-st.ok{background:rgba(46,204,113,.2);color:#b8f5cf}
+.hm-ben{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border-radius:14px;text-decoration:none;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(249,178,36,.45)}
+.hm-ben i{font-style:normal;font-size:18px}.hm-ben span{flex:1;font-size:13px;font-weight:700;opacity:.92}
+.hm-ben b{font-family:var(--f-kufi,Cairo);font-size:17px;color:#ffd76a}.hm-ben b small{font-size:11px;font-weight:600;color:#fff;opacity:.85}
+.hm-ben em{font-style:normal;opacity:.7}
+/* الخدمات: خط أصغر قليلاً */
+.hm-quick a{font-size:11px}.hm-quick i{width:38px;height:38px;font-size:19px}
+@media(min-width:700px){.hm-quick a{font-size:13px}.hm-quick i{width:44px;height:44px;font-size:21px}}
+/* المناسبات: مكان العمل في سطر مستقل كاملاً */
+.oc-mi small.oc-wp,.oc-tsec .oc-mate small.oc-wp{white-space:normal;overflow:visible;color:#6b5a86}
+.oc-tsec .oc-mate .oc-mi small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}

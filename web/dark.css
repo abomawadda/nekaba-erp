@@ -1453,6 +1453,7 @@
 :where(:root[data-theme=dark]) .hm-tbody .hm-news a{border-color:#3a2b4c}
 :where(:root[data-theme=dark]) .hm-tlink{color:#b193d3}
 :where(:root[data-theme=dark]) .hm-tk p{color:#c9c3d3}
+:where(:root[data-theme=dark]) .oc-mi small.oc-wp,:where(:root[data-theme=dark]) .oc-tsec .oc-mate small.oc-wp{color:#b8adc8}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
