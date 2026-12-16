@@ -4586,3 +4586,10 @@ span[data-pp],span[data-ppj]{cursor:pointer}
   .hm-quick i{width:34px;height:34px}
   .hm-quick span{min-width:0}
 }
+.hm-union{display:flex;gap:8px;align-items:center;margin-top:7px;font-size:12px;line-height:1.55}
+.hm-union>span{display:flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}
+.hm-union svg{width:15px;height:15px;flex:none}
+.hm-union b{flex:none;font-size:11px;padding:2px 9px;border-radius:20px;background:rgba(255,255,255,.13)}
+.hm-union .eligible{background:#cff7e7;color:#105843}
+.hm-union .ineligible{background:#ffedd1;color:#78410b}
+.hm-invite small{text-wrap:balance}

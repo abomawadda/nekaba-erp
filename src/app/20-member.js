@@ -152,7 +152,7 @@ function hmNews() {
 function hmBenefit(ms) {
   if (ms?.ben === 0) {
     const note = ms.first ? 'لسه ما شاركتش في فعالياتنا؟' : 'فيه دايمًا فرصة جديدة للاستفادة';
-    return `<a class="hm-ben hm-invite" href="#/trips">${uiIcon('cal')}<span>${note}<small>تنوّرنا في الرحلة الجاية 💛</small></span><em>شوف الرحلات ‹</em></a>`;
+    return `<a class="hm-ben hm-invite" href="#/trips">${uiIcon('cal')}<span>${note}<small>تنورنا في الأنشطة القادمة 💛</small></span><em>شوف المتاح ‹</em></a>`;
   }
   const amount = ms?.ben == null ? '' : `<b><bdi>${ms.ben.toLocaleString('ar-EG',{maximumFractionDigits:2})}</bdi> <small>جنيه</small></b>`;
   return `<a class="hm-ben" href="#/wallet">${uiIcon('gift')}<span>شوف استفادتك من النقابة</span>${amount}<em>‹</em></a>`;
@@ -171,6 +171,10 @@ function homeView() {
       <div class="hm-id"><b class="hm-nm${String(p.full_name || '').length > 30 ? ' long' : ''}">${esc(String(p.full_name || '').trim())}</b>
         <div class="hm-tags">${bd ? `<span class="gold">⭐ ${esc(bd.role)}</span>` : ''}<span>رقم <bdi>${esc(p.job_id || '—')}</bdi></span></div>
         ${p.workplace || p.grade ? `<div class="hm-job">${p.workplace ? `<span>${uiIcon('pin')}${esc(p.workplace)}</span>` : ''}${p.grade ? `<span>الدرجة الوظيفية <b>${esc(p.grade)}</b></span>` : ''}</div>` : ''}
+        <div class="hm-union"><span>${uiIcon('hall')}<span>${esc(p.union_org || 'نوع النقابة غير مسجّل')}</span></span>
+          ${typeof pr.eligibleToday === 'boolean'
+            ? `<b class="${pr.eligibleToday ? 'eligible' : 'ineligible'}">${pr.eligibleToday ? 'مستحق للدعم' : 'غير مستحق للدعم'}</b>`
+            : '<b>الاستحقاق غير متاح</b>'}</div>
         ${hmBenefit(S.mySum)}</div></div>
     ${pm.won ? promoCongratsCard(p, pm) : ''}
     <div class="m-sec"><div class="m-sec-hd"><h3>خلي بالك</h3>${W.length ? `<span class="hm-cnt">${hmN(W.length)}</span>` : ''}</div>

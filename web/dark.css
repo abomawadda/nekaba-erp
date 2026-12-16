@@ -1471,6 +1471,8 @@
 :where(:root[data-theme=dark]) .hm-quick :is(.hq-hall,:where(:root[data-theme=dark]) .hq-book){background:#261b35;color:#ba9ede}
 :where(:root[data-theme=dark]) .hn-meta strong{background:#271d38;color:#c5a9df}
 :where(:root[data-theme=dark]) .hn-meta small{color:#ebd4b0;background:#463c24}
+:where(:root[data-theme=dark]) .hm-union .eligible{background:#244639;color:#bdeee0}
+:where(:root[data-theme=dark]) .hm-union .ineligible{background:#413421;color:#eccfb3}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
