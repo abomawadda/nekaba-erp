@@ -14,6 +14,21 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   const p = await page(vp);
   await p.goto(BASE); await p.waitForSelector('#lfId', { timeout: 20000 });
   ok(`شاشة الدخول [${vp.width}]`, await p.isVisible('#lfId'));
+  ok('واجهة الدخول فقط', !await p.locator('.nk-gate .public, #gateMenu, [data-gate=services]').count());
+  await p.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320,480], [320,568], [568,320], [390,844], [1366,768]]) {
+    await p.setViewportSize({width,height});
+    ok(`احتواء الدخول ${width}×${height}`, await p.$eval('#app>.nk-gate', gate => {
+      const buttons = [...gate.querySelectorAll('input:not([type=hidden]), button')].filter(el => el.getClientRects().length);
+      return gate.scrollHeight <= gate.clientHeight + 1 && gate.scrollWidth <= gate.clientWidth + 1 &&
+        buttons.every(el => {
+          const r = el.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        });
+    }));
+  }
+  await p.setViewportSize(vp);
+  ok('استبعاد بيانات الدخول من المسودات', await p.locator('#lf[data-nodraft]').count() === 1);
   ok('تذكرني اختياري', !await p.isChecked('[name=remember]'));
   await p.click('#lfBtn');
   ok('التركيز على الحقل الناقص', await p.evaluate(() => document.activeElement.id === 'lfId'));

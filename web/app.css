@@ -3977,7 +3977,7 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 
 /* بوابة نقابتي */
 .nk-gate{--p:#532787;--l:#f3eefc;--s:#68647b;color:var(--ink);font:14px/1.65 Cairo,system-ui,sans-serif}
-#app>.nk-gate{height:100vh;height:100dvh;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom));background:var(--bg)}
+#app>.nk-gate{height:100vh;height:100dvh;overflow:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:var(--bg)}
 [data-theme=dark] .nk-gate{--p:#d2affe;--l:#392650;--s:#c6bfd3}
 .nk-gate button,.nk-gate input,.nk-gate select{font:inherit;color:inherit}
 .nk-gate button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;padding:0;font-weight:bold;color:var(--p);min-height:44px}
@@ -3996,16 +3996,14 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .nk-gate .logo img{width:45px}
 .nk-gate .admin{border:1px solid #e4daef;padding:0 12px;border-radius:14px;font-size:13px}
 .nk-gate .between{justify-content:space-between}
-.nk-gate .links{display:flex;gap:25px;margin-left:auto}
-.nk-gate .menu{display:none}
 .nk-gate .hero{background:linear-gradient(118deg,#7747ac,#4a207b 64%,#341558);color:white;position:relative;overflow:hidden}
 .nk-gate .art{position:absolute;left:0;bottom:0;height:100%;width:auto}
 .nk-gate .wrap{position:relative;padding:30px 22px 63px}
 .nk-gate .wrap h1{font-size:29px}
 .nk-gate .wrap p{font-size:15px;color:#f6eaff;margin-top:5px}
 .nk-gate .gold{color:#ffce71}
-.nk-gate main{position:relative;margin-top:-37px;padding-bottom:42px;display:grid;grid-template-columns:405px 1fr;gap:24px}
-.nk-gate article,.nk-gate .tile,.nk-gate .other{background:var(--card);border-radius:22px;border:1px solid #ece8f4;box-shadow:0 7px 23px #38134d09;padding:19px}
+.nk-gate main{position:relative;margin-top:-37px;max-width:470px;padding-bottom:6px}
+.nk-gate article,.nk-gate .other{background:var(--card);border-radius:22px;border:1px solid #ece8f4;box-shadow:0 7px 23px #38134d09;padding:19px}
 .nk-gate .mark{width:43px;height:43px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--l);color:var(--p)}
 .nk-gate .mark svg{width:23px;height:23px}
 .nk-gate .row>div{min-width:0}
@@ -4028,22 +4026,15 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .nk-gate .teal{color:#00746d;background:#e2f6f2}
 .nk-gate .amber{background:#fff0d6;color:#a55b04}
 .nk-gate .blue{background:#e7f2ff;color:#225da0}
-.nk-gate .public{margin-top:55px}
-.nk-gate .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:13px 0 20px}
-.nk-gate .tile{flex-direction:column;align-items:start;gap:5px;color:var(--ink);border-radius:17px;padding:16px;text-align:right}
-.nk-gate .tile b{margin-top:5px}
-.nk-gate .tile small{font-weight:400}
 .nk-gate .line{width:100%;text-align:right;color:var(--ink);justify-content:flex-start;padding:11px 0;font-size:14px}
 .nk-gate .line+.line{border-top:1px solid #eeeaf5}
 .nk-gate .line small{font-weight:400}
 .nk-gate .line>svg,.nk-gate .other>svg{width:17px;color:#897e9b}
-.nk-gate .slim{padding:5px 16px;border-radius:17px}
 .nk-gate .error{color:#ac2840;font-size:12px;margin-top:4px}
 .nk-gate .error:empty{display:none}
 .nk-gate [aria-invalid=true]{border-color:#c74957!important}
 
-@media(max-width:840px){.nk-gate .links{display:none}
-.nk-gate .menu{display:flex;width:32px}
+@media(max-width:840px){
 .nk-gate nav{height:63px}
 .nk-gate .logo img{width:40px}
 .nk-gate .logo{font-size:20px;gap:7px}
@@ -4051,11 +4042,7 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .nk-gate .wrap h1{font-size:21px}
 .nk-gate .wrap p{font-size:12px;width:58%;line-height:1.75}
 .nk-gate .art{left:-37px;height:93%}
-.nk-gate main{display:block;max-width:550px;margin-top:-31px}
-.nk-gate .public{margin-top:24px}
-.nk-gate .tile{padding:13px}
-.nk-gate .tile small{font-size:11px}
-.nk-gate .tiles{gap:9px}
+.nk-gate main{display:block;margin-top:-31px}
 .nk-gate .admin{font-size:12px}
 .nk-gate .admin svg{width:17px}
 .nk-gate article{padding:16px}
@@ -4068,7 +4055,6 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .nk-gate .intro p,.nk-gate .other small{font-size:11px}
 .nk-gate .intro h2{font-size:16px}
 .nk-gate .other{gap:8px;padding-inline:10px}
-.nk-gate .tile b{font-size:12px}
 }
 
 .nk-gate .hero{border-radius:0;margin:0;padding:0;display:block}
@@ -4088,16 +4074,146 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
 .nk-gate .row{flex-wrap:nowrap}
 .nk-gate .intro h2{margin:0;color:var(--ink)}
 .nk-gate .lf-help{margin:0}
-.nk-gate .lg-sig{text-align:center}
 .nk-gate main>*{min-width:0}
 .nk-gate #rememberNote{margin-bottom:8px}
-.nk-gate .admin,.nk-gate .tile,.nk-gate .slim,.nk-gate article,.nk-gate .other,.nk-gate input.input,.nk-gate select{border-color:var(--line)}
+.nk-gate .admin,.nk-gate article,.nk-gate .other,.nk-gate input.input,.nk-gate select{border-color:var(--line)}
 .pp-grid>div.pp-contact{grid-column:1/-1;min-width:0;grid-template-columns:auto minmax(0,1fr)}
 .pp-contact b{overflow-wrap:anywhere;user-select:text}
 .pp-grid .pp-contact b{white-space:normal;overflow-wrap:anywhere}
 .pp-act .pp-full{flex-basis:100%}
 .nk-gate .lf-help{padding:0;border:0}
 .nk-gate .intro h2{font-size:18px}
-.nk-gate .stack{margin-top:12px}
 b[data-pp],b[data-ppj]{cursor:pointer}
 b[data-pp]:hover,b[data-ppj]:hover{text-decoration:underline}
+
+/* مساحة الدخول تتبع الارتفاع المتاح، مع إبقاء الحقول قابلة للوصول عند فتح لوحة المفاتيح */
+.nk-gate .gate-theme{width:44px;border-radius:14px;background:var(--l)}
+.nk-gate .lg-note{margin:6px 0;padding:6px 9px;font-size:12px;line-height:1.5}
+.nk-gate .lg-me{padding-top:8px}
+.nk-gate .lg-pin input{text-align:center}
+.nk-gate .lg-lo{margin:3px 0}
+.nk-gate #rf input,.nk-gate select{padding-inline:12px}
+.nk-gate :is(.f,.lg-fi){min-width:0}
+.nk-gate .intro h2{line-height:1.4}
+.nk-gate .modes button{min-width:0}
+.nk-gate .error{line-height:1.4}
+.nk-gate .intro p{line-height:1.5}
+@media(min-width:841px){
+  .nk-gate .wrap{width:100%;max-width:1100px;margin-inline:auto;padding:20px 20px 58px}
+  .nk-gate .wrap h1{font-size:24px}
+  .nk-gate .art{left:max(0px,calc(50% - 550px))}
+}
+@media(max-height:800px){
+  .nk-gate nav{height:56px}
+  .nk-gate .wrap{padding-block:10px 38px}
+  .nk-gate .wrap p{margin-top:0;font-size:12px}
+  .nk-gate .wrap h1{font-size:19px}
+  .nk-gate article{padding:13px 16px}
+  .nk-gate .f{margin:5px 0 2px}
+  .nk-gate .f>span{margin-bottom:2px}
+  .nk-gate .other{margin-top:8px;padding-block:7px}
+  .nk-gate .intro{margin-bottom:4px}
+  .nk-gate .help{margin:0}
+  .nk-gate .modes{margin-top:6px;padding:2px}
+  .nk-gate .modes button{min-height:36px}
+  .nk-gate #rf .primary{margin-top:8px}
+}
+@media(max-height:690px){
+  .nk-gate .hero{display:none}
+  .nk-gate main{margin-top:8px}
+  .nk-gate nav{height:52px;gap:8px}
+  .nk-gate .logo img{width:34px}
+  .nk-gate article{padding:10px 13px}
+  .nk-gate .intro h2{font-size:16px}
+  .nk-gate .intro p{font-size:11px}
+  .nk-gate input.input,.nk-gate select{height:40px}
+  .nk-gate .primary{height:44px}
+  .nk-gate .lf-rem,.nk-gate .help{min-height:36px}
+  .nk-gate .f{margin-top:4px}
+  .nk-gate .other small{display:none}
+  .nk-gate .other .mark{height:32px;width:32px}
+  .nk-gate .other{padding-block:5px}
+}
+@media(max-height:580px){
+  .nk-gate .intro .mark{width:33px;height:33px}
+  .nk-gate .intro{gap:6px}
+  .nk-gate .f>span{font-size:12px}
+  .nk-gate .modes button{min-height:32px;font-size:11px}
+  .nk-gate .lg-note{font-size:11px;padding:3px 6px}
+  .nk-gate .f{margin:2px 0}
+  .nk-gate .primary{height:40px;min-height:40px}
+  .nk-gate .lf-rem,.nk-gate .help{min-height:32px}
+  .nk-gate .alert{margin:2px 0;padding:3px 7px;font-size:12px}
+}
+@media(max-height:510px) and (min-width:480px){
+  .nk-gate main{max-width:860px;margin-top:4px;padding-inline:8px}
+  .nk-gate article{padding:6px 12px}
+  .nk-gate .intro .mark,.nk-gate .lg-av,.nk-gate .lg-me small{display:none}
+  .nk-gate .intro,.nk-gate .lg-me{margin:0;padding:0}
+  .nk-gate .intro>div,.nk-gate .lg-me{display:flex;align-items:center;gap:10px}
+  .nk-gate .intro h2,.nk-gate .lg-me h2{font-size:14px}
+  .nk-gate .modes{margin:0}
+  .nk-gate :is(#lf,#rf){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:2px 12px}
+  .nk-gate #rememberNote,.nk-gate #lerr:not(:empty){grid-column:1/-1}
+  .nk-gate #lerr:empty{display:none}
+  .nk-gate .lf-rem{align-self:end;margin-bottom:5px}
+  .nk-gate #lfBtn,.nk-gate #rf .primary{grid-column:1/-1;margin:2px 0 0}
+  .nk-gate .other{margin-top:4px;justify-content:center}
+  .nk-gate .other>svg{margin-right:4px}
+  .nk-gate .return{min-height:28px}
+  .nk-gate .lg-note{margin:2px 0}
+}
+.nk-gate .hero .wrap{margin-inline:auto;width:100%;max-width:1100px}
+.nk-gate .gate-theme{flex:none}
+.nk-gate .error{order:1}
+.nk-gate #rememberNote{display:block;font-size:11px;line-height:1.35;margin:0 0 4px}
+.nk-gate #rememberNote[hidden]{display:none}
+@media(max-height:730px){
+  .nk-gate:has(#lfOtpBox:not([hidden]),.lg-lo,#rememberNote:not([hidden]),.error,.alert) .hero{display:none}
+  .nk-gate:has(#lfOtpBox:not([hidden]),.lg-lo,#rememberNote:not([hidden]),.error,.alert) main{margin-top:6px}
+}
+@media(max-height:550px){
+  .nk-gate main{margin-top:3px;padding-bottom:0}
+  .nk-gate article{padding-block:6px}
+  .nk-gate .f{margin:1px 0}
+  .nk-gate input.input,.nk-gate select{height:36px}
+  .nk-gate .other{margin-top:4px}
+  .nk-gate .intro p{font-size:10px}
+  .nk-gate .lf-rem{min-height:30px}
+  .nk-gate .modes{margin-top:0}
+  .nk-gate:has(#lfOtpBox:not([hidden]),.lg-lo) .intro p{display:none}
+}
+@media(max-height:510px) and (min-width:480px){
+  .nk-gate main{position:static}
+  #app>.nk-gate{position:relative}
+  .nk-gate .other{position:absolute;width:auto;top:env(safe-area-inset-top);left:50%;transform:translateX(-32%);padding:2px 8px;gap:4px;box-shadow:none}
+  .nk-gate .other b{font-size:12px}
+  .nk-gate .other .mark{display:none}
+  .nk-gate .other>svg{margin:0}
+  .nk-gate .error{grid-column:1/-1;margin:0}
+  .nk-gate .intro>div{gap:6px}
+  .nk-gate #rememberNote{margin:0}
+  .nk-gate #lf:has(#lfOtpBox:not([hidden])) #lfBtn{grid-column:2}
+}
+@media(max-height:350px) and (min-width:480px){
+  .nk-gate .intro p{display:none}
+  .nk-gate .intro h2{font-size:13px}
+  .nk-gate .f>span{line-height:1.3}
+  .nk-gate .admin{padding-inline:7px}
+  .nk-gate .logo{font-size:16px}
+  .nk-gate .lf-help .help{font-size:12px}
+}
+@media(max-height:845px){
+  .nk-gate:has(#lfOtpBox:not([hidden])) .lf-help{display:none}
+}
+@media(max-height:580px){
+  .nk-gate:has(#lfOtpBox:not([hidden]),#rememberNote:not([hidden])) .intro .mark{display:none}
+  .nk-gate:has(#lfOtpBox:not([hidden]),#rememberNote:not([hidden])) .intro p{display:none}
+  .nk-gate .modes button{padding:0 3px}
+}
+@media(max-height:350px) and (min-width:480px){
+  .nk-gate .return{min-height:24px}
+  .nk-gate .modes button{min-height:30px}
+  .nk-gate .modes{padding:0}
+  .nk-gate .intro{margin-bottom:0}
+}
