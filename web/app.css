@@ -3948,3 +3948,11 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
   #modal.bd-modal:not([hidden]),#modal.bd-modal .sheet,#modal.bd-modal .m-body,#modal.bd-modal .bd-view{display:block!important;position:static!important;background:white!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;transform:none!important}
   #modal.bd-modal .bd-art img{width:160mm;max-width:100%;border-radius:0}
 }
+.bd-service{background:radial-gradient(ellipse at 50% 6%,#267c70,#0b4547 48%,#05202f)}
+.bd-service>small{display:block;margin-top:14px;color:#ffdf95;font:700 12px/1.6 BirthdayAlex,sans-serif}
+.bd-service .bd-title{margin:4px auto 0}
+.bd-service .bd-hire{font-size:13px;color:#fff2c1}
+.bd-service .bd-notes{margin:6px auto 0}
+.bd-service .oc-next{margin:12px auto;max-width:410px}
+.bd-service .oc-facts{margin:8px auto}
+.bd-service .bd-portrait{box-shadow:0 0 0 4px #175356,0 0 0 5px #f1d18d99}

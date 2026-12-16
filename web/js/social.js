@@ -42,15 +42,19 @@
   }
   function annivCard(me) {
     const y = me.anniv, t = TIER[y], next = MILE.find(m => m > y), batch = others().filter(x => x.k === 'anniv' && +x.yrs === +y).length;
+    const p = N().S.me.profile.person;
     const pct = next ? Math.round(((y - (MILE.filter(m => m <= y).pop() || 0)) / (next - (MILE.filter(m => m <= y).pop() || 0))) * 100) : 100;
-    return `<div class="oc-card oc-anniv${t ? ' mile ' + t[1] : ''}"><div class="oc-shine" aria-hidden="true"></div>
-      <div class="oc-ctop"><img src="img/logo-union.png" alt=""><small>${esc(ORG())}</small><span class="oc-day">🏅 ذكرى التعيين</span></div>
-      <div class="oc-arow"><div class="oc-medal"><b>${num(y)}</b><small>${ord(y)}</small></div>
-      <div class="oc-atx"><small class="oc-k">${t ? esc(t[0]) : 'في مثل هذا اليوم'}</small><div class="oc-h">${num(y)} ${ord(y)} من العطاء</div><div class="oc-name sm${nmL(me.name)}">${esc(full(me.name))}</div>
-      <p>في مثل هذا اليوم ${esc(fmtD(me.hire))} بدأت رحلتك مع WE — شكراً لعطائك وإخلاصك</p></div></div>
+    return `<section class="bd-greeting bd-service">
+      <div class="bd-portrait"><img src="${esc(Birthday.photo())}" alt=""${p.has_photo ? ` data-photo="${esc(p.id)}"` : ''}></div>
+      <small>ذكرى التعيين${t ? ' · ' + esc(t[0]) : ''}</small>
+      <div class="bd-title">${Birthday.serviceTitle(y)}</div>
+      <strong>${esc(full(me.name))}</strong>
+      <p>${Birthday.serviceWish()}</p>
+      <div class="bd-hire">تاريخ التعيين · ${esc(fmtD(me.hire))}</div>
       <div class="oc-facts"><span>📅 <b>${grp(daysSince(me.hire))}</b> يوماً من العطاء</span>${batch ? `<span>🤝 <b>${num(batch)}</b> ${batch === 1 ? 'زميل تعيّن' : 'من زملائك تعيّنوا'} معك في نفس اليوم</span>` : ''}${me.greets ? `<span>💌 <b>${num(me.greets)}</b> تهنئة من زملائك</span>` : ''}</div>
-      ${next ? `<div class="oc-next"><div><small>المحطة القادمة: ${esc(TIER[next][0])}</small><small>بعد ${num(next - y)} ${ord(next - y)}</small></div><i><em style="width:${pct}%"></em></i></div>` : ''}
-      <div class="oc-btns"><button type="button" data-ocert>🏆 شهادة التقدير</button><button type="button" data-ocshare="anniv">↗ مشاركة</button>${me.greets ? `<button type="button" data-ocmine>💌 رسائل الزملاء</button>` : ''}</div></div>`;
+      ${next ? `<div class="oc-next"><div><small>المحطة القادمة: ${esc(TIER[next][0])}</small><small>بعد ${next - y === 1 ? 'عام' : next - y === 2 ? 'عامين' : num(next - y) + ' ' + ord(next - y)}</small></div>${pct ? `<i><em style="width:${pct}%"></em></i>` : ''}</div>` : ''}
+      <button type="button" data-ocard="anniv">عرض بطاقتي ومشاركتها</button>
+      <div class="bd-notes"><button type="button" data-ocert>شهادة التقدير</button>${me.greets ? '<button type="button" data-ocmine>رسائل الزملاء</button>' : ''}</div></section>`;
   }
   // اليومان معاً: شريط «يوم مزدوج» فوق البطاقتين
   const meCards = me => (me.bday && me.anniv ? '<div class="oc-double">✨ يوم مزدوج! عيد ميلادك وذكرى تعيينك في نفس اليوم</div>' : '') + (me.bday ? bdayCard(me) : '') + (me.anniv ? annivCard(me) : '');
@@ -91,9 +95,7 @@
         try { localStorage.removeItem(key); } catch (_) {}
         return;
       }
-      if (me.bday) return Birthday.preview(me, M.home.signers, ORG(), M.home.today, true);
-      N().openModal(`<h3>🏅 ذكرى تعيين سعيدة</h3><div class="oc-pop">${meCards(me)}
-        <button type="button" class="btn" data-close>شكراً ❤️</button><small class="muted">تظل التهنئة مثبّتة أعلى الرئيسية طوال اليوم</small></div>`);
+      Birthday.preview(me, M.home.signers, ORG(), M.home.today, true, !me.bday);
     }, 400);
   }
   // مناسبات الزملاء مقسّمة: «في مثل هذا اليوم تم تعيين» (الأقدم أولاً) ثم «اليوم يوافق عيد ميلاد»
@@ -293,9 +295,7 @@
       n.toast(`وصلت تهنئتك لـ ${num(ok)} من الزملاء 💐`); M.at = Date.now(); n.rerender(); });
     on('[data-wall]', b => openWall(b.dataset.wall ? { id: +b.dataset.wall } : {}));
     on('[data-ocert]', () => sheet(certHTML(M.home.me, sg()), true));
-    on('[data-ocard]', () => Birthday.preview(M.home.me, sg(), ORG(), M.home.today));
-    on('[data-ocshare]', async b => { const me = M.home.me, t = `🏅 ${me.anniv} ${ord(me.anniv)} من العطاء في WE — شهادة تقدير من ${ORG()}`;
-      try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); n.toast('تم النسخ'); } } catch (_) { } });
+    on('[data-ocard]', b => Birthday.preview(M.home.me, sg(), ORG(), M.home.today, false, b.dataset.ocard === 'anniv'));
     on('[data-ocmine]', () => openWall({}));
     on('[data-evcard]', b => { const e = findEv(b.dataset.evcard); if (e) sheet(e.k === 'death' ? obitHTML(e, sg()) : joyHTML(e, sg())); });
     on('[data-evnew]', () => openForm(null));

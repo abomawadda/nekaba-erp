@@ -5,6 +5,10 @@ window.Birthday = (() => {
   const title = () => female() ? 'كل عام وأنتِ بخير' : 'كل عام وأنتَ بخير';
   const wish = () => female() ? 'نتمنى لكِ عامًا يقرّبكِ من أحلامكِ، وأيامًا تملؤها الصحة والفرحة مع من تحبّين.' :
     'نتمنى لكَ عامًا يقرّبكَ من أحلامكَ، وأيامًا تملؤها الصحة والفرحة مع من تحبّ.';
+  const serviceTitle = y => (+y === 1 ? 'عام' : +y === 2 ? 'عامان' :
+    window.NKB.numAr(y) + (+y >= 3 && +y <= 10 ? ' أعوام' : ' عامًا')) + ' من العطاء';
+  const serviceWish = () => female() ? 'شكرًا لما قدّمتِ من جهد وخبرة، نفخر بكِ ونتمنى لكِ مزيدًا من النجاح.' :
+    'شكرًا لما قدّمتَ من جهد وخبرة، نفخر بكَ ونتمنى لكَ مزيدًا من النجاح.';
   const avatar = () => 'img/av/' + (female() ? 'woman' : 'man') + '.webp';
   const photo = () => window.NKB.S.photos?.[person().id] || avatar();
   function load(src) {
@@ -36,7 +40,8 @@ window.Birthday = (() => {
     const gold = c.createLinearGradient(0, 0, 1080, 200);
     ['#b57c38','#ffdf95','#fff2c1','#e4ae5e','#ffe2a0'].forEach((v,i) => gold.addColorStop(i/4,v));
     const bg = c.createRadialGradient(540, 460, 0, 540, 440, 970);
-    bg.addColorStop(0,'#724093'); bg.addColorStop(.55,'#3c1b60'); bg.addColorStop(1,'#1c1035');
+    const colors = data.service ? ['#267c70','#0b4547','#05202f'] : ['#724093','#3c1b60','#1c1035'];
+    [0,.55,1].forEach((stop,i)=>bg.addColorStop(stop,colors[i]));
     c.fillStyle = bg; c.fillRect(0,0,1080,1350);
     function stroke(color, width = 2) { c.strokeStyle = color; c.lineWidth = width; c.stroke(); }
     function line(x,y,X,Y,color) { c.beginPath(); c.moveTo(x,y); c.lineTo(X,Y); stroke(color); }
@@ -72,13 +77,32 @@ window.Birthday = (() => {
     }
     for (const side of [1,-1]) {
       const pos = x => side===1 ? x : 1080-x;
-      [255,412,328,195].forEach((y,i)=>{
-        const x=pos(91+i*68);
-        line(x,43,x,y,'#ffd9996b'); star(x,y,i===1?33:20); star(x,y-58,7);
-      });
-      for(let i=0;i<19;i++) {
-        const x=pos(80+(i*i*29+i*67)%215),y=214+(i*i*47+i*19)%393;
-        c.globalAlpha=.34+(i%4)*.15; star(x,y,3+(i%5)*1.5);
+      if (data.service) {
+        // A mirrored pair of laurel branches around the portrait.
+        c.save(); c.translate(540,424); c.scale(side,1);
+        c.beginPath(); c.moveTo(-58,182); c.bezierCurveTo(-240,158,-339,-2,-260,-165);
+        stroke(gold,4);
+        for(let i=1;i<14;i++){
+          const t=i/14, u=1-t;
+          const x=-58*u**3-720*u*u*t-1017*u*t*t-260*t**3;
+          const y=182*u**3+474*u*u*t-6*u*t*t-165*t**3;
+          for (const dir of [-1,1]) {
+            c.save(); c.translate(x,y); c.rotate(-1.51+1.86*t+dir*.53);
+            c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(20,-27,0,-62);
+            c.quadraticCurveTo(-18,-32,0,0); c.fillStyle=gold; c.fill(); c.restore();
+          }
+        }
+        c.restore();
+        star(pos(134),421,22); star(pos(134),376,7); star(pos(134),466,7);
+      } else {
+        [255,412,328,195].forEach((y,i)=>{
+          const x=pos(91+i*68);
+          line(x,43,x,y,'#ffd9996b'); star(x,y,i===1?33:20); star(x,y-58,7);
+        });
+        for(let i=0;i<19;i++) {
+          const x=pos(80+(i*i*29+i*67)%215),y=214+(i*i*47+i*19)%393;
+          c.globalAlpha=.34+(i%4)*.15; star(x,y,3+(i%5)*1.5);
+        }
       }
       c.globalAlpha=1;
       line(pos(310),861,pos(505),861,'#f6d58f88');
@@ -123,16 +147,27 @@ window.Birthday = (() => {
     return canvas;
   }
 
-  function preview(me, signers, org, today, welcome = false) {
+  function preview(me, signers, org, today, welcome = false, service = false) {
     const n=window.NKB, id=person().id;
     const date = new Date(today || Date.now()).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'});
     const data={title:title(),name:me.name || person().full_name || '',wish:wish(),org,signers:signers || {},date};
-    n.openModal(`<h3>${welcome?'هدية من نقابتك':'بطاقة عيد ميلادك'}</h3>
+    if (service) {
+      data.service = true;
+      data.title = serviceTitle(me.anniv);
+      data.wish = serviceWish();
+      const hire = me.hire || person().hire_date;
+      if (hire) data.date = 'تاريخ التعيين  ·  ' + new Date(hire).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Cairo'});
+    }
+    const filename = service ? 'anniversary.png' : 'birthday.png';
+    n.openModal(`<h3>${service?'ذكرى تعيين سعيدة':welcome?'هدية من نقابتك':'بطاقة عيد ميلادك'}</h3>
       <div class="bd-view"><div class="bd-art"><span>نجهّز بطاقتك…</span></div>
       <div class="bd-actions"><button disabled data-save>حفظ الصورة</button><button disabled data-share>مشاركة</button><button disabled data-print>طباعة</button></div>
+      ${me.bday && me.anniv ? `<button class="btn sec" data-other>${service?'عرض بطاقة الميلاد':'عرض بطاقة ذكرى التعيين'}</button>` : ''}
       ${welcome?'<button type="button" class="btn" data-close>شكرًا لنقابتي ♥</button><small>بطاقتك موجودة على الرئيسية طوال اليوم</small>':''}</div>`,
       async modal=>{
         const view=modal.querySelector('.bd-view'), art=view.querySelector('.bd-art');
+        const other = view.querySelector('[data-other]');
+        if (other) other.onclick = () => preview(me, signers, org, today, welcome, !service);
         try {
           const [face,logo]=await Promise.all([portrait(),load('img/logo-union.png'),
             ...['BirthdayAlex','BirthdayMessiri'].map(f=>document.fonts.load('700 40px '+f,'عيد').catch(()=>[]))]);
@@ -146,10 +181,10 @@ window.Birthday = (() => {
           art.replaceChildren(img);
           const save=()=>{
             const a=document.createElement('a');
-            a.href=img.src; a.download='birthday.png'; a.click();
+            a.href=img.src; a.download=filename; a.click();
           };
           const share=view.querySelector('[data-share]');
-          const file=new File([blob],'birthday.png',{type:'image/png'});
+          const file=new File([blob],filename,{type:'image/png'});
           if (!navigator.share || !navigator.canShare?.({files:[file]})) share.hidden=true;
           share.onclick=async()=>{
             try { await navigator.share({files:[file]}); }
@@ -161,5 +196,5 @@ window.Birthday = (() => {
         } catch (_) { art.textContent='تعذّر تجهيز الصورة. افتح البطاقة مرة أخرى.'; }
       },'bd-modal');
   }
-  return {title,wish,photo,preview};
+  return {title,wish,photo,preview,serviceTitle,serviceWish};
 })();
