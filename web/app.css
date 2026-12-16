@@ -3908,3 +3908,12 @@ html:has(.member-app),body.member-app{overscroll-behavior:none;touch-action:pan-
   .hm-hd .hm-tags span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 }
 @media(max-width:355px){.hm-tools a{flex-direction:column;text-align:center}}
+.mb-dues-total,.mb-dues-year header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.mb-dues-total{padding:14px;border-radius:13px;background:linear-gradient(120deg,#46256b,#663697);color:white}
+.mb-dues-total strong{font-size:19px}
+.member-board .mb-dues-total~.kv{grid-template-columns:minmax(0,1fr) auto}
+.mb-dues-year{padding:12px 0}
+.mb-dues-year+.mb-dues-year{border-top:1px solid var(--line)}
+.mb-dues-year>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+.mb-dues-year span{display:flex;flex-direction:column;justify-content:space-between;background:var(--bg);color:var(--mute);border-radius:10px;text-align:center;font-size:11px;padding:8px 3px;overflow-wrap:anywhere}
+.mb-dues-year span b{font-size:14px;color:var(--ink)}

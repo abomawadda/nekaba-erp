@@ -70,7 +70,7 @@ function mbMeetings(r, st) {
     <div class="muted" style="margin-bottom:6px">حضرت ${numAr(st.pr)} من ${numAr(st.held)} اجتماعاً منذ عضويتي (${numAr(st.rate)}%).</div>
     ${L.map(m => { const a = MB_ATT[m.mine];
       return `<div class="fair-it mb-mt"><span class="fair-rk">${numAr(m.no)}</span>
-        <div class="fair-b"><b>${esc(m.title || 'اجتماع')}</b><small>${mbD(m.date)}${m.time ? ' · ' + esc(m.time) : ''} · ${esc(m.kind || '')}${m.status === 'منعقد' ? ` · حضر ${numAr(m.present)} من ${numAr(m.seats)}` : ''}${+m.decisions ? ` · ${numAr(m.decisions)} قرار` : ''}${m.allowance ? ` · بدل ${moneyM(m.allowance)}` : ''}</small></div>
+        <div class="fair-b"><b>${esc(m.title || 'اجتماع')}</b><small>${mbD(m.date)}${m.time ? ' · ' + esc(m.time) : ''} · ${esc(m.kind || '')}${m.status === 'منعقد' ? ` · حضر ${numAr(m.present)} من ${numAr(m.seats)}` : ''}${+m.decisions ? ` · ${numAr(m.decisions)} قرار` : ''}${m.allowance ? ` · بدل ${mbPounds(m.allowance)}` : ''}</small></div>
         ${m.status !== 'منعقد' ? `<span class="pill ${String(m.date) < mbToday() ? 'bad' : 'info'}">${esc(m.status)}</span>` : a ? `<span class="pill ${a[0]}">${a[1]}</span>` : '<span class="pill">قبل عضويتي</span>'}</div>`; }).join('') || '<div class="empty">لا اجتماعات</div>'}</div>`;
 }
 
@@ -89,13 +89,31 @@ function mbDecisions(r) {
     </div>`).join('') || '<div class="empty">لا قرارات</div>'}</div></div>`;
 }
 
+const mbPounds = amount => numAr(Math.round(Number(amount)));
+const mbDueTypes = [['attendance', 'بدل حضور الجلسات'], ['transport', 'بدل الانتقال'], ['hospitality', 'الضيافة']];
+const mbRounding = 'المبالغ بالجنيه، مقرّبة لأقرب جنيه بعد الجمع.';
 function mbMoney(r) {
-  const A = r.allowances || [], tot = A.reduce((s, x) => s + (+x.total || 0), 0), n = A.reduce((s, x) => s + (+x.count || 0), 0);
-  return `<div class="card"><h2>💰 بدلات حضور الجلسات</h2>
-    <div class="mb-att"><span class="ok"><b>${moneyM(tot)}</b> إجمالي</span><span><b>${numAr(n)}</b>جلسة</span></div>
-    <div class="gtw" style="margin-top:10px"><table class="pm"><thead><tr><th>السنة</th><th>الجلسات</th><th>البدل</th></tr></thead>
-      <tbody>${A.map(x => `<tr><td>${numAr(x.year)}</td><td>${numAr(x.count)}</td><td>${moneyM(x.total)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">لا بدلات مسجّلة</td></tr>'}</tbody></table></div>
-    <p class="muted" style="margin-top:8px">البدل يُحسب للجلسات التي حضرتها وصُرف بدلها بقرار المجلس. أي ملاحظة على المبالغ تُرفع لأمين الصندوق.</p></div>`;
+  const [summary, ...years] = r.duesByYear || [];
+  if (!summary) return '<div class="card empty">تعذّر تحميل المستحقات</div>';
+  return `<div class="card"><h2>إجمالي مستحقاتي</h2>
+    <div class="mb-dues-total"><strong>${mbPounds(summary.total)} جنيه</strong><span>${numAr(summary.sessions)} جلسة ببدل</span></div>
+    ${mbDueTypes.map(([key, label]) => mbKv(label, `<b>${mbPounds(summary[key])} جنيه</b>`)).join('')}
+    <small class="muted">${mbRounding}</small></div>
+    ${years.length ? `<div class="card"><h2>المستحقات حسب السنة</h2>
+      ${years.map(x => `<section class="mb-dues-year">
+        <header><b>${numAr(x.year)} · ${numAr(x.sessions)} جلسة ببدل</b><b>${mbPounds(x.total)} جنيه</b></header>
+        <div>${mbDueTypes.map(([key, label]) => `<span>${label}<b>${mbPounds(x[key])}</b></span>`).join('')}</div>
+      </section>`).join('')}</div>` : '<div class="card empty">لا مستحقات مسجّلة</div>'}`;
+}
+
+function mbDuesPrint(r) {
+  const [summary, ...years] = r.duesByYear || [];
+  if (!summary) return '<p>تعذّر تحميل المستحقات</p>';
+  const row = x => `<tr><td>${x.year == null ? 'الإجمالي' : numAr(x.year)}</td><td>${numAr(x.sessions)}</td>
+    ${mbDueTypes.map(([key]) => `<td>${mbPounds(x[key])}</td>`).join('')}<td>${mbPounds(x.total)}</td></tr>`;
+  return `<h3>المستحقات حسب السنة</h3><table class="pm"><thead><tr><th>السنة</th><th>جلسات ببدل</th>
+    ${mbDueTypes.map(([, label]) => `<th>${label}</th>`).join('')}<th>الإجمالي</th></tr></thead>
+    <tbody>${years.map(row).join('')}</tbody><tfoot>${row(summary)}</tfoot></table><small>${mbRounding}</small>`;
 }
 
 function mbElections(r) {
@@ -110,15 +128,14 @@ function mbElections(r) {
 }
 
 function mbPrintHTML() {
-  const r = S.myBoard || {}, p = (S.me.profile || {}).person || {}, st = mbStats(r), A = r.allowances || [];
+  const r = S.myBoard || {}, p = (S.me.profile || {}).person || {}, st = mbStats(r);
   const mt = (r.meetings || []).filter(m => m.status === 'منعقد' && m.mine).slice().reverse();
   return `<h2 style="text-align:center">سجل عضو مجلس الإدارة</h2>
     <p><b>${esc(p.full_name || '')}</b> — ${esc((r.seat || {}).role || '')} · ${esc((r.term || {}).title || '')}</p>
     <p>حضر ${numAr(st.pr)} · بعذر ${numAr(st.ex)} · غائب ${numAr(st.ab)} من ${numAr(st.held)} اجتماعاً (${numAr(st.rate)}%)</p>
     <table class="pm"><thead><tr><th>رقم</th><th>التاريخ</th><th>الاجتماع</th><th>الحضور</th><th>البدل</th></tr></thead><tbody>
-      ${mt.map(m => `<tr><td>${numAr(m.no)}</td><td>${mbD(m.date)}</td><td>${esc(m.title || '')}</td><td>${esc(m.mine)}</td><td>${m.allowance ? moneyM(m.allowance) : '—'}</td></tr>`).join('')}</tbody></table>
-    <h3>البدلات حسب السنة</h3><table class="pm"><thead><tr><th>السنة</th><th>الجلسات</th><th>البدل</th></tr></thead><tbody>
-      ${A.map(x => `<tr><td>${numAr(x.year)}</td><td>${numAr(x.count)}</td><td>${moneyM(x.total)}</td></tr>`).join('')}</tbody></table>`;
+      ${mt.map(m => `<tr><td>${numAr(m.no)}</td><td>${mbD(m.date)}</td><td>${esc(m.title || '')}</td><td>${esc(m.mine)}</td><td>${m.allowance ? mbPounds(m.allowance) : '—'}</td></tr>`).join('')}</tbody></table>
+    ${mbDuesPrint(r)}`;
 }
 
 function bindMyBoard() {
