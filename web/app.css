@@ -4718,17 +4718,17 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 #netSummary strong{display:block;color:#ffdc88;font-size:27px;line-height:1.4;margin:2px 0 6px}
 #netSummary>div{color:#cbffeb;font-weight:700}
 #netHome .net-hero{margin-bottom:14px;scroll-margin-top:200px}
-.net-tit,#netBase,.net-tier header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.net-tit,.net-unit .net-tier summary{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .net-tit>span,.net-tit button,.net-shortcuts button{font-size:12px;background:var(--net-soft);color:var(--net-accent);padding:4px 10px;border-radius:10px;font-weight:700}
 .net-tit button{min-height:38px}
 .net-shortcuts{display:flex;gap:5px;margin-bottom:12px}
 .net-shortcuts button{flex:auto;min-height:38px;padding:4px;font-size:clamp(11px,3vw,13px)}
 #netPlans{display:grid;gap:12px;margin-bottom:16px;align-items:start}
 .net-tier{border:1px solid var(--line);background:var(--card);border-radius:17px;overflow:hidden;min-width:0;box-shadow:0 4px 14px #36195508}
-.net-tier header,#netBase{background:linear-gradient(120deg,#7443a5,#39185f);padding:10px 15px;color:white;font-size:14px}
-.net-tier header b{display:flex;gap:8px;align-items:center}
-.net-tier header svg{width:19px;height:19px;color:#ffdf9c}
-.net-tier header span{font-size:12px;border-radius:20px;background:#ffffff20;padding:2px 10px}
+.net-unit .net-tier summary{background:linear-gradient(120deg,#7443a5,#39185f);padding:10px 15px;color:white;font-size:14px}
+.net-unit .net-tier summary b{display:flex;gap:8px;align-items:center}
+.net-unit .net-tier summary svg{width:19px;height:19px;color:#ffdf9c}
+.net-unit .net-tier summary span{font-size:12px;border-radius:20px;background:#ffffff20;padding:2px 10px}
 .net-tier :is(button,.net-head){display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;text-align:center;padding:0 4px;font-size:clamp(12px,3.35vw,14px)}
 .net-tier .net-head{font-size:11.5px;color:var(--mute);background:var(--bg);padding-block:7px}
 .net-tier button{border-top:1px solid var(--line);min-height:43px;font-weight:500;font-variant-numeric:tabular-nums}
@@ -4737,9 +4737,6 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 .net-tier .net-active{color:var(--net-accent);font-weight:800}
 .net-tier button[aria-pressed=true],.net-extras button[aria-pressed=true]{background:var(--net-soft);color:var(--net-accent);box-shadow:inset 0 0 0 1.5px var(--net-accent)}
 .net-tier button[aria-pressed=true] i{border:4px solid var(--net-accent)}
-#netBase{border-radius:14px;margin:12px 0}
-#netBase div small{display:block;color:#efe2ff}
-#netBase strong{color:#ffdf9c;font-size:17px}
 #netExtras h4{margin:14px 0 7px;font-size:14px}
 .net-extras,.net-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #netData{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -4758,3 +4755,29 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 #netResult{font-size:13px}
 #netResult button{width:100%;border-radius:12px;background:#573087;color:white;padding:12px;margin-top:10px}
 @media(min-width:650px){#netPlans{grid-template-columns:repeat(2,minmax(0,1fr))}#netData{grid-template-columns:repeat(5,1fr)}#netData button:nth-child(n){grid-column:auto}}
+.net-benefit{background:radial-gradient(circle at 4% 2%,#8956be,transparent 49%),linear-gradient(115deg,#5b298a,#32154f);border-radius:20px;padding:14px 16px;color:#fff;margin-bottom:12px;box-shadow:0 7px 20px #46106a16}
+.net-benefit>div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.net-benefit h3{color:white;order:-1;font-size:clamp(14px,4vw,19px)}
+.net-benefit small{color:#ffdf9c;font-size:11px}
+.net-benefit-grid{margin:11px 0;font-size:clamp(10px,2.85vw,13px);text-align:center}
+.net-benefit-grid div{background:#ffffff14;border-radius:12px;padding:7px 2px;flex:1}
+.net-benefit-grid b{display:block;color:#ffdf9c;font-size:clamp(14px,4vw,18px)}
+.net-benefit-foot{font-size:clamp(10px,2.9vw,13px)}
+.net-benefit-foot button{font-size:inherit;border:1px solid #ffffff50;border-radius:10px;padding:8px}
+.net-unit .net-tier summary{list-style:none;min-height:50px}
+.net-tier summary::-webkit-details-marker{display:none}
+.net-tier summary span{margin-inline-start:auto}
+.net-tier summary:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px}
+.net-tier[open] summary:after{transform:rotate(225deg);margin-block:4px 0}
+.net-unit .net-tier:not([open]) summary{background:var(--card);color:var(--net-accent)}
+.net-unit .net-tier:not([open]) summary svg{color:currentColor}
+.net-unit .net-tier:not([open]) summary span{background:var(--net-soft)}
+#netSaving>small{display:block;color:var(--mute);font-size:12px;margin-block:4px}
+#netAdvice summary{padding:6px 0 0}
+.net-calls,.net-stores{display:flex;gap:8px;margin:10px 0;text-align:center}
+.net-calls a,.net-stores a{flex:1;padding:9px 2px;border-radius:12px;font-size:12px;color:var(--net-accent);background:var(--net-soft);font-weight:700;text-decoration:none}
+.net-calls b{display:block;font-size:21px}
+#netContact h4{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+#netContact .net-source{justify-content:center}
+.net-stores a{background:#4b2279;color:white}
+@media(min-width:650px){#netPlans:has(.net-tier:first-child[open]) .net-tier:first-child{grid-row:span 3}#netPlans{grid-template-rows:auto auto 1fr}}

@@ -55,6 +55,14 @@ const Telecom = (() => {
       </div>
       ${WeGold.view()}
       <div id="netHome">
+        <section class="net-benefit">
+          <div><small>ميزة لموظفي الشركة</small><h3>دعم الإنترنت على خطّين</h3></div>
+          <div class="net-benefit-grid">
+            <div><b>خصم 25٪</b>على كل خط قبل الضريبة</div>
+            <div><b>100 جنيه إضافية</b>خصم على الخط الأول</div>
+          </div>
+          <div class="net-benefit-foot">الخط التاني مش لازم يكون باسمك.<button type="button" data-net-jump="Line0">احسب دعمك ↓</button></div>
+        </section>
         <div class="net-switch net-group" aria-label="عرض الأسعار">
           ${['الخط الأول','الخط الثاني','الجمهور'].map((t,i)=>`<button type="button" data-net-rate="${[1,2,0][i]}" aria-pressed="${!i}">${t}</button>`).join('')}
         </div>
@@ -66,16 +74,24 @@ const Telecom = (() => {
             <button type="button" data-net-jump="Extras">الباقات الإضافية ↓</button>
             <button type="button" data-net-jump="Finder">رشّح لي باقة ↓</button>
             <button type="button" data-net-jump="Compare">قارن ↓</button>
+            <button type="button" data-net-jump="Contact">الدعم ↓</button>
           </div>
           <div id="netPlans"></div>
         </section>
         <section class="net-panel" id="netExtras">
-          <div class="net-tit"><h3>الباقات الإضافية</h3><button type="button" data-net-jump="Plans">غيّر باقتك ↑</button></div>
-          <div id="netBase"></div>
+          <div class="net-tit"><h3>الباقات الإضافية</h3><button type="button" data-net-jump="Plans">الأساسية ↑</button></div>
+          <p>الأسعار للإضافة وحدها. اضغط مرة تانية لإلغاء الاختيار.</p>
           <h4>إنترنت إضافي</h4>${extras('Data',data)}
+          <aside id="netAdvice" class="net-tip" hidden>
+            <b>بتشحن الإضافة دي كل شهر؟</b>
+            <div id="netSaving" aria-live="polite"></div>
+            <details><summary>عدّل باقة المقارنة</summary>
+              <label>باقتك الحالية<select id="netMonthly">${options(plans.map(title),0)}</select></label>
+              <label>نوع السعر<select id="netMonthlyRate">${options(rates,1)}</select></label>
+            </details>
+          </aside>
           <h4>باقات الألعاب</h4>${extras('Games',games)}
-          <p>اضغط على الإضافة مرة تانية لإلغائها. باقات الألعاب منفصلة عن سعة التصفح.</p>
-          <div id="netTotal" aria-live="polite"></div>
+          <p id="netGameNote" aria-live="polite"></p>
         </section>
         <section class="net-panel net-guide">
           <h3>فهم الباقات والدعم</h3>
@@ -110,7 +126,21 @@ const Telecom = (() => {
           </section>
         </div>
         <p class="net-foot">الاختيارات للحساب والمقارنة فقط، ومش بتفعّل أي اشتراك.</p>
-        <div class="net-panel net-source"><b>دعم الموظفين</b><a dir="ltr" href="tel:142">142</a><a dir="ltr" href="mailto:employee.support@te.eg">employee.support@te.eg</a></div>
+        <section class="net-panel" id="netContact">
+          <h3>خدمة العملاء</h3>
+          <div class="net-calls">
+            <a href="tel:142"><b>142</b>دعم الموظفين</a>
+            <a href="tel:111"><b>111</b>خدمة عملاء <bdi>WE</bdi></a>
+          </div>
+          <div class="net-source"><a dir="ltr" href="mailto:employee.support@te.eg">employee.support@te.eg</a></div>
+          <h4>تطبيق <bdi>My WE</bdi></h4>
+          <p>تابع استهلاكك وجدّد باقتك من التطبيق أو الموقع.</p>
+          <div class="net-stores">
+            <a href="https://play.google.com/store/apps/details?id=com.ucare.we" target="_blank" rel="noopener">Google Play</a>
+            <a href="https://apps.apple.com/eg/app/my-we/id1413151505" target="_blank" rel="noopener">App Store</a>
+            <a href="https://my.te.eg/" target="_blank" rel="noopener">الموقع</a>
+          </div>
+        </section>
         <p class="net-foot">المصدر هو نشرة باقات الإنترنت المنزلي للموظفين من المركز الإعلامي للجنة النقابية بالدقهلية. الأسعار بالجنيه وشاملة ضريبة القيمة المضافة. راجع الدعم للتأكد من سريان العرض قبل الاشتراك.</p>
       </div>
     </div>`;
@@ -140,18 +170,22 @@ const Telecom = (() => {
       result.innerHTML=`<div class="net-delta"><b>الأوفر · ${title(p)}${index?' + '+data[index][0]:''}</b>
         <div>${capacity} جيجا بسرعة ${p.speed} ميجا · ${money(cost)}</div>${alt}
         <div>${capacity>need?'زيادة عن احتياجك بـ '+(capacity-need)+' جيجا':'بتغطي احتياجك بالضبط'}</div></div>
-        <button type="button" data-net-use>اعرض الترشيح في الحاسبة</button>`;
+        <button type="button" data-net-use>اعرض الترشيح</button>`;
     }
-    function total(){
-      const [,cost,gb]=data[extra], base=plan.prices[rate], fees=cost+games[game][1];
-      const alternative=cheapest(rate,plan.gb+gb,plan.speed,plan.speed,true);
-      el('Base').innerHTML=`<div><b>${title(plan)}</b><small>${rates[rate]} · ${plan.speed} ميجا</small></div><strong>${money(base)}</strong>`;
-      el('Total').innerHTML=(fees?priceRow('تكلفة الإضافات',money(fees)):'')+
-        `<div class="net-total">${priceRow('الإجمالي شامل الضريبة',money(base+fees))}
-        <div>سعة التصفح ${plan.gb+gb} جيجا${rate?' · توفير الدعم '+money(plan.prices[0]-base):''}</div></div>`;
-      if(alternative.cost<base+cost)el('Total').innerHTML+=`<aside class="net-tip"><b>ممكن توفّر ${money(base+cost-alternative.cost)}</b>
-        <div>${title(alternative.p)}${alternative.index?' + '+data[alternative.index][0]:''} بسعر ${money(alternative.cost+games[game][1])}${game?" مع نفس إضافة الألعاب":""}، بنفس السرعة وسعة إجمالية ${alternative.capacity} جيجا.</div>
-        <small>راجع صلاحية الإضافة قبل الاختيار.</small></aside>`;
+    function advice(){
+      el('Advice').hidden=!extra;
+      if(extra){
+        const current=plans[+el('Monthly').value], r=+el('MonthlyRate').value;
+        const [,cost,gb]=data[extra], need=current.gb+gb;
+        const upgrade=cheapest(r,need,current.speed,current.speed,false);
+        const saving=upgrade && current.prices[r]+cost-upgrade.cost;
+        let note='مفيش باقة أساسية بنفس السرعة تغطّي '+need+' جيجا.';
+        if(upgrade) note=saving>0
+          ? `جرّب <b>${title(upgrade.p)}</b> بنفس السرعة. هتوفّر <b>${money(saving)} شهريًا</b> لو بتشحن مرة واحدة كل شهر.`
+          : 'مفيش ترقية أوفر بنفس السرعة تغطّي '+need+' جيجا. خليك على الإضافة لو محتاجها.';
+        el('Saving').innerHTML=`<small>لو باقتك ${title(current)} · ${rates[r]}</small><div>${note}</div>`;
+      }
+      el('GameNote').textContent=game?'لو بتشحن للألعاب كل شهر، راجع استخدامك في My WE. إضافة الألعاب مش بديل مباشر لجيجات التصفح.':'باقات الألعاب منفصلة عن سعة التصفح.';
       root.querySelectorAll('[data-net-extra]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.index===(b.dataset.netExtra==='Data'?extra:game))));
     }
     function compare(){
@@ -166,26 +200,31 @@ const Telecom = (() => {
         <div class="net-delta"><b>${title(other)} ${delta?(delta>0?'أغلى':'أوفر')+' بـ '+money(Math.abs(delta)):'بنفس السعر'}</b>
         <div>${diff(cap,'السعة','جيجا')}، ${diff(speed,'السرعة','ميجابت/ث')}.</div></div>`;
     }
-    function draw(){
+    function draw(reveal=false){
       const [pub,first,second]=plan.prices;
       el('Summary').innerHTML=`<span>${rate?'دعم الشركة · '+(rate===1?'الخط الأول':'الخط الثاني'):'سعر الجمهور'} </span>
         <h2>${title(plan)} <small>· ${plan.speed} ميجا</small></h2>
         <strong>${money(plan.prices[rate])}</strong>
         <div>${rate?'وفّرت '+money(pub-plan.prices[rate])+' عن الجمهور':'شامل ضريبة القيمة المضافة'}</div>`;
+      el('Monthly').value=plans.indexOf(plan);
+      el('MonthlyRate').value=rate;
       el('Current').value=plans.indexOf(plan);
       root.querySelectorAll('.net-for').forEach(s=>s.textContent=rates[rate]);
       el('Support').innerHTML=`<p>الشركة بتدعم خطين للموظف. الخصم 25٪ لكل خط، ومعاه 100 جنيه إضافية للخط الأول فقط. مش شرط يكون الخط الثاني باسم الموظف.</p>
         <b>تفصيل ${title(plan)}</b>${priceRow('سعر الجمهور',money(pub))}${priceRow('قيمة خصم الـ 25٪',money(pub-second))}
         ${priceRow('سعر الخط الثاني',money(second))}${priceRow('الخط الأول بعد خصم 100 جنيه',money(first))}
         <p>أسعار النشرة تتوافق حسابيًا مع خصم 25٪ من السعر قبل ضريبة 14٪، ثم طرح الخصم من السعر الشامل للضريبة. بنعرض الأسعار كما وردت في الجدول.</p>`;
-      el('Plans').innerHTML=tiers.map(([name,speed])=>`<article class="net-tier">
-        <header><b>${uiIcon('wifi')} ${name}</b><span>${speed} ميجابت/ث</span></header>
+      const expanded=new Set([...el('Plans').querySelectorAll('details[open]')].map(d=>+d.dataset.speed));
+      if(!el('Plans').children.length)expanded.add(30);
+      if(reveal)expanded.add(plan.speed);
+      el('Plans').innerHTML=tiers.map(([name,speed])=>`<details class="net-tier" data-speed="${speed}" ${expanded.has(speed)?'open':''}>
+        <summary><b>${uiIcon('wifi')} ${name}</b><span>${speed} ميجابت/ث</span></summary>
         <div class="net-head"><span>جيجا</span>${rates.map((t,i)=>`<span class="${rate===i?'net-active':''}">${t}</span>`).join('')}</div>
         ${plans.map((p,i)=>p.speed!==speed?'':`<button type="button" data-net-plan="${i}" aria-pressed="${p===plan}" aria-label="${title(p)}، ${rates[rate]} ${p.prices[rate]/100} جنيه">
           <span><i></i>${p.gb}</span>${p.prices.map((v,k)=>`<bdi class="${rate===k?'net-active':''}">${(v/100).toFixed(2)}</bdi>`).join('')}</button>`).join('')}
-        </article>`).join('');
+        </details>`).join('');
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${other===p?'selected':''}>${title(p)} · ${p.speed} ميجا</option>`).join('');
-      compare();total();finder();
+      compare();advice();finder();
     }
     function choose(p){
       el('Hero').hidden=false;
@@ -208,11 +247,11 @@ const Telecom = (() => {
         const index=+d.index;
         if(d.netExtra==='Data')extra=extra===index?0:index;
         else game=game===index?0:index;
-        total();return;
+        advice();return;
       }
       if(d.netUse!=null && best){
-        extra=best.index;choose(best.p);draw();
-        jump('Extras');return;
+        extra=best.index;choose(best.p);draw(true);
+        jump(extra?'Extras':'Hero');return;
       }
       if(d.netJump){
         jump(d.netJump);return;
@@ -232,12 +271,16 @@ const Telecom = (() => {
     el('Line0').onchange=el('Line1').onchange=pair;
     pair();
     function jump(id){
-      const panel=el(id).closest('section');
+      const panel=el(id).closest(id==='Line0'?'details':'section');
+      if(id==='Line0'){
+        el(id).closest('details').open=true;
+      }
       panel.tabIndex=-1;
       panel.focus({preventScroll:true});
       panel.scrollIntoView({block:'start'});
     }
-    el('Current').onchange=e=>{choose(plans[+e.target.value]);draw();};
+    el('Current').onchange=e=>{choose(plans[+e.target.value]);draw(true);};
+    el('Monthly').onchange=el('MonthlyRate').onchange=advice;
     el('Need').oninput=finder;
     el('Min').onchange=el('Max').onchange=el('Include').onchange=finder;
     draw();

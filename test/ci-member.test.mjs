@@ -211,10 +211,11 @@ for (const theme of ['light', 'dark']) try {
   await p.click('.net-pair summary');
   await p.click('#netData [data-index="1"]');
   await p.click('#netGames [data-index="3"]');
-  ok('الإضافات والتوفير البديل', (await p.innerText('#netTotal .net-total')).includes('245.40') && (await p.innerText('.net-tip')).includes('6.10'));
+  ok("التوفير الشهري للإضافة المستقلة", (await p.innerText("#netSaving")).includes("6.10") && !await p.locator("#netTotal").count());
   await p.click('#netData [data-index="1"]');
   await p.click('#netGames [data-index="3"]');
-  ok("إلغاء الإضافات",await p.locator("[data-net-extra]").count()===8 && (await p.innerText("#netTotal")).includes("131.40"));
+  ok("إلغاء الإضافات",!await p.isVisible("#netAdvice"));
+  await p.click('[data-speed="200"] summary');
   await p.click('[data-net-plan="17"]');
   ok('باقة ماكس', (await p.innerText('#netSummary')).includes('1991.50'));
   await p.click('[data-net-tab="mobile"]');
