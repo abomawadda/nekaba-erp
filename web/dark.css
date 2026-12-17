@@ -1475,6 +1475,19 @@
 :where(:root[data-theme=dark]) .wg-brand span{background:#4d4328;color:#eed7bf}
 :where(:root[data-theme=dark]) .pj-ledger span:nth-child(2){background:#203e32;color:#bdeee2}
 :where(:root[data-theme=dark]) .pj-ledger span:nth-child(2) b{color:#bdeee2}
+:where(:root[data-theme=dark]) #tcAdmin .pj-banner .btn{color:#cfb5e8;background:#1d1526}
+:where(:root[data-theme=dark]) #tcAdmin .pj-banner .btn:last-child{background:#605131}
+:where(:root[data-theme=dark]) #tcList .pj-toolbar:last-child b{color:#cbb4e5}
+:where(:root[data-theme=dark]) #pjDash .pj-kpis div:first-child{background:#3c331f;color:#e9cca9}
+:where(:root[data-theme=dark]) #pjDash .pj-kpis div:first-child b{color:#e9cca9}
+:where(:root[data-theme=dark]) #pjDash .pj-kpis div:nth-child(2){background:#224136;color:#b9eee3}
+:where(:root[data-theme=dark]) #pjDash .pj-kpis div:nth-child(2) b{color:#b9eee3}
+:where(:root[data-theme=dark]) .pj-print{color:#caeeeb;background:#1d1526}
+:where(:root[data-theme=dark]) .pj-pt div{background:#1c362d}
+:where(:root[data-theme=dark]) .pj-print table :is(td,:where(:root[data-theme=dark]) th){color:#d2ebe8;border:1px solid #3d524a}
+:where(:root[data-theme=dark]) .pj-print table tr:nth-child(even) td{background:#1e2d2a}
+:where(:root[data-theme=dark]) .pj-print h2{color:#baeee6}
+:where(:root[data-theme=dark]) .pj-print p{color:#becac7}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}

@@ -92,7 +92,7 @@ function pjDashboard(o,rows){
   return `<div id="pjDash"><a href="#/devadmin">‹ كل الرحلات</a>
     <div class="pj-banner"><small>${o.status==='منتهٍ'?'الأرشيف':Pilgrimage.available(o)?'الحجز مفتوح':'الحجز مغلق'}</small>
     <h2>${esc(o.title)}</h2><div>${tripDate(a.depart)} · ${a.days} يوم · ${esc(o.supplier)}</div></div>
-    <div class="card pj-record"><div class="pj-kpis">${metrics.map(([label,v])=>`<div>${label}<b>${v}</b></div>`).join('')}</div>
+    <div class="card pj-record"><h3>حركة الحجز والمقاعد</h3><div class="pj-kpis">${metrics.map(([label,v])=>`<div>${label}<b>${v}</b></div>`).join('')}</div>
     <details><summary>توزيع المسافرين حسب الإقامة</summary>
     ${[...new Set(active.map(b=>b.room))].map(room=>`<p>${esc(room)} · ${seats(confirmed.filter(b=>b.room===room))} مؤكد من ${seats(active.filter(b=>b.room===room))}</p>`).join('')||'لا توجد حجوزات نشطة'}</details></div>
     <section class="card pj-record"><div class="pj-toolbar"><h3>تحصيل الحجوزات المؤكدة</h3><b>${pct}٪</b></div>
@@ -101,9 +101,14 @@ function pjDashboard(o,rows){
       <p>المقدم المطلوب ${cash(sum('down'))} · المتبقي من المقدم ${cash(confirmed.reduce((s,b)=>s+Math.max(0,summary(b).down-summary(b).paid),0))}</p>
       <p>إجمالي المقبوض ${cash(sum('paid')+refunds)} · المردود ${cash(refunds)}</p>
     </section>
-    <div class="card pj-record"><div class="pj-toolbar"><h3>كشف الحاجزين</h3><button class="btn sm sec" id="pjPrint">طباعة / PDF</button></div>
+    <div class="card pj-record"><div class="pj-toolbar"><h3>كشف الحاجزين</h3><small>بحث وتقارير</small></div>
       <input type="search" class="input" id="pjSearch" placeholder="الاسم، الرقم الوظيفي، الهاتف أو الحجز" aria-label="بحث في الحجوزات">
-      <select class="input" id="pjFilter" aria-label="تصفية"><option value="">كل الحالات</option>${['مطلوب','مؤكد','مرفوض','ملغى','باقي مبلغ','مكتمل السداد'].map(s=>`<option>${s}</option>`).join('')}</select></div>
+      <select class="input" id="pjFilter" aria-label="تصفية"><option value="">كل الحالات</option>${['مطلوب','مؤكد','مرفوض','ملغى','باقي مبلغ','مكتمل السداد'].map(s=>`<option>${s}</option>`).join('')}</select>
+      <div class="pj-exports">
+        <select id="pjReportKind" aria-label="نوع التقرير" class="input"><option value="financial">الموقف المالي</option><option value="people">المسافرون والمرافقون</option><option value="payments">حركات السداد والرد</option></select>
+        <div class="pj-tools"><button class="btn sm" id="pjPrint">طباعة / PDF</button><button class="btn sm sec" id="pjCSV">تنزيل CSV</button></div>
+        <small>التقرير يشمل نتائج البحث والتصفية الحالية.</small>
+      </div></div>
     <div id="pjRows"></div></div>`;
 }
 function pjPay(o,b){
@@ -144,9 +149,9 @@ function pjBindDash(o,rows){
   }
   input.oninput=filter.onchange=()=>{
     const list=matches();
-    box.innerHTML=`<p>${list.length} حجز</p>`+list.map(b=>{
+    box.innerHTML=`<p>${list.length?list.length+' حجز':'لا توجد حجوزات مطابقة'}</p>`+list.map(b=>{
       const action=(op,label)=>`<button class="btn sm sec" data-op="${op}">${label}</button>`;
-      return `<div class="card pj-record" data-row="${b.id}"><div class="pj-toolbar"><b>${esc(b.name)} · ${esc(b.job)}</b><span class="pill">${esc(b.state)}</span></div>
+      return `<div class="card pj-record" data-row="${b.id}"><div class="pj-toolbar"><b>${esc(b.name)} · ${esc(b.job)}</b><span class="pill ${b.state==='مؤكد'?'ok':b.state==='مطلوب'?'warn':'bad'}">${esc(b.state)}</span></div>
       <p>حجز ${b.ref} · ${esc(b.room)} · عدد الأفراد ${b.travelers} · <bdi>${esc(b.phone)}</bdi></p>
       ${b.reason?`<p>${esc(b.reason)}</p>`:''}${ledger(b)}
       <div class="pj-tools">${b.state==='مطلوب'?action('مؤكد','تأكيد الحجز')+action('مرفوض','رفض'):b.state==='مؤكد'?action('pay','سداد / رد مبلغ')+(o.status==='منتهٍ'||summary(b).paid?'':action('ملغى','إلغاء الحجز')):''}</div></div>`;
@@ -161,18 +166,51 @@ function pjBindDash(o,rows){
     if(op!=='مؤكد'){
       reason=await uiPrompt({title:'حجز '+b.ref,label:'السبب الذي سيظهر للعضو',msg:op==='ملغى'?'إلغاء الحجز':'رفض الطلب'});
       if(!reason)return;
-    }else if(!await uiConfirm('تأكيد حجز '+b.name+' لعدد '+b.travelers+'؟'))return;
+    }else if(!await uiConfirm('تأكيد حجز '+b.name+' لعدد '+b.travelers+'؟ سيصل للعضو إشعار بالتأكيد.'))return;
     const r=await busy(btn,()=>call('DEV_PJ_DECIDE',{offerId:o.id,bookingId:b.id,reason,op}));
     if(!r.success)return toast(r.message,true);
     render();
   };
+  function report(){
+    const list=matches(),kind=$('#pjReportKind').value;
+    const confirmed=list.filter(b=>b.state==='مؤكد');
+    const value=c=>(c/100).toFixed(2);
+    const total=k=>value(confirmed.reduce((s,b)=>s+summary(b)[k],0));
+    if(kind==='payments'){
+      const flows=list.flatMap(b=>b.payments.map(x=>[b.ref,b.name,b.job,x.paid_on,x.kind,x.receipt,Number(x.amount).toFixed(2)])).sort((x,y)=>y[3].localeCompare(x[3]));
+      const sum=sign=>value(flows.reduce((s,row)=>s+Math.max(0,Math.round(+row[6]*100)*sign),0));
+      return {title:'حركات السداد والرد',head:['رقم الحجز','الاسم','الوظيفي','التاريخ','الحركة','المرجع','المبلغ'],data:flows,
+        totals:[['المقبوض',sum(1)],['المردود',sum(-1)],['صافي التحصيل',value(flows.reduce((s,x)=>s+Math.round(+x[6]*100),0))]]};
+    }
+    if(kind==='people')return {title:'كشف المسافرين والمرافقين',head:['الحجز','صاحب الحجز','الوظيفي','التليفون','الإقامة','العدد','المرافقون','الحالة'],
+      data:list.map(b=>[b.ref,b.name,b.job,b.phone,b.room,b.travelers,b.companions.split('\n').join('، '),b.state]),
+      totals:[['الحجوزات المعروضة',list.length],['المؤكدة',confirmed.length],['مسافرون مؤكدون',confirmed.reduce((s,b)=>s+b.travelers,0)]]};
+    return {title:'الموقف المالي للحجوزات',head:['الحجز','الاسم','الوظيفي','الحالة','الأفراد','الإجمالي','المقدم','القسط','الشهور','المسدّد','المتبقي'],
+      data:list.map(b=>{const q=summary(b);return [b.ref,b.name,b.job,b.state,b.travelers,value(q.total),value(q.down),value(q.payment),b.months,value(q.paid),value(q.due)];}),
+      totals:[['إجمالي المؤكد',total('total')],['المسدد للمؤكد',total('paid')],['متبقي المؤكد',total('due')]]};
+  }
   $('#pjPrint').onclick=()=>{
-    const list=matches();
-    const total=k=>Pilgrimage.cash(list.filter(b=>b.state==='مؤكد').reduce((s,b)=>s+summary(b)[k],0));
-    const table=(labels,data)=>`<table><thead><tr>${labels.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${data.map(line=>`<tr>${line.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    printDoc(`<h2>${esc(o.title)}</h2><p>${Pilgrimage.tripDate(Pilgrimage.read(o).depart)} · ${list.length} حجز · المبالغ بالجنيه</p>
-      ${table(['الحجز','الاسم','الوظيفي','الهاتف','الغرفة','العدد','المرافقون','الحالة','الإجمالي','المسدّد','المتبقي'],list.map(b=>[b.ref,b.name,b.job,b.phone,b.room,b.travelers,b.companions,b.state,...['total','paid','due'].map(k=>(summary(b)[k]/100).toFixed(2))]))}
-      <p>الحجوزات المؤكدة في الكشف · الإجمالي ${total('total')} · المسدد ${total('paid')} · المتبقي ${total('due')}</p>
-      <h3>حركات السداد والرد</h3>${table(['الحجز','التاريخ','الحركة','المرجع','المبلغ'],list.flatMap(b=>b.payments.map(x=>[b.ref,x.paid_on,x.kind,x.receipt,x.amount])))}`,{landscape:true});
+    const {title,head,data,totals}=report();
+    const rowsHtml=data.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('');
+    printDoc(`<div class="pj-print"><div class="pj-ph"><b>اللجنة النقابية باتصالات الدقهلية</b><span>تاريخ الإصدار ${dt(todayEg())}</span></div>
+      <h2>${title} · ${esc(o.title)}</h2>
+      <p>السفر ${Pilgrimage.tripDate(Pilgrimage.read(o).depart)} · ${esc(filter.value||'كل الحالات')} · ${data.length} سجل ${input.value?' · بحث عن '+esc(input.value):''}</p>
+      <div class="pj-pt">${totals.map(([k,v])=>`<div>${k}<strong>${v}</strong></div>`).join('')}</div>
+      <table><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table>
+      <p>المبالغ بالجنيه المصري · للاستخدام الإداري الداخلي</p>
+      <div class="pj-ph"><span>إعداد المسؤول</span><span>المراجعة</span><span>اعتماد اللجنة</span></div></div>`,{landscape:true});
+  };
+  $('#pjCSV').onclick=()=>{
+    const {title,head,data}=report();
+    const cell=x=>{
+      const raw=String(x??'');
+      const safe=typeof x==='string'&&/^\s*[=+@-]/.test(raw)&&!/^-[0-9]+\.\d{2}$/.test(raw)?"'"+raw:raw;
+      return '"'+safe.replaceAll('"','""')+'"';
+    };
+    const csv=[head,...data].map(row=>row.map(cell).join(',')).join('\r\n');
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+    link.download=title+' - '+todayEg()+'.csv';link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),5000);
   };
 }

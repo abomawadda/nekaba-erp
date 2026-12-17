@@ -1616,6 +1616,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
     if(!await uiConfirm(b.textContent+' — '+S.devOffers.find(o=>o.id===b.dataset.id).title+'؟'))return;
     await devDo(b,'DEV_PJ_STATE',{offerId:b.dataset.id,op:b.dataset.op},'تم تحديث حالة الرحلة');
   });
+  NetAdmin.bind();
   on('pjNew',()=>pjEdit());
   on('pjEdit',b=>pjEdit(S.devOffers.find(o=>o.id===b.dataset.id)));
   on('pjPreview',b=>pjPreview(S.devOffers.find(o=>o.id===b.dataset.id)));

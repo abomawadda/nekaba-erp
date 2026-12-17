@@ -42,8 +42,9 @@ const Pilgrimage = (() => {
   }
   function mine(){
     if(S.pjMineError)return `<div class="card">${esc(S.pjMineError)}</div>`;
-    return (S.pjMine||[]).map(b=>`<div class="card pj-record"><div class="row"><b>حجزي رقم ${b.ref}</b><span class="pill">${esc(b.state)}</span></div>
+    return (S.pjMine||[]).map(b=>`<div class="card pj-record pj-mine"><div class="pj-toolbar"><b>حجزي رقم ${b.ref}</b><span class="pill ${b.state==='مؤكد'?'ok':b.state==='مطلوب'?'warn':'bad'}">${b.state==='مطلوب'?'بانتظار التأكيد':esc(b.state)}</span></div>
       <h3>${esc(b.title)}</h3>${esc(b.room)} · عدد المسافرين ${b.travelers}
+      ${b.state==='مطلوب'?'<p>هنبلّغك في الإشعارات أول ما اللجنة تأكد الحجز.</p>':b.state==='مؤكد'?`<p>تم التأكيد ${dt(b.decided_at)} · ${summary(b).due?'تابع دفعاتك من سجل السداد':'اكتمل السداد'}</p>`:''}
       ${b.reason?`<p>${esc(b.reason)}</p>`:''}${ledger(b)}
       ${b.state==='مطلوب'?`<button class="btn sec sm" data-act="pjCancel" data-id="${b.id}">إلغاء الطلب</button>`:''}</div>`).join('');
   }
@@ -55,15 +56,16 @@ const Pilgrimage = (() => {
     if(S.pjMineError)return '<p>تعذّر التحقق من حجوزاتك. أعد المحاولة قبل الحجز.</p>';
     if((S.pjMine||[]).some(b=>live(b)&&b.offer_id===o.id))return '<p>حجزك مسجّل. راجع حالته أعلى الصفحة.</p>';
     if(!available(o))return '<p>الحجز من التطبيق غير متاح حاليًا.</p>';
-    return `<button type="button" class="pj-book">احجز من التطبيق</button>
+    return `<button type="button" class="pj-book">راجع الحجز وأرسله</button>
       ${o.order_close?`<p>آخر يوم للحجز ${dt(o.order_close)}</p>`:''}`;
   }
   function request(o,a,i,n){
     const [room,price]=a.prices[i], q=quote(price,n,a.pct,a.months);
     openModal(`<h3>مراجعة طلب الحجز</h3><form id="pjRequest" data-nodraft>
-      <b>${esc(o.title)} · ${tripDate(a.depart)}</b>
+      <div class="pj-banner"><small>رحلة ${tripDate(a.depart)}</small><h2>${esc(o.title)}</h2></div>
       <p>${esc(room)} · عدد المسافرين ${n} بمن فيهم صاحب الطلب</p>
-      <p>الإجمالي ${cash(q.total)} · المقدم ${cash(q.down)} · التقسيط على ${a.months} شهر</p>
+      <div class="pj-ledger"><span>الإجمالي<b>${cash(q.total)}</b></span><span>المقدم<b>${cash(q.down)}</b></span><span>قسط الشهر<b>${cash(q.payment)}</b></span></div>
+      <p>المتبقي بعد المقدم ${cash(q.balance)} على ${a.months} شهر${q.last!==q.payment?' · آخر قسط '+cash(q.last):''}</p>
       ${n>1?`<label class="f"><span>أسماء المرافقين (${n-1})، كل اسم في سطر</span><textarea class="input" required maxlength="1600" rows="4" name="companions"></textarea></label>`:''}
       <p class="muted">الطلب ينتظر تأكيد اللجنة. لن يُخصم أي مبلغ عند إرسال الطلب.</p>
       <div role="alert"></div><div class="acts"><button type="submit" class="btn">إرسال طلب الحجز</button><button type="button" class="btn sec" data-close>رجوع</button></div></form>`,()=>{
@@ -89,16 +91,16 @@ const Pilgrimage = (() => {
       <footer><b>السفر ${tripDate(a.depart)}</b><span>مقدم ${esc(a.pct)}٪ · ${esc(a.months)} شهر</span></footer></div>
       <p>تقدّم اللجنة الرحلة بالتعاون مع ${esc(o.supplier)}</p>
       <button class="pj-go" type="button">للفرد من ${cash(Math.round(Math.min(...a.prices.map(x=>x[1]))*100))} · احسب القسط ↓</button>
-      <section><h3>البرنامج والإقامة</h3>
+      <section class="pj-itinerary"><h3>البرنامج والإقامة</h3>
       ${[['الذهاب',a.depart],['العودة',a.back||'لم يُحدّد الموعد'],['الطيران',a.flight],['المسار',a.route],['مكة',a.makkah],['المدينة',a.madinah]].filter(x=>x[1]).map(([k,v])=>`<div class="pj-line"><span>${k}</span><b>${tripDate(v)}</b></div>`).join('')}
       <h4>السعر يشمل</h4><div class="pj-list">${a.includes.split('\n').filter(Boolean).map(x=>`<span>✓ ${esc(x)}</span>`).join('')}</div>
       </section>
-      <section class="pj-calc"><h3>احسب تكلفة الرحلة</h3>
-      <p>اختار نوع الغرفة. الأسعار للفرد بالجنيه.</p>
+      <section class="pj-calc"><h3>اختر الإقامة واحسب التكلفة</h3>
+      <p>السعر للفرد بالجنيه · اختار الغرفة وعدد المسافرين</p>
       <div class="pj-options">${a.prices.map(([label,c],i)=>`<button type="button" aria-pressed="${i===0}" data-pj="${i}">${esc(label)}<bdi>${Number(c).toLocaleString('en-US')}</bdi></button>`).join('')}</div>
       <div class="pj-count"><b>عدد المسافرين</b><div><button type="button" aria-label="زيادة فرد" data-step="1">+</button><input type="text" inputmode="numeric" maxlength="2" aria-label="عدد المسافرين" value="1"><button type="button" aria-label="نقص فرد" data-step="-1">−</button></div></div>
       <div class="pj-result" aria-live="polite"></div>
-      <p>القسط يُخصم من الراتب بدون فوائد. الحساب لنفس فئة الإقامة لكل فرد ولا يُعدّ حجزًا.</p>${preview===true?'':booking(o)}</section>
+      <p>تقسيط من الراتب بدون فوائد. الحجز يشمل نفس فئة الإقامة لكل المسافرين.</p>${preview===true?'':booking(o)}</section>
       <section><h3>الشروط والحجز</h3><p style="white-space:pre-line">${esc(a.terms)}</p>
       <h4>للاستفسار عن الرحلة</h4><div class="pj-phones">${phones.map(t=>`<a href="tel:${t}"><bdi>${t}</bdi> ☎</a>`).join('')}</div></section>
     </article>`;

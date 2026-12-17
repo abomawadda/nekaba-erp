@@ -1,25 +1,7 @@
 // WE Gold — أسعار النشرة المعدّلة بالجنيه. اسم الباقة ليس إجمالي الفاتورة.
 const WeGold = (() => {
-  // الفئة، نت الموبايل، الدقائق، القسيمة، ثم [المنزلي، الجمهور شامل الضريبة، الموظف شامل الضريبة].
-  const tiers = [
-    [600,20,3700,1000,[[150,752,452],[200,845,507],[250,931,559],[400,1159,694],[750,1553,928]]],
-    [890,30,6000,1500,[[250,1110,665],[400,1338,800],[750,1732,1035]]],
-    [1200,65,8000,2000,[[250,1492,892],[400,1720,1027],[750,2114,1261]]],
-    [1500,70,9000,3000,[[400,1861,1111],[750,2256,1345],[1500,3180,1895]]],
-    [2300,130,10000,5000,[[750,2847,1697],[1500,3771,2246]]]
-  ];
-  const staffPlans = tiers.flatMap(([tier,mobile,minutes,voucher,rows]) =>
-    rows.map(([home,before,after])=>({tier,mobile,minutes,voucher,home,before,after})));
-  // https://te.eg/web/guest/personal/mobile/we-gold
-  // تعريفة الجمهور قبل الضريبة مع فرق ترقية المنزلي. لا تشمل الباقات الإضافية.
-  const upgrades = {
-    300:[[150,0],[200,75],[250,145],[400,330],[750,650]],
-    890:[[250,0],[400,185],[750,505]],
-    1500:[[400,0],[750,320],[1500,1070]],
-    2300:[[750,0],[1500,750]]
-  };
-  upgrades[600]=upgrades[300];
-  upgrades[1200]=upgrades[890];
+  const tiers=[600,890,1200,1500,2300];
+  let staffPlans=[],publicPlans=[];
   const benefits = {
     300: {family:1,air:150,international:0,roaming:1,finance:5000},
     600: {family:2,air:150,international:25,roaming:1.5,finance:10000},
@@ -28,13 +10,6 @@ const WeGold = (() => {
     1500:{family:5,air:250,international:60,roaming:4,finance:25000,iphone:60000,flight:'4 دقائق مرتين'},
     2300:{family:6,air:650,international:75,roaming:6,finance:25000,iphone:80000,flight:'6 دقائق 3 مرات'}
   };
-  // نطابق الفئة والسعة معًا. نعتمد الإجمالي المنشور عند اختلافه عن الحساب.
-  const publicPlans = [[300,5.5,1200,0],...tiers].flatMap(([tier,mobile,minutes,voucher])=>
-    upgrades[tier].map(([home,fee])=>{
-      const employee=staffPlans.find(p=>p.tier===tier && p.home===home);
-      const net=tier+fee;
-      return {tier,mobile,minutes,voucher,home,fee,net,gross:employee?.before,employee:employee?.after};
-    }));
   const pounds = n => Number.isInteger(n)?String(n):n.toFixed(2);
   const grossText = p => p.gross==null?'غير متاح':p.gross;
   function breakdown(p){
@@ -65,7 +40,7 @@ const WeGold = (() => {
       <li>بعد الاستهلاك، الدقيقة أو الرسالة بـ14 قرش. للإنترنت باقات Nitro أو 5 جنيه لكل 200 ميجابايت.</li></ul>
     </details>
     <details><summary>الإنترنت المنزلي وWE Air والأرضي</summary>
-      <p>الأساسي في فئة ${tier} هو سوبر ${upgrades[tier][0][0]} جيجا. تختار المنزلي أو WE Air فقط. التحويل في الفرع بعد سداد المستحقات وأقساط الراوتر، وتُطبق رسوم الشريحة والتشغيل. سعة WE Air لا تُشارك مع العيلة.</p>
+      <p>أقل سعة معروضة في فئة ${tier} هو سوبر ${publicPlans.find(p=>p.tier===tier)?.home} جيجا. تختار المنزلي أو WE Air فقط. التحويل في الفرع بعد سداد المستحقات وأقساط الراوتر، وتُطبق رسوم الشريحة والتشغيل. سعة WE Air لا تُشارك مع العيلة.</p>
       <p>الخط الأرضي اختياري. ${tier>=1200?'الفئة تشمل WE Ardy 20، ويمكن الانتقال إلى WE Ardy 35 مقابل 15 جنيه إضافية شهريًا.':'باقات WE Ardy 20 و35 و65 متاحة برسوم إضافية.'}</p>
     </details>
     <details><summary>القسيمة السنوية وتقسيط الأجهزة</summary>
@@ -85,8 +60,14 @@ const WeGold = (() => {
     </details>`;
   }
   const label = p => `<bdi dir="ltr">WE Gold ${p.tier}</bdi>`;
-  function view(){
-    return `<div id="netMobile" class="wg" hidden>
+  function configure(rows){
+    publicPlans=rows.map(({tier,gb:home,mobile,minutes,voucher,net,retail,staff})=>
+      ({tier,home,mobile,minutes,voucher,net,fee:net-tier,gross:retail||undefined,employee:staff||undefined}));
+    staffPlans=publicPlans.filter(p=>p.employee).map(p=>({...p,before:p.gross,after:p.employee}));
+  }
+  function view(promos=''){
+    if(!publicPlans.length)return `<div id="netMobile" hidden>${promos}<div class="card">لا توجد باقات منشورة حاليًا.</div></div>`;
+    return `<div id="netMobile" class="wg" hidden>${promos}
       <div class="net-switch wg-mode" role="group" aria-label="نوع عرض جولد">
         <button type="button" data-wg-mode="staff" aria-pressed="true">عرض الموظفين</button>
         <button type="button" data-wg-mode="public" aria-pressed="false">باقات الجمهور</button>
@@ -102,7 +83,7 @@ const WeGold = (() => {
         <div>
           <section class="net-panel">
             <h3>اختار نظامك</h3>
-            <div class="wg-levels" role="group" aria-label="فئة WE Gold"><button type="button" class="wg-public" data-wg-tier="300">300</button>${tiers.map(([t])=>`<button type="button" data-wg-tier="${t}">${t}</button>`).join('')}</div>
+            <div class="wg-levels" role="group" aria-label="فئة WE Gold"><button type="button" class="wg-public" data-wg-tier="300">300</button>${tiers.map(t=>`<button type="button" data-wg-tier="${t}">${t}</button>`).join('')}</div>
             <div id="wgPerks"></div>
             <h3>سعة الإنترنت المنزلي</h3>
             <div class="wg-grid wg-head wg-staff"><span>جيجا</span><span>الجمهور</span><span>الموظف</span></div>
@@ -154,9 +135,14 @@ const WeGold = (() => {
   }
   function bind(root){
     const el = id=>root.querySelector('#wg'+id);
-    let plans=staffPlans, retail=false;
-    let plan=plans[0], other=plans[5];
-    const saved = {staff:[plan,other], public:[publicPlans[0],publicPlans[5]]};
+    if(!publicPlans.length)return;
+    let plans=staffPlans.length?staffPlans:publicPlans, retail=!staffPlans.length;
+    if(retail){
+      root.querySelector('#netMobile').classList.add('wg-retail');
+      root.querySelector('.wg-mode').hidden=true;
+    }
+    let plan=plans[0], other=plans[5]||plans[1]||plan;
+    const saved = {staff:[plan,other], public:[publicPlans[0],publicPlans[5]||publicPlans[1]||publicPlans[0]]};
     function compare(){
       const inclusive=retail && plan.gross!=null && other.gross!=null;
       const key=retail?(inclusive?'gross':'net'):'after';
@@ -168,6 +154,8 @@ const WeGold = (() => {
         <div class="net-delta">الاختيار التاني <b>${diff?(diff>0?'أغلى':'أوفر')+' بـ '+Math.abs(diff)+' جنيه':'بنفس السعر'}</b> ${basis}.</div>`;
     }
     function draw(next){
+      if(!next)return;
+      root.querySelectorAll('[data-wg-tier]').forEach(b=>b.hidden=!plans.some(p=>p.tier===+b.dataset.wgTier));
       if(next===other)other=plan;
       plan=next;
       const {tier,home,mobile,minutes,voucher,before,after}=plan;
@@ -191,7 +179,8 @@ const WeGold = (() => {
       }).join('');
       el('Saving').innerHTML=breakdown(pub);
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${p===other?'selected':''}>فئة ${p.tier} · ${p.home} جيجا منزلي</option>`).join('');
-      compare();
+      el('Compare').closest('section').hidden=plans.length<2;
+      if(plans.length>1)compare();
     }
     root.querySelector('#netMobile').onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
@@ -219,5 +208,5 @@ const WeGold = (() => {
     el('Compare').onchange=e=>{other=plans[+e.target.value];compare();};
     draw(plan);
   }
-  return {view,bind};
+  return {view,bind,configure};
 })();

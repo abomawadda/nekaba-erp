@@ -4866,3 +4866,56 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 #pjRows>.card{margin:0}
 #pjPay [role=alert],#pjRequest [role=alert]{color:var(--bad)}
 @media(min-width:800px){#pjRows{grid-template-columns:repeat(2,1fr);align-items:start}#pjRows>p{grid-column:1/-1}.pj-kpis{grid-template-columns:repeat(6,1fr)}}
+
+/* إدارة الاتصالات */
+#tcAdmin{max-width:990px;margin:auto}
+#tcAdmin .pj-banner{margin-top:0;background:linear-gradient(118deg,#7346a4,#351955);padding:20px}
+#tcAdmin .pj-banner .btn{color:#442068;background:#fff;border:0;min-height:41px}
+#tcAdmin .pj-banner .btn:last-child{background:#ffdf99}
+#tcAdmin>.pj-toolbar{display:grid;grid-template-columns:1fr 1fr}
+#tcAdmin .input,#tcForm .input{min-width:0;font-size:14px}
+#tcList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+#tcList .card{margin:0;display:flex;flex-direction:column;gap:4px}
+#tcList .pj-toolbar:last-child{margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+#tcList .pj-toolbar:last-child b{color:var(--brand)}
+#tcForm .pj-toolbar{padding:12px;background:var(--bg);border-radius:14px;margin-bottom:12px}
+#tcPublish{height:22px;width:22px;accent-color:#573186}
+.net-promo{border-inline-start:4px solid var(--net-accent);overflow-wrap:anywhere}
+.net-promo small,.net-promo b{color:var(--net-accent);font-weight:700}
+.net-promo p{white-space:pre-line}
+.wg-levels{flex-wrap:wrap}
+.pj-mine,.pj-calc,.pj-itinerary{box-shadow:0 5px 18px #1838310c}
+.pj-mine{border-top:4px solid #187866}
+.pj-mine h3{margin:10px 0 4px}
+.pj-calc h3,.pj-itinerary h3,#pjDash .pj-record h3{display:flex;align-items:center;gap:8px;font-size:16px;margin:0}
+.pj-calc h3:before,.pj-itinerary h3:before,#pjDash h3:before{content:"";width:4px;height:18px;border-radius:5px;background:#cd993e}
+.pj-calc .pj-options button{border:1px solid var(--line);min-height:78px;font-size:13px;justify-content:center}
+.pj-calc .pj-options button[aria-pressed=true]{border-color:#116a57;background:linear-gradient(115deg,#167a64,#0b5346)}
+.pj-calc .pj-options button[aria-pressed=true] bdi{color:#ffe4a2}
+.pj-calc .pj-options bdi{font-size:18px}
+.pj-calc .pj-count div{background:var(--bg);border-radius:14px;padding:3px}
+.pj-calc .pj-count button{background:var(--card);border:1px solid var(--line)}
+.pj-calc .pj-result{padding:5px;background:var(--bg);border-radius:16px}
+.pj-calc .pj-result>div:last-child{background:linear-gradient(110deg,#146d60,#0c4741)}
+.pj-calc .pj-book{background:linear-gradient(110deg,#7344a4,#37195b);min-height:49px}
+#pjRequest .pj-banner{margin-top:0}
+#pjRequest p{font-size:13px;line-height:1.8}
+#pjDash .pj-kpis div:first-child{background:#fff3d9;color:#8b5615}
+#pjDash .pj-kpis div:first-child b{color:#8b5615}
+#pjDash .pj-kpis div:nth-child(2){background:#dbf4eb;color:#106352}
+#pjDash .pj-kpis div:nth-child(2) b{color:#106352}
+.pj-tools button[data-op="مؤكد"],.pj-tools button[data-op=pay]{background:#126755;color:white}
+.pj-exports{border-top:1px solid var(--line);margin-top:13px}
+.pj-exports small{display:block;color:var(--mute);margin-top:6px}
+.pj-print{padding:26px;color:#133a37;line-height:1.65;background:white}
+.pj-print .pj-ph,.pj-print .pj-pt{display:flex;justify-content:space-between;align-items:center;border-block:2px solid #1c6459;padding:12px;gap:10px}
+.pj-print .pj-pt{border:0;margin-bottom:12px}
+.pj-pt div{flex:1;text-align:center;background:#edf6f3;border-radius:8px;padding:6px}
+.pj-pt strong{display:block;font-size:18px}
+.pj-print table{width:100%;border-collapse:collapse;table-layout:auto;min-width:0}
+.pj-print table :is(td,th){padding:7px 4px;text-align:center;color:#142d2a;font-size:12px;white-space:normal;overflow-wrap:anywhere;border:1px solid #d4dfdb}
+.pj-print table th{background:#115f53;color:white}
+.pj-print table tr:nth-child(even) td{background:#f3f7f6}
+.pj-print tr{break-inside:avoid}
+.pj-print h2{color:#115f53;font-size:20px}
+.pj-print p{color:#526460;font-size:13px}

@@ -1,22 +1,8 @@
 // أسعار نشرة الإنترنت المنزلي للموظفين، بالقروش شاملة الضريبة.
 // [السعة، الجمهور، الخط الأول، الخط الثاني]. لا نشتق أسعار البيع من نسبة الخصم.
 const Telecom = (() => {
-  const tiers = [
-    ['سوبر',30,[
-      [150,29640,13140,23140],[200,37620,19370,29370],[250,45030,25155,35155],
-      [300,52440,30940,40940],[400,66120,41620,51620],[500,75240,48740,58740],
-      [750,105450,72325,82325],[1500,188100,136850,146850]]],
-    ['ميجا',70,[
-      [150,50160,29160,39160],[250,67260,42510,52510],[500,102600,70100,80100],
-      [750,133950,94575,104575],[1500,228000,168000,178000]]],
-    ['ألترا',100,[
-      [150,72960,46960,56960],[250,89490,59865,69865],[500,131100,92350,102350],[750,162450,116825,126825]]],
-    ['ماكس',200,[[1500,267900,199150,209150]]]
-  ];
-  const plans = tiers.flatMap(([name,speed,rows]) => rows.map(([gb,...prices])=>({name,speed,gb,prices})));
-  const data = [[0,0],[20,6840],[50,13680],[100,21660],[400,57000],[2000,228000]]
-    .map(([gb,cost])=>[gb ? gb+' جيجا' : 'بدون إضافة',cost,gb]);
-  const games = [['بدون إضافة',0],['PS 150 GB',13680],['PS 300 GB',27360],['Game On',4560]];
+  const tiers=[['سوبر',30],['ميجا',70],['ألترا',100],['ماكس',200]];
+  let plans=[],data=[['بدون إضافة',0,0]],games=[['بدون إضافة',0]];
   const money = n => `<bdi dir="ltr">${(n/100).toFixed(2)}</bdi> <small>جنيه</small>`;
   const title = p => `${p.name} ${p.gb} جيجا`;
   const options = (values, index) => values.map((v,i)=>`<option value="${i}" ${i===index?'selected':''}>${v}</option>`).join('');
@@ -32,6 +18,7 @@ const Telecom = (() => {
   </svg>`;
   const rates=['الجمهور','الخط الأول','الخط الثاني'];
   function extras(id,items){
+    if(items.length===1)return '<p>لا توجد إضافات منشورة حاليًا.</p>';
     return `<div class="net-extras" id="net${id}">${items.slice(1).map(([label,c],i)=>`<button type="button" data-net-extra="${id}" data-index="${i+1}" aria-pressed="false">
       <bdi>${label}</bdi><small>${money(c)}</small></button>`).join('')}</div>`;
   }
@@ -48,25 +35,10 @@ const Telecom = (() => {
     return choices.sort((a,b)=>a.cost-b.cost||a.index-b.index||b.capacity-a.capacity)[0];
   }
   // جدول WE Business المرفق. الأسعار بالقروش كما وردت دون استنتاج نسبة ضريبة.
-  // الفئة، الميجابايت، بعد الخصم، بعد الضرائب، الوحدات، دقائق داخل الشركة.
-  const business={
-    Value:[
-      [80,2500,4000,5933,2000,null],
-      [175,6000,8750,12879,4000,1000],
-      [345,13000,17250,25310,8000,1500],
-      [520,20000,26000,38106,13000,1500],
-      [780,32000,39000,57117,18000,2000]
-    ],
-    Internet:[
-      [105,6250,5250,7761],
-      [150,10000,7500,11051],
-      [300,23500,15000,22019],
-      [575,50000,28750,42127]
-    ]
-  };
-  function businessView(){
+  const business={Value:[],Internet:[]};
+  function businessView(promos){
     const metric=(n,label)=>`<div><bdi>${n==null?'—':n.toLocaleString('en-US')}</bdi>${label}</div>`;
-    return `<section id="netBusiness" hidden>
+    return `<section id="netBusiness" hidden>${promos}
       <div class="net-benefit wb-intro">
         <div><h3 dir="ltr">WE Business</h3><small>بيانات أولية</small></div>
         <p>الأسعار بالجنيه. شروط الاشتراك ومدة الباقات لسه غير مؤكدة.</p>
@@ -77,6 +49,7 @@ const Telecom = (() => {
       </div>
       ${Object.entries(business).map(([family,rows])=>`
         <div class="wb-list" data-wb-list="${family}" ${family==='Internet'?'hidden':''}>
+          ${!rows.length?'لا توجد باقات منشورة حاليًا.':''}
           ${rows.map(([name,mb,discount,taxed,units,minutes])=>`
             <article>
               <div class="wb-name"><h3 dir="ltr">${family} ${name}</h3>
@@ -94,16 +67,28 @@ const Telecom = (() => {
     </section>`;
   }
 
-  function view(){
+  function view(catalog){
+    const list=kind=>catalog.filter(r=>r.kind===kind).map(r=>r.info).sort((a,b)=>(a.tier-b.tier)||(a.gb-b.gb)||(a.price-b.price));
+    const cents=n=>Math.round(n*100);
+    const promos=section=>catalog.filter(r=>r.kind==='offer'&&r.info.section===section).map(({info:v})=>
+      `<section class="net-panel net-promo"><small>عرض ${v.end?'حتى '+dt(v.end):'متاح'}</small><h3>${esc(v.name)}</h3>
+        <p>${esc(v.details)}</p>${v.price?`<b>${money(cents(v.price))}</b>`:''}</section>`).join('');
+    {
+      plans=list('home').map(v=>({name:tiers.find(t=>t[1]===v.tier)[0],speed:v.tier,gb:v.gb,prices:[v.retail,v.first,v.second].map(cents)}));
+      data=[data[0],...list('extra').map(v=>[v.gb+' جيجا',cents(v.price),v.gb])];
+      games=[games[0],...list('game').map(v=>[esc(v.name),cents(v.price)])];
+      for(const k of ['Value','Internet'])business[k]=list(k).map(v=>[v.tier,v.mb,cents(v.price),cents(v.taxed),v.units,v.minutes||null]);
+      WeGold.configure(list('gold'));
+    }
     return `<div class="net-unit">
       <div class="net-switch wb-nav" role="group" aria-label="نوع الخدمة">
         <button type="button" data-net-tab="home" aria-pressed="true">الإنترنت المنزلي</button>
         <button type="button" data-net-tab="mobile" aria-pressed="false"><bdi dir="ltr">WE Gold</bdi></button>
         <button type="button" data-net-tab="business" aria-pressed="false"><bdi dir="ltr">WE Business</bdi></button>
       </div>
-      ${businessView()}
-      ${WeGold.view()}
-      <div id="netHome">
+      ${businessView(promos('business'))}
+      ${WeGold.view(promos('mobile'))}
+      <div id="netHome">${promos('home')}
         <section class="net-benefit">
           <div><small>ميزة لموظفي الشركة</small><h3>دعم الإنترنت على خطّين</h3></div>
           <div class="net-benefit-grid">
@@ -117,7 +102,7 @@ const Telecom = (() => {
         </div>
         <section class="net-hero" id="netHero" hidden><div id="netSummary" aria-live="polite"></div>${illustration}</section>
         <section class="net-catalog">
-          <div class="net-tit"><h3>الباقات الأساسية</h3><span>18 باقة</span></div>
+          <div class="net-tit"><h3>الباقات الأساسية</h3><span>${plans.length} باقة</span></div>
           <p>الأسعار بالجنيه شاملة الضريبة. اختار السعة من أي سرعة.</p>
           <div class="net-shortcuts">
             <button type="button" data-net-jump="Extras">الباقات الإضافية ↓</button>
@@ -196,7 +181,7 @@ const Telecom = (() => {
   }
   function bind(root){
     const el = id => root.querySelector('#net'+id);
-    let plan=plans[0], rate=1, other=plans[8];
+    let plan=plans[0], rate=1, other=plans[8]||plans[1]||plans[0];
     function pair(){
       const a=plans[el('Line0').selectedIndex], b=plans[el('Line1').selectedIndex];
       const sum=a.prices[1]+b.prices[2], retail=a.prices[0]+b.prices[0];
@@ -222,8 +207,8 @@ const Telecom = (() => {
         <button type="button" data-net-use>اعرض الترشيح</button>`;
     }
     function advice(){
-      el('Advice').hidden=!extra;
-      if(extra){
+      el('Advice').hidden=!extra||!plan;
+      if(extra&&plan){
         const current=plans[+el('Monthly').value], r=+el('MonthlyRate').value;
         const [,cost,gb]=data[extra], need=current.gb+gb;
         const upgrade=cheapest(r,need,current.speed,current.speed,false);
@@ -260,20 +245,21 @@ const Telecom = (() => {
       el('Current').value=plans.indexOf(plan);
       root.querySelectorAll('.net-for').forEach(s=>s.textContent=rates[rate]);
       el('Support').innerHTML=`<p>الشركة بتدعم خطين للموظف. الخصم 25٪ لكل خط، ومعاه 100 جنيه إضافية للخط الأول فقط. مش شرط يكون الخط الثاني باسم الموظف.</p>
-        <b>تفصيل ${title(plan)}</b>${priceRow('سعر الجمهور',money(pub))}${priceRow('قيمة خصم الـ 25٪',money(pub-second))}
-        ${priceRow('سعر الخط الثاني',money(second))}${priceRow('الخط الأول بعد خصم 100 جنيه',money(first))}
-        <p>أسعار النشرة تتوافق حسابيًا مع خصم 25٪ من السعر قبل ضريبة 14٪، ثم طرح الخصم من السعر الشامل للضريبة. بنعرض الأسعار كما وردت في الجدول.</p>`;
+        <b>تفصيل ${title(plan)}</b>${priceRow('سعر الجمهور',money(pub))}${priceRow('فرق سعر الجمهور والخط الثاني',money(pub-second))}
+        ${priceRow('سعر الخط الثاني',money(second))}${priceRow('سعر الخط الأول',money(first))}
+        <p>الخصم الأساسي محسوب على السعر قبل الضريبة. القيم المعروضة حسب آخر تحديث للباقة.</p>`;
       const expanded=new Set([...el('Plans').querySelectorAll('details[open]')].map(d=>+d.dataset.speed));
-      if(!el('Plans').children.length)expanded.add(30);
+      if(!el('Plans').children.length)expanded.add(plans[0]?.speed);
       if(reveal)expanded.add(plan.speed);
-      el('Plans').innerHTML=tiers.map(([name,speed])=>`<details class="net-tier" data-speed="${speed}" ${expanded.has(speed)?'open':''}>
+      el('Plans').innerHTML=tiers.filter(([,speed])=>plans.some(p=>p.speed===speed)).map(([name,speed])=>`<details class="net-tier" data-speed="${speed}" ${expanded.has(speed)?'open':''}>
         <summary><b>${uiIcon('wifi')} ${name}</b><span>${speed} ميجابت/ث</span></summary>
         <div class="net-head"><span>جيجا</span>${rates.map((t,i)=>`<span class="${rate===i?'net-active':''}">${t}</span>`).join('')}</div>
         ${plans.map((p,i)=>p.speed!==speed?'':`<button type="button" data-net-plan="${i}" aria-pressed="${p===plan}" aria-label="${title(p)}، ${rates[rate]} ${p.prices[rate]/100} جنيه">
           <span><i></i>${p.gb}</span>${p.prices.map((v,k)=>`<bdi class="${rate===k?'net-active':''}">${(v/100).toFixed(2)}</bdi>`).join('')}</button>`).join('')}
         </details>`).join('');
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${other===p?'selected':''}>${title(p)} · ${p.speed} ميجا</option>`).join('');
-      compare();advice();finder();
+      if(plans.length>1)compare();else el('Compare').closest('section').hidden=true;
+      advice();finder();
     }
     function choose(p){
       el('Hero').hidden=false;
@@ -321,6 +307,11 @@ const Telecom = (() => {
       draw();
       if(d.netPlan!=null)jump('Hero');
     };
+    if(!plans.length){
+      el('Plans').textContent='لا توجد باقات أساسية منشورة.';
+      root.querySelectorAll('.net-layout,.net-group,.net-guide,.net-shortcuts,#netExtras .net-tit button').forEach(x=>x.hidden=true);
+      return;
+    }
     el('Compare').onchange=e=>{other=plans[+e.target.value];compare();};
     el('Line0').onchange=el('Line1').onchange=pair;
     pair();

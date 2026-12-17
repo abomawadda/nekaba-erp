@@ -208,7 +208,8 @@ async function render() {
     } else if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
-  else if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') { title = 'الإنترنت والموبايل'; body = Telecom.view(); }
+  else if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') { title = 'الإنترنت والموبايل'; const res=await call('DEV_NET_LIST');
+    body=res.success&&Array.isArray(res.catalog)?Telecom.view(res.catalog):'<div class="card">تعذر تحميل الباقات. تحقق من الاتصال ثم أعد المحاولة.</div>'; }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
   else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); body = await window.SOC.route(); }
@@ -306,6 +307,7 @@ async function render() {
     if (+(S.ntf || {}).unread) { await call('NTF_READ'); S.ntf.unread = 0; S.ntfCount = (S.ntf.tasks || []).reduce((a, t) => a + +t.count, 0); }
   }
   else if (h.startsWith('#/reports')) { const r = await admRoute('reports', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h==='#/netadmin') { const r=await admRoute('netadmin',h,app);if(!r)return;({title,body}=r); }
   else if (h.startsWith('#/devadmin')) { const r = await admRoute('devadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/dvbadmin')) { const r = await admRoute('dvbadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/devices')) {
@@ -362,7 +364,7 @@ async function render() {
   closeDP();
   app.innerHTML = shell(title, body);
   bindPage();
-  if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') Telecom.bind(app);
+  if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') { if(app.querySelector(".net-unit"))Telecom.bind(app); }
   if (h.startsWith('#/medical')) window.MED.bind(app);
   if (h.startsWith('#/occasions') && window.SOC) { window.SOC.bind(app); window.SOC.popup(); }
   enhanceUI(app);

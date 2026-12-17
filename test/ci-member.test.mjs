@@ -3,7 +3,7 @@
 // يفشل عند أي pageerror أو خطأ console، ويحفظ لقطات الشاشة في مجلد OUT (يُرفع artifact في GitHub Actions).
 // التشغيل: cd web && python3 -m http.server 8787 &  ثم  node test/ci-member.test.mjs [مجلد_اللقطات]
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync,readFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
 const OUT = process.argv[2] || 'ui-shots';
@@ -73,7 +73,11 @@ const BOARD_ME = { success: true,
   candidates: [{ full_name: 'رئيس تجريبي', position: 'رئيس', votes: 400, rank: 1, result: 'فائز أصلي', me: false },
     { full_name: PERSON.full_name, position: 'عضو', votes: 300, rank: 3, result: 'فائز أصلي', me: true }] };
 const L = (...v) => v.map(value => ({ value, parent: null }));
+// اختبار بيانات النشرة التي يحمّلها الخادم عند التأسيس.
+const catalog=readFileSync(new URL('../supabase/migrations/20261217_271_telecom_pj_notify.sql',import.meta.url),'utf8')
+  .split('\n').filter(x=>x.startsWith("('")).map((line,i)=>({id:U(220+i),kind:line.split("'")[1],info:JSON.parse(line.split("'")[3]),published:true,rev:1}));
 const MOCK = {
+  DEV_NET_LIST:{success:true,catalog},
   DEV_PJ_MINE:{success:true,items:[]},
   DEV_OFFERS:{success:true,items:[{id:U(211),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة تجريبية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',46950],['ثنائي',59250]],days:15,depart:'27 ديسمبر',includes:'الطيران'})}]},
   LOGIN_MEMBER: { success: true, token: TOKEN, kind: 'member' },

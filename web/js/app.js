@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '0aae9e4ebcc9';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '32cab14189cd';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -59,7 +59,7 @@ const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>�
 const OC_PFX = 'erp_oc:';
 const OC_WRITE = /SAVE|UPDATE|DELETE|DEL_|_DEL|ADD|APPROVE|REJECT|CREATE|SET|SUBMIT|POST|PAY|LOGIN|LOGOUT|STATUS|REACT|SEND|CANCEL|ISSUE|VOID|CLOSE|OPEN|UPLOAD|IMPORT|RESET|CHANGE|REGISTER|BATCH|TOGGLE|MARK|ASSIGN|REQUEST|VERIFY|PIN|PASS|READ|SEEN|REMOVE|RESTORE|MOVE|EDIT|GRANT|REVOKE|ARCHIVE/;
 // إجراءات لها نسخة محفوظة خاصة بها (الدليل الطبي) لا تُكرر هنا — تكرارها مع كل نسخة بيانات كان يملأ مساحة المتصفح
-const OC_SKIP = /^(MED_|DEV_PJ_)/;
+const OC_SKIP = /^(MED_|DEV_PJ_|DEV_NET_)/;
 const OC_MAX = 1500000;   // سقف إجمالي ذاكرة العمل دون اتصال (حروف) حتى لا تزاحم الجلسة ووقت آخر نشاط
 const ocKey = (a, p) => OC_PFX + a + ':' + JSON.stringify(p || {});
 function ocClear() { try { Object.keys(localStorage).filter(k => k.startsWith(OC_PFX)).forEach(k => localStorage.removeItem(k)); } catch (_) {} }
@@ -993,7 +993,7 @@ function navModel() {
     ['العضوية', [['#/admin', '👥', 'الأعضاء', can('profile.view')], ['#/memberlists', '📋', 'كشوف الأعضاء', can('profile.view')], ['#/garoster', '🏛️', 'كشف الجمعية العمومية', can('profile.view')], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')], ['#/retireadmin', '🎖️', 'خدمات المعاش والتكريم', can('retire.manage')], ['#/profadmin', '📊', 'جودة ملفات الأعضاء', can('profile.view')], ['#/joinlinks', '🆕', 'تسجيل الأعضاء الجدد', can('profile.edit')], ['#/activations', '🔑', 'طلبات تفعيل الأعضاء', can('profile.edit') || can('profile.change.approve')], ['#/lists', '🗂️', 'القوائم', can('lists.manage')]]],
     ['الحوكمة', [['#/boarddash', '📊', 'لوحة المجلس', gov], ['#/board', '🏛️', 'المجلس', gov], ['#/meetings', '🗓️', 'الاجتماعات', gov], ['#/decisions', '⚖️', 'القرارات', gov], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', gov], ['#/elections', '🗳️', 'الانتخابات والدورات', gov && can('governance.manage')]]],
     ['المالية والخزينة', [['#/finance', '💰', 'المالية', fin], ['#/payreqs', '📝', 'طلبات الصرف والشيكات', pay], ['#/cheques', '🧾', 'الشيكات والعُهد', fin], ['#/settlements', '🧮', 'التسويات والعُهد المفتوحة', fin], ['#/bank', '🏦', 'مطابقة البنك', fin], ['#/chqbooks', '📗', 'دفاتر الشيكات', fin], ['#/bankaccts', '🏛️', 'حسابات النقابة البنكية', fin], ['#/receipts', '📥', 'المقبوضات', fin], ['#/entries', '📒', 'القيود', fin], ['#/trial', '⚖️', 'ميزان المراجعة', fin], ['#/statements', '📑', 'القوائم المالية', fin], ['#/budget', '🎯', 'الموازنة التقديرية', fin], ['#/dues', '🧮', 'حصة الاشتراكات', fin], ['#/policy', '📜', 'اللائحة المالية', fin], ['#/periods', '🔒', 'إقفال الفترات والسنوات', fin], ['#/journal', '✍️', 'عملية مالية / قيد', can('finance.journal')], ['#/parties', '🏢', 'الأطراف الخارجية', fin]]],
-    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/dvbadmin', '📱', 'حجز الأجهزة', can('devices.manage')], ['#/devadmin', '🕋', 'عروض العمرة والحج', can('umrah.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/bendist', '🎁', 'توزيع مزايا الأنشطة السابقة', can('benefits.manage')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true], ['#/promotions', '📈', 'الترقيات', can('promo.manage')], ['#/occasions', '🎈', 'المناسبات والتهاني', true]]],
+    ['الخدمات والمزايا', [['#/trips', '🚌', 'الأنشطة', can('activities.manage')], ['#/summer', '🏖️', 'المصايف', can('summer.manage')], ['#/grantsadmin', '🎁', 'المنح', canGrtAdmin()], ['#/dvbadmin', '📱', 'حجز الأجهزة', can('devices.manage')], ['#/netadmin','📶','إدارة الإنترنت والموبايل',can('telecom.manage')], ['#/devadmin', '🕋', 'عروض العمرة والحج', can('umrah.manage')], ['#/benefits', '🏅', 'المزايا', can('benefits.view')], ['#/benmatrix', '📊', 'كشف الدعم المجمع', can('benefits.view')], ['#/bendist', '🎁', 'توزيع مزايا الأنشطة السابقة', can('benefits.manage')], ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'الدليل الطبي', true], ['#/promotions', '📈', 'الترقيات', can('promo.manage')], ['#/occasions', '🎈', 'المناسبات والتهاني', true]]],
     ['التقارير والاتصال', [['#/reports', '📈', 'التقارير', can('reports.view') || fin], ['#/annual', '📘', 'التقرير السنوي', (can('reports.view') || fin) && fin], ['#/tickets', '💬', 'شكاوى ومقترحات الأعضاء', can('profile.view') || can('profile.change.approve')], ['#/news', '📰', 'الأخبار', can('news.manage')], ['#/ntfadmin', '📣', 'إرسال الإشعارات', can('news.manage')], ['#/polls', '🗳️', 'استطلاعات الرأي', can('polls.manage')], ['#/boardreport', '📊', 'تقرير المجلس الشهري', can('reports.view') || fin || gov]]],
     ['النظام', [['#/users', '🔐', 'المستخدمون والصلاحيات', can('users.manage')], ['#/archive', '🗂️', 'المستندات', can('finance.view') || can('audit.view') || can('governance.view')], ['#/audit', '🛡️', 'سجل التدقيق', can('audit.view')], ['#/usage', '📊', 'تقرير الاستخدام', can('users.manage')], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
@@ -1004,7 +1004,7 @@ function navModel() {
     ['خدماتي', [['#/telecom','📶','الإنترنت والموبايل',true], ['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'الدعم النقدي', true], ['#/devices', '📱', 'حجز الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'المجلس', true], ['#/mypromo', '📈', 'الترقيات', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/wallet', '👛', 'محفظة مزاياي', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/council/inbox', '📥', 'رسائل الأعضاء', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
-    ['الإدارة', [['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
+    ['الإدارة', [['#/netadmin','📶','إدارة الإنترنت والموبايل',can('telecom.manage') && !isOfficer()], ['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
     ['الدعم والحساب', [['#/more', '☰', 'المزيد', true], ['#/polls', '🗳️', 'استطلاعات الرأي', true], ['#/tickets', '💬', 'الشكاوى والمقترحات', true], ['#/help', '❓', 'المساعدة', true], ['#/account', '⚙️', 'حسابي', true]]],
   ];
 }
@@ -1015,7 +1015,7 @@ function sectionPages() {
   if (!isOfficer()) return [];
   const prof = can('profile.edit');
   return [['#/inbox', '📥', 'مهام قسمي', true],
-    ['#/dvbadmin', '📱', 'إدارة حجز الأجهزة', can('devices.manage')], ['#/devadmin', '🕋', 'إدارة العمرة والحج', can('umrah.manage')],
+    ['#/dvbadmin', '📱', 'إدارة حجز الأجهزة', can('devices.manage')], ['#/netadmin','📶','إدارة الإنترنت والموبايل',can('telecom.manage')], ['#/devadmin', '🕋', 'إدارة العمرة والحج', can('umrah.manage')],
     ['#/trips', '🚌', 'إدارة الرحلات والفعاليات', can('activities.manage')], ['#/summer', '🏖️', 'إدارة المصايف', can('summer.manage')],
     ['#/guests', '🎟️', 'حسابات وطلبات الفعاليات', can('activities.manage')], ['#/medical', '🩺', 'إدارة الرعاية الطبية', can('medical.manage')],
     ['#/admin', '👥', 'الأعضاء', prof], ['#/memberlists', '📋', 'كشوف الأعضاء', prof], ['#/requests', '📝', 'طلبات التعديل', can('profile.change.approve')],
@@ -3402,22 +3402,8 @@ function bindGrids() {
 // أسعار نشرة الإنترنت المنزلي للموظفين، بالقروش شاملة الضريبة.
 // [السعة، الجمهور، الخط الأول، الخط الثاني]. لا نشتق أسعار البيع من نسبة الخصم.
 const Telecom = (() => {
-  const tiers = [
-    ['سوبر',30,[
-      [150,29640,13140,23140],[200,37620,19370,29370],[250,45030,25155,35155],
-      [300,52440,30940,40940],[400,66120,41620,51620],[500,75240,48740,58740],
-      [750,105450,72325,82325],[1500,188100,136850,146850]]],
-    ['ميجا',70,[
-      [150,50160,29160,39160],[250,67260,42510,52510],[500,102600,70100,80100],
-      [750,133950,94575,104575],[1500,228000,168000,178000]]],
-    ['ألترا',100,[
-      [150,72960,46960,56960],[250,89490,59865,69865],[500,131100,92350,102350],[750,162450,116825,126825]]],
-    ['ماكس',200,[[1500,267900,199150,209150]]]
-  ];
-  const plans = tiers.flatMap(([name,speed,rows]) => rows.map(([gb,...prices])=>({name,speed,gb,prices})));
-  const data = [[0,0],[20,6840],[50,13680],[100,21660],[400,57000],[2000,228000]]
-    .map(([gb,cost])=>[gb ? gb+' جيجا' : 'بدون إضافة',cost,gb]);
-  const games = [['بدون إضافة',0],['PS 150 GB',13680],['PS 300 GB',27360],['Game On',4560]];
+  const tiers=[['سوبر',30],['ميجا',70],['ألترا',100],['ماكس',200]];
+  let plans=[],data=[['بدون إضافة',0,0]],games=[['بدون إضافة',0]];
   const money = n => `<bdi dir="ltr">${(n/100).toFixed(2)}</bdi> <small>جنيه</small>`;
   const title = p => `${p.name} ${p.gb} جيجا`;
   const options = (values, index) => values.map((v,i)=>`<option value="${i}" ${i===index?'selected':''}>${v}</option>`).join('');
@@ -3433,6 +3419,7 @@ const Telecom = (() => {
   </svg>`;
   const rates=['الجمهور','الخط الأول','الخط الثاني'];
   function extras(id,items){
+    if(items.length===1)return '<p>لا توجد إضافات منشورة حاليًا.</p>';
     return `<div class="net-extras" id="net${id}">${items.slice(1).map(([label,c],i)=>`<button type="button" data-net-extra="${id}" data-index="${i+1}" aria-pressed="false">
       <bdi>${label}</bdi><small>${money(c)}</small></button>`).join('')}</div>`;
   }
@@ -3449,25 +3436,10 @@ const Telecom = (() => {
     return choices.sort((a,b)=>a.cost-b.cost||a.index-b.index||b.capacity-a.capacity)[0];
   }
   // جدول WE Business المرفق. الأسعار بالقروش كما وردت دون استنتاج نسبة ضريبة.
-  // الفئة، الميجابايت، بعد الخصم، بعد الضرائب، الوحدات، دقائق داخل الشركة.
-  const business={
-    Value:[
-      [80,2500,4000,5933,2000,null],
-      [175,6000,8750,12879,4000,1000],
-      [345,13000,17250,25310,8000,1500],
-      [520,20000,26000,38106,13000,1500],
-      [780,32000,39000,57117,18000,2000]
-    ],
-    Internet:[
-      [105,6250,5250,7761],
-      [150,10000,7500,11051],
-      [300,23500,15000,22019],
-      [575,50000,28750,42127]
-    ]
-  };
-  function businessView(){
+  const business={Value:[],Internet:[]};
+  function businessView(promos){
     const metric=(n,label)=>`<div><bdi>${n==null?'—':n.toLocaleString('en-US')}</bdi>${label}</div>`;
-    return `<section id="netBusiness" hidden>
+    return `<section id="netBusiness" hidden>${promos}
       <div class="net-benefit wb-intro">
         <div><h3 dir="ltr">WE Business</h3><small>بيانات أولية</small></div>
         <p>الأسعار بالجنيه. شروط الاشتراك ومدة الباقات لسه غير مؤكدة.</p>
@@ -3478,6 +3450,7 @@ const Telecom = (() => {
       </div>
       ${Object.entries(business).map(([family,rows])=>`
         <div class="wb-list" data-wb-list="${family}" ${family==='Internet'?'hidden':''}>
+          ${!rows.length?'لا توجد باقات منشورة حاليًا.':''}
           ${rows.map(([name,mb,discount,taxed,units,minutes])=>`
             <article>
               <div class="wb-name"><h3 dir="ltr">${family} ${name}</h3>
@@ -3495,16 +3468,28 @@ const Telecom = (() => {
     </section>`;
   }
 
-  function view(){
+  function view(catalog){
+    const list=kind=>catalog.filter(r=>r.kind===kind).map(r=>r.info).sort((a,b)=>(a.tier-b.tier)||(a.gb-b.gb)||(a.price-b.price));
+    const cents=n=>Math.round(n*100);
+    const promos=section=>catalog.filter(r=>r.kind==='offer'&&r.info.section===section).map(({info:v})=>
+      `<section class="net-panel net-promo"><small>عرض ${v.end?'حتى '+dt(v.end):'متاح'}</small><h3>${esc(v.name)}</h3>
+        <p>${esc(v.details)}</p>${v.price?`<b>${money(cents(v.price))}</b>`:''}</section>`).join('');
+    {
+      plans=list('home').map(v=>({name:tiers.find(t=>t[1]===v.tier)[0],speed:v.tier,gb:v.gb,prices:[v.retail,v.first,v.second].map(cents)}));
+      data=[data[0],...list('extra').map(v=>[v.gb+' جيجا',cents(v.price),v.gb])];
+      games=[games[0],...list('game').map(v=>[esc(v.name),cents(v.price)])];
+      for(const k of ['Value','Internet'])business[k]=list(k).map(v=>[v.tier,v.mb,cents(v.price),cents(v.taxed),v.units,v.minutes||null]);
+      WeGold.configure(list('gold'));
+    }
     return `<div class="net-unit">
       <div class="net-switch wb-nav" role="group" aria-label="نوع الخدمة">
         <button type="button" data-net-tab="home" aria-pressed="true">الإنترنت المنزلي</button>
         <button type="button" data-net-tab="mobile" aria-pressed="false"><bdi dir="ltr">WE Gold</bdi></button>
         <button type="button" data-net-tab="business" aria-pressed="false"><bdi dir="ltr">WE Business</bdi></button>
       </div>
-      ${businessView()}
-      ${WeGold.view()}
-      <div id="netHome">
+      ${businessView(promos('business'))}
+      ${WeGold.view(promos('mobile'))}
+      <div id="netHome">${promos('home')}
         <section class="net-benefit">
           <div><small>ميزة لموظفي الشركة</small><h3>دعم الإنترنت على خطّين</h3></div>
           <div class="net-benefit-grid">
@@ -3518,7 +3503,7 @@ const Telecom = (() => {
         </div>
         <section class="net-hero" id="netHero" hidden><div id="netSummary" aria-live="polite"></div>${illustration}</section>
         <section class="net-catalog">
-          <div class="net-tit"><h3>الباقات الأساسية</h3><span>18 باقة</span></div>
+          <div class="net-tit"><h3>الباقات الأساسية</h3><span>${plans.length} باقة</span></div>
           <p>الأسعار بالجنيه شاملة الضريبة. اختار السعة من أي سرعة.</p>
           <div class="net-shortcuts">
             <button type="button" data-net-jump="Extras">الباقات الإضافية ↓</button>
@@ -3597,7 +3582,7 @@ const Telecom = (() => {
   }
   function bind(root){
     const el = id => root.querySelector('#net'+id);
-    let plan=plans[0], rate=1, other=plans[8];
+    let plan=plans[0], rate=1, other=plans[8]||plans[1]||plans[0];
     function pair(){
       const a=plans[el('Line0').selectedIndex], b=plans[el('Line1').selectedIndex];
       const sum=a.prices[1]+b.prices[2], retail=a.prices[0]+b.prices[0];
@@ -3623,8 +3608,8 @@ const Telecom = (() => {
         <button type="button" data-net-use>اعرض الترشيح</button>`;
     }
     function advice(){
-      el('Advice').hidden=!extra;
-      if(extra){
+      el('Advice').hidden=!extra||!plan;
+      if(extra&&plan){
         const current=plans[+el('Monthly').value], r=+el('MonthlyRate').value;
         const [,cost,gb]=data[extra], need=current.gb+gb;
         const upgrade=cheapest(r,need,current.speed,current.speed,false);
@@ -3661,20 +3646,21 @@ const Telecom = (() => {
       el('Current').value=plans.indexOf(plan);
       root.querySelectorAll('.net-for').forEach(s=>s.textContent=rates[rate]);
       el('Support').innerHTML=`<p>الشركة بتدعم خطين للموظف. الخصم 25٪ لكل خط، ومعاه 100 جنيه إضافية للخط الأول فقط. مش شرط يكون الخط الثاني باسم الموظف.</p>
-        <b>تفصيل ${title(plan)}</b>${priceRow('سعر الجمهور',money(pub))}${priceRow('قيمة خصم الـ 25٪',money(pub-second))}
-        ${priceRow('سعر الخط الثاني',money(second))}${priceRow('الخط الأول بعد خصم 100 جنيه',money(first))}
-        <p>أسعار النشرة تتوافق حسابيًا مع خصم 25٪ من السعر قبل ضريبة 14٪، ثم طرح الخصم من السعر الشامل للضريبة. بنعرض الأسعار كما وردت في الجدول.</p>`;
+        <b>تفصيل ${title(plan)}</b>${priceRow('سعر الجمهور',money(pub))}${priceRow('فرق سعر الجمهور والخط الثاني',money(pub-second))}
+        ${priceRow('سعر الخط الثاني',money(second))}${priceRow('سعر الخط الأول',money(first))}
+        <p>الخصم الأساسي محسوب على السعر قبل الضريبة. القيم المعروضة حسب آخر تحديث للباقة.</p>`;
       const expanded=new Set([...el('Plans').querySelectorAll('details[open]')].map(d=>+d.dataset.speed));
-      if(!el('Plans').children.length)expanded.add(30);
+      if(!el('Plans').children.length)expanded.add(plans[0]?.speed);
       if(reveal)expanded.add(plan.speed);
-      el('Plans').innerHTML=tiers.map(([name,speed])=>`<details class="net-tier" data-speed="${speed}" ${expanded.has(speed)?'open':''}>
+      el('Plans').innerHTML=tiers.filter(([,speed])=>plans.some(p=>p.speed===speed)).map(([name,speed])=>`<details class="net-tier" data-speed="${speed}" ${expanded.has(speed)?'open':''}>
         <summary><b>${uiIcon('wifi')} ${name}</b><span>${speed} ميجابت/ث</span></summary>
         <div class="net-head"><span>جيجا</span>${rates.map((t,i)=>`<span class="${rate===i?'net-active':''}">${t}</span>`).join('')}</div>
         ${plans.map((p,i)=>p.speed!==speed?'':`<button type="button" data-net-plan="${i}" aria-pressed="${p===plan}" aria-label="${title(p)}، ${rates[rate]} ${p.prices[rate]/100} جنيه">
           <span><i></i>${p.gb}</span>${p.prices.map((v,k)=>`<bdi class="${rate===k?'net-active':''}">${(v/100).toFixed(2)}</bdi>`).join('')}</button>`).join('')}
         </details>`).join('');
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${other===p?'selected':''}>${title(p)} · ${p.speed} ميجا</option>`).join('');
-      compare();advice();finder();
+      if(plans.length>1)compare();else el('Compare').closest('section').hidden=true;
+      advice();finder();
     }
     function choose(p){
       el('Hero').hidden=false;
@@ -3722,6 +3708,11 @@ const Telecom = (() => {
       draw();
       if(d.netPlan!=null)jump('Hero');
     };
+    if(!plans.length){
+      el('Plans').textContent='لا توجد باقات أساسية منشورة.';
+      root.querySelectorAll('.net-layout,.net-group,.net-guide,.net-shortcuts,#netExtras .net-tit button').forEach(x=>x.hidden=true);
+      return;
+    }
     el('Compare').onchange=e=>{other=plans[+e.target.value];compare();};
     el('Line0').onchange=el('Line1').onchange=pair;
     pair();
@@ -4081,26 +4072,8 @@ function bindDvb(app, on) {
 }
 // WE Gold — أسعار النشرة المعدّلة بالجنيه. اسم الباقة ليس إجمالي الفاتورة.
 const WeGold = (() => {
-  // الفئة، نت الموبايل، الدقائق، القسيمة، ثم [المنزلي، الجمهور شامل الضريبة، الموظف شامل الضريبة].
-  const tiers = [
-    [600,20,3700,1000,[[150,752,452],[200,845,507],[250,931,559],[400,1159,694],[750,1553,928]]],
-    [890,30,6000,1500,[[250,1110,665],[400,1338,800],[750,1732,1035]]],
-    [1200,65,8000,2000,[[250,1492,892],[400,1720,1027],[750,2114,1261]]],
-    [1500,70,9000,3000,[[400,1861,1111],[750,2256,1345],[1500,3180,1895]]],
-    [2300,130,10000,5000,[[750,2847,1697],[1500,3771,2246]]]
-  ];
-  const staffPlans = tiers.flatMap(([tier,mobile,minutes,voucher,rows]) =>
-    rows.map(([home,before,after])=>({tier,mobile,minutes,voucher,home,before,after})));
-  // https://te.eg/web/guest/personal/mobile/we-gold
-  // تعريفة الجمهور قبل الضريبة مع فرق ترقية المنزلي. لا تشمل الباقات الإضافية.
-  const upgrades = {
-    300:[[150,0],[200,75],[250,145],[400,330],[750,650]],
-    890:[[250,0],[400,185],[750,505]],
-    1500:[[400,0],[750,320],[1500,1070]],
-    2300:[[750,0],[1500,750]]
-  };
-  upgrades[600]=upgrades[300];
-  upgrades[1200]=upgrades[890];
+  const tiers=[600,890,1200,1500,2300];
+  let staffPlans=[],publicPlans=[];
   const benefits = {
     300: {family:1,air:150,international:0,roaming:1,finance:5000},
     600: {family:2,air:150,international:25,roaming:1.5,finance:10000},
@@ -4109,13 +4082,6 @@ const WeGold = (() => {
     1500:{family:5,air:250,international:60,roaming:4,finance:25000,iphone:60000,flight:'4 دقائق مرتين'},
     2300:{family:6,air:650,international:75,roaming:6,finance:25000,iphone:80000,flight:'6 دقائق 3 مرات'}
   };
-  // نطابق الفئة والسعة معًا. نعتمد الإجمالي المنشور عند اختلافه عن الحساب.
-  const publicPlans = [[300,5.5,1200,0],...tiers].flatMap(([tier,mobile,minutes,voucher])=>
-    upgrades[tier].map(([home,fee])=>{
-      const employee=staffPlans.find(p=>p.tier===tier && p.home===home);
-      const net=tier+fee;
-      return {tier,mobile,minutes,voucher,home,fee,net,gross:employee?.before,employee:employee?.after};
-    }));
   const pounds = n => Number.isInteger(n)?String(n):n.toFixed(2);
   const grossText = p => p.gross==null?'غير متاح':p.gross;
   function breakdown(p){
@@ -4146,7 +4112,7 @@ const WeGold = (() => {
       <li>بعد الاستهلاك، الدقيقة أو الرسالة بـ14 قرش. للإنترنت باقات Nitro أو 5 جنيه لكل 200 ميجابايت.</li></ul>
     </details>
     <details><summary>الإنترنت المنزلي وWE Air والأرضي</summary>
-      <p>الأساسي في فئة ${tier} هو سوبر ${upgrades[tier][0][0]} جيجا. تختار المنزلي أو WE Air فقط. التحويل في الفرع بعد سداد المستحقات وأقساط الراوتر، وتُطبق رسوم الشريحة والتشغيل. سعة WE Air لا تُشارك مع العيلة.</p>
+      <p>أقل سعة معروضة في فئة ${tier} هو سوبر ${publicPlans.find(p=>p.tier===tier)?.home} جيجا. تختار المنزلي أو WE Air فقط. التحويل في الفرع بعد سداد المستحقات وأقساط الراوتر، وتُطبق رسوم الشريحة والتشغيل. سعة WE Air لا تُشارك مع العيلة.</p>
       <p>الخط الأرضي اختياري. ${tier>=1200?'الفئة تشمل WE Ardy 20، ويمكن الانتقال إلى WE Ardy 35 مقابل 15 جنيه إضافية شهريًا.':'باقات WE Ardy 20 و35 و65 متاحة برسوم إضافية.'}</p>
     </details>
     <details><summary>القسيمة السنوية وتقسيط الأجهزة</summary>
@@ -4166,8 +4132,14 @@ const WeGold = (() => {
     </details>`;
   }
   const label = p => `<bdi dir="ltr">WE Gold ${p.tier}</bdi>`;
-  function view(){
-    return `<div id="netMobile" class="wg" hidden>
+  function configure(rows){
+    publicPlans=rows.map(({tier,gb:home,mobile,minutes,voucher,net,retail,staff})=>
+      ({tier,home,mobile,minutes,voucher,net,fee:net-tier,gross:retail||undefined,employee:staff||undefined}));
+    staffPlans=publicPlans.filter(p=>p.employee).map(p=>({...p,before:p.gross,after:p.employee}));
+  }
+  function view(promos=''){
+    if(!publicPlans.length)return `<div id="netMobile" hidden>${promos}<div class="card">لا توجد باقات منشورة حاليًا.</div></div>`;
+    return `<div id="netMobile" class="wg" hidden>${promos}
       <div class="net-switch wg-mode" role="group" aria-label="نوع عرض جولد">
         <button type="button" data-wg-mode="staff" aria-pressed="true">عرض الموظفين</button>
         <button type="button" data-wg-mode="public" aria-pressed="false">باقات الجمهور</button>
@@ -4183,7 +4155,7 @@ const WeGold = (() => {
         <div>
           <section class="net-panel">
             <h3>اختار نظامك</h3>
-            <div class="wg-levels" role="group" aria-label="فئة WE Gold"><button type="button" class="wg-public" data-wg-tier="300">300</button>${tiers.map(([t])=>`<button type="button" data-wg-tier="${t}">${t}</button>`).join('')}</div>
+            <div class="wg-levels" role="group" aria-label="فئة WE Gold"><button type="button" class="wg-public" data-wg-tier="300">300</button>${tiers.map(t=>`<button type="button" data-wg-tier="${t}">${t}</button>`).join('')}</div>
             <div id="wgPerks"></div>
             <h3>سعة الإنترنت المنزلي</h3>
             <div class="wg-grid wg-head wg-staff"><span>جيجا</span><span>الجمهور</span><span>الموظف</span></div>
@@ -4235,9 +4207,14 @@ const WeGold = (() => {
   }
   function bind(root){
     const el = id=>root.querySelector('#wg'+id);
-    let plans=staffPlans, retail=false;
-    let plan=plans[0], other=plans[5];
-    const saved = {staff:[plan,other], public:[publicPlans[0],publicPlans[5]]};
+    if(!publicPlans.length)return;
+    let plans=staffPlans.length?staffPlans:publicPlans, retail=!staffPlans.length;
+    if(retail){
+      root.querySelector('#netMobile').classList.add('wg-retail');
+      root.querySelector('.wg-mode').hidden=true;
+    }
+    let plan=plans[0], other=plans[5]||plans[1]||plan;
+    const saved = {staff:[plan,other], public:[publicPlans[0],publicPlans[5]||publicPlans[1]||publicPlans[0]]};
     function compare(){
       const inclusive=retail && plan.gross!=null && other.gross!=null;
       const key=retail?(inclusive?'gross':'net'):'after';
@@ -4249,6 +4226,8 @@ const WeGold = (() => {
         <div class="net-delta">الاختيار التاني <b>${diff?(diff>0?'أغلى':'أوفر')+' بـ '+Math.abs(diff)+' جنيه':'بنفس السعر'}</b> ${basis}.</div>`;
     }
     function draw(next){
+      if(!next)return;
+      root.querySelectorAll('[data-wg-tier]').forEach(b=>b.hidden=!plans.some(p=>p.tier===+b.dataset.wgTier));
       if(next===other)other=plan;
       plan=next;
       const {tier,home,mobile,minutes,voucher,before,after}=plan;
@@ -4272,7 +4251,8 @@ const WeGold = (() => {
       }).join('');
       el('Saving').innerHTML=breakdown(pub);
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${p===other?'selected':''}>فئة ${p.tier} · ${p.home} جيجا منزلي</option>`).join('');
-      compare();
+      el('Compare').closest('section').hidden=plans.length<2;
+      if(plans.length>1)compare();
     }
     root.querySelector('#netMobile').onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
@@ -4300,7 +4280,7 @@ const WeGold = (() => {
     el('Compare').onchange=e=>{other=plans[+e.target.value];compare();};
     draw(plan);
   }
-  return {view,bind};
+  return {view,bind,configure};
 })();
 // ───────── حجز الأجهزة: سيناريو التشغيل + التقارير الاحترافية + عرض الموبايل ─────────
 
@@ -4354,8 +4334,9 @@ const Pilgrimage = (() => {
   }
   function mine(){
     if(S.pjMineError)return `<div class="card">${esc(S.pjMineError)}</div>`;
-    return (S.pjMine||[]).map(b=>`<div class="card pj-record"><div class="row"><b>حجزي رقم ${b.ref}</b><span class="pill">${esc(b.state)}</span></div>
+    return (S.pjMine||[]).map(b=>`<div class="card pj-record pj-mine"><div class="pj-toolbar"><b>حجزي رقم ${b.ref}</b><span class="pill ${b.state==='مؤكد'?'ok':b.state==='مطلوب'?'warn':'bad'}">${b.state==='مطلوب'?'بانتظار التأكيد':esc(b.state)}</span></div>
       <h3>${esc(b.title)}</h3>${esc(b.room)} · عدد المسافرين ${b.travelers}
+      ${b.state==='مطلوب'?'<p>هنبلّغك في الإشعارات أول ما اللجنة تأكد الحجز.</p>':b.state==='مؤكد'?`<p>تم التأكيد ${dt(b.decided_at)} · ${summary(b).due?'تابع دفعاتك من سجل السداد':'اكتمل السداد'}</p>`:''}
       ${b.reason?`<p>${esc(b.reason)}</p>`:''}${ledger(b)}
       ${b.state==='مطلوب'?`<button class="btn sec sm" data-act="pjCancel" data-id="${b.id}">إلغاء الطلب</button>`:''}</div>`).join('');
   }
@@ -4367,15 +4348,16 @@ const Pilgrimage = (() => {
     if(S.pjMineError)return '<p>تعذّر التحقق من حجوزاتك. أعد المحاولة قبل الحجز.</p>';
     if((S.pjMine||[]).some(b=>live(b)&&b.offer_id===o.id))return '<p>حجزك مسجّل. راجع حالته أعلى الصفحة.</p>';
     if(!available(o))return '<p>الحجز من التطبيق غير متاح حاليًا.</p>';
-    return `<button type="button" class="pj-book">احجز من التطبيق</button>
+    return `<button type="button" class="pj-book">راجع الحجز وأرسله</button>
       ${o.order_close?`<p>آخر يوم للحجز ${dt(o.order_close)}</p>`:''}`;
   }
   function request(o,a,i,n){
     const [room,price]=a.prices[i], q=quote(price,n,a.pct,a.months);
     openModal(`<h3>مراجعة طلب الحجز</h3><form id="pjRequest" data-nodraft>
-      <b>${esc(o.title)} · ${tripDate(a.depart)}</b>
+      <div class="pj-banner"><small>رحلة ${tripDate(a.depart)}</small><h2>${esc(o.title)}</h2></div>
       <p>${esc(room)} · عدد المسافرين ${n} بمن فيهم صاحب الطلب</p>
-      <p>الإجمالي ${cash(q.total)} · المقدم ${cash(q.down)} · التقسيط على ${a.months} شهر</p>
+      <div class="pj-ledger"><span>الإجمالي<b>${cash(q.total)}</b></span><span>المقدم<b>${cash(q.down)}</b></span><span>قسط الشهر<b>${cash(q.payment)}</b></span></div>
+      <p>المتبقي بعد المقدم ${cash(q.balance)} على ${a.months} شهر${q.last!==q.payment?' · آخر قسط '+cash(q.last):''}</p>
       ${n>1?`<label class="f"><span>أسماء المرافقين (${n-1})، كل اسم في سطر</span><textarea class="input" required maxlength="1600" rows="4" name="companions"></textarea></label>`:''}
       <p class="muted">الطلب ينتظر تأكيد اللجنة. لن يُخصم أي مبلغ عند إرسال الطلب.</p>
       <div role="alert"></div><div class="acts"><button type="submit" class="btn">إرسال طلب الحجز</button><button type="button" class="btn sec" data-close>رجوع</button></div></form>`,()=>{
@@ -4401,16 +4383,16 @@ const Pilgrimage = (() => {
       <footer><b>السفر ${tripDate(a.depart)}</b><span>مقدم ${esc(a.pct)}٪ · ${esc(a.months)} شهر</span></footer></div>
       <p>تقدّم اللجنة الرحلة بالتعاون مع ${esc(o.supplier)}</p>
       <button class="pj-go" type="button">للفرد من ${cash(Math.round(Math.min(...a.prices.map(x=>x[1]))*100))} · احسب القسط ↓</button>
-      <section><h3>البرنامج والإقامة</h3>
+      <section class="pj-itinerary"><h3>البرنامج والإقامة</h3>
       ${[['الذهاب',a.depart],['العودة',a.back||'لم يُحدّد الموعد'],['الطيران',a.flight],['المسار',a.route],['مكة',a.makkah],['المدينة',a.madinah]].filter(x=>x[1]).map(([k,v])=>`<div class="pj-line"><span>${k}</span><b>${tripDate(v)}</b></div>`).join('')}
       <h4>السعر يشمل</h4><div class="pj-list">${a.includes.split('\n').filter(Boolean).map(x=>`<span>✓ ${esc(x)}</span>`).join('')}</div>
       </section>
-      <section class="pj-calc"><h3>احسب تكلفة الرحلة</h3>
-      <p>اختار نوع الغرفة. الأسعار للفرد بالجنيه.</p>
+      <section class="pj-calc"><h3>اختر الإقامة واحسب التكلفة</h3>
+      <p>السعر للفرد بالجنيه · اختار الغرفة وعدد المسافرين</p>
       <div class="pj-options">${a.prices.map(([label,c],i)=>`<button type="button" aria-pressed="${i===0}" data-pj="${i}">${esc(label)}<bdi>${Number(c).toLocaleString('en-US')}</bdi></button>`).join('')}</div>
       <div class="pj-count"><b>عدد المسافرين</b><div><button type="button" aria-label="زيادة فرد" data-step="1">+</button><input type="text" inputmode="numeric" maxlength="2" aria-label="عدد المسافرين" value="1"><button type="button" aria-label="نقص فرد" data-step="-1">−</button></div></div>
       <div class="pj-result" aria-live="polite"></div>
-      <p>القسط يُخصم من الراتب بدون فوائد. الحساب لنفس فئة الإقامة لكل فرد ولا يُعدّ حجزًا.</p>${preview===true?'':booking(o)}</section>
+      <p>تقسيط من الراتب بدون فوائد. الحجز يشمل نفس فئة الإقامة لكل المسافرين.</p>${preview===true?'':booking(o)}</section>
       <section><h3>الشروط والحجز</h3><p style="white-space:pre-line">${esc(a.terms)}</p>
       <h4>للاستفسار عن الرحلة</h4><div class="pj-phones">${phones.map(t=>`<a href="tel:${t}"><bdi>${t}</bdi> ☎</a>`).join('')}</div></section>
     </article>`;
@@ -5666,7 +5648,8 @@ async function render() {
     } else if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
-  else if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') { title = 'الإنترنت والموبايل'; body = Telecom.view(); }
+  else if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') { title = 'الإنترنت والموبايل'; const res=await call('DEV_NET_LIST');
+    body=res.success&&Array.isArray(res.catalog)?Telecom.view(res.catalog):'<div class="card">تعذر تحميل الباقات. تحقق من الاتصال ثم أعد المحاولة.</div>'; }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
   else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); body = await window.SOC.route(); }
@@ -5764,6 +5747,7 @@ async function render() {
     if (+(S.ntf || {}).unread) { await call('NTF_READ'); S.ntf.unread = 0; S.ntfCount = (S.ntf.tasks || []).reduce((a, t) => a + +t.count, 0); }
   }
   else if (h.startsWith('#/reports')) { const r = await admRoute('reports', h, app); if (!r) return; ({ title, body } = r); }
+  else if (h==='#/netadmin') { const r=await admRoute('netadmin',h,app);if(!r)return;({title,body}=r); }
   else if (h.startsWith('#/devadmin')) { const r = await admRoute('devadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/dvbadmin')) { const r = await admRoute('dvbadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/devices')) {
@@ -5820,7 +5804,7 @@ async function render() {
   closeDP();
   app.innerHTML = shell(title, body);
   bindPage();
-  if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') Telecom.bind(app);
+  if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') { if(app.querySelector(".net-unit"))Telecom.bind(app); }
   if (h.startsWith('#/medical')) window.MED.bind(app);
   if (h.startsWith('#/occasions') && window.SOC) { window.SOC.bind(app); window.SOC.popup(); }
   enhanceUI(app);
