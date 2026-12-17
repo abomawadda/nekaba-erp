@@ -216,7 +216,11 @@ for (const theme of ['light', 'dark']) try {
   ok('جولد 300 للجمهور دون كود الموظف', (await p.innerText('#wgQuote')).includes('300 جنيه') && !await p.isVisible('#wgSteps'));
   await p.click('[data-wg-tier="1200"]');
   await p.click('[data-wg-plan="14"]');
-  ok('ترقية 400 جيجا ومزايا فئة 1200', (await p.innerText('#wgQuote')).includes('1385') && (await p.innerText('#wgFacts')).includes('TOD HD'));
+  ok('ترقية 400 جيجا ومزايا فئة 1200', (await p.innerText('#wgQuote')).includes('1385') && (await p.innerText('#wgQuote strong')).includes('1720') && (await p.innerText('#wgFacts')).includes('TOD HD'));
+  await p.selectOption('#wgCompare','0');
+  ok('مقارنة فئة 300 قبل الضريبة فقط', (await p.innerText('#wgDiff .net-delta')).includes('قبل الضريبة'));
+  await p.selectOption('#wgCompare','5');
+  ok('مقارنة الجمهور شامل الضريبة', (await p.innerText('#wgDiff .net-delta')).includes('شامل الضريبة'));
   await p.click('[data-wg-mode="staff"]');
   ok('استرجاع اختيار عرض الموظفين', (await p.innerText('#wgQuote')).includes('2246') && !await p.isVisible('[data-wg-tier="300"]'));
   await p.click('[data-net-tab="home"]');

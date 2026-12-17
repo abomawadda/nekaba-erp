@@ -4724,3 +4724,7 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 .wg .net-links button{padding-inline:3px;min-height:44px}
 .wg .wg-intro{line-height:1.6}
 @media(max-width:380px){.wg .net-links button{font-size:11px}.wg-levels button{font-size:12px}.wg-facts b{font-size:12px}}
+#wgSaving .net-delta bdi{display:block;font:700 15px/1.7 system-ui;text-align:center}
+#wgSaving .net-row{font-size:12px;border-bottom:1px solid var(--line)}
+#wgSaving .net-row+.net-delta{margin-top:10px}
+#wgSaving{scroll-margin-top:105px}

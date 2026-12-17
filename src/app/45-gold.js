@@ -1,6 +1,6 @@
 // WE Gold — أسعار النشرة المعدّلة بالجنيه. اسم الباقة ليس إجمالي الفاتورة.
 const WeGold = (() => {
-  // اسم الباقة، إنترنت الموبايل، الدقائق، القسيمة، ثم [المنزلي، قبل، بعد].
+  // الفئة، نت الموبايل، الدقائق، القسيمة، ثم [المنزلي، الجمهور شامل الضريبة، الموظف شامل الضريبة].
   const tiers = [
     [600,20,3700,1000,[[150,752,452],[200,845,507],[250,931,559],[400,1159,694],[750,1553,928]]],
     [890,30,6000,1500,[[250,1110,665],[400,1338,800],[750,1732,1035]]],
@@ -11,7 +11,7 @@ const WeGold = (() => {
   const staffPlans = tiers.flatMap(([tier,mobile,minutes,voucher,rows]) =>
     rows.map(([home,before,after])=>({tier,mobile,minutes,voucher,home,before,after})));
   // https://te.eg/web/guest/personal/mobile/we-gold
-  // تعريفة الجمهور قبل الضريبة: رسوم ترقية الإنترنت المنزلي لا تدخل في حساب عرض الموظفين.
+  // تعريفة الجمهور قبل الضريبة مع فرق ترقية المنزلي. لا تشمل الباقات الإضافية.
   const upgrades = {
     300:[[150,0],[200,75],[250,145],[400,330],[750,650]],
     890:[[250,0],[400,185],[750,505]],
@@ -28,8 +28,28 @@ const WeGold = (() => {
     1500:{family:5,air:250,international:60,roaming:4,finance:25000,iphone:60000,flight:'4 دقائق مرتين'},
     2300:{family:6,air:650,international:75,roaming:6,finance:25000,iphone:80000,flight:'6 دقائق 3 مرات'}
   };
+  // نطابق الفئة والسعة معًا. نعتمد الإجمالي المنشور عند اختلافه عن الحساب.
   const publicPlans = [[300,5.5,1200,0],...tiers].flatMap(([tier,mobile,minutes,voucher])=>
-    upgrades[tier].map(([home,fee])=>({tier,mobile,minutes,voucher,home,fee,after:tier+fee})));
+    upgrades[tier].map(([home,fee])=>{
+      const employee=staffPlans.find(p=>p.tier===tier && p.home===home);
+      const net=tier+fee;
+      return {tier,mobile,minutes,voucher,home,fee,net,gross:employee?.before,employee:employee?.after};
+    }));
+  const pounds = n => Number.isInteger(n)?String(n):n.toFixed(2);
+  const grossText = p => p.gross==null?'غير متاح':p.gross;
+  function breakdown(p){
+    const {tier,fee,net,gross,employee}=p;
+    const item=(name,v)=>`<div class="net-row"><span>${name}</span><b>${pounds(v)} جنيه</b></div>`;
+    const base=item('اشتراك الفئة',tier)+(fee?item('ترقية الإنترنت المنزلي',fee):'')+item('الإجمالي قبل الضريبة',net);
+    if(gross==null)return base+'<p>مفيش سعر مقابل في نشرة الموظفين للفئة دي، فالسعر الشامل للضريبة غير متاح.</p>';
+    const half=net/2, calculated=employee+half;
+    return base+item('سعر الجمهور شامل الضريبة',gross)+item('خصم 50٪ من السعر قبل الضريبة',half)+
+      item('سعر الموظف شامل الضريبة',employee)+
+      `<div class="net-delta">سعر الموظف + نصف السعر قبل الضريبة
+      <bdi dir="ltr">${employee} + ${pounds(half)} = ${pounds(calculated)}</bdi></div>`+
+      (calculated!==gross?`<p>الحساب يختلف عن النشرة بمقدار ${pounds(Math.abs(calculated-gross))} جنيه. اعتمدنا سعر النشرة في العرض والمقارنة.</p>`:'')+
+      '<p>العميل بيتحمّل الضريبة كاملة. الخصم لا يشمل الباقات الإضافية.</p>';
+  }
   function official(tier,voucher){
     const b=benefits[tier];
     const fact=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`;
@@ -76,7 +96,7 @@ const WeGold = (() => {
         <div id="wgQuote" aria-live="polite"></div>
       </section>
       <div class="wg-intro wg-staff">لموظفي الشركة والعاملين بنظام التعهيد، حتى <b>5 خطوط</b> للأقارب والأصدقاء.</div>
-      <div class="wg-intro wg-public">أسعار WE الشهرية قبل الضريبة، من غير خصم الموظفين أو مصاريف التعاقد والتشغيل.</div>
+      <div id="wgTaxNote" class="wg-intro wg-public"></div>
       <div class="net-links"><button type="button" data-wg-go="Compare">قارن الباقات ‹</button><button type="button" data-wg-go="Official">المزايا والتفعيل ‹</button><button class="wg-staff" type="button" data-wg-go="Steps">الاشتراك ‹</button></div>
       <div class="net-layout">
         <div>
@@ -85,14 +105,12 @@ const WeGold = (() => {
             <div class="wg-levels" role="group" aria-label="فئة WE Gold"><button type="button" class="wg-public" data-wg-tier="300">300</button>${tiers.map(([t])=>`<button type="button" data-wg-tier="${t}">${t}</button>`).join('')}</div>
             <div id="wgPerks"></div>
             <h3>سعة الإنترنت المنزلي</h3>
-            <div class="wg-grid wg-head wg-staff"><span>جيجا</span><span>قبل الخصم</span><span>بعد الخصم</span></div>
-            <div class="wg-grid wg-head wg-public"><span>جيجا</span><span>فرق الترقية</span><span>الإجمالي</span></div>
+            <div class="wg-grid wg-head wg-staff"><span>جيجا</span><span>الجمهور</span><span>الموظف</span></div>
+            <div class="wg-grid wg-head wg-public"><span>جيجا</span><span>قبل الضريبة</span><span>شامل الضريبة</span></div>
             <div id="wgRows"></div>
-            <p class="wg-public">الإجمالي = اشتراك الفئة + فرق ترقية الإنترنت المنزلي، بالجنيه قبل الضريبة.</p>
-            <p class="wg-staff">الأسعار بالجنيه حسب النشرة المعدّلة. الرقم في اسم النظام بيحدد الفئة، والسعر بيتغيّر مع سعة الإنترنت المنزلي.</p>
-            <details class="wg-staff"><summary>ليه التوفير مش نص الفاتورة؟</summary>
+            <p class="wg-staff">السعران بالجنيه وشاملان للضريبة حسب نشرة الموظفين.</p>
+            <details><summary>إزاي اتحسب السعر والخصم؟</summary>
               <div id="wgSaving"></div>
-              <p>الخصم على قيمة الباقة الأساسية فقط. العميل بيتحمّل الضريبة، والباقات الإضافية خارج الخصم. الأسعار المعروضة من الجدول مباشرة.</p>
             </details>
           </section>
           <section class="net-panel">
@@ -140,11 +158,14 @@ const WeGold = (() => {
     let plan=plans[0], other=plans[5];
     const saved = {staff:[plan,other], public:[publicPlans[0],publicPlans[5]]};
     function compare(){
-      const diff=other.after-plan.after;
-      const row=(name,k)=>`<tr><th>${name}</th><td>${plan[k]??benefits[plan.tier][k]}</td><td>${other[k]??benefits[other.tier][k]}</td></tr>`;
+      const inclusive=retail && plan.gross!=null && other.gross!=null;
+      const key=retail?(inclusive?'gross':'net'):'after';
+      const basis=retail?(inclusive?'شامل الضريبة':'قبل الضريبة'):'بعد خصم الموظف';
+      const diff=other[key]-plan[key];
+      const row=(name,k)=>`<tr><th>${name}</th><td>${k==='gross'?grossText(plan):plan[k]??benefits[plan.tier][k]}</td><td>${k==='gross'?grossText(other):other[k]??benefits[other.tier][k]}</td></tr>`;
       el('Diff').innerHTML=`<table><thead><tr><th>الفئة</th><th>${plan.tier}</th><th>${other.tier}</th></tr></thead><tbody>
-        ${row('منزلي (جيجا)','home')}${row('موبايل (جيجا)','mobile')}${row('دقائق','minutes')}${row('قسيمة (جنيه)','voucher')}${row('خطوط العيلة','family')}${row('دولي (دقيقة)','international')}${row('تجوال (جيجا)','roaming')}${row(retail?'قبل الضريبة':'بعد الخصم','after')}</tbody></table>
-        <div class="net-delta">الاختيار التاني <b>${diff?(diff>0?'أغلى':'أوفر')+' بـ '+Math.abs(diff)+' جنيه':'بنفس السعر'}</b> ${retail?'قبل الضريبة':'بعد الخصم'}.</div>`;
+        ${row('منزلي (جيجا)','home')}${row('موبايل (جيجا)','mobile')}${row('دقائق','minutes')}${row('قسيمة (جنيه)','voucher')}${row('خطوط العيلة','family')}${row('دولي (دقيقة)','international')}${row('تجوال (جيجا)','roaming')}${retail?row('قبل الضريبة','net')+row('شامل الضريبة','gross'):row('الجمهور','before')+row('الموظف','after')}</tbody></table>
+        <div class="net-delta">الاختيار التاني <b>${diff?(diff>0?'أغلى':'أوفر')+' بـ '+Math.abs(diff)+' جنيه':'بنفس السعر'}</b> ${basis}.</div>`;
     }
     function draw(next){
       if(next===other)other=plan;
@@ -153,13 +174,22 @@ const WeGold = (() => {
       const savings=retail?0:before-after;
       el('Official').textContent='مزايا WE Gold '+tier+' من الشركة';
       el('Facts').innerHTML=official(tier,voucher);
-      el('Badge').textContent=retail?'الجمهور · قبل الضريبة':'خصم حتى 50٪ مدى الحياة';
-      el('Quote').innerHTML=retail?`<div>${label(plan)} · ${home} جيجا منزلي</div><div class="wg-cost"><strong>${after} <small>جنيه شهريًا</small></strong><span>${plan.fee?'فرق الترقية '+plan.fee+' جنيه':'السعة الأساسية'}</span></div>`:`<div>${label(plan)} · ${home} جيجا منزلي</div>
-        <div class="wg-cost"><strong>${after} <small>جنيه</small></strong><del>${before} جنيه</del><span>وفّرت ${savings} جنيه</span></div>`;
+      const pub=retail?plan:publicPlans.find(p=>p.tier===tier && p.home===home);
+      const inclusive=pub.gross!=null;
+      el('Badge').textContent=retail?(inclusive?'الجمهور · شامل الضريبة':'الجمهور · قبل الضريبة'):'خصم حتى 50٪ مدى الحياة';
+      el('TaxNote').textContent=inclusive?'السعر قبل الضريبة من WE، والشامل من نشرة الموظفين لنفس الفئة والسعة.':'أسعار فئة 300 قبل الضريبة فقط لعدم وجودها في نشرة الموظفين.';
+      const price=retail?(pub.gross??pub.net):after;
+      const detail=retail?(inclusive?`قبل الضريبة ${pub.net} جنيه`:`فرق الترقية ${pub.fee} جنيه`):`وفّرت ${savings} جنيه`;
+      el('Quote').innerHTML=`<div>${label(plan)} · ${home} جيجا منزلي</div>
+        <div class="wg-cost"><strong>${price} <small>${retail?'جنيه شهريًا':'جنيه'}</small></strong>${retail?'':`<del>${before} جنيه</del>`}<span>${detail}</span></div>`;
       root.querySelectorAll('[data-wg-tier]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.wgTier===tier)));
       el('Perks').innerHTML=[['phone',mobile,'جيجا موبايل'],['call',minutes,'دقيقة أو رسالة'],['gift',voucher||'—',retail?'قسيمة سنوية':'جنيه قسيمة']].map(([icon,n,t])=>`<div>${uiIcon(icon)}<b>${n}</b><small>${t}</small></div>`).join('');
-      el('Rows').innerHTML=plans.map((p,i)=>p.tier!==tier?'':`<button type="button" class="wg-grid" data-wg-plan="${i}" aria-pressed="${p===plan}" aria-label="${p.home} جيجا منزلي بسعر ${p.after} جنيه${retail?' قبل الضريبة':' بدل '+p.before}"><span><i></i>${p.home}</span><span>${retail?(p.fee||'مشمولة'):p.before}</span><b>${p.after}</b></button>`).join('');
-      el('Saving').innerHTML=retail?'':`<div class="net-delta">الفرق بين ${before} و${after} جنيه هو <b>${savings} جنيه</b>، يعني وفّرت <b>${(100*savings/before).toFixed(1)}٪</b> من السعر المنشور قبل الخصم.</div>`;
+      el('Rows').innerHTML=plans.map((p,i)=>{
+        if(p.tier!==tier)return '';
+        const prices=retail?`قبل الضريبة ${p.net} جنيه، شامل الضريبة ${grossText(p)}`:`الموظف ${p.after} جنيه بدل ${p.before}`;
+        return `<button type="button" class="wg-grid" data-wg-plan="${i}" aria-pressed="${p===plan}" aria-label="${p.home} جيجا منزلي، ${prices}"><span><i></i>${p.home}</span><span>${retail?p.net:p.before}</span><b>${retail?grossText(p):p.after}</b></button>`;
+      }).join('');
+      el('Saving').innerHTML=breakdown(pub);
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${p===other?'selected':''}>فئة ${p.tier} · ${p.home} جيجا منزلي</option>`).join('');
       compare();
     }
