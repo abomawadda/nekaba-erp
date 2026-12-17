@@ -34,9 +34,9 @@ const Telecom = (() => {
     return `<div class="net-unit">
       <div class="net-switch" aria-label="نوع الخدمة">
         <button type="button" data-net-tab="home" aria-pressed="true">${uiIcon('wifi')} الإنترنت المنزلي</button>
-        <button type="button" data-net-tab="mobile" aria-pressed="false">${uiIcon('phone')} الموبايل</button>
+        <button type="button" data-net-tab="mobile" aria-pressed="false"><bdi dir="ltr">WE Gold</bdi> الموبايل</button>
       </div>
-      <div id="netMobile" class="net-panel net-empty" hidden>${uiIcon('phone')}<h3>باقات الموبايل</h3><p>هنعرض هنا باقات الموظفين والجمهور وأسعارها عند نشرها.</p></div>
+      ${WeGold.view()}
       <div id="netHome">
         <div class="net-switch net-group" aria-label="عرض الأسعار">
           ${['الخط الأول','الخط الثاني','الجمهور'].map((t,i)=>`<button type="button" data-net-rate="${[1,2,0][i]}" aria-pressed="${!i}">${t}</button>`).join('')}
@@ -132,8 +132,15 @@ const Telecom = (() => {
       if(p===other) other=plan;
       plan=p;
     }
+    WeGold.bind(root);
+    function tab(gold){
+      el('Home').hidden=gold;
+      el('Mobile').hidden=!gold;
+      root.querySelectorAll('[data-net-tab]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.netTab==='mobile')===gold)));
+    }
+    tab(location.hash==='#/telecom/gold');
     root.querySelector('.net-unit').onclick=e=>{
-      const b=e.target.closest('button');if(!b)return;
+      const b=e.target.closest('button');if(!b || b.closest('#netMobile'))return;
       const d=b.dataset;
       if(b.getAttribute('aria-pressed')==='true')return;
       if(b.closest('.net-switch')) b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -145,7 +152,10 @@ const Telecom = (() => {
         return;
       }
       if(d.netTab){
-        el('Home').hidden=d.netTab!=='home';el('Mobile').hidden=d.netTab!=='mobile';return;
+        const gold=d.netTab==='mobile';
+        tab(gold);
+        history.replaceState(history.state,'',gold?'#/telecom/gold':'#/telecom');
+        return;
       }
       if(d.netRate!=null) rate=+d.netRate;
       if(d.netSpeed){

@@ -207,6 +207,13 @@ for (const theme of ['light', 'dark']) try {
   ok('الإضافات والتوفير البديل', (await p.innerText('.net-total')).includes('245.40') && (await p.innerText('.net-tip')).includes('6.10'));
   await p.click('[data-net-speed="200"]');
   ok('باقة ماكس', (await p.innerText('#netSummary')).includes('1991.50'));
+  await p.click('[data-net-tab="mobile"]');
+  ok('سعر جولد 600', (await p.innerText('#wgQuote')).includes('452'));
+  await p.click('[data-wg-tier="2300"]');
+  await p.click('[data-wg-plan="15"]');
+  ok('سعر جولد 2300 والتوفير', (await p.innerText('#wgQuote')).includes('2246') && (await p.innerText('#wgQuote')).includes('1525'));
+  await p.click('[data-net-tab="home"]');
+  ok('الحفاظ على اختيار الإنترنت المنزلي', (await p.innerText('#netSummary')).includes('1991.50'));
   const screens = [
     ['04-profile', '#/profile', 'ملفي', PERSON.job_id],
     ['05-family', '#/family', 'أسرتي', 'زوجة تجريبية'],
