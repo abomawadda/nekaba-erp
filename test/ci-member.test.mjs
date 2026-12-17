@@ -212,6 +212,13 @@ for (const theme of ['light', 'dark']) try {
   await p.click('[data-wg-tier="2300"]');
   await p.click('[data-wg-plan="15"]');
   ok('سعر جولد 2300 والتوفير', (await p.innerText('#wgQuote')).includes('2246') && (await p.innerText('#wgQuote')).includes('1525'));
+  await p.click('[data-wg-mode="public"]');
+  ok('جولد 300 للجمهور دون كود الموظف', (await p.innerText('#wgQuote')).includes('300 جنيه') && !await p.isVisible('#wgSteps'));
+  await p.click('[data-wg-tier="1200"]');
+  await p.click('[data-wg-plan="14"]');
+  ok('ترقية 400 جيجا ومزايا فئة 1200', (await p.innerText('#wgQuote')).includes('1385') && (await p.innerText('#wgFacts')).includes('TOD HD'));
+  await p.click('[data-wg-mode="staff"]');
+  ok('استرجاع اختيار عرض الموظفين', (await p.innerText('#wgQuote')).includes('2246') && !await p.isVisible('[data-wg-tier="300"]'));
   await p.click('[data-net-tab="home"]');
   ok('الحفاظ على اختيار الإنترنت المنزلي', (await p.innerText('#netSummary')).includes('1991.50'));
   const screens = [

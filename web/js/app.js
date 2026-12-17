@@ -3920,28 +3920,89 @@ const WeGold = (() => {
     [1500,70,9000,3000,[[400,1861,1111],[750,2256,1345],[1500,3180,1895]]],
     [2300,130,10000,5000,[[750,2847,1697],[1500,3771,2246]]]
   ];
-  const plans = tiers.flatMap(([tier,mobile,minutes,voucher,rows]) =>
+  const staffPlans = tiers.flatMap(([tier,mobile,minutes,voucher,rows]) =>
     rows.map(([home,before,after])=>({tier,mobile,minutes,voucher,home,before,after})));
+  // https://te.eg/web/guest/personal/mobile/we-gold
+  // تعريفة الجمهور قبل الضريبة: رسوم ترقية الإنترنت المنزلي لا تدخل في حساب عرض الموظفين.
+  const upgrades = {
+    300:[[150,0],[200,75],[250,145],[400,330],[750,650]],
+    890:[[250,0],[400,185],[750,505]],
+    1500:[[400,0],[750,320],[1500,1070]],
+    2300:[[750,0],[1500,750]]
+  };
+  upgrades[600]=upgrades[300];
+  upgrades[1200]=upgrades[890];
+  const benefits = {
+    300: {family:1,air:150,international:0,roaming:1,finance:5000},
+    600: {family:2,air:150,international:25,roaming:1.5,finance:10000},
+    890: {family:3,air:150,international:35,roaming:1.5,finance:15000,iphone:30000},
+    1200:{family:4,air:250,international:45,roaming:2,finance:25000,iphone:40000},
+    1500:{family:5,air:250,international:60,roaming:4,finance:25000,iphone:60000,flight:'4 دقائق مرتين'},
+    2300:{family:6,air:650,international:75,roaming:6,finance:25000,iphone:80000,flight:'6 دقائق 3 مرات'}
+  };
+  const publicPlans = [[300,5.5,1200,0],...tiers].flatMap(([tier,mobile,minutes,voucher])=>
+    upgrades[tier].map(([home,fee])=>({tier,mobile,minutes,voucher,home,fee,after:tier+fee})));
+  function official(tier,voucher){
+    const b=benefits[tier];
+    const fact=(t,v)=>`<div><small>${t}</small><b>${v}</b></div>`;
+    return `<div class="wg-facts">
+      ${fact('خطوط العيلة',b.family)}${fact('دقائق دولية شهريًا',b.international||'—')}
+      ${fact('تجوال أسبوعي',b.roaming+' جيجا')}${fact('بديل المنزلي',tier===300?'خصم 50٪ على WE Air 150':'WE Air '+b.air)}
+      ${fact('المشاهدة',tier>=1200?'TOD HD':'TOD Mobile')}${fact('شامل من فيزيتا',tier>=890?'عائلي':'فردي')}
+    </div>
+    <details><summary>العيلة واستهلاك الدقائق والإنترنت</summary>
+      <p>خطوط العيلة لمشاركة الدقائق ونت الموبايل داخل الباقة. عددها مختلف عن حدّ 5 خطوط المستفيدة من كود خصم الموظف.</p>
+      <ul><li>10,000 دقيقة داخل المجموعة. الفرد الإضافي بـ10 جنيه شهريًا حسب الشروط. إدارة الحدود من My WE أو <bdi dir="ltr">*800#</bdi> أو 500.</li>
+      <li>الرسالة بدقيقة. بعد نفاد نت الموبايل، كل ميجابايت بدقيقة، وبعد نفاد الاثنين يمكن استخدام 20 ميجابايت من المنزلي لكل ميجابايت موبايل. المتبقي من جيجابايت الموبايل يترحّل للشهر التالي.</li>
+      <li>بعد الاستهلاك، الدقيقة أو الرسالة بـ14 قرش. للإنترنت باقات Nitro أو 5 جنيه لكل 200 ميجابايت.</li></ul>
+    </details>
+    <details><summary>الإنترنت المنزلي وWE Air والأرضي</summary>
+      <p>الأساسي في فئة ${tier} هو سوبر ${upgrades[tier][0][0]} جيجا. تختار المنزلي أو WE Air فقط. التحويل في الفرع بعد سداد المستحقات وأقساط الراوتر، وتُطبق رسوم الشريحة والتشغيل. سعة WE Air لا تُشارك مع العيلة.</p>
+      <p>الخط الأرضي اختياري. ${tier>=1200?'الفئة تشمل WE Ardy 20، ويمكن الانتقال إلى WE Ardy 35 مقابل 15 جنيه إضافية شهريًا.':'باقات WE Ardy 20 و35 و65 متاحة برسوم إضافية.'}</p>
+    </details>
+    <details><summary>القسيمة السنوية وتقسيط الأجهزة</summary>
+      <p>${voucher?`قيمة القسيمة السنوية ${voucher} جنيه. أول قسيمة بعد 12 شهر وسداد 12 فاتورة كاملة غير جزئية، وبدون فواتير مستحقة. صالحة سنة لمنتج واحد من الأجهزة أو الإكسسوارات في فروع بي تك، ولا تُستخدم للفاتورة أو التجديد أو شراء خط.`:'القسيمة السنوية تبدأ من فئة 600.'}</p>
+      <p>حد تقسيط الموبايل ${b.finance} جنيه${b.iphone?'، ولـ iPhone 17 حتى '+b.iphone+' جنيه بمقدم 20٪':''}. التقسيط حتى 12 شهرًا بدون فوائد. للعملاء الجدد بالفئة دي يبدأ بعد ${tier>=890?6:12} شهور بشرط عدم وجود مستحقات، وتطبق شروط الأهلية.</p>
+    </details>
+    <details><summary>تفعيل TOD وشامل من فيزيتا</summary>
+      <p>لـ TOD ابعت رقم 5 في رسالة إلى 111 وافتح رابط التسجيل برقم WE Gold. ${tier===300?'الهدية متاحة 3 مرات فقط لفئة 300.':'الاشتراك هدية شهرية.'}</p>
+      <p>لتفعيل شامل لمدة سنة، ابعت رقم 1 إلى 111 وسجّل في تطبيق فيزيتا برقم WE Gold. للدعم 16676.</p>
+    </details>
+    <details><summary>السفر والتجوال والمكافآت</summary>
+      <p>باقتان للتجوال سنويًا، كل واحدة ${b.roaming} جيجا لمدة أسبوع من التفعيل عبر My WE أو <bdi dir="ltr">*800#</bdi> أو 500. راجع الدول المشمولة قبل السفر. ${b.international?'الدقائق الدولية لا تُرحّل للشهر التالي.':''} ${b.flight?'خدمة WE Flight على الرحلات المدعومة تمنحك '+b.flight+' في السنة.':''}</p>
+      <p>مقابل كل جنيه مسدد باستثناء الضرائب والأقساط، تحصل على ${tier>=1500?'نقطتين':'نقطة واحدة'} من WE Bonus. كل 100 نقطة تساوي 5 جنيه. يشمل النظام ${tier>=1200?60:20} دقيقة شهريًا لدليل 140.</p>
+    </details>
+    <details><summary>التعاقد والفاتورة وتغيير الفئة</summary>
+      <p>الاشتراك أو التحويل من الفرع حسب مستندات القدرة على الدفع. سعر الخط 81.23 جنيه. الفاتورة تصدر يوم 1 أو 16 حسب الدورة، والنزول لفئة أقل بعد 6 شهور وقد يصل الانتظار إلى 12 شهرًا حسب الفئة أو الرقم المميز.</p>
+    </details>`;
+  }
   const label = p => `<bdi dir="ltr">WE Gold ${p.tier}</bdi>`;
   function view(){
     return `<div id="netMobile" class="wg" hidden>
+      <div class="net-switch wg-mode" role="group" aria-label="نوع عرض جولد">
+        <button type="button" data-wg-mode="staff" aria-pressed="true">عرض الموظفين</button>
+        <button type="button" data-wg-mode="public" aria-pressed="false">باقات الجمهور</button>
+      </div>
       <section class="wg-hero">
-        <div class="wg-brand"><bdi dir="ltr">WE <b>GOLD</b></bdi><span>خصم حتى 50٪ مدى الحياة</span></div>
+        <div class="wg-brand"><bdi dir="ltr">WE <b>GOLD</b></bdi><span id="wgBadge">خصم حتى 50٪ مدى الحياة</span></div>
         <div id="wgQuote" aria-live="polite"></div>
       </section>
-      <div class="wg-intro">لموظفي الشركة والعاملين بنظام التعهيد، حتى <b>5 خطوط</b> للأقارب والأصدقاء.</div>
-      <div class="net-links"><button type="button" data-wg-go="Compare">قارن الباقات ‹</button><button type="button" data-wg-go="Steps">طريقة الاشتراك ‹</button></div>
+      <div class="wg-intro wg-staff">لموظفي الشركة والعاملين بنظام التعهيد، حتى <b>5 خطوط</b> للأقارب والأصدقاء.</div>
+      <div class="wg-intro wg-public">أسعار WE الشهرية قبل الضريبة، من غير خصم الموظفين أو مصاريف التعاقد والتشغيل.</div>
+      <div class="net-links"><button type="button" data-wg-go="Compare">قارن الباقات ‹</button><button type="button" data-wg-go="Official">المزايا والتفعيل ‹</button><button class="wg-staff" type="button" data-wg-go="Steps">الاشتراك ‹</button></div>
       <div class="net-layout">
         <div>
           <section class="net-panel">
             <h3>اختار نظامك</h3>
-            <div class="wg-levels" role="group" aria-label="فئة WE Gold">${tiers.map(([t])=>`<button type="button" data-wg-tier="${t}">${t}</button>`).join('')}</div>
+            <div class="wg-levels" role="group" aria-label="فئة WE Gold"><button type="button" class="wg-public" data-wg-tier="300">300</button>${tiers.map(([t])=>`<button type="button" data-wg-tier="${t}">${t}</button>`).join('')}</div>
             <div id="wgPerks"></div>
             <h3>سعة الإنترنت المنزلي</h3>
-            <div class="wg-grid wg-head"><span>جيجا</span><span>قبل الخصم</span><span>بعد الخصم</span></div>
+            <div class="wg-grid wg-head wg-staff"><span>جيجا</span><span>قبل الخصم</span><span>بعد الخصم</span></div>
+            <div class="wg-grid wg-head wg-public"><span>جيجا</span><span>فرق الترقية</span><span>الإجمالي</span></div>
             <div id="wgRows"></div>
-            <p>الأسعار بالجنيه حسب النشرة المعدّلة. الرقم في اسم النظام بيحدد الفئة، والسعر بيتغيّر مع سعة الإنترنت المنزلي.</p>
-            <details><summary>ليه التوفير مش نص الفاتورة؟</summary>
+            <p class="wg-public">الإجمالي = اشتراك الفئة + فرق ترقية الإنترنت المنزلي، بالجنيه قبل الضريبة.</p>
+            <p class="wg-staff">الأسعار بالجنيه حسب النشرة المعدّلة. الرقم في اسم النظام بيحدد الفئة، والسعر بيتغيّر مع سعة الإنترنت المنزلي.</p>
+            <details class="wg-staff"><summary>ليه التوفير مش نص الفاتورة؟</summary>
               <div id="wgSaving"></div>
               <p>الخصم على قيمة الباقة الأساسية فقط. العميل بيتحمّل الضريبة، والباقات الإضافية خارج الخصم. الأسعار المعروضة من الجدول مباشرة.</p>
             </details>
@@ -3953,7 +4014,13 @@ const WeGold = (() => {
           </section>
         </div>
         <div class="wg-guide">
-          <section class="net-panel">
+          <section class="net-panel wg-faq wg-official">
+            <h3 id="wgOfficial">مزايا الفئة من WE</h3>
+            <p class="wg-staff">دي مزايا النظام العام. اتأكد من انطباقها على عرض الموظفين عند التعاقد.</p>
+            <div id="wgFacts"></div>
+            <a href="https://te.eg/web/guest/personal/mobile/we-gold" target="_blank" rel="noopener noreferrer">التفاصيل والشروط على موقع WE</a>
+          </section>
+          <section class="net-panel wg-staff">
             <h3 id="wgSteps">طريقة الاشتراك</h3>
             <ol>
               <li>صاحب الخط يتعاقد أولًا على <bdi dir="ltr">WE Gold 600</bdi> حسب تعليمات العرض. لو اخترت فئة أعلى، اتأكد من خطوات التحويل قبل التعاقد.</li>
@@ -3965,56 +4032,60 @@ const WeGold = (() => {
             </ol>
             <p>ما تدخلش كودك هنا. التطبيق للمقارنة والشرح فقط.</p>
           </section>
-          <section class="net-panel wg-faq">
+          <section class="net-panel wg-faq wg-staff">
             <details><summary>شروط الخطوط والفاتورة</summary>
               <ul><li>مش لازم الخطوط تكون باسم الموظف. ممكن تمنح الخصم لأفراد العيلة أو الأصدقاء.</li>
               <li>لا يمكن الجمع مع دعم الشركة على نفس خط الموبايل أو الأرضي.</li>
               <li>الفاتورة مش بتتخصم من مرتب الموظف، سواء لخطه أو لخطوط المستفيدين.</li>
               <li>النظام دفع مؤجل، ومهلة السداد تصل إلى 20 يوم من تاريخ إصدار الفاتورة.</li></ul>
             </details>
-            <details><summary>الموبايل والإنترنت ومشاركة العيلة</summary>
-              <ul><li>الموبايل والإنترنت المنزلي والأرضي في فاتورة واحدة.</li>
-              <li>تقدر تضيف أفراد العيلة وتوزّع الدقائق والإنترنت بينهم على نفس الفاتورة.</li>
-              <li>المتبقي من إنترنت الموبايل بيترحّل للشهر التالي.</li></ul>
-            </details>
-            <details><summary>القسيمة والتقسيط والمشاهدة</summary>
-              <ul><li>قيمة القسيمة المعروضة حسب الفئة. النشرة بتذكر قسيمة شهرية لصاحب الخط، فراجع دورية الصرف وشروط الاستخدام عند التعاقد. القسيمة مش خصم إضافي على الفاتورة.</li>
-              <li>خصم دائم على شراء خط جديد حسب الباقة، وإمكانية تقسيط موبايل حتى 12 شهر بدون فوائد حسب النظام.</li>
-              <li>النشرة بتذكر اشتراك مجاني في <bdi>TOD beIN SPORTS</bdi> لمتابعة المباريات. راجع الإتاحة والمدة قبل الاشتراك.</li></ul>
-            </details>
+            <p>نشرة الموظفين بتذكر قسيمة شهرية، بينما موقع WE بيحدّد قسيمة سنوية للنظام العام. اتأكد من دورية قسيمة عرض الموظفين قبل التعاقد.</p>
           </section>
-          <p class="net-foot">المصدر نشرة اللجنة النقابية وجدول أسعار WE Gold بعد التعديل. اتأكد من سريان العرض وشروطه مع الشركة قبل التعاقد.</p>
+          <p class="net-foot wg-staff">المصدر نشرة اللجنة النقابية وجدول أسعار WE Gold بعد التعديل. اتأكد من سريان العرض وشروطه مع الشركة قبل التعاقد.</p>
         </div>
       </div>
     </div>`;
   }
   function bind(root){
     const el = id=>root.querySelector('#wg'+id);
+    let plans=staffPlans, retail=false;
     let plan=plans[0], other=plans[5];
+    const saved = {staff:[plan,other], public:[publicPlans[0],publicPlans[5]]};
     function compare(){
       const diff=other.after-plan.after;
-      const row=(name,k)=>`<tr><th>${name}</th><td>${plan[k]}</td><td>${other[k]}</td></tr>`;
+      const row=(name,k)=>`<tr><th>${name}</th><td>${plan[k]??benefits[plan.tier][k]}</td><td>${other[k]??benefits[other.tier][k]}</td></tr>`;
       el('Diff').innerHTML=`<table><thead><tr><th>الفئة</th><th>${plan.tier}</th><th>${other.tier}</th></tr></thead><tbody>
-        ${row('منزلي (جيجا)','home')}${row('موبايل (جيجا)','mobile')}${row('دقائق','minutes')}${row('قسيمة (جنيه)','voucher')}${row('بعد الخصم (جنيه)','after')}</tbody></table>
-        <div class="net-delta">الاختيار التاني <b>${diff?(diff>0?'أغلى':'أوفر')+' بـ '+Math.abs(diff)+' جنيه':'بنفس السعر'}</b> بعد الخصم.</div>`;
+        ${row('منزلي (جيجا)','home')}${row('موبايل (جيجا)','mobile')}${row('دقائق','minutes')}${row('قسيمة (جنيه)','voucher')}${row('خطوط العيلة','family')}${row('دولي (دقيقة)','international')}${row('تجوال (جيجا)','roaming')}${row(retail?'قبل الضريبة':'بعد الخصم','after')}</tbody></table>
+        <div class="net-delta">الاختيار التاني <b>${diff?(diff>0?'أغلى':'أوفر')+' بـ '+Math.abs(diff)+' جنيه':'بنفس السعر'}</b> ${retail?'قبل الضريبة':'بعد الخصم'}.</div>`;
     }
     function draw(next){
       if(next===other)other=plan;
       plan=next;
       const {tier,home,mobile,minutes,voucher,before,after}=plan;
-      const savings=before-after;
-      el('Quote').innerHTML=`<div>${label(plan)} · ${home} جيجا منزلي</div>
+      const savings=retail?0:before-after;
+      el('Official').textContent='مزايا WE Gold '+tier+' من الشركة';
+      el('Facts').innerHTML=official(tier,voucher);
+      el('Badge').textContent=retail?'الجمهور · قبل الضريبة':'خصم حتى 50٪ مدى الحياة';
+      el('Quote').innerHTML=retail?`<div>${label(plan)} · ${home} جيجا منزلي</div><div class="wg-cost"><strong>${after} <small>جنيه شهريًا</small></strong><span>${plan.fee?'فرق الترقية '+plan.fee+' جنيه':'السعة الأساسية'}</span></div>`:`<div>${label(plan)} · ${home} جيجا منزلي</div>
         <div class="wg-cost"><strong>${after} <small>جنيه</small></strong><del>${before} جنيه</del><span>وفّرت ${savings} جنيه</span></div>`;
       root.querySelectorAll('[data-wg-tier]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.wgTier===tier)));
-      el('Perks').innerHTML=[['phone',mobile,'جيجا موبايل'],['call',minutes,'دقيقة'],['gift',voucher,'جنيه قسيمة']].map(([icon,n,t])=>`<div>${uiIcon(icon)}<b>${n}</b><small>${t}</small></div>`).join('');
-      el('Rows').innerHTML=plans.map((p,i)=>p.tier!==tier?'':`<button type="button" class="wg-grid" data-wg-plan="${i}" aria-pressed="${p===plan}" aria-label="${p.home} جيجا منزلي بسعر ${p.after} جنيه بدل ${p.before}"><span><i></i>${p.home}</span><span>${p.before}</span><b>${p.after}</b></button>`).join('');
-      el('Saving').innerHTML=`<div class="net-delta">الفرق بين ${before} و${after} جنيه هو <b>${savings} جنيه</b>، يعني وفّرت <b>${(100*savings/before).toFixed(1)}٪</b> من السعر المنشور قبل الخصم.</div>`;
+      el('Perks').innerHTML=[['phone',mobile,'جيجا موبايل'],['call',minutes,'دقيقة أو رسالة'],['gift',voucher||'—',retail?'قسيمة سنوية':'جنيه قسيمة']].map(([icon,n,t])=>`<div>${uiIcon(icon)}<b>${n}</b><small>${t}</small></div>`).join('');
+      el('Rows').innerHTML=plans.map((p,i)=>p.tier!==tier?'':`<button type="button" class="wg-grid" data-wg-plan="${i}" aria-pressed="${p===plan}" aria-label="${p.home} جيجا منزلي بسعر ${p.after} جنيه${retail?' قبل الضريبة':' بدل '+p.before}"><span><i></i>${p.home}</span><span>${retail?(p.fee||'مشمولة'):p.before}</span><b>${p.after}</b></button>`).join('');
+      el('Saving').innerHTML=retail?'':`<div class="net-delta">الفرق بين ${before} و${after} جنيه هو <b>${savings} جنيه</b>، يعني وفّرت <b>${(100*savings/before).toFixed(1)}٪</b> من السعر المنشور قبل الخصم.</div>`;
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${p===other?'selected':''}>فئة ${p.tier} · ${p.home} جيجا منزلي</option>`).join('');
       compare();
     }
     root.querySelector('#netMobile').onclick=e=>{
       const b=e.target.closest('button');if(!b)return;
-      if(b.dataset.wgGo){
+      if(b.dataset.wgMode){
+        saved[retail?'public':'staff']=[plan,other];
+        retail=b.dataset.wgMode==='public';
+        plans=retail?publicPlans:staffPlans;
+        [plan,other]=saved[b.dataset.wgMode];
+        root.querySelector('#netMobile').classList.toggle('wg-retail',retail);
+        root.querySelectorAll('[data-wg-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+        draw(plan);
+      }else if(b.dataset.wgGo){
         const section=el(b.dataset.wgGo).closest('section');
         section.tabIndex=-1;
         section.focus({preventScroll:true});

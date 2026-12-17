@@ -4709,3 +4709,18 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 @media(max-width:360px){.wg-hero{padding:14px 12px}.wg-brand bdi{font-size:16px}.wg-brand span{font-size:10px;padding:3px 6px}.wg-cost strong{font-size:23px}.wg-cost{gap:6px}.wg-cost span{font-size:11px}}
 .wg .wg-intro{text-wrap:balance;padding-bottom:0}
 .net-unit .wg .net-links{margin-bottom:12px}
+
+/* فصل أسعار WE العامة عن نشرة الموظفين */
+#netMobile:not(.wg-retail) .wg-public,#netMobile.wg-retail .wg-staff{display:none}
+.wg .wg-mode{background:var(--net-soft);border:0}
+.wg-mode button[aria-pressed=true]{color:white;background:#563087}
+.wg .wg-official{padding-block:15px}
+.wg-official>a{display:block;color:var(--net-accent);font-size:12px;font-weight:700;text-align:center;padding:10px 0 0;border-top:1px solid var(--line)}
+.wg-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.wg-facts>div{background:var(--net-soft);border-radius:12px;padding:9px;text-align:center;display:grid;gap:2px}
+.wg-facts b{color:var(--net-accent);font-size:14px}
+.wg-facts small{color:var(--mute)}
+#wgFacts details p{margin:6px 0 12px}
+.wg .net-links button{padding-inline:3px;min-height:44px}
+.wg .wg-intro{line-height:1.6}
+@media(max-width:380px){.wg .net-links button{font-size:11px}.wg-levels button{font-size:12px}.wg-facts b{font-size:12px}}
