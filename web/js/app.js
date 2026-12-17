@@ -3420,10 +3420,19 @@ const Telecom = (() => {
   const title = p => `${p.name} ${p.gb} جيجا`;
   const options = (values, index) => values.map((v,i)=>`<option value="${i}" ${i===index?'selected':''}>${v}</option>`).join('');
   const priceRow = (k,v) => `<div class="net-row"><span>${k}</span><b>${v}</b></div>`;
+  const illustration = `<svg class="net-art" aria-hidden="true" viewBox="0 0 130 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="65" cy="65" r="52" fill="#ffffff0d" stroke="#ffffff22"/>
+    <path d="M16 79V47L65 11l49 36v32" stroke="#e8d6ff" stroke-width="2"/>
+    <path d="M42 49q23-20 46 0M50 57q15-13 30 0M58 65q7-6 14 0" stroke="#ffd16a" stroke-width="4"/>
+    <circle cx="65" cy="72" r="2.5" fill="#ffd16a"/>
+    <path d="M30 85V61m70 24V61" stroke="#f5edff" stroke-width="4"/>
+    <rect x="20" y="83" width="90" height="20" rx="7" fill="#eee4ff"/>
+    <path d="M30 94h23" stroke="#55298a" stroke-width="4"/><path d="M83 94h1m7 0h1m7 0h1" stroke="#148370" stroke-width="4"/>
+  </svg>`;
   const rates=['الجمهور','الخط الأول','الخط الثاني'];
   function extras(id,items){
-    return `<div class="net-extras" id="net${id}">${items.map(([label,c],i)=>`<button type="button" data-net-extra="${id}" data-index="${i}" aria-pressed="${!i}">
-      <bdi>${label}</bdi><small>${i?money(c):'—'}</small></button>`).join('')}</div>`;
+    return `<div class="net-extras" id="net${id}">${items.slice(1).map(([label,c],i)=>`<button type="button" data-net-extra="${id}" data-index="${i+1}" aria-pressed="false">
+      <bdi>${label}</bdi><small>${money(c)}</small></button>`).join('')}</div>`;
   }
   // كل بديل يتضمن باقة أساسية وإضافة عامة واحدة على الأكثر. لا تدخل الألعاب في سعة التصفح.
   function cheapest(rate,need,min,max,withExtra){
@@ -3448,6 +3457,7 @@ const Telecom = (() => {
         <div class="net-switch net-group" aria-label="عرض الأسعار">
           ${['الخط الأول','الخط الثاني','الجمهور'].map((t,i)=>`<button type="button" data-net-rate="${[1,2,0][i]}" aria-pressed="${!i}">${t}</button>`).join('')}
         </div>
+        <section class="net-hero" id="netHero" hidden><div id="netSummary" aria-live="polite"></div>${illustration}</section>
         <section class="net-catalog">
           <div class="net-tit"><h3>الباقات الأساسية</h3><span>18 باقة</span></div>
           <p>الأسعار بالجنيه شاملة الضريبة. اختار السعة من أي سرعة.</p>
@@ -3460,10 +3470,10 @@ const Telecom = (() => {
         </section>
         <section class="net-panel" id="netExtras">
           <div class="net-tit"><h3>الباقات الإضافية</h3><button type="button" data-net-jump="Plans">غيّر باقتك ↑</button></div>
-          <div id="netSummary" aria-live="polite"></div>
+          <div id="netBase"></div>
           <h4>إنترنت إضافي</h4>${extras('Data',data)}
           <h4>باقات الألعاب</h4>${extras('Games',games)}
-          <p>اختار إضافة من كل قسم أو اتركه بدون إضافة. باقات الألعاب منفصلة عن سعة التصفح.</p>
+          <p>اضغط على الإضافة مرة تانية لإلغائها. باقات الألعاب منفصلة عن سعة التصفح.</p>
           <div id="netTotal" aria-live="polite"></div>
         </section>
         <section class="net-panel net-guide">
@@ -3534,7 +3544,7 @@ const Telecom = (() => {
     function total(){
       const [,cost,gb]=data[extra], base=plan.prices[rate], fees=cost+games[game][1];
       const alternative=cheapest(rate,plan.gb+gb,plan.speed,plan.speed,true);
-      el('Summary').innerHTML=`<div><b>${title(plan)}</b><small>${rates[rate]} · ${plan.speed} ميجا</small></div><strong>${money(base)}</strong>`;
+      el('Base').innerHTML=`<div><b>${title(plan)}</b><small>${rates[rate]} · ${plan.speed} ميجا</small></div><strong>${money(base)}</strong>`;
       el('Total').innerHTML=(fees?priceRow('تكلفة الإضافات',money(fees)):'')+
         `<div class="net-total">${priceRow('الإجمالي شامل الضريبة',money(base+fees))}
         <div>سعة التصفح ${plan.gb+gb} جيجا${rate?' · توفير الدعم '+money(plan.prices[0]-base):''}</div></div>`;
@@ -3557,6 +3567,10 @@ const Telecom = (() => {
     }
     function draw(){
       const [pub,first,second]=plan.prices;
+      el('Summary').innerHTML=`<span>${rate?'دعم الشركة · '+(rate===1?'الخط الأول':'الخط الثاني'):'سعر الجمهور'} </span>
+        <h2>${title(plan)} <small>· ${plan.speed} ميجا</small></h2>
+        <strong>${money(plan.prices[rate])}</strong>
+        <div>${rate?'وفّرت '+money(pub-plan.prices[rate])+' عن الجمهور':'شامل ضريبة القيمة المضافة'}</div>`;
       el('Current').value=plans.indexOf(plan);
       root.querySelectorAll('.net-for').forEach(s=>s.textContent=rates[rate]);
       el('Support').innerHTML=`<p>الشركة بتدعم خطين للموظف. الخصم 25٪ لكل خط، ومعاه 100 جنيه إضافية للخط الأول فقط. مش شرط يكون الخط الثاني باسم الموظف.</p>
@@ -3573,6 +3587,7 @@ const Telecom = (() => {
       compare();total();finder();
     }
     function choose(p){
+      el('Hero').hidden=false;
       if(p===other) other=plan;
       plan=p;
     }
@@ -3586,10 +3601,12 @@ const Telecom = (() => {
     root.querySelector('.net-unit').onclick=e=>{
       const b=e.target.closest('button');if(!b || b.closest('#netMobile'))return;
       const d=b.dataset;
-      if(b.getAttribute('aria-pressed')==='true')return;
+      if(b.closest('.net-switch') && b.getAttribute('aria-pressed')==='true')return;
       if(b.closest('.net-switch')) b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
       if(d.netExtra){
-        if(d.netExtra==='Data')extra=+d.index;else game=+d.index;
+        const index=+d.index;
+        if(d.netExtra==='Data')extra=extra===index?0:index;
+        else game=game===index?0:index;
         total();return;
       }
       if(d.netUse!=null && best){
@@ -3608,7 +3625,7 @@ const Telecom = (() => {
       if(d.netRate!=null) rate=+d.netRate;
       if(d.netPlan!=null)choose(plans[+d.netPlan]);
       draw();
-      if(d.netPlan!=null)el('Plans').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      if(d.netPlan!=null)jump('Hero');
     };
     el('Compare').onchange=e=>{other=plans[+e.target.value];compare();};
     el('Line0').onchange=el('Line1').onchange=pair;
