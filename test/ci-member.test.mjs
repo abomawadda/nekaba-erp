@@ -74,7 +74,8 @@ const BOARD_ME = { success: true,
     { full_name: PERSON.full_name, position: 'عضو', votes: 300, rank: 3, result: 'فائز أصلي', me: true }] };
 const L = (...v) => v.map(value => ({ value, parent: null }));
 const MOCK = {
-  DEV_OFFERS:{success:true,items:[{category:'عمرة',status:'الطلب مقفول',title:'عمرة تجريبية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',46950],['ثنائي',59250]],days:15,depart:'27 ديسمبر',includes:'الطيران'})}]},
+  DEV_PJ_MINE:{success:true,items:[]},
+  DEV_OFFERS:{success:true,items:[{id:U(211),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة تجريبية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',46950],['ثنائي',59250]],days:15,depart:'27 ديسمبر',includes:'الطيران'})}]},
   LOGIN_MEMBER: { success: true, token: TOKEN, kind: 'member' },
   GET_ME: ME,
   GET_LISTS: { success: true, lists: { relation: L('زوج', 'زوجة', 'ابن', 'ابنة'), marital_status: L('أعزب', 'متزوج'), blood_type: L('A+', 'O+'),
@@ -244,6 +245,9 @@ for (const theme of ['light', 'dark']) try {
   await p.goto(BASE+'#/umrah');
   await p.fill('.pj-count input','٢');
   ok('تقسيط العمرة لفردين',(await p.innerText('.pj-result')).includes('5,868.75'));
+  await p.click('.pj-book');
+  ok('مراجعة الحجز والمرافقين',await p.isVisible('#pjRequest textarea') && (await p.innerText('#pjRequest')).includes('23,475'));
+  await p.click('#pjRequest [data-close]');
   await p.click('[data-pj="1"]');
   ok('تغيير فئة الإقامة',(await p.innerText('.pj-result')).includes('118,500'));
   await p.fill('.pj-count input','0');

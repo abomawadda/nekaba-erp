@@ -59,7 +59,7 @@ const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>�
 const OC_PFX = 'erp_oc:';
 const OC_WRITE = /SAVE|UPDATE|DELETE|DEL_|_DEL|ADD|APPROVE|REJECT|CREATE|SET|SUBMIT|POST|PAY|LOGIN|LOGOUT|STATUS|REACT|SEND|CANCEL|ISSUE|VOID|CLOSE|OPEN|UPLOAD|IMPORT|RESET|CHANGE|REGISTER|BATCH|TOGGLE|MARK|ASSIGN|REQUEST|VERIFY|PIN|PASS|READ|SEEN|REMOVE|RESTORE|MOVE|EDIT|GRANT|REVOKE|ARCHIVE/;
 // إجراءات لها نسخة محفوظة خاصة بها (الدليل الطبي) لا تُكرر هنا — تكرارها مع كل نسخة بيانات كان يملأ مساحة المتصفح
-const OC_SKIP = /^MED_/;
+const OC_SKIP = /^(MED_|DEV_PJ_)/;
 const OC_MAX = 1500000;   // سقف إجمالي ذاكرة العمل دون اتصال (حروف) حتى لا تزاحم الجلسة ووقت آخر نشاط
 const ocKey = (a, p) => OC_PFX + a + ':' + JSON.stringify(p || {});
 function ocClear() { try { Object.keys(localStorage).filter(k => k.startsWith(OC_PFX)).forEach(k => localStorage.removeItem(k)); } catch (_) {} }

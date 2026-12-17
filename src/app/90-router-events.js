@@ -316,8 +316,10 @@ async function render() {
   else if (h.startsWith('#/umrah')) {
     S.devPage = h.startsWith('#/umrah') ? 'umrah' : 'devices';
     title = S.devPage === 'umrah' ? 'العمرة والحج' : 'أجهزة بالتقسيط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    const o = await call('DEV_OFFERS');
-    S.devOffers = o.success ? o.items : []; body = devicesView();
+    const [o,mine] = await Promise.all([call('DEV_OFFERS'),call('DEV_PJ_MINE')]);
+    S.pjMineError=mine.success?'':(mine.message||'تعذّر تحميل حجوزاتك');
+    S.pjMine=mine.success?mine.items:[];
+    S.devOffers = o.success ? o.items : []; body = Pilgrimage.mine()+devicesView();
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
@@ -606,6 +608,10 @@ function bindPage(gridOnly) {
   const devDo = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) return toast(r.message, true); toast(msg); render(); };
   app.querySelectorAll('form[data-devorder]').forEach(f => f.onsubmit = e => { e.preventDefault();
     devDo(f.querySelector('button'), 'DEV_ORDER', { itemId: f.dataset.devorder, ...formData(f) }, 'اتسجل الحجز ✓ — المسئول هيأكد معاك'); });
+  on('pjCancel',async b=>{
+    const row=S.pjMine.find(x=>x.id===b.dataset.id);
+    if(row&&await uiConfirm('إلغاء طلب حجز '+row.title+'؟'))devDo(b,'DEV_PJ_CANCEL',{bookingId:row.id,offerId:row.offer_id},'تم الإلغاء');
+  });
   on('devCancel', async b => {
     const ok = await uiConfirm({ title: 'إلغاء حجز العرض / الجهاز', msg: 'هل تود إلغاء حجزك من هذا العرض؟', tone: 'bad', okText: 'إلغاء الحجز' });
     if (ok) devDo(b, 'DEV_CANCEL_MY', { orderId: b.dataset.id }, 'اتلغى');

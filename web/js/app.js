@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '6a2319aa0701';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '0aae9e4ebcc9';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -59,7 +59,7 @@ const appFoot = () => `<footer class="app-foot">${esc(C.COPYRIGHT || '')}<span>�
 const OC_PFX = 'erp_oc:';
 const OC_WRITE = /SAVE|UPDATE|DELETE|DEL_|_DEL|ADD|APPROVE|REJECT|CREATE|SET|SUBMIT|POST|PAY|LOGIN|LOGOUT|STATUS|REACT|SEND|CANCEL|ISSUE|VOID|CLOSE|OPEN|UPLOAD|IMPORT|RESET|CHANGE|REGISTER|BATCH|TOGGLE|MARK|ASSIGN|REQUEST|VERIFY|PIN|PASS|READ|SEEN|REMOVE|RESTORE|MOVE|EDIT|GRANT|REVOKE|ARCHIVE/;
 // إجراءات لها نسخة محفوظة خاصة بها (الدليل الطبي) لا تُكرر هنا — تكرارها مع كل نسخة بيانات كان يملأ مساحة المتصفح
-const OC_SKIP = /^MED_/;
+const OC_SKIP = /^(MED_|DEV_PJ_)/;
 const OC_MAX = 1500000;   // سقف إجمالي ذاكرة العمل دون اتصال (حروف) حتى لا تزاحم الجلسة ووقت آخر نشاط
 const ocKey = (a, p) => OC_PFX + a + ':' + JSON.stringify(p || {});
 function ocClear() { try { Object.keys(localStorage).filter(k => k.startsWith(OC_PFX)).forEach(k => localStorage.removeItem(k)); } catch (_) {} }
@@ -4310,7 +4310,7 @@ const WeGold = (() => {
 
 // ── التقارير الجاهزة (كلها A4 رسمية بنفس هوية المنظومة) ──
 
-// إعلانات الحجز الهاتفي تستخدم حقل الملاحظات بإصدار محدد. العروض القديمة لها مسارها وحجوزاتها.
+// تُحفظ تفاصيل البرنامج في الملاحظات وتُدار الطلبات والمدفوعات بشكل مستقل.
 const Pilgrimage = (() => {
   function read(o){
     if(!o || !['عمرة','حج'].includes(o.category))return null;
@@ -4334,27 +4334,85 @@ const Pilgrimage = (() => {
     <path fill="#f3c573" d="M23 64L69 54 98 64V70L69 60 23 70ZM53 73L64 72V94L53 93Z"/>
     <path fill="none" stroke="#f3c573" d="M23 74L69 64 98 74"/>
   </svg>`;
-  function view(o){
+  const live=b=>['مطلوب','مؤكد'].includes(b.state);
+  const tripDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?dt(v):esc(v);
+  function summary(b){
+    const q=quote(+b.unit_price,b.travelers,+b.pct,b.months);
+    const paid=b.payments.reduce((s,x)=>s+Math.round(x.amount*100),0);
+    return {...q,paid,due:live(b)?q.total-paid:0};
+  }
+  function ledger(b){
+    const q=summary(b);
+    return `<div class="pj-ledger">
+      <span>الإجمالي<b>${cash(q.total)}</b></span><span>المسدد<b>${cash(q.paid)}</b></span>
+      <span>المتبقي<b>${cash(q.due)}</b></span></div>
+      <details class="pj-history"><summary>تفاصيل الحجز وحركات السداد (${b.payments.length})</summary>
+      <p>تاريخ الطلب ${dt(b.created_at)} · سعر الفرد ${cash(Math.round(+b.unit_price*100))}</p>
+      <p>المقدم ${cash(q.down)} · ${b.months} شهر · القسط ${cash(q.payment)}${q.last!==q.payment?' · الأخير '+cash(q.last):''}</p>
+      ${b.companions?`<p>المرافقون — ${esc(b.companions).replaceAll('\n','، ')}</p>`:''}
+      ${b.payments.map(x=>`<div class="pj-move"><span>${esc(x.kind)} · ${dt(x.paid_on)}<br>مرجع ${esc(x.receipt)}</span><b>${cash(Math.round(x.amount*100))}</b></div>`).join('')||'<p>لم يُسجّل سداد بعد.</p>'}</details>`;
+  }
+  function mine(){
+    if(S.pjMineError)return `<div class="card">${esc(S.pjMineError)}</div>`;
+    return (S.pjMine||[]).map(b=>`<div class="card pj-record"><div class="row"><b>حجزي رقم ${b.ref}</b><span class="pill">${esc(b.state)}</span></div>
+      <h3>${esc(b.title)}</h3>${esc(b.room)} · عدد المسافرين ${b.travelers}
+      ${b.reason?`<p>${esc(b.reason)}</p>`:''}${ledger(b)}
+      ${b.state==='مطلوب'?`<button class="btn sec sm" data-act="pjCancel" data-id="${b.id}">إلغاء الطلب</button>`:''}</div>`).join('');
+  }
+  function available(o){
+    const date=todayEg(),a=read(o);
+    return o.pj_open&&o.status==='الطلب مقفول'&&(!o.order_open||o.order_open<=date)&&(!o.order_close||o.order_close>=date)&&(!/^\d{4}-/.test(a.depart)||a.depart>=date);
+  }
+  function booking(o){
+    if(S.pjMineError)return '<p>تعذّر التحقق من حجوزاتك. أعد المحاولة قبل الحجز.</p>';
+    if((S.pjMine||[]).some(b=>live(b)&&b.offer_id===o.id))return '<p>حجزك مسجّل. راجع حالته أعلى الصفحة.</p>';
+    if(!available(o))return '<p>الحجز من التطبيق غير متاح حاليًا.</p>';
+    return `<button type="button" class="pj-book">احجز من التطبيق</button>
+      ${o.order_close?`<p>آخر يوم للحجز ${dt(o.order_close)}</p>`:''}`;
+  }
+  function request(o,a,i,n){
+    const [room,price]=a.prices[i], q=quote(price,n,a.pct,a.months);
+    openModal(`<h3>مراجعة طلب الحجز</h3><form id="pjRequest" data-nodraft>
+      <b>${esc(o.title)} · ${tripDate(a.depart)}</b>
+      <p>${esc(room)} · عدد المسافرين ${n} بمن فيهم صاحب الطلب</p>
+      <p>الإجمالي ${cash(q.total)} · المقدم ${cash(q.down)} · التقسيط على ${a.months} شهر</p>
+      ${n>1?`<label class="f"><span>أسماء المرافقين (${n-1})، كل اسم في سطر</span><textarea class="input" required maxlength="1600" rows="4" name="companions"></textarea></label>`:''}
+      <p class="muted">الطلب ينتظر تأكيد اللجنة. لن يُخصم أي مبلغ عند إرسال الطلب.</p>
+      <div role="alert"></div><div class="acts"><button type="submit" class="btn">إرسال طلب الحجز</button><button type="button" class="btn sec" data-close>رجوع</button></div></form>`,()=>{
+      const form=$('#pjRequest');
+      form.onsubmit=async e=>{
+        e.preventDefault();
+        const names=(formData(form).companions||'').split('\n').map(x=>x.trim()).filter(Boolean);
+        const error=form.querySelector('[role=alert]');
+        if(names.length!==n-1){error.textContent='اكتب اسمًا لكل مرافق في سطر مستقل.';return;}
+        const r=await busy(form.querySelector('[type=submit]'),()=>call('DEV_PJ_BOOK',{offerId:o.id,choice:i,travelers:n,companions:names.join('\n'),room,price,pct:a.pct,months:a.months}));
+        if(!r.success){error.textContent=r.message;return;}
+        closeModal();toast('تم إرسال طلب الحجز رقم '+r.ref);render();
+      };
+    });
+  }
+
+  function view(o,preview=false){
     const a=read(o);
     const phones=(o.contact||'').match(/\+?\d{7,15}/g)||[];
     return `<article class="pj">
       <div class="pj-hero"><div><small>${esc(o.category)} · ${esc(a.days)} يوم</small>
       <h2>${esc(o.title)}</h2>${esc(a.summary)}</div>${art}
-      <footer><b>السفر ${esc(a.depart)}</b><span>مقدم ${esc(a.pct)}٪ · ${esc(a.months)} شهر</span></footer></div>
+      <footer><b>السفر ${tripDate(a.depart)}</b><span>مقدم ${esc(a.pct)}٪ · ${esc(a.months)} شهر</span></footer></div>
       <p>تقدّم اللجنة الرحلة بالتعاون مع ${esc(o.supplier)}</p>
       <button class="pj-go" type="button">للفرد من ${cash(Math.round(Math.min(...a.prices.map(x=>x[1]))*100))} · احسب القسط ↓</button>
       <section><h3>البرنامج والإقامة</h3>
-      ${[['الذهاب',a.depart],['العودة',a.back||'لم يُحدّد الموعد'],['الطيران',a.flight],['المسار',a.route],['مكة',a.makkah],['المدينة',a.madinah]].filter(x=>x[1]).map(([k,v])=>`<div class="pj-line"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
+      ${[['الذهاب',a.depart],['العودة',a.back||'لم يُحدّد الموعد'],['الطيران',a.flight],['المسار',a.route],['مكة',a.makkah],['المدينة',a.madinah]].filter(x=>x[1]).map(([k,v])=>`<div class="pj-line"><span>${k}</span><b>${tripDate(v)}</b></div>`).join('')}
       <h4>السعر يشمل</h4><div class="pj-list">${a.includes.split('\n').filter(Boolean).map(x=>`<span>✓ ${esc(x)}</span>`).join('')}</div>
       </section>
       <section class="pj-calc"><h3>احسب تكلفة الرحلة</h3>
       <p>اختار نوع الغرفة. الأسعار للفرد بالجنيه.</p>
       <div class="pj-options">${a.prices.map(([label,c],i)=>`<button type="button" aria-pressed="${i===0}" data-pj="${i}">${esc(label)}<bdi>${Number(c).toLocaleString('en-US')}</bdi></button>`).join('')}</div>
-      <div class="pj-count"><b>عدد المسافرين</b><div><button type="button" aria-label="زيادة فرد" data-step="1">+</button><input type="text" inputmode="numeric" maxlength="3" aria-label="عدد المسافرين" value="1"><button type="button" aria-label="نقص فرد" data-step="-1">−</button></div></div>
+      <div class="pj-count"><b>عدد المسافرين</b><div><button type="button" aria-label="زيادة فرد" data-step="1">+</button><input type="text" inputmode="numeric" maxlength="2" aria-label="عدد المسافرين" value="1"><button type="button" aria-label="نقص فرد" data-step="-1">−</button></div></div>
       <div class="pj-result" aria-live="polite"></div>
-      <p>القسط يُخصم من الراتب بدون فوائد. الحساب لنفس فئة الإقامة لكل فرد ولا يُعدّ حجزًا.</p></section>
+      <p>القسط يُخصم من الراتب بدون فوائد. الحساب لنفس فئة الإقامة لكل فرد ولا يُعدّ حجزًا.</p>${preview===true?'':booking(o)}</section>
       <section><h3>الشروط والحجز</h3><p style="white-space:pre-line">${esc(a.terms)}</p>
-      <h4>اتصل للحجز والاستفسار</h4><div class="pj-phones">${phones.map(t=>`<a href="tel:${t}"><bdi>${t}</bdi> ☎</a>`).join('')}</div></section>
+      <h4>للاستفسار عن الرحلة</h4><div class="pj-phones">${phones.map(t=>`<a href="tel:${t}"><bdi>${t}</bdi> ☎</a>`).join('')}</div></section>
     </article>`;
   }
   function bind(root,offers){
@@ -4364,8 +4422,8 @@ const Pilgrimage = (() => {
       function calc(){
         const raw=input.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632), n=Number(raw);
         card.querySelector('[data-step="-1"]').disabled=!(n>1);
-        card.querySelector('[data-step="1"]').disabled=n>=999;
-        if(!/^\d{1,3}$/.test(raw)||n<1){result.textContent='اكتب عددًا صحيحًا من 1 إلى 999.';return;}
+        card.querySelector('[data-step="1"]').disabled=n>=20;
+        if(!/^\d{1,3}$/.test(raw)||n<1||n>20){result.textContent='اكتب عددًا صحيحًا من 1 إلى 20.';return;}
         const {total,down,balance,payment,last}=quote(a.prices[selected][1],n,a.pct,a.months);
         result.innerHTML=`<div>الإجمالي <b>${cash(total)}</b></div>
           <div>المقدم (${a.pct}٪) <b>${cash(down)}</b></div>
@@ -4374,9 +4432,15 @@ const Pilgrimage = (() => {
           ${last!==payment?`<div>القسط الأخير <b>${cash(last)}</b></div>`:''}`;
       }
       input.oninput=calc;
+      const book=card.querySelector('.pj-book');
+      if(book)book.onclick=()=>{
+        const raw=input.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632);
+        if(!/^\d+$/.test(raw)||+raw<1||+raw>20)return toast('الحجز من 1 إلى 20 مسافرًا في الطلب.',true);
+        request(offers[index],a,selected,+raw);
+      };
       card.querySelector('.pj-go').onclick=()=>card.querySelector('.pj-calc').scrollIntoView({block:'start'});
       card.querySelectorAll('[data-pj],[data-step]').forEach(b=>b.onclick=()=>{
-        if(b.dataset.step)input.value=Math.min(999,Math.max(1,(Number(input.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632))||0)+Number(b.dataset.step)));
+        if(b.dataset.step)input.value=Math.min(20,Math.max(1,(Number(input.value.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632))||0)+Number(b.dataset.step)));
         else {
           selected=Number(b.dataset.pj);
           card.querySelectorAll('[data-pj]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
@@ -4387,7 +4451,7 @@ const Pilgrimage = (() => {
     });
   }
   const visible=()=> (S.devOffers||[]).filter(o=>read(o)&&o.status==='الطلب مقفول');
-  return {read,view,bind,visible,quote};
+  return {read,view,bind,visible,quote,ledger,mine,summary,cash,live,available,tripDate};
 })();
 // ───────── حضور الرحلات: المشرف يمسح QR بطاقة العضو ⇒ حضور حجزه، كشف الغائبين، وكشف حضور تلقائي ─────────
 // الخادم: ACT_ATT_MINE / ACT_ATT_SHEET / ACT_ATT_SCAN / ACT_ATT_MARK / ACT_ATT_CLOSE (migration 193).
@@ -5710,8 +5774,10 @@ async function render() {
   else if (h.startsWith('#/umrah')) {
     S.devPage = h.startsWith('#/umrah') ? 'umrah' : 'devices';
     title = S.devPage === 'umrah' ? 'العمرة والحج' : 'أجهزة بالتقسيط'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    const o = await call('DEV_OFFERS');
-    S.devOffers = o.success ? o.items : []; body = devicesView();
+    const [o,mine] = await Promise.all([call('DEV_OFFERS'),call('DEV_PJ_MINE')]);
+    S.pjMineError=mine.success?'':(mine.message||'تعذّر تحميل حجوزاتك');
+    S.pjMine=mine.success?mine.items:[];
+    S.devOffers = o.success ? o.items : []; body = Pilgrimage.mine()+devicesView();
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
@@ -6000,6 +6066,10 @@ function bindPage(gridOnly) {
   const devDo = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) return toast(r.message, true); toast(msg); render(); };
   app.querySelectorAll('form[data-devorder]').forEach(f => f.onsubmit = e => { e.preventDefault();
     devDo(f.querySelector('button'), 'DEV_ORDER', { itemId: f.dataset.devorder, ...formData(f) }, 'اتسجل الحجز ✓ — المسئول هيأكد معاك'); });
+  on('pjCancel',async b=>{
+    const row=S.pjMine.find(x=>x.id===b.dataset.id);
+    if(row&&await uiConfirm('إلغاء طلب حجز '+row.title+'؟'))devDo(b,'DEV_PJ_CANCEL',{bookingId:row.id,offerId:row.offer_id},'تم الإلغاء');
+  });
   on('devCancel', async b => {
     const ok = await uiConfirm({ title: 'إلغاء حجز العرض / الجهاز', msg: 'هل تود إلغاء حجزك من هذا العرض؟', tone: 'bad', okText: 'إلغاء الحجز' });
     if (ok) devDo(b, 'DEV_CANCEL_MY', { orderId: b.dataset.id }, 'اتلغى');

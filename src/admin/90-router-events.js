@@ -1611,6 +1611,11 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DEV_SAVE', { offer: { ...d, id: o && o.id, items } }));
       if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
       closeModal(); toast('اتحفظ ✓'); render(); }; });
+  if($('#pjDash'))pjBindDash(S.pjTrip,S.pjRows);
+  on('pjState', async b=>{
+    if(!await uiConfirm(b.textContent+' — '+S.devOffers.find(o=>o.id===b.dataset.id).title+'؟'))return;
+    await devDo(b,'DEV_PJ_STATE',{offerId:b.dataset.id,op:b.dataset.op},'تم تحديث حالة الرحلة');
+  });
   on('pjNew',()=>pjEdit());
   on('pjEdit',b=>pjEdit(S.devOffers.find(o=>o.id===b.dataset.id)));
   on('pjPreview',b=>pjPreview(S.devOffers.find(o=>o.id===b.dataset.id)));
@@ -2729,7 +2734,12 @@ ADM.routes['devadmin'] = async (h, app) => {
     title = 'إدارة العمرة والحج'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
     const o = await call('DEV_OFFERS'); S.devOffers = o.success ? o.items.filter(x=>['عمرة','حج'].includes(x.category)) : [];
     if (S.devOffer) { const r = await call('DEV_ORDERS', { offerId: S.devOffer.id }); S.devOrders = r.success ? r.items : []; }
-    body = devAdminView();
+    const trip=S.devOffers.find(x=>x.id===h.split('/')[2]&&Pilgrimage.read(x));
+    if(trip){
+      const r=await call('DEV_PJ_REPORT',{offerId:trip.id});
+      S.pjTrip=trip; S.pjRows=r.success?r.items:[];
+      body=r.success?pjDashboard(trip,r.items):esc(r.message);
+    }else body = devAdminView();
   return { title, body };
 };
 // h.startsWith('#/dvbadmin')

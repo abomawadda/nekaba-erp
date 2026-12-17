@@ -396,7 +396,7 @@ function grantsAdminView() {
 // ───────── الأجهزة (خدمة إعلان وحجز فقط — التقسيط والسداد مع المورد) ─────────
 function devAdminView() {
   const f = S.devOffer;
-  return pjAdmin()+`<div class="card"><button class="btn sec" data-act="devNew">+ عرض بحجز إلكتروني</button></div>
+  return pjAdmin()+`<div class="card"><button class="btn sec" data-act="devNew">+ عرض بالنظام السابق</button></div>
     ${(S.devOffers || []).filter(o=>!Pilgrimage.read(o)).map(o => `<div class="card" ${f && f.id === o.id ? 'style="outline:2px solid var(--brand)"' : ''}><h2>🛒 ${esc(o.title)}<span class="sp"></span><span class="pill">${esc(o.status)}</span></h2>
       <div class="muted">${esc(o.category || 'أجهزة')} · ${esc(o.supplier)} · ${o.items.length} صنف · ${o.orderCount} حجز</div>
       <div class="row" style="margin-top:8px"><button class="btn sm sec" data-act="devOrders" data-id="${o.id}">الحجوزات</button>

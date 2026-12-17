@@ -4837,3 +4837,32 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 .pj-edit input{min-width:0}
 #pjError{color:var(--bad)}
 .pj-entry{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:14px;border-radius:15px;background:#124c48;color:white;text-decoration:none;font-size:12px;margin-block:10px}.pj-entry b{color:#ffde94;font-size:14px}
+
+.pj .pj-book{display:block;width:100%;background:#532977;color:white;font-size:15px;margin-top:12px}
+.pj-record,.pj-archive{font-size:14px;overflow-wrap:anywhere}
+.pj-record p,.pj-archive p{font-size:13px;color:var(--mute);margin:8px 0;line-height:1.8}
+.pj-tools,.pj-toolbar,.pj-move{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pj-tools{margin-top:10px}
+.pj-tools .btn{flex:1 1 auto;text-align:center}
+.pj-toolbar,.pj-move{justify-content:space-between}
+.pj-toolbar h3,.pj-toolbar h2{margin:0;font-size:16px}
+.pj-toolbar>b{font-size:16px}
+.pj-ledger,.pj-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block:12px}
+.pj-ledger span,.pj-kpis div{padding:10px 2px;border-radius:12px;text-align:center;background:var(--bg);font-size:12px;color:var(--mute)}
+.pj-ledger b,.pj-kpis b{display:block;color:var(--ink);font-size:14px;margin-top:5px}
+.pj-ledger bdi{display:block;font-size:clamp(13px,3.6vw,17px)}
+.pj-ledger span:nth-child(2){background:#dff5ec;color:#165344}
+.pj-ledger span:nth-child(2) b{color:#165344}
+.pj-kpis b{font-size:18px}
+.pj-move{padding:9px;border-top:1px solid var(--line);font-size:13px}
+.pj-record summary,.pj-archive>summary{font-weight:700;cursor:pointer;padding:10px 0}
+.pj-banner{background:linear-gradient(130deg,#177466,#093535);color:#fff;padding:18px;margin:12px 0;border-radius:18px;font-size:13px}
+.pj-banner small{color:#ffe3aa;font-size:13px}
+.pj-banner h2{color:white;margin:6px 0;font-size:20px}
+#pjDash{max-width:960px;margin:auto}
+#pjDash progress{width:100%;accent-color:#1c846e;height:13px;margin-top:8px}
+#pjDash .input{margin-top:10px}
+#pjRows{display:grid;gap:10px}
+#pjRows>.card{margin:0}
+#pjPay [role=alert],#pjRequest [role=alert]{color:var(--bad)}
+@media(min-width:800px){#pjRows{grid-template-columns:repeat(2,1fr);align-items:start}#pjRows>p{grid-column:1/-1}.pj-kpis{grid-template-columns:repeat(6,1fr)}}
