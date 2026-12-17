@@ -602,6 +602,7 @@ function bindPage(gridOnly) {
 
   bindDvb(app, on);
   // ── الأجهزة ──
+  if(app.querySelector('.pj')) Pilgrimage.bind(app,Pilgrimage.visible());
   const devDo = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) return toast(r.message, true); toast(msg); render(); };
   app.querySelectorAll('form[data-devorder]').forEach(f => f.onsubmit = e => { e.preventDefault();
     devDo(f.querySelector('button'), 'DEV_ORDER', { itemId: f.dataset.devorder, ...formData(f) }, 'اتسجل الحجز ✓ — المسئول هيأكد معاك'); });

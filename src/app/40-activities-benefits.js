@@ -354,8 +354,9 @@ function devOrderCard(o, admin) {
 }
 function devicesView() {
   const trip = S.devPage === 'umrah', cats = trip ? ['عمرة', 'حج'] : ['أجهزة'];
-  const offers = (S.devOffers || []).filter(f => cats.includes(f.category || 'أجهزة') && (f.status === 'الطلب مفتوح' || f.myOrders.length));
+  const offers = (S.devOffers || []).filter(f => !Pilgrimage.read(f) && cats.includes(f.category || 'أجهزة') && (f.status === 'الطلب مفتوح' || f.myOrders.length));
   return `
+  ${trip?Pilgrimage.visible().map(Pilgrimage.view).join(''):''}
   ${offers.map(f => `<div class="card"><h2>${f.category === 'عمرة' || f.category === 'حج' ? '🕋' : '🛒'} ${esc(f.title)}<span class="sp"></span><span class="pill">${esc(f.status)}</span></h2>
       <div class="muted">${esc(f.supplier)}${f.contact ? ' · ' + esc(f.contact) : ''}${f.order_close ? ' · آخر حجز ' + dt(f.order_close) : ''}</div>
       ${f.notes ? `<div style="margin-top:6px">${esc(f.notes)}</div>` : ''}
@@ -366,7 +367,7 @@ function devicesView() {
           <select class="input" name="method" style="flex:1"><option>تقسيط</option><option>كاش</option></select>
           <select class="input" name="months" style="flex:1">${Array.from({ length: i.max_months }, (_, k) => i.max_months - k).map(m => `<option value="${m}">${m} شهر</option>`).join('')}</select>
           <button class="btn sm">احجز</button></form>` : ''}</div>`).join('')}
-      ${f.myOrders.length ? '<b style="display:block;margin-top:8px">حجوزاتي</b>' + f.myOrders.map(o => devOrderCard(o, false)).join('') : ''}</div>`).join('') || '<div class="card empty">لا توجد عروض حالياً</div>'}`;
+      ${f.myOrders.length ? '<b style="display:block;margin-top:8px">حجوزاتي</b>' + f.myOrders.map(o => devOrderCard(o, false)).join('') : ''}</div>`).join('') || (trip&&Pilgrimage.visible().length?'':'<div class="card empty">لا توجد عروض حالياً</div>')}`;
 }
 
 // ───────── حزمة التقارير حسب الجهة ─────────

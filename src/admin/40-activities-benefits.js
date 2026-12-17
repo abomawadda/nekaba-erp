@@ -396,8 +396,8 @@ function grantsAdminView() {
 // ───────── الأجهزة (خدمة إعلان وحجز فقط — التقسيط والسداد مع المورد) ─────────
 function devAdminView() {
   const f = S.devOffer;
-  return `<div class="card"><button class="btn" data-act="devNew">+ عرض جديد</button></div>
-    ${(S.devOffers || []).map(o => `<div class="card" ${f && f.id === o.id ? 'style="outline:2px solid var(--brand)"' : ''}><h2>🛒 ${esc(o.title)}<span class="sp"></span><span class="pill">${esc(o.status)}</span></h2>
+  return pjAdmin()+`<div class="card"><button class="btn sec" data-act="devNew">+ عرض بحجز إلكتروني</button></div>
+    ${(S.devOffers || []).filter(o=>!Pilgrimage.read(o)).map(o => `<div class="card" ${f && f.id === o.id ? 'style="outline:2px solid var(--brand)"' : ''}><h2>🛒 ${esc(o.title)}<span class="sp"></span><span class="pill">${esc(o.status)}</span></h2>
       <div class="muted">${esc(o.category || 'أجهزة')} · ${esc(o.supplier)} · ${o.items.length} صنف · ${o.orderCount} حجز</div>
       <div class="row" style="margin-top:8px"><button class="btn sm sec" data-act="devOrders" data-id="${o.id}">الحجوزات</button>
         <button class="btn sm sec" data-act="devEdit" data-id="${o.id}">تعديل</button>
@@ -410,14 +410,14 @@ function devOfferForm(o) {
   o = o || {};
   const il = (o.items || []).map(i => [i.name, i.offer_price, i.market_price ?? '', i.max_months, i.stock ?? '', i.notes ?? ''].join(' | ')).join('\n');
   return `<h3>${o.id ? 'تعديل العرض' : 'عرض جديد'}</h3><form id="dof">
-    <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="category">${options(['أجهزة', 'عمرة', 'حج'], o.category || 'أجهزة', false)}</select></label>
+    <div class="grid2"><label class="f"><span>النوع</span><select class="input" name="category">${options(['عمرة', 'حج'], o.category || 'عمرة', false)}</select></label>
       <label class="f"><span>العنوان</span><input class="input" name="title" value="${esc(o.title)}" required></label></div>
     <div class="grid2"><label class="f"><span>المورد / شركة السياحة</span><input class="input" name="supplier" value="${esc(o.supplier)}" required></label>
       <label class="f"><span>التواصل</span><input class="input" name="contact" value="${esc(o.contact)}"></label></div>
     <label class="f"><span>آخر موعد للحجز</span><input class="input" type="date" name="order_close" value="${esc(o.order_close || '')}"></label>
     <label class="f"><span>تفاصيل/شروط العرض</span><textarea class="input" name="notes" rows="2">${esc(o.notes)}</textarea></label>
     <label class="f"><span>الأصناف/الباقات — سطر لكل واحد: الاسم | السعر | سعر السوق | أقصى شهور تقسيط | الكمية أو المقاعد | التفاصيل</span>
-      <textarea class="input" name="items" rows="4" placeholder="غسالة 8 كيلو | 6500 | 7000 | 10 | |">${esc(il)}</textarea></label>
+      <textarea class="input" name="items" rows="4" placeholder="ثنائي | 59250 | | 12 | |">${esc(il)}</textarea></label>
     <div id="ferr"></div><div class="acts"><button class="btn" type="submit">حفظ</button><button class="btn sec" type="button" data-close>إلغاء</button></div></form>`;
 }
 

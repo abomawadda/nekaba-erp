@@ -1611,6 +1611,9 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
       const r = await busy(e.target.querySelector('[type=submit]'), () => call('DEV_SAVE', { offer: { ...d, id: o && o.id, items } }));
       if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
       closeModal(); toast('اتحفظ ✓'); render(); }; });
+  on('pjNew',()=>pjEdit());
+  on('pjEdit',b=>pjEdit(S.devOffers.find(o=>o.id===b.dataset.id)));
+  on('pjPreview',b=>pjPreview(S.devOffers.find(o=>o.id===b.dataset.id)));
   on('devNew', () => devFormOpen(null));
   on('devEdit', b => devFormOpen(S.devOffers.find(o => o.id === b.dataset.id)));
   on('devStatus', b => devDo(b, 'DEV_SET_STATUS', { offerId: b.dataset.id, status: b.dataset.s }, 'اتغيرت الحالة ✓'));
@@ -2722,8 +2725,9 @@ ADM.routes['reports'] = async (h, app) => {
 // h.startsWith('#/devadmin')
 ADM.routes['devadmin'] = async (h, app) => {
   let title = APP_NAME, body = '';
-    title = 'عروض الأجهزة والعمرة'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    const o = await call('DEV_OFFERS'); S.devOffers = o.success ? o.items : [];
+    if(!can('umrah.manage'))return {title:'العمرة والحج',body:'غير مسموح'};
+    title = 'إدارة العمرة والحج'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    const o = await call('DEV_OFFERS'); S.devOffers = o.success ? o.items.filter(x=>['عمرة','حج'].includes(x.category)) : [];
     if (S.devOffer) { const r = await call('DEV_ORDERS', { offerId: S.devOffer.id }); S.devOrders = r.success ? r.items : []; }
     body = devAdminView();
   return { title, body };

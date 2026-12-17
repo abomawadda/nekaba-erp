@@ -74,6 +74,7 @@ const BOARD_ME = { success: true,
     { full_name: PERSON.full_name, position: 'عضو', votes: 300, rank: 3, result: 'فائز أصلي', me: true }] };
 const L = (...v) => v.map(value => ({ value, parent: null }));
 const MOCK = {
+  DEV_OFFERS:{success:true,items:[{category:'عمرة',status:'الطلب مقفول',title:'عمرة تجريبية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',46950],['ثنائي',59250]],days:15,depart:'27 ديسمبر',includes:'الطيران'})}]},
   LOGIN_MEMBER: { success: true, token: TOKEN, kind: 'member' },
   GET_ME: ME,
   GET_LISTS: { success: true, lists: { relation: L('زوج', 'زوجة', 'ابن', 'ابنة'), marital_status: L('أعزب', 'متزوج'), blood_type: L('A+', 'O+'),
@@ -240,6 +241,13 @@ for (const theme of ['light', 'dark']) try {
   ok("إنترنت الأعمال",await p.locator(".wb-list:visible article").count()===4 && (await p.innerText(".wb-list:visible")).includes("421.27"));
   await p.click('[data-net-tab="home"]');
   ok('الحفاظ على اختيار الإنترنت المنزلي', (await p.innerText('#netSummary')).includes('1991.50'));
+  await p.goto(BASE+'#/umrah');
+  await p.fill('.pj-count input','٢');
+  ok('تقسيط العمرة لفردين',(await p.innerText('.pj-result')).includes('5,868.75'));
+  await p.click('[data-pj="1"]');
+  ok('تغيير فئة الإقامة',(await p.innerText('.pj-result')).includes('118,500'));
+  await p.fill('.pj-count input','0');
+  ok('رفض عدد المسافرين صفر',(await p.innerText('.pj-result')).includes('اكتب'));
   const screens = [
     ['04-profile', '#/profile', 'ملفي', PERSON.job_id],
     ['05-family', '#/family', 'أسرتي', 'زوجة تجريبية'],

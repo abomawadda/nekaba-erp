@@ -11,7 +11,7 @@ const MEMBER_SERVICES = [
   { i: '🏖️', b: 'المصايف', s: 'قدّم على المصيف وتابع الفوج', href: '#/summer', key: 'summer' },
   { i: '📱', b: 'حجز الأجهزة', s: 'موبايلات وأجهزة بالتقسيط', href: '#/devices', key: 'devices' },
   { i: '🏛️', b: 'مجلسك', s: 'تعرّف على مجلس الإدارة وراسله', href: '#/council', key: 'council' },
-  { i: '🕋', b: 'العمرة والحج', s: 'عروض الشركات المعتمدة', href: '#/umrah', key: 'umrah' },
+  { i: '🕋', b: 'العمرة والحج', s: 'البرامج والأسعار وحساب القسط', href: '#/umrah', key: 'umrah' },
   { i: '📚', b: 'حجز الكتب', s: 'الكتب الخارجية للأولاد بالتقسيط', href: C.BOOKS_URL, ext: true, sso: true, key: 'books' },
 ];
 const svcTile = t => `<a class="qa" href="${esc(t.href)}" ${t.ext ? 'target="_blank" rel="noopener"' : ''}${t.sso ? ' data-books-sso' : ''}><span class="qa-ic">${t.i}</span><b>${esc(t.b)}</b>${t.s ? `<small>${esc(t.s)}</small>` : ''}</a>`;
@@ -188,6 +188,7 @@ function homeView() {
         : '<div class="hm-ok"><i>✓</i><span><b>لا توجد تنبيهات حالياً</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
     ${hmTools()}
     <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات</h3><a href="#/services">الكل ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
+    <a class="pj-entry" href="#/umrah"><b>العمرة والحج</b><span>البرامج والأسعار وحساب القسط ‹</span></a>
     ${hmNews()}
     ${open.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>طلباتك الجارية <span class="hm-cnt">${hmN(open.length)}</span></h3><a href="#/myrequests">الكل ‹</a></div>${open.slice(0, 2).map(trackItem).join('')}</div>` : ''}`;
 }
