@@ -234,6 +234,10 @@ for (const theme of ['light', 'dark']) try {
   ok('مقارنة الجمهور شامل الضريبة', (await p.innerText('#wgDiff .net-delta')).includes('شامل الضريبة'));
   await p.click('[data-wg-mode="staff"]');
   ok('استرجاع اختيار عرض الموظفين', (await p.innerText('#wgQuote')).includes('2246') && !await p.isVisible('[data-wg-tier="300"]'));
+  await p.click("[data-net-tab=business]");
+  ok("باقات أعمال Value",await p.locator(".wb-list:visible article").count()===5 && (await p.innerText(".wb-list:visible")).includes("571.17"));
+  await p.click("[data-wb=Internet]");
+  ok("إنترنت الأعمال",await p.locator(".wb-list:visible article").count()===4 && (await p.innerText(".wb-list:visible")).includes("421.27"));
   await p.click('[data-net-tab="home"]');
   ok('الحفاظ على اختيار الإنترنت المنزلي', (await p.innerText('#netSummary')).includes('1991.50'));
   const screens = [

@@ -1382,7 +1382,7 @@ const parseAnyDate = v => { v = String(v || '').trim().replace(/[٠-٩]/g, d => 
 // ───────── بوابة العضو المؤسسية (المرحلة 36) ─────────
 // ───────── تطبيق العضو ─────────
 const MEMBER_SERVICES = [
-  { i: '📶', b: 'الإنترنت والموبايل', s: 'الإنترنت المنزلي وباقات WE Gold', href: '#/telecom', key: 'telecom' },
+  { i: '📶', b: 'الإنترنت والموبايل', s: 'الإنترنت المنزلي وWE Gold وWE Business', href: '#/telecom', key: 'telecom' },
   { i: '🎁', b: 'الدعم النقدي', s: 'زواج · مولود · وفاة · تفوق · علاج', href: '#/grants', key: 'grants' },
   { i: '🩺', b: 'الرعاية الطبية', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
@@ -1458,7 +1458,7 @@ const HOME_QUICK = [
   ['gift','الدعم النقدي','#/grants','زواج · مولود · تفوق · علاج'],
   ['heart','الرعاية الطبية','#/medical','الدليل وبطاقتك الطبية'],
   ['bus','الرحلات','#/trips','احجز لك ولأسرتك'],
-  ['wifi','الإنترنت والموبايل','#/telecom','الإنترنت المنزلي وWE Gold'],
+  ['wifi','الإنترنت والموبايل','#/telecom','الإنترنت المنزلي وWE Gold وWE Business'],
   ['phone','حجز الأجهزة','#/devices','موبايلات وأجهزة بالتقسيط'],
   ['book','حجز الكتب','#','كتب الأولاد بالتقسيط'],
   ['rise','الترقيات','#/mypromo','درجتك وحركة الترقيات']
@@ -3446,12 +3446,61 @@ const Telecom = (() => {
     }
     return choices.sort((a,b)=>a.cost-b.cost||a.index-b.index||b.capacity-a.capacity)[0];
   }
+  // جدول WE Business المرفق. الأسعار بالقروش كما وردت دون استنتاج نسبة ضريبة.
+  // الفئة، الميجابايت، بعد الخصم، بعد الضرائب، الوحدات، دقائق داخل الشركة.
+  const business={
+    Value:[
+      [80,2500,4000,5933,2000,null],
+      [175,6000,8750,12879,4000,1000],
+      [345,13000,17250,25310,8000,1500],
+      [520,20000,26000,38106,13000,1500],
+      [780,32000,39000,57117,18000,2000]
+    ],
+    Internet:[
+      [105,6250,5250,7761],
+      [150,10000,7500,11051],
+      [300,23500,15000,22019],
+      [575,50000,28750,42127]
+    ]
+  };
+  function businessView(){
+    const metric=(n,label)=>`<div><bdi>${n==null?'—':n.toLocaleString('en-US')}</bdi>${label}</div>`;
+    return `<section id="netBusiness" hidden>
+      <div class="net-benefit wb-intro">
+        <div><h3 dir="ltr">WE Business</h3><small>بيانات أولية</small></div>
+        <p>الأسعار بالجنيه. شروط الاشتراك ومدة الباقات لسه غير مؤكدة.</p>
+      </div>
+      <div class="net-switch wb-switch" role="group" aria-label="نوع باقة الأعمال">
+        <button type="button" data-wb="Value" aria-pressed="true"><bdi>Value</bdi> · وحدات ونت</button>
+        <button type="button" data-wb="Internet" aria-pressed="false"><bdi>Internet</bdi> · نت فقط</button>
+      </div>
+      ${Object.entries(business).map(([family,rows])=>`
+        <div class="wb-list" data-wb-list="${family}" ${family==='Internet'?'hidden':''}>
+          ${rows.map(([name,mb,discount,taxed,units,minutes])=>`
+            <article>
+              <div class="wb-name"><h3 dir="ltr">${family} ${name}</h3>
+                <span>بعد الضرائب <strong>${money(taxed)}</strong></span>
+              </div>
+              <div class="wb-metrics">
+                ${metric(mb,'ميجابايت موبايل')}
+                ${units?metric(units,'وحدة')+metric(minutes,'دقيقة داخل الشركة'):''}
+                ${!units?metric((discount/100).toFixed(2),'جنيه بعد الخصم'):''}
+              </div>
+              ${units?`<div class="wb-before">السعر بعد الخصم وقبل الضرائب <b>${money(discount)}</b></div>`:''}
+            </article>`).join('')}
+        </div>`).join('')}
+      <p class="net-foot">الشرطة (—) تعني أن الجدول لم يذكر قيمة لهذا البند.</p>
+    </section>`;
+  }
+
   function view(){
     return `<div class="net-unit">
-      <div class="net-switch" aria-label="نوع الخدمة">
-        <button type="button" data-net-tab="home" aria-pressed="true">${uiIcon('wifi')} الإنترنت المنزلي</button>
-        <button type="button" data-net-tab="mobile" aria-pressed="false"><bdi dir="ltr">WE Gold</bdi> الموبايل</button>
+      <div class="net-switch wb-nav" role="group" aria-label="نوع الخدمة">
+        <button type="button" data-net-tab="home" aria-pressed="true">الإنترنت المنزلي</button>
+        <button type="button" data-net-tab="mobile" aria-pressed="false"><bdi dir="ltr">WE Gold</bdi></button>
+        <button type="button" data-net-tab="business" aria-pressed="false"><bdi dir="ltr">WE Business</bdi></button>
       </div>
+      ${businessView()}
       ${WeGold.view()}
       <div id="netHome">
         <section class="net-benefit">
@@ -3631,12 +3680,14 @@ const Telecom = (() => {
       plan=p;
     }
     WeGold.bind(root);
-    function tab(gold){
-      el('Home').hidden=gold;
-      el('Mobile').hidden=!gold;
-      root.querySelectorAll('[data-net-tab]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.netTab==='mobile')===gold)));
+    const paths={home:'#/telecom',mobile:'#/telecom/gold',business:'#/telecom/business'};
+    function tab(active){
+      el('Home').hidden=active!=='home';
+      el('Mobile').hidden=active!=='mobile';
+      el('Business').hidden=active!=='business';
+      root.querySelectorAll('[data-net-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.netTab===active)));
     }
-    tab(location.hash==='#/telecom/gold');
+    tab(Object.keys(paths).find(k=>paths[k]===location.hash)||'home');
     root.querySelector('.net-unit').onclick=e=>{
       const b=e.target.closest('button');if(!b || b.closest('#netMobile'))return;
       const d=b.dataset;
@@ -3656,9 +3707,12 @@ const Telecom = (() => {
         jump(d.netJump);return;
       }
       if(d.netTab){
-        const gold=d.netTab==='mobile';
-        tab(gold);
-        history.replaceState(history.state,'',gold?'#/telecom/gold':'#/telecom');
+        tab(d.netTab);
+        history.replaceState(history.state,'',paths[d.netTab]);
+        return;
+      }
+      if(d.wb){
+        el('Business').querySelectorAll('[data-wb-list]').forEach(list=>list.hidden=list.dataset.wbList!==d.wb);
         return;
       }
       if(d.netRate!=null) rate=+d.netRate;
@@ -5467,7 +5521,7 @@ async function render() {
     } else if (!S.newsAt || Date.now() - S.newsAt > 60000) { const r = await call('NEWS_LIST', { limit: 3 }); S.homeNews = r.success ? r.items : []; S.newsAt = Date.now(); }
     body = S.me.profile ? homeView() : '<div class="empty">الحساب مش مربوط بملف عضو</div>';
   }
-  else if (h === '#/telecom' || h === '#/telecom/gold') { title = 'الإنترنت والموبايل'; body = Telecom.view(); }
+  else if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') { title = 'الإنترنت والموبايل'; body = Telecom.view(); }
   else if (h.startsWith('#/services')) { title = 'الخدمات'; body = servicesView(); }
   else if (h.startsWith('#/more')) { title = 'المزيد'; body = moreView(); }
   else if (h.startsWith('#/occasions')) { title = 'المناسبات والتهاني'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>')); body = await window.SOC.route(); }
@@ -5619,7 +5673,7 @@ async function render() {
   closeDP();
   app.innerHTML = shell(title, body);
   bindPage();
-  if (h === '#/telecom' || h === '#/telecom/gold') Telecom.bind(app);
+  if (h === '#/telecom' || h === '#/telecom/gold' || h === '#/telecom/business') Telecom.bind(app);
   if (h.startsWith('#/medical')) window.MED.bind(app);
   if (h.startsWith('#/occasions') && window.SOC) { window.SOC.bind(app); window.SOC.popup(); }
   enhanceUI(app);
