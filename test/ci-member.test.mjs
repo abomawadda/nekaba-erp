@@ -192,6 +192,11 @@ for (const theme of ['light', 'dark']) try {
   await p.click('#modal [data-mclose]');
   await p.click('.hm-quick a[href="#/telecom"]');
   await p.waitForSelector('#netPlans button');
+  ok("كل الباقات المنزلية",await p.locator("[data-net-plan]").count()===18);
+  await p.fill("#netNeed","١٧٠");
+  ok("الترقية أوفر من إضافة 20 جيجا",(await p.innerText("#netResult")).includes("193.70"));
+  await p.fill("#netNeed","4000");
+  ok("سعة غير متاحة",!await p.isVisible("[data-net-use]"));
   ok('سعر أول خط', (await p.innerText('#netSummary')).includes('131.40'));
   await p.click('[data-net-rate="2"]');
   ok('سعر ثاني خط', (await p.innerText('#netSummary')).includes('231.40'));
@@ -202,10 +207,10 @@ for (const theme of ['light', 'dark']) try {
   await p.selectOption('#netLine1','8');
   ok('دعم خطين مختلفين', (await p.innerText('#netPair')).includes('523.00'));
   await p.click('.net-pair summary');
-  await p.selectOption('#netData','1');
-  await p.selectOption('#netGames','3');
-  ok('الإضافات والتوفير البديل', (await p.innerText('.net-total')).includes('245.40') && (await p.innerText('.net-tip')).includes('6.10'));
-  await p.click('[data-net-speed="200"]');
+  await p.click('#netData [data-index="1"]');
+  await p.click('#netGames [data-index="3"]');
+  ok('الإضافات والتوفير البديل', (await p.innerText('#netTotal .net-total')).includes('245.40') && (await p.innerText('.net-tip')).includes('6.10'));
+  await p.click('[data-net-plan="17"]');
   ok('باقة ماكس', (await p.innerText('#netSummary')).includes('1991.50'));
   await p.click('[data-net-tab="mobile"]');
   ok('سعر جولد 600', (await p.innerText('#wgQuote')).includes('452'));

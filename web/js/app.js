@@ -3420,15 +3420,23 @@ const Telecom = (() => {
   const title = p => `${p.name} ${p.gb} جيجا`;
   const options = (values, index) => values.map((v,i)=>`<option value="${i}" ${i===index?'selected':''}>${v}</option>`).join('');
   const priceRow = (k,v) => `<div class="net-row"><span>${k}</span><b>${v}</b></div>`;
-  const illustration = `<svg class="net-art" aria-hidden="true" viewBox="0 0 130 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="65" cy="65" r="52" fill="#ffffff0d" stroke="#ffffff22"/>
-    <path d="M16 79V47L65 11l49 36v32" stroke="#e8d6ff" stroke-width="2"/>
-    <path d="M42 49q23-20 46 0M50 57q15-13 30 0M58 65q7-6 14 0" stroke="#ffd16a" stroke-width="4"/>
-    <circle cx="65" cy="72" r="2.5" fill="#ffd16a"/>
-    <path d="M30 85V61m70 24V61" stroke="#f5edff" stroke-width="4"/>
-    <rect x="20" y="83" width="90" height="20" rx="7" fill="#eee4ff"/>
-    <path d="M30 94h23" stroke="#55298a" stroke-width="4"/><path d="M83 94h1m7 0h1m7 0h1" stroke="#148370" stroke-width="4"/>
-  </svg>`;
+  const rates=['الجمهور','الخط الأول','الخط الثاني'];
+  function extras(id,items){
+    return `<div class="net-extras" id="net${id}">${items.map(([label,c],i)=>`<button type="button" data-net-extra="${id}" data-index="${i}" aria-pressed="${!i}">
+      <bdi>${label}</bdi><small>${i?money(c):'—'}</small></button>`).join('')}</div>`;
+  }
+  // كل بديل يتضمن باقة أساسية وإضافة عامة واحدة على الأكثر. لا تدخل الألعاب في سعة التصفح.
+  function cheapest(rate,need,min,max,withExtra){
+    const choices=[];
+    for(const p of plans){
+      if(p.speed<min || p.speed>max)continue;
+      for(const [index,[,price,gb]] of data.entries()){
+        if((index&&!withExtra)||p.gb+gb<need)continue;
+        choices.push({p,index,capacity:p.gb+gb,cost:p.prices[rate]+price});
+      }
+    }
+    return choices.sort((a,b)=>a.cost-b.cost||a.index-b.index||b.capacity-a.capacity)[0];
+  }
   function view(){
     return `<div class="net-unit">
       <div class="net-switch" aria-label="نوع الخدمة">
@@ -3440,40 +3448,57 @@ const Telecom = (() => {
         <div class="net-switch net-group" aria-label="عرض الأسعار">
           ${['الخط الأول','الخط الثاني','الجمهور'].map((t,i)=>`<button type="button" data-net-rate="${[1,2,0][i]}" aria-pressed="${!i}">${t}</button>`).join('')}
         </div>
-        <div class="net-hero"><div id="netSummary" aria-live="polite"></div>${illustration}</div>
-        <div class="net-links"><button type="button" data-net-jump="Compare">قارن الباقات ‹</button><button type="button" data-net-jump="Data">احسب الإضافات ‹</button></div>
-        <details class="net-help"><summary>إزاي بيتحسب دعم الشركة؟</summary><div id="netSupport"></div></details>
+        <section class="net-catalog">
+          <div class="net-tit"><h3>الباقات الأساسية</h3><span>18 باقة</span></div>
+          <p>الأسعار بالجنيه شاملة الضريبة. اختار السعة من أي سرعة.</p>
+          <div class="net-shortcuts">
+            <button type="button" data-net-jump="Extras">الباقات الإضافية ↓</button>
+            <button type="button" data-net-jump="Finder">رشّح لي باقة ↓</button>
+            <button type="button" data-net-jump="Compare">قارن ↓</button>
+          </div>
+          <div id="netPlans"></div>
+        </section>
+        <section class="net-panel" id="netExtras">
+          <div class="net-tit"><h3>الباقات الإضافية</h3><button type="button" data-net-jump="Plans">غيّر باقتك ↑</button></div>
+          <div id="netSummary" aria-live="polite"></div>
+          <h4>إنترنت إضافي</h4>${extras('Data',data)}
+          <h4>باقات الألعاب</h4>${extras('Games',games)}
+          <p>اختار إضافة من كل قسم أو اتركه بدون إضافة. باقات الألعاب منفصلة عن سعة التصفح.</p>
+          <div id="netTotal" aria-live="polite"></div>
+        </section>
+        <section class="net-panel net-guide">
+          <h3>فهم الباقات والدعم</h3>
+          <details><summary>أزوّد السرعة ولا السعة؟</summary>
+            <p>لو الباقة بتخلص بدري، اختار جيجابايت أكتر. سوبر 300 فيها ضعف سعة سوبر 150 بنفس السرعة. لو أجهزة كتير بتشتغل مع بعض، ميجا 150 بترفع السرعة من 30 إلى 70 ميجابت في الثانية بنفس السعة. اتأكد إن خطك يدعم السرعة.</p>
+          </details>
+          <details class="net-help"><summary>إزاي بيتحسب دعم الشركة؟</summary><div id="netSupport"></div></details>
         <details class="net-pair"><summary>احسب دعم الخطين معًا</summary>
           <div class="net-panel"><p>اختار باقة لكل خط. الحساب للباقات الأساسية فقط، وخصم الـ 100 جنيه بيتحسب مرة واحدة للخط الأول.</p>
             ${['الخط الأول','الخط الثاني'].map((label,i)=>`<label>${label}<select id="netLine${i}">${options(plans.map(p=>title(p)+' · '+p.speed+' ميجا'),0)}</select></label>`).join('')}
             <div id="netPair" aria-live="polite"></div>
           </div>
         </details>
+        </section>
         <div class="net-layout">
-          <section class="net-panel">
-            <h3>اختار باقتك</h3><p>السرعة بالميجابت في الثانية، والسعة بالجيجابايت.</p>
-            <div class="net-switch net-speeds" aria-label="السرعة">
-              ${tiers.map(([n,v],i)=>`<button type="button" data-net-speed="${v}" aria-pressed="${!i}">${n}<b>${v}</b></button>`).join('')}
-            </div>
-            <div id="netPlans"></div>
-            <details class="net-info"><summary>أزوّد السرعة ولا السعة؟</summary>
-              <p><b>لو الباقة بتخلص بدري،</b> اختار سعة أكبر بنفس السرعة. سوبر 300 فيها ضعف سعة سوبر 150 بنفس سرعة 30.</p>
-              <p><b>لو أكتر من جهاز بيستخدم الإنترنت في نفس الوقت،</b> قارن سرعة أعلى بنفس السعة. ميجا 150 سرعتها 70 بدل 30، لكن عدد الجيجابايت ثابت. السرعة الفعلية بتعتمد على قدرة الخط والشبكة.</p>
-            </details>
+          <section id="netFinder" class="net-panel">
+            <div class="net-tit"><h3>أنسب باقة ليك</h3><span class="net-for"></span></div>
+            <p>حدّد احتياجك عشان نرتّب الاختيارات حسب أقل تكلفة.</p>
+            <label>استهلاكك بالجيجا<input id="netNeed" type="text" inputmode="numeric" maxlength="6" value="200" autocomplete="off"></label>
+            <div class="net-fields"><label>أقل سرعة محتاجها<select id="netMin">${options(tiers.map(t=>t[1]+' ميجا'),0)}</select></label>
+            <label>أقصى سرعة للخط<select id="netMax">${options(tiers.map(t=>t[1]+' ميجا'),3)}</select></label></div>
+            <label class="net-check"><input id="netInclude" type="checkbox" checked> احسب كمان باقة مع إضافة إنترنت واحدة</label>
+            <div id="netResult" aria-live="polite"></div>
+            <p>الترشيح حسب الأسعار المنشورة، من غير إضافات الألعاب. اتأكد من صلاحية الإضافة قبل الاختيار.</p>
           </section>
-          <div>
-            <section class="net-panel"><h3>قارن باقتين</h3><p>قارن اختيارك بباقة تانية بنفس نوع الخط.</p>
-              <select id="netCompare" aria-label="الباقة الثانية للمقارنة"></select>
-              <div id="netDiff" aria-live="polite"></div>
-            </section>
-            <section class="net-panel"><h3>احسب التكلفة مع الإضافات</h3>
-              <div id="netBase"></div>
-              ${[['netData','باقات إضافية',data],['netGames','باقات الألعاب',games]].map(([id,name,items])=>`<label>${name}<select id="${id}">${options(items.map(([label,c])=>'\u2068'+label+'\u2069'+(c?' — '+(c/100).toFixed(2)+' جنيه':'')),0)}</select></label>`).join('')}
-              <div id="netTotal" aria-live="polite"></div>
-              <p>الإضافات بسعرها المنشور. الحاسبة للمقارنة فقط ومش بتفعّل أي اشتراك.</p>
-            </section>
-          </div>
+          <section class="net-panel">
+            <div class="net-tit"><h3>قارن باقتين</h3><span class="net-for"></span></div>
+            <p>الأسعار للباقات الأساسية بدون إضافات.</p>
+            <label>الباقة المختارة<select id="netCurrent">${options(plans.map(title),0)}</select></label>
+            <label>الباقة التانية<select id="netCompare"></select></label>
+            <div id="netDiff" aria-live="polite"></div>
+          </section>
         </div>
+        <p class="net-foot">الاختيارات للحساب والمقارنة فقط، ومش بتفعّل أي اشتراك.</p>
         <div class="net-panel net-source"><b>دعم الموظفين</b><a dir="ltr" href="tel:142">142</a><a dir="ltr" href="mailto:employee.support@te.eg">employee.support@te.eg</a></div>
         <p class="net-foot">المصدر هو نشرة باقات الإنترنت المنزلي للموظفين من المركز الإعلامي للجنة النقابية بالدقهلية. الأسعار بالجنيه وشاملة ضريبة القيمة المضافة. راجع الدعم للتأكد من سريان العرض قبل الاشتراك.</p>
       </div>
@@ -3488,16 +3513,35 @@ const Telecom = (() => {
       el('Pair').innerHTML=priceRow('الخط الأول',money(a.prices[1]))+priceRow('الخط الثاني',money(b.prices[2]))+
         priceRow('إجمالي سعر الجمهور',money(retail))+`<div class="net-total">${priceRow('هتدفع للخطين',money(sum))}${priceRow('إجمالي التوفير',money(retail-sum))}</div>`;
     }
+    let extra=0, game=0, best;
+    function finder(){
+      const value=el('Need').value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632));
+      const need=Number(value), min=tiers[el('Min').selectedIndex][1],max=tiers[el('Max').selectedIndex][1];
+      const result=el('Result');
+      best=null;
+      if(!/^\d+$/.test(value)||need<1){result.textContent='اكتب عدد جيجابايت أكبر من صفر.';return;}
+      if(min>max){result.textContent='السرعة المطلوبة أعلى من قدرة الخط. غيّر حدود السرعة.';return;}
+      best=cheapest(rate,need,min,max,el('Include').checked);
+      if(!best){result.textContent='السعة المطلوبة أكبر من المتاح بالاختيارات دي. جرّب تغيير السعة أو السماح بإضافة.';return;}
+      const {p,index,capacity,cost}=best;
+      const base=cheapest(rate,need,min,max,false);
+      const alt=index&&base ? `<div>أوفر بـ ${money(base.cost-cost)} من ${title(base.p)} بدون إضافات.</div>`:'';
+      result.innerHTML=`<div class="net-delta"><b>الأوفر · ${title(p)}${index?' + '+data[index][0]:''}</b>
+        <div>${capacity} جيجا بسرعة ${p.speed} ميجا · ${money(cost)}</div>${alt}
+        <div>${capacity>need?'زيادة عن احتياجك بـ '+(capacity-need)+' جيجا':'بتغطي احتياجك بالضبط'}</div></div>
+        <button type="button" data-net-use>اعرض الترشيح في الحاسبة</button>`;
+    }
     function total(){
-      const [,cost,gb]=data[el('Data').selectedIndex];
-      const base=plan.prices[rate], extra=cost+games[el('Games').selectedIndex][1];
-      // قارن فقط السعة العامة لنفس السرعة. تكلفة الألعاب ثابتة في الاختيارين.
-      const alternative=gb && plans.find(p=>p.speed===plan.speed && p.gb>=plan.gb+gb && p.prices[rate]<base+cost);
-      el('Base').innerHTML=priceRow(title(plan),money(base));
-      el('Total').innerHTML=(extra?priceRow('الإضافات',money(extra)):'')+`<div class="net-total">${priceRow('الإجمالي شامل الضريبة',money(base+extra))}</div>`;
-      if(alternative) el('Total').innerHTML+=`<aside class="net-tip"><b>ممكن توفّر ${money(base+cost-alternative.prices[rate])}</b>
-        <div>باقة ${title(alternative)} بنفس السرعة بسعر ${money(alternative.prices[rate])} بدل ${plan.gb+gb} جيجا مع الإضافة بسعر ${money(base+cost)}.</div>
-        <small>المقارنة قبل إضافات الألعاب. اتأكد من مدة صلاحية الإضافة قبل الاختيار.</small></aside>`;
+      const [,cost,gb]=data[extra], base=plan.prices[rate], fees=cost+games[game][1];
+      const alternative=cheapest(rate,plan.gb+gb,plan.speed,plan.speed,true);
+      el('Summary').innerHTML=`<div><b>${title(plan)}</b><small>${rates[rate]} · ${plan.speed} ميجا</small></div><strong>${money(base)}</strong>`;
+      el('Total').innerHTML=(fees?priceRow('تكلفة الإضافات',money(fees)):'')+
+        `<div class="net-total">${priceRow('الإجمالي شامل الضريبة',money(base+fees))}
+        <div>سعة التصفح ${plan.gb+gb} جيجا${rate?' · توفير الدعم '+money(plan.prices[0]-base):''}</div></div>`;
+      if(alternative.cost<base+cost)el('Total').innerHTML+=`<aside class="net-tip"><b>ممكن توفّر ${money(base+cost-alternative.cost)}</b>
+        <div>${title(alternative.p)}${alternative.index?' + '+data[alternative.index][0]:''} بسعر ${money(alternative.cost+games[game][1])}${game?" مع نفس إضافة الألعاب":""}، بنفس السرعة وسعة إجمالية ${alternative.capacity} جيجا.</div>
+        <small>راجع صلاحية الإضافة قبل الاختيار.</small></aside>`;
+      root.querySelectorAll('[data-net-extra]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.index===(b.dataset.netExtra==='Data'?extra:game))));
     }
     function compare(){
       const delta=other.prices[rate]-plan.prices[rate];
@@ -3506,26 +3550,27 @@ const Telecom = (() => {
       el('Diff').innerHTML=`<table><thead><tr><th>الباقة</th><th>${plan.name} ${plan.gb}</th><th>${other.name} ${other.gb}</th></tr></thead>
         <tbody><tr><th>السعة (جيجا)</th><td>${plan.gb}</td><td>${other.gb}</td></tr>
         <tr><th>السرعة (ميجا)</th><td>${plan.speed}</td><td>${other.speed}</td></tr>
+        <tr><th>جنيه لكل جيجا</th><td>${(plan.prices[rate]/100/plan.gb).toFixed(2)}</td><td>${(other.prices[rate]/100/other.gb).toFixed(2)}</td></tr>
         <tr><th>السعر (جنيه)</th><td>${(plan.prices[rate]/100).toFixed(2)}</td><td>${(other.prices[rate]/100).toFixed(2)}</td></tr></tbody></table>
         <div class="net-delta"><b>${title(other)} ${delta?(delta>0?'أغلى':'أوفر')+' بـ '+money(Math.abs(delta)):'بنفس السعر'}</b>
         <div>${diff(cap,'السعة','جيجا')}، ${diff(speed,'السرعة','ميجابت/ث')}.</div></div>`;
     }
     function draw(){
-      const [pub,first,second]=plan.prices, price=plan.prices[rate];
-      el('Summary').innerHTML=`<span>${rate?'دعم الشركة · '+(rate===1?'الخط الأول':'الخط الثاني'):'سعر الجمهور'} </span>
-        <h2>${title(plan)} <small>· ${plan.speed} ميجا</small></h2>
-        <strong>${money(price)}</strong>
-        <div>${rate?'وفّرت '+money(pub-price)+' عن الجمهور':'شامل ضريبة القيمة المضافة'}</div>`;
+      const [pub,first,second]=plan.prices;
+      el('Current').value=plans.indexOf(plan);
+      root.querySelectorAll('.net-for').forEach(s=>s.textContent=rates[rate]);
       el('Support').innerHTML=`<p>الشركة بتدعم خطين للموظف. الخصم 25٪ لكل خط، ومعاه 100 جنيه إضافية للخط الأول فقط. مش شرط يكون الخط الثاني باسم الموظف.</p>
         <b>تفصيل ${title(plan)}</b>${priceRow('سعر الجمهور',money(pub))}${priceRow('قيمة خصم الـ 25٪',money(pub-second))}
         ${priceRow('سعر الخط الثاني',money(second))}${priceRow('الخط الأول بعد خصم 100 جنيه',money(first))}
         <p>أسعار النشرة تتوافق حسابيًا مع خصم 25٪ من السعر قبل ضريبة 14٪، ثم طرح الخصم من السعر الشامل للضريبة. بنعرض الأسعار كما وردت في الجدول.</p>`;
-      el('Plans').innerHTML=`<div class="net-row net-head"><span>السعة</span><span>${rate?'الجمهور':'السرعة'}</span><span>${['السعر','الخط الأول','الخط الثاني'][rate]}</span></div>`+
-        plans.map((p,i)=>p.speed!==plan.speed?'':`<button type="button" data-net-plan="${i}" aria-pressed="${p===plan}">
-          <span><i></i>${p.gb} جيجا</span><span>${rate?(p.prices[0]/100).toFixed(2):p.speed+' ميجا'}</span><b>${(p.prices[rate]/100).toFixed(2)}</b></button>`).join('')+
-          '<p>كل الأسعار بالجنيه وشاملة الضريبة.</p>';
+      el('Plans').innerHTML=tiers.map(([name,speed])=>`<article class="net-tier">
+        <header><b>${uiIcon('wifi')} ${name}</b><span>${speed} ميجابت/ث</span></header>
+        <div class="net-head"><span>جيجا</span>${rates.map((t,i)=>`<span class="${rate===i?'net-active':''}">${t}</span>`).join('')}</div>
+        ${plans.map((p,i)=>p.speed!==speed?'':`<button type="button" data-net-plan="${i}" aria-pressed="${p===plan}" aria-label="${title(p)}، ${rates[rate]} ${p.prices[rate]/100} جنيه">
+          <span><i></i>${p.gb}</span>${p.prices.map((v,k)=>`<bdi class="${rate===k?'net-active':''}">${(v/100).toFixed(2)}</bdi>`).join('')}</button>`).join('')}
+        </article>`).join('');
       el('Compare').innerHTML=plans.map((p,i)=>p===plan?'':`<option value="${i}" ${other===p?'selected':''}>${title(p)} · ${p.speed} ميجا</option>`).join('');
-      compare();total();
+      compare();total();finder();
     }
     function choose(p){
       if(p===other) other=plan;
@@ -3543,12 +3588,16 @@ const Telecom = (() => {
       const d=b.dataset;
       if(b.getAttribute('aria-pressed')==='true')return;
       if(b.closest('.net-switch')) b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      if(d.netExtra){
+        if(d.netExtra==='Data')extra=+d.index;else game=+d.index;
+        total();return;
+      }
+      if(d.netUse!=null && best){
+        extra=best.index;choose(best.p);draw();
+        jump('Extras');return;
+      }
       if(d.netJump){
-        const panel=el(d.netJump).closest('section');
-        panel.tabIndex=-1;
-        panel.focus({preventScroll:true});
-        panel.scrollIntoView({block:'start'});
-        return;
+        jump(d.netJump);return;
       }
       if(d.netTab){
         const gold=d.netTab==='mobile';
@@ -3557,10 +3606,6 @@ const Telecom = (() => {
         return;
       }
       if(d.netRate!=null) rate=+d.netRate;
-      if(d.netSpeed){
-        const group=plans.filter(p=>p.speed===+d.netSpeed);
-        choose(group.find(p=>p.gb>=plan.gb)||group[group.length-1]);
-      }
       if(d.netPlan!=null)choose(plans[+d.netPlan]);
       draw();
       if(d.netPlan!=null)el('Plans').querySelector('[aria-pressed=true]').focus({preventScroll:true});
@@ -3568,7 +3613,15 @@ const Telecom = (() => {
     el('Compare').onchange=e=>{other=plans[+e.target.value];compare();};
     el('Line0').onchange=el('Line1').onchange=pair;
     pair();
-    el('Data').onchange=el('Games').onchange=total;
+    function jump(id){
+      const panel=el(id).closest('section');
+      panel.tabIndex=-1;
+      panel.focus({preventScroll:true});
+      panel.scrollIntoView({block:'start'});
+    }
+    el('Current').onchange=e=>{choose(plans[+e.target.value]);draw();};
+    el('Need').oninput=finder;
+    el('Min').onchange=el('Max').onchange=el('Include').onchange=finder;
     draw();
   }
   return {view,bind};

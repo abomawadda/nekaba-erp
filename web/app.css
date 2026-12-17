@@ -4606,16 +4606,8 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 .net-switch button[aria-pressed=true]{background:var(--net-soft);color:var(--net-accent)}
 .net-group{border:none;background:none;padding:0;gap:6px}
 .net-group button{border:1px solid var(--line);font-size:12px;background:var(--card)}
-.net-group button[aria-pressed=true],.net-speeds button[aria-pressed=true]{background:#573087;color:white;border-color:transparent}
-.net-hero{display:flex;justify-content:space-between;align-items:center;padding:19px clamp(14px,4vw,28px);background:radial-gradient(circle at 12% 20%,#8551c0,transparent 52%),linear-gradient(125deg,#582784,#2d164f);color:white;border-radius:21px;box-shadow:0 9px 24px #3411561a}
-.net-art{width:32%;max-width:143px;flex:none}
-#netSummary{font-size:12px;line-height:1.6}
-#netSummary>span{color:#e9dcfc}
-#netSummary h2{font-size:clamp(16px,4.6vw,22px);color:white;margin:4px 0 0;line-height:1.6}
-#netSummary h2 small{font-size:12px;font-weight:500}
-#netSummary strong{display:block;color:#ffdc88;font-size:27px;line-height:1.4;margin:2px 0 6px}
+.net-group button[aria-pressed=true]{background:#573087;color:white;border-color:transparent}
 .net-unit small{font-size:12px}
-#netSummary>div{color:#cbffeb;font-weight:700}
 .net-unit details{font-size:13px}
 .net-unit summary{color:var(--net-accent);font-weight:700;padding:12px 0;cursor:pointer}
 .net-help{margin:0 6px 3px}
@@ -4623,22 +4615,8 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 .net-panel{padding:15px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin:0 0 14px;min-width:0;box-shadow:0 4px 16px #27104a06}
 .net-unit h3{font-size:16px;margin:0;color:var(--ink)}
 .net-unit p{font-size:12.5px;color:var(--mute);line-height:1.8;margin:5px 0 12px}
-.net-speeds{padding:0;border:none;gap:6px}
-.net-speeds button{background:var(--bg);flex-direction:column;font-size:12px;gap:2px}
-.net-speeds b{font-size:16px}
 .net-row{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;padding:8px 0}
 .net-row b{white-space:nowrap}
-#netPlans :is(button,.net-head){display:grid;width:100%;grid-template-columns:1.2fr 1fr 1fr;align-items:center;text-align:center;padding:10px 4px;gap:3px;font-size:13px}
-#netPlans .net-head{color:var(--mute);font-size:11.5px;padding-block:4px 7px}
-#netPlans button{border-top:1px solid var(--line);min-height:45px;font-weight:600}
-#netPlans button>span:first-child{display:flex;align-items:center;gap:6px;text-align:right}
-#netPlans i{width:13px;height:13px;flex:none;border:1px solid var(--mute);border-radius:50%}
-#netPlans button[aria-pressed=true]{background:var(--net-soft);border-radius:12px;color:var(--net-accent);border-color:transparent}
-#netPlans button[aria-pressed=true] i{border:4px solid var(--net-accent)}
-#netPlans button b{font-size:14px}
-#netPlans button>span:nth-child(2){color:var(--mute)}
-.net-info{border-top:1px solid var(--line)}
-.net-info summary{padding-bottom:0}
 .net-unit select{display:block;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:9px;width:100%;min-height:44px;font-size:13px}
 .net-unit label{display:block;font-size:13px;margin-block:8px}
 .net-unit label select{margin-top:5px}
@@ -4653,7 +4631,7 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 .net-empty svg{width:38px;color:var(--net-accent)}
 .net-foot{text-align:center}
 @media(min-width:780px){.net-layout{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px}.net-layout>div{min-width:0}}
-@media(max-width:365px){.net-panel{padding:12px}.net-switch button{font-size:11.5px}.net-switch svg{width:15px}#netPlans button{font-size:12px}.net-art{width:27%}}
+@media(max-width:365px){.net-panel{padding:12px}.net-switch button{font-size:11.5px}.net-switch svg{width:15px}}
 .net-unit .net-links{display:flex;gap:8px;margin-top:10px}
 .net-links button{background:var(--net-soft);color:var(--net-accent);border-radius:12px;font-size:12px;min-height:40px;flex:1}
 .net-panel{scroll-margin-top:calc(80px + env(safe-area-inset-top))}
@@ -4728,3 +4706,42 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 #wgSaving .net-row{font-size:12px;border-bottom:1px solid var(--line)}
 #wgSaving .net-row+.net-delta{margin-top:10px}
 #wgSaving{scroll-margin-top:105px}
+
+/* Home internet catalogue */
+#netHome section{scroll-margin-top:80px}
+.net-tit,#netSummary,.net-tier header{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.net-tit>span,.net-tit button,.net-shortcuts button{font-size:12px;background:var(--net-soft);color:var(--net-accent);padding:4px 10px;border-radius:10px;font-weight:700}
+.net-tit button{min-height:38px}
+.net-shortcuts{display:flex;gap:5px;margin-bottom:12px}
+.net-shortcuts button{flex:auto;min-height:38px;padding:4px;font-size:clamp(11px,3vw,13px)}
+#netPlans{display:grid;gap:12px;margin-bottom:16px;align-items:start}
+.net-tier{border:1px solid var(--line);background:var(--card);border-radius:17px;overflow:hidden;min-width:0;box-shadow:0 4px 14px #36195508}
+.net-tier header,#netSummary{background:linear-gradient(120deg,#7443a5,#39185f);padding:10px 15px;color:white;font-size:14px}
+.net-tier header b{display:flex;gap:8px;align-items:center}
+.net-tier header svg{width:19px;height:19px;color:#ffdf9c}
+.net-tier header span{font-size:12px;border-radius:20px;background:#ffffff20;padding:2px 10px}
+.net-tier :is(button,.net-head){display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;text-align:center;padding:0 4px;font-size:clamp(12px,3.35vw,14px)}
+.net-tier .net-head{font-size:11.5px;color:var(--mute);background:var(--bg);padding-block:7px}
+.net-tier button{border-top:1px solid var(--line);min-height:43px;font-weight:500;font-variant-numeric:tabular-nums}
+.net-tier button>span{display:flex;gap:6px;align-items:center;font-weight:bold;padding-inline-start:7px}
+.net-tier i{border:1px solid var(--mute);border-radius:50%;width:13px;height:13px}
+.net-tier .net-active{color:var(--net-accent);font-weight:800}
+.net-tier button[aria-pressed=true],.net-extras button[aria-pressed=true]{background:var(--net-soft);color:var(--net-accent);box-shadow:inset 0 0 0 1.5px var(--net-accent)}
+.net-tier button[aria-pressed=true] i{border:4px solid var(--net-accent)}
+#netSummary{border-radius:14px;margin:12px 0}
+#netSummary div small{display:block;color:#efe2ff}
+#netSummary strong{color:#ffdf9c;font-size:17px}
+#netExtras h4{margin:14px 0 7px;font-size:14px}
+.net-extras,.net-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#netData{grid-template-columns:repeat(3,minmax(0,1fr))}
+.net-extras button{border:1px solid var(--line);border-radius:12px;padding:9px 1px;font-size:13px;background:var(--bg)}
+.net-extras button>small{display:block;font-weight:500;margin-top:3px}
+.net-extras small{font-size:11px}
+.net-guide details{margin:0;border-top:1px solid var(--line)}
+.net-guide h3{margin-bottom:10px}
+#netNeed{width:100%;display:block;border-radius:11px;background:var(--bg);color:var(--ink);padding:9px;border:1px solid var(--line);font:inherit;font-size:16px;margin-top:6px}
+.net-unit .net-check{display:flex;align-items:center;gap:6px;margin:13px 0}
+.net-check input{width:17px;height:17px;accent-color:#623290}
+#netResult{font-size:13px}
+#netResult button{width:100%;border-radius:12px;background:#573087;color:white;padding:12px;margin-top:10px}
+@media(min-width:650px){#netPlans{grid-template-columns:repeat(2,minmax(0,1fr))}#netGames{grid-template-columns:repeat(4,1fr)}#netData{grid-template-columns:repeat(6,1fr)}}
