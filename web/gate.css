@@ -2,7 +2,7 @@
    وضع نهاري/ليلي، وشاشة واحدة بلا تمرير على الجوال والتابلت وسطح المكتب. (.nk-gate القديم يبقى لنافذة «الفئات الأخرى» فقط) */
 .ng{--p:#532787;--p2:#7a34c0;--pl:#f1eafb;--gold:#f0b43c;--s:#6b6580;
   --glass:rgba(255,255,255,.84);--glass-b:rgba(255,255,255,.7);--fld:#fbfaff;--fld-b:#d9cfea;
-  --fx:clamp(38px,4.9dvh,48px);--gap:clamp(5px,1dvh,12px);--tab:34px;
+  --fx:clamp(42px,5.1dvh,49px);--gap:clamp(8px,1.25dvh,13px);--tab:35px;
   color:var(--ink);font:14px/1.6 'IBM Plex Sans Arabic',Tajawal,Cairo,system-ui,sans-serif;box-sizing:border-box}
 .ng *,.ng *::before,.ng *::after{box-sizing:border-box}
 [data-theme=dark] .ng{--p:#d9b8ff;--p2:#a56be0;--pl:#2e2340;--s:#bdb5cc;--glass:rgba(30,22,46,.82);--glass-b:rgba(255,255,255,.08);--fld:#1a1328;--fld-b:#4a3d63}
@@ -38,23 +38,23 @@ html:not([data-theme=dark]) .ng-theme .t-sun,[data-theme=dark] .ng-theme .t-moon
 [data-theme=dark] .ng-theme .t-moon{color:#3a2600}
 
 /* ── الهيدر: الشعار + نقابتي + السلوجان ── */
-.ng-brand{position:relative;z-index:1;flex:none;text-align:center;color:#fff;padding:calc(env(safe-area-inset-top) + clamp(8px,1.5dvh,16px)) 16px clamp(10px,1.8dvh,18px)}
-.ng-logo{width:clamp(68px,10dvh,104px);aspect-ratio:1;margin:0 auto clamp(3px,.9dvh,8px);border-radius:50%;padding:4px;background:linear-gradient(145deg,#ffe3a1,#c8922c 60%,#f6d88b);box-shadow:0 0 0 5px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.35),0 0 38px rgba(240,180,60,.3)}
+.ng-brand{position:relative;z-index:1;flex:none;text-align:center;color:#fff;padding:calc(env(safe-area-inset-top) + clamp(10px,1.7dvh,20px)) 16px clamp(10px,1.8dvh,20px)}
+.ng-logo{width:clamp(74px,10.6dvh,112px);aspect-ratio:1;margin:0 auto clamp(4px,.95dvh,9px);border-radius:50%;padding:4px;background:linear-gradient(145deg,#ffe3a1,#c8922c 60%,#f6d88b);box-shadow:0 0 0 5px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.35),0 0 38px rgba(240,180,60,.3)}
 .ng-logo img{display:block;width:100%;height:100%;border-radius:50%;background:#fff;object-fit:cover}
-.ng-brand h1{font-family:'Baloo Bhaijaan 2',Alexandria,Cairo,sans-serif;font-weight:800;font-size:clamp(44px,6.8dvh,66px);line-height:1.14;letter-spacing:0;margin:clamp(2px,.5dvh,5px) 0 0;
+.ng-brand h1{font-family:'Baloo Bhaijaan 2',Alexandria,Cairo,sans-serif;font-weight:800;font-size:clamp(46px,7dvh,70px);line-height:1.14;letter-spacing:0;margin:clamp(2px,.5dvh,5px) 0 0;
   background:linear-gradient(180deg,#fff7e0 10%,#f3d489 60%,#d9a948);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(30,5,60,.45))}
-.ng-slogan,.ng-slogan2{font-family:Cairo,Tajawal,sans-serif;font-size:clamp(14px,2.1dvh,18px);line-height:1.55;font-weight:700}
-.ng-slogan{color:#f3cd7c;margin-top:clamp(2px,.6dvh,6px)}
+.ng-slogan,.ng-slogan2{font-family:Cairo,Tajawal,sans-serif;font-size:clamp(14.5px,2.15dvh,19px);line-height:1.55;font-weight:700}
+.ng-slogan{color:#f3cd7c;margin-top:clamp(2px,.6dvh,7px)}
 .ng-slogan2{color:#fff;font-weight:500;opacity:.95;margin-top:1px}
-.ng-brand .ng-org{display:block;white-space:nowrap;font-family:Cairo,Tajawal,sans-serif;font-weight:600;font-size:clamp(11px,3.3vw,14px);line-height:1.5;color:#e6d7fb;margin-top:clamp(3px,.8dvh,8px);letter-spacing:0}
+.ng-brand .ng-org{display:block;white-space:nowrap;font-family:Cairo,Tajawal,sans-serif;font-weight:600;font-size:clamp(11.5px,3.35vw,14.5px);line-height:1.5;color:#e6d7fb;margin-top:clamp(3px,.8dvh,9px);letter-spacing:0}
 
 /* ── اللوحة ── */
 .ng-pane{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 14px env(safe-area-inset-bottom)}
-main.ng-main{width:100%;max-width:440px;margin:clamp(2px,.8dvh,10px) auto auto;min-width:0;padding:calc(var(--tab) * .72) 0 2px}
+main.ng-main{width:100%;max-width:440px;margin:clamp(4px,1.4dvh,18px) auto auto;min-width:0;padding:calc(var(--tab) * .72) 0 clamp(4px,1.2dvh,12px)}
 .ng article{position:relative;background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--glass-b);border-radius:26px;
-  box-shadow:0 14px 40px rgba(46,16,86,.2),inset 0 1px 0 rgba(255,255,255,.7);padding:calc(var(--tab) * .75 + clamp(8px,1.6dvh,14px)) clamp(14px,4.2vw,22px) clamp(14px,2.4dvh,22px)}
+  box-shadow:0 14px 40px rgba(46,16,86,.2),inset 0 1px 0 rgba(255,255,255,.7);padding:calc(var(--tab) * .75 + clamp(10px,1.6dvh,16px)) clamp(16px,4.4vw,24px) clamp(14px,2.4dvh,22px)}
 [data-theme=dark] .ng article{box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
-.ng article:not(:has(.intro)){padding-top:clamp(14px,2.4dvh,22px)}
+.ng article:not(:has(.intro)){padding-top:clamp(16px,2.8dvh,26px)}
 
 /* تبويب «بوابة الأعضاء» */
 .ng .intro{position:absolute;top:calc(var(--tab) * -.62);inset-inline-start:clamp(14px,4vw,20px);margin:0;display:flex;align-items:center;gap:9px;height:var(--tab);padding:0 14px 0 16px;
@@ -137,13 +137,13 @@ main.ng-main{width:100%;max-width:440px;margin:clamp(2px,.8dvh,10px) auto auto;m
 .ng .lg-pin input{text-align:center;font-size:20px}
 
 /* ── فئات أخرى ── */
-.ng .other{display:flex;align-items:center;gap:12px;width:100%;margin-top:clamp(8px,1.6dvh,14px);padding:clamp(7px,1.3dvh,11px) 14px;text-align:right;justify-content:flex-start;
-  background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--glass-b);border-radius:20px;box-shadow:0 6px 18px rgba(46,16,86,.1);transition:transform .15s,box-shadow .15s}
-.ng .other:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(46,16,86,.16)}
+.ng .other{display:flex;align-items:center;gap:12px;width:100%;margin-top:clamp(12px,2dvh,18px);padding:clamp(9px,1.5dvh,13px) 15px;text-align:right;justify-content:flex-start;
+  background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid rgba(240,180,60,.45);border-radius:20px;box-shadow:0 8px 22px rgba(46,16,86,.12);transition:transform .15s,box-shadow .15s,border-color .15s}
+.ng .other:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 12px 26px rgba(46,16,86,.18)}
 .ng .other .mark{width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--pl);color:var(--p)}
 .ng .other .mark svg{width:22px;height:22px}
 .ng .other b{font-size:clamp(14px,2.2dvh,16px);display:block;color:var(--ink)}
-.ng .other>svg{margin-inline-start:auto;width:17px;height:17px;color:#897e9b}
+.ng .other>svg{margin-inline-start:auto;width:17px;height:17px;color:var(--p)}
 
 /* ── التذييل ── */
 .ng .gate-byline{flex:none;display:flex;justify-content:center;align-items:center;gap:10px;padding:clamp(6px,1.4dvh,12px) 0 clamp(6px,1.4dvh,12px);font-size:12px;line-height:1.5;color:var(--s);white-space:nowrap}
@@ -161,35 +161,35 @@ main.ng-main{width:100%;max-width:440px;margin:clamp(2px,.8dvh,10px) auto auto;m
 /* ── ارتفاعات قصيرة: ضغط تدريجي بدل التمرير ── */
 @media (max-height:800px){.ng-slogan2{display:none}.ng .intro p{display:none}}
 @media (max-width:899px) and (min-height:781px) and (max-height:880px){
-  .ng{--fx:40px;--gap:7px}
-  .ng-logo{width:84px;margin-bottom:6px}
-  .ng-brand{padding-block:calc(env(safe-area-inset-top) + 12px) 16px}
-  .ng-brand h1{font-size:clamp(46px,6.6dvh,58px);line-height:1.18}
-  .ng-slogan,.ng-slogan2{line-height:1.65}
+  .ng{--fx:43px;--gap:9px}
+  .ng-logo{width:88px;margin-bottom:6px}
+  .ng-brand{padding-block:calc(env(safe-area-inset-top) + 14px) 16px}
+  .ng-brand h1{font-size:clamp(46px,6.8dvh,60px);line-height:1.15}
+  .ng-slogan,.ng-slogan2{line-height:1.55}
   .ng-brand .ng-org{margin-top:6px}
-  .ng article{padding-bottom:14px}
-  .ng .other{margin-top:8px;padding-block:7px}
-  .ng .gate-byline{padding-block:5px 7px}
+  .ng article{padding-bottom:18px}
+  .ng .other{margin-top:12px;padding-block:9px}
+  .ng .gate-byline{padding-block:6px 8px}
 }
 @media (max-width:899px) and (max-height:780px){
-  .ng{--fx:39px;--gap:5px;--tab:31px}
-  .ng-logo{width:72px;padding:3px;margin-bottom:5px}
+  .ng{--fx:41px;--gap:7px;--tab:33px}
+  .ng-logo{width:76px;padding:3px;margin-bottom:5px}
   .ng-brand{padding-bottom:12px}.ng-brand .ng-org{margin-top:4px}
-  .ng-brand h1{font-size:clamp(40px,5.8dvh,48px);line-height:1.15}
-  .ng-slogan{line-height:1.55;margin-top:4px}
-  .ng article{padding-bottom:10px}
-  .ng .other{margin-top:7px;padding-block:5px}.ng .other .mark{width:34px;height:34px}
-  .ng .gate-byline{padding-block:3px 5px}
+  .ng-brand h1{font-size:clamp(40px,6dvh,50px);line-height:1.14}
+  .ng-slogan{line-height:1.5;margin-top:4px}
+  .ng article{padding-bottom:14px}
+  .ng .other{margin-top:10px;padding-block:7px}.ng .other .mark{width:36px;height:36px}
+  .ng .gate-byline{padding-block:4px 6px}
 }
 @media (max-height:700px){
-  .ng{--fx:36px;--gap:4px;--tab:29px}
-  .ng-logo{width:52px;padding:3px;margin-bottom:2px}
-  .ng-brand h1{font-size:31px;line-height:1.08;margin-top:0}
-  .ng-brand{padding-bottom:6px}.ng-brand .ng-org{margin-top:1px}
-  .ng-slogan{font-size:12px;line-height:1.35;margin-top:1px}
-  .ng article{padding-bottom:7px}
-  .ng .other{margin-top:5px;padding-block:4px}.ng .other .mark{width:30px;height:30px}
-  .ng .gate-byline{padding-block:2px 3px}
+  .ng{--fx:39px;--gap:5px;--tab:30px}
+  .ng-logo{width:58px;padding:3px;margin-bottom:3px}
+  .ng-brand h1{font-size:34px;line-height:1.1;margin-top:0}
+  .ng-brand{padding-bottom:8px}.ng-brand .ng-org{margin-top:2px}
+  .ng-slogan{font-size:12.5px;line-height:1.4;margin-top:2px}
+  .ng article{padding-bottom:10px}
+  .ng .other{margin-top:8px;padding-block:6px}.ng .other .mark{width:32px;height:32px}
+  .ng .gate-byline{padding-block:3px 4px}
 }
 @media (max-height:600px){
   .ng{--fx:38px;--gap:5px;--tab:30px}

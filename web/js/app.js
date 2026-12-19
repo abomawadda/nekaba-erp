@@ -759,7 +759,7 @@ function loginView() {
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
     ${flash ? '<div class="lg-flash" role="alert">' + icon('info') + '<span>' + esc(flash) + '</span></div>' : ''}${body}`}${lastLogoutNote()}</article>
-    ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other')}
+    ${isAdm && !quick ? bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other') : ''}
     </main>
     <footer class="gate-byline"><span class="ng-by">إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
     <template id="gateOther"><div class="note">موظف بالمصرية للاتصالات؟ ادخل برقمك الوظيفي من الصفحة الرئيسية دون إنشاء حساب زائر.<br>${bt('emp','العودة لدخول الموظفين '+icon('go'))}</div>${other}</template>
