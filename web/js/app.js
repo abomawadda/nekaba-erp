@@ -750,9 +750,11 @@ function loginView() {
   const sub = t !== 'emp';
   const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'موظف بالشركة؟ ادخل برقمك الوظيفي دون تسجيل جديد.' :
     t === 'guest' ? 'لغير أعضاء النقابة فقط لحضور الفعاليات' : c.s;
-  return `<div class="ng"><div class="ng-brand"><img alt="" src="img/logo-union.png"><div><h1>نقابتي</h1><div class="ng-slogan">نقابتك… أقرب مما تتخيّل</div><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
-    <div class="ng-pane"><div class="ng-bar"><button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}<span>${isAdm?'دخول الأعضاء':'دخول الإدارة'}</span></button>
-    <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></div>
+  return `<div class="ng"><div class="ng-bg" aria-hidden="true"><svg viewBox="0 0 400 300" preserveAspectRatio="none" fill="none"><path d="M-10 190C70 120 130 210 210 150S340 60 410 110" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/><path d="M-10 215C80 150 150 240 230 175S350 90 410 140" stroke="rgba(255,255,255,.14)" stroke-width="1"/><path d="M-10 120C60 70 140 140 220 90S350 30 410 70L410 0L-10 0Z" fill="rgba(255,255,255,.05)"/></svg>${[[12,22],[28,8],[84,16],[92,40],[6,48],[70,6],[50,30]].map(([x,y])=>`<i style="left:${x}%;top:${y}%"></i>`).join('')}</div>
+    <div class="ng-bar"><button type="button" class="ng-theme" data-ngtheme aria-label="تبديل الوضع الليلي والنهاري" title="الوضع الليلي / النهاري"><i class="t-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></i><i class="t-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></i></button>
+    <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}" aria-label="${isAdm?'دخول الأعضاء':'دخول الإدارة'}" title="${isAdm?'دخول الأعضاء':'دخول الإدارة'}">${icon(isAdm?'people':'shield')}</button></div>
+    <div class="ng-brand"><div class="ng-logo"><img alt="النقابة العامة للعاملين بالاتصالات" src="img/logo-union.png"></div><h1>نقابتي</h1><div class="ng-slogan">نقابتك… أقرب مما تتخيّل</div><div class="ng-slogan2">معاك… في كل خطوة</div><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div>
+    <div class="ng-pane">
     <main class="ng-main"><article>${quick ? loginQuickView(quick) : `<div class="row intro"><span class="mark">${icon(isAdm?'shield':'id')}</span><div><h2>${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
@@ -812,6 +814,7 @@ function roleTip() {
 }
 function bindLogin() {
   const app = $('#app');
+  const thb = app.querySelector('[data-ngtheme]'); if (thb) thb.onclick = () => { const dark = document.documentElement.getAttribute('data-theme') === 'dark'; try { localStorage.setItem('nk-theme', dark ? 'light' : 'dark'); } catch (_) {} if (window.nkTheme) nkTheme.apply(); };
   try { localStorage.removeItem('erp_last_member'); } catch (_) {}
   app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateAction(b.dataset.gate));
   const rem = app.querySelector('[name=remember]');
