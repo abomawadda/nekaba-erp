@@ -257,6 +257,19 @@ const can = p => !!(S.me && S.me.perms && p in S.me.perms);
 // المسئول المختص (دور «قسم» فقط مثل مسئول حجز الأجهزة): تطبيق العضو وحده + صفحات قسمه، بلا لوحة الإدارة ولا تبديل
 const isOfficer = () => S.kind === 'staff' && !!(S.me && S.me.app === 'section' && S.me.profile && S.me.profile.person);
 const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member' && !isOfficer();
+// المعاشات والمستقيلون: تطبيق محدود (استفاداتهم السابقة + الأنشطة والرحلات والعمرة والحج + الرعاية الطبية + الأخبار والمناسبات + المجلس)
+const RET_STATES = ['معاش', 'استقالة'];
+const myState = () => (((S.me && S.me.profile) || {}).person || {}).member_state || '';
+const isRetMember = () => S.kind === 'member' && !isStaff() && !isOfficer() && RET_STATES.includes(myState());
+const RET_ROUTES = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/trips', '#/trip/', '#/mytrips', '#/summer', '#/season/', '#/umrah', '#/council', '#/occasions', '#/news', '#/notifications', '#/calendar',
+  '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/myretire', '#/myboard', '#/boardreport', '#/boardvote', '#/login'];
+const retAllowed = h => RET_ROUTES.some(x => h.startsWith(x));
+const RET_SVC = ['medical', 'trips', 'mytrips', 'summer', 'umrah', 'council'];
+const RET_EXTRA = [{ i: '🤝', b: 'استفاداتي السابقة', s: 'كل ما قدمته لك النقابة', href: '#/mybenefits' }, { i: '📰', b: 'الأخبار', s: 'آخر أخبار النقابة', href: '#/news' }, { i: '🎈', b: 'المناسبات والتهاني', s: 'أفراح الزملاء وأحزانهم', href: '#/occasions' }];
+const RET_QUICK = [['heart', 'الرعاية الطبية', '#/medical', 'الدليل وبطاقتك الطبية'], ['bus', 'الأنشطة والرحلات', '#/trips', 'احجز لك ولأسرتك'], ['gift', 'استفاداتي السابقة', '#/mybenefits', 'كل ما قدمته لك النقابة'],
+  ['news', 'الأخبار', '#/news', 'آخر أخبار النقابة'], ['cal', 'المناسبات', '#/occasions', 'أفراح الزملاء وأحزانهم'], ['hall', 'المجلس', '#/council', 'تعرّف على مجلس الإدارة']];
+// تحويل المستخدم لبوابته الصحيحة بعد الدخول (معاش ⇒ بوابة المعاشات، عامل ⇒ بوابة الأعضاء)
+function lgBounce(tab, msg, id) { logout(false, null, 'manual'); S.lgTab = tab; S.lgMode = 'login'; S.lgFlash = msg; S.lgPrefill = id || null; render(); }
 const hasMemberProfile = () => !!(S.me && S.me.profile && S.me.profile.person);
 
 // ───────── النوافذ المؤسسية والتقويم العربي المخصص (ERP Modal & Custom Calendar) ─────────
@@ -704,6 +717,7 @@ function loginView() {
   if (!S.lgTab && lgSaved()) S.lgTab = 'quick';
   const quick = S.lgTab === 'quick' && lgSaved();
   const t = !S.lgTab || ['pick','quick'].includes(S.lgTab) ? 'emp' : S.lgTab;
+  const flash = S.lgFlash; S.lgFlash = '';
   const mode = S.lgMode || 'login', isAdm = t === 'adm';
   const employee = t === 'emp' || (t === 'retiree' && mode === 'login');
   const c = t !== 'retiree' ? ENTRY[t] : { ...ENTRY.retiree, id: employee ? ENTRY.emp.id : ENTRY.guest.id, ph: employee ? ENTRY.emp.ph : ENTRY.guest.ph };
@@ -742,7 +756,7 @@ function loginView() {
     <main class="ng-main"><article>${quick ? loginQuickView(quick) : `<div class="row intro"><span class="mark">${icon(isAdm?'shield':'id')}</span><div><h2>${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
-    ${body}`}${lastLogoutNote()}</article>
+    ${flash ? '<div class="lg-flash" role="alert">' + icon('info') + '<span>' + esc(flash) + '</span></div>' : ''}${body}`}${lastLogoutNote()}</article>
     ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other')}
     </main>
     <footer class="gate-byline"><span class="ng-by">إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
@@ -876,8 +890,13 @@ function bindLogin() {
     S.viewAs = asMember ? 'member' : ''; S.lgTab = ''; setAdminLock(false); touchActivity(); try { if (asMember) localStorage.setItem('erp_view', 'member'); else localStorage.removeItem('erp_view'); } catch (_) {}
     let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
     location.hash = back && !S.mfaBlocked ? back : S.mfaBlocked ? '#/account' : asMember ? '#/home' : sk === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    if (kind === 'member' && sk === 'member' && S.me) {
+      const st = myState(), isR = RET_STATES.includes(st), viaRet = t === 'retiree' || (q && !!(lgSaved() || {}).ret);
+      if (isR && !viaRet) return lgBounce('retiree', 'حسابك مسجّل «' + st + '». ادخل من بوابة المعاشات بنفس بياناتك.', id);
+      if (!isR && viaRet) return lgBounce('emp', 'حسابك مسجّل كعضو عامل. ادخل من بوابة الأعضاء.', id);
+    }
     if (asMember && !S.mfaBlocked) setTimeout(roleTip, 900);
-    try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
+    try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ ret: isRetMember(), id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
 
@@ -1539,7 +1558,7 @@ function homeView() {
   const pr = S.me.profile, p = pr.person;
   const open = (S.homeTrack || []).filter(x => !/^#\/(tickets|summer|occasions|wallet)\b/.test(x.mylink || "") && +x.idx >= 0 && +x.idx < (x.stages || []).length - 1);
   const pm = S.promo || {};
-  const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr);
+  const bd = (pr.board || []).find(x => !x.to_date), W = hmWaiting(pr).filter(w => !isRetMember() || !/^#\/(polls|devices|mypromo|telecom|grants)/.test(w[4] || ''));
   return `<div class="hm-hd hm2">
       <div class="hm-top"><a class="hm-av" href="#/profile" aria-label="ملفي">${photoImg(p)}</a>
         <div class="hm-hi"><small>${hmGreet()} 👋</small><span class="hm-date">${esc(hmDate())}</span></div>
@@ -1564,7 +1583,7 @@ function homeView() {
       ${W.length ? `<div class="hm-wait${S.hmAll ? '' : ' cap'}">${W.map(hmWItem).join('')}</div>${W.length > 2 ? `<button type="button" class="hm-more" data-act="hmAll" aria-expanded="${!!S.hmAll}">${S.hmAll ? 'عرض أقل' : `عرض باقي التنبيهات (${hmN(W.length - 2)})`}</button>` : ''}`
         : '<div class="hm-ok"><i>✓</i><span><b>لا توجد تنبيهات حالياً</b><small>أول ما يجد جديد هيظهر هنا</small></span></div>'}</div>
     ${hmTools()}
-    <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات</h3><a href="#/services">الكل ‹</a></div><div class="hm-quick">${HOME_QUICK.map(hmQuickA).join('')}</div></div>
+    <div class="m-sec"><div class="m-sec-hd"><h3>الخدمات</h3><a href="#/services">الكل ‹</a></div><div class="hm-quick">${(isRetMember() ? RET_QUICK : HOME_QUICK).map(hmQuickA).join('')}</div></div>
     <a class="pj-entry" href="#/umrah"><b>العمرة والحج</b><span>البرامج والأسعار وحساب القسط ‹</span></a>
     ${hmNews()}
     ${open.length ? `<div class="m-sec"><div class="m-sec-hd"><h3>طلباتك الجارية <span class="hm-cnt">${hmN(open.length)}</span></h3><a href="#/myrequests">الكل ‹</a></div>${open.slice(0, 2).map(trackItem).join('')}</div>` : ''}`;
@@ -1581,7 +1600,7 @@ function myPromoView() {
     <div class="m-sec"><div class="m-sec-hd"><h3>موقفي من الترقيات</h3></div>${st}</div>`;
 }
 function servicesView() {
-  return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${MEMBER_SERVICES.map(svcTile).join('')}</div></div>`;
+  return `<div class="m-sec"><div class="m-sec-hd"><h3>الخدمات النقابية</h3></div><div class="qa-grid qa-full">${(isRetMember() ? [...MEMBER_SERVICES.filter(t => RET_SVC.includes(t.key)), ...RET_EXTRA] : MEMBER_SERVICES).map(svcTile).join('')}</div></div>`;
 }
 function moreView() {
   const row = (href, ic, t, sub, act) => act ? `<button type="button" class="m-row" data-act="${act}"><span>${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div><i>‹</i></button>`
@@ -1592,7 +1611,7 @@ function moreView() {
     <div class="m-list"><div class="m-list-hd">المستندات</div>
       ${row('', '📜', 'إفادة عضوية نقابية', 'معاينة وطباعة بـ QR', 'prtMemberCert')}${row('', '🧾', 'كشف المزايا المعتمد', 'المنح والدعم والتوفير', 'prtMemberBen')}</div>
     <div class="m-list"><div class="m-list-hd">التواصل والدعم</div>
-      ${isBoardToday() ? row('#/myboard', '🏛️', 'مجلس الإدارة', 'اجتماعاتك وقراراتك وحضورك ومستحقاتك') : ''}${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${S.homeRet && S.homeRet.window ? row('#/myretire', '🎖️', 'خدمات المعاش', 'موعد معاشك والمستندات ومزاياك بعد المعاش') : ''}${S.me.profile && S.me.profile.boardRoleToday ? row('#/boardreport', '📊', 'تقرير المجلس الشهري', 'لأعضاء المجلس: الإيرادات والمصروفات والمزايا') + row('#/boardvote', '🗳️', 'التصويت الإلكتروني للمجلس', 'صوّت على بنود الجلسة ووقّع المحضر') : ''}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
+      ${isBoardToday() ? row('#/myboard', '🏛️', 'مجلس الإدارة', 'اجتماعاتك وقراراتك وحضورك ومستحقاتك') : ''}${row('#/occasions', '🎈', 'المناسبات والتهاني', 'أفراح الزملاء وأحزانهم')}${row('#/notifications', '🔔', 'الإشعارات')}${row('#/calendar', '📅', 'التقويم')}${isRetMember() ? '' : row('#/polls', '🗳️', 'استطلاعات الرأي', 'شارك برأيك في قرارات النقابة')}${isRetMember() || (S.homeRet && S.homeRet.window) ? row('#/myretire', '🎖️', 'خدمات المعاش', 'موعد معاشك والمستندات ومزاياك بعد المعاش') : ''}${S.me.profile && S.me.profile.boardRoleToday ? row('#/boardreport', '📊', 'تقرير المجلس الشهري', 'لأعضاء المجلس: الإيرادات والمصروفات والمزايا') + row('#/boardvote', '🗳️', 'التصويت الإلكتروني للمجلس', 'صوّت على بنود الجلسة ووقّع المحضر') : ''}${row('#/news', '📰', 'أخبار النقابة')}${row('#/tickets', '💬', 'الشكاوى والمقترحات', 'تواصل مع اللجنة النقابية')}${row('#/help', '❓', 'المساعدة')}</div>
     <div class="m-list">${isStandalone() ? '' : row('', '📲', 'تثبيت المنصة على الموبايل', installed() ? 'مثبّتة على هذا الجهاز ✓' : 'افتحها من أيقونة زي أي تطبيق', 'install')}${row('#/account', '⚙️', 'إعدادات الحساب')}${S.kind === 'staff' && !isOfficer() ? row('', '🏢', 'العودة للوحة الإدارة', '', 'viewSwitch') : ''}${row('', ICO_OUT, 'تسجيل الخروج', '', 'logout')}</div>`;
 }
 function memberCertHTML(pr) {
@@ -5610,6 +5629,7 @@ async function render() {
   document.body.classList.toggle('member-app', !isStaff());
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
   if (isOfficer() && !officerAllowed(h)) { location.hash = '#/home'; return; }
+  if (isRetMember() && !retAllowed(h)) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) { const r = await admRoute('dash', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/users')) { const r = await admRoute('users', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/audit')) { const r = await admRoute('audit', h, app); if (!r) return; ({ title, body } = r); }
