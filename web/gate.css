@@ -177,3 +177,4 @@ main.ng-main{width:100%;max-width:420px;margin:auto;padding:clamp(8px,1.6dvh,16p
   .ng-slogan::after{content:"";display:block;width:54px;height:2px;margin:8px auto 0;border-radius:2px;background:linear-gradient(90deg,transparent,#f0b43c,transparent)}
 }
 @media (max-height:700px) and (max-width:899px){.ng-slogan::before{display:none}}
+@media (min-width:600px) and (max-height:540px){.ng-pane{padding-top:46px}.ng{--fx:34px;--gap:4px}.ng article{padding:8px 16px}.ng .other{padding:4px 12px}.ng .other .mark{width:28px;height:28px}.ng .intro{margin-bottom:4px}.ng .primary{height:38px}.ng .help{min-height:24px;margin-top:0}.ng .lf-rem{min-height:20px}.ng .gate-byline{padding-block:0 2px}main.ng-main{padding-block:2px}}
