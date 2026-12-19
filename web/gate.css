@@ -1,0 +1,155 @@
+/* شاشة الدخول (.ng) — تصميم موحّد وبسيط: شاشة واحدة بلا تمرير على الجوال والتابلت وسطح المكتب.
+   مستقلّ تماماً عن القواعد القديمة (.nk-gate) التي تبقى لنافذة «الفئات الأخرى» فقط. */
+.ng{--p:#532787;--p2:#6a37a8;--pl:#f3eefc;--gold:#f0b43c;--s:#6b6580;
+  --fx:clamp(40px,5.6dvh,48px);--gap:clamp(8px,1.5dvh,14px);
+  color:var(--ink);font:14px/1.6 Cairo,Tajawal,system-ui,sans-serif;box-sizing:border-box}
+.ng *,.ng *::before,.ng *::after{box-sizing:border-box}
+[data-theme=dark] .ng{--p:#d2affe;--p2:#a97be0;--pl:#2e2340;--s:#bdb5cc}
+#app>.ng{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+[data-theme=dark] #app>.ng{background:radial-gradient(ellipse at 10% 0,#2a2040,transparent 55%),#17172d}
+
+/* ── تحكّمات عامة ── */
+.ng button,.ng input,.ng select{font:inherit;color:inherit}
+.ng button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;padding:0}
+.ng button:focus-visible,.ng .input:focus-visible{outline:2px solid var(--p2);outline-offset:2px}
+.ng svg{width:20px;height:20px;flex:none}
+.ng h1,.ng h2,.ng b,.ng .primary{font-family:Alexandria,Cairo,sans-serif;font-weight:700;margin:0}
+.ng p{margin:0}
+.ng small{font-size:12px;color:var(--s)}
+
+/* ── اللوحة التعريفية ── */
+.ng-brand{flex:none;display:flex;align-items:center;gap:12px;color:#fff;
+  padding:calc(env(safe-area-inset-top) + clamp(10px,2dvh,18px)) 18px clamp(10px,2dvh,16px);min-height:60px;
+  background:radial-gradient(60% 120% at 90% 0,rgba(240,180,60,.22),transparent 60%),linear-gradient(120deg,#7747ac,#4a207b 62%,#341558)}
+.ng-brand img{width:clamp(40px,6dvh,52px);height:auto;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.ng-brand h1{font-size:clamp(18px,3dvh,22px);line-height:1.3}
+.ng-brand p{font-size:12px;line-height:1.5;color:#eadcff;margin-top:2px}
+
+/* ── اللوحة الرئيسية ── */
+.ng-pane{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 14px env(safe-area-inset-bottom)}
+.ng-bar{display:flex;gap:8px;position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:14px;z-index:3}
+.ng-bar button{height:34px;border-radius:12px;font-size:12px;font-weight:600;padding:0 11px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
+.ng-bar button svg{width:16px;height:16px}
+.ng-bar .gate-theme{width:34px;padding:0}
+main.ng-main{width:100%;max-width:420px;margin:auto;padding:clamp(8px,1.6dvh,16px) 0;min-width:0}
+.ng article,.ng .other{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 32px rgba(56,19,77,.1)}
+.ng article{padding:clamp(14px,2.6dvh,24px) clamp(14px,4vw,22px)}
+[data-theme=dark] .ng article,[data-theme=dark] .ng .other{box-shadow:none;background:#211a30;border-color:#372b4c}
+
+/* ── عنوان البطاقة ── */
+.ng .row{display:flex;align-items:center;gap:11px}
+.ng .intro{margin-bottom:var(--gap)}
+.ng .intro>div{min-width:0}
+.ng .intro h2{font-size:clamp(16px,2.5dvh,18px);line-height:1.4;color:var(--ink)}
+.ng .intro p{font-size:12px;color:var(--s);line-height:1.5;margin-top:1px}
+.ng .mark{width:40px;height:40px;flex:none;border-radius:13px;display:grid;place-items:center;background:var(--pl);color:var(--p)}
+.ng .mark svg{width:22px;height:22px}
+.ng .return{margin-inline-start:auto;width:36px;height:36px;border-radius:50%;color:var(--s);background:var(--bg)}
+.ng .return svg{width:16px;height:16px}
+.ng .modes{display:flex;gap:3px;padding:3px;margin-bottom:var(--gap);background:var(--bg);border-radius:13px}
+.ng .modes button{flex:1;min-width:0;height:34px;border-radius:10px;font-size:12px;font-weight:600;color:var(--s)}
+.ng .modes button[aria-pressed=true]{background:var(--card);color:var(--p);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+
+/* ── الحقول ── */
+.ng form{display:block}
+.ng label.f{display:block;margin:0 0 var(--gap);min-width:0}
+.ng label.f>span{display:block;font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng .lg-fi,.ng .pw-wrap{position:relative;display:block;width:100%}
+.ng .input,.ng select{display:block;width:100%;height:var(--fx);padding:0 14px;font-size:16px;font-weight:500;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:13px;transition:border-color .15s,box-shadow .15s}
+.ng .lg-fi .input{padding-inline:42px 14px}
+.ng .pw-wrap .input{padding-inline:42px 46px}
+.ng input[dir=ltr]{text-align:left}
+.ng input[inputmode=numeric],.ng input[inputmode=tel]{direction:ltr}
+.ng .input::placeholder{font-size:14px;color:#9a95aa;letter-spacing:0}
+.ng .input:focus{outline:0;background:var(--card);border-color:var(--p2);box-shadow:0 0 0 4px rgba(106,55,168,.15)}
+.ng .lg-fi .lg-fi-ic{position:absolute;inset-inline-start:12px;right:auto;left:auto;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#8c76a9;pointer-events:none;display:grid}
+.ng .lg-fi:focus-within .lg-fi-ic{color:var(--p2)}
+.ng .lg-fi-ic svg{width:20px;height:20px}
+.ng .pw-eye{position:absolute;inset-inline-end:2px;left:auto;right:auto;top:0;transform:none;width:44px;height:100%;color:var(--s);border-radius:12px;display:grid;place-items:center}
+.ng .pin-mask{-webkit-text-security:disc}.ng .pin-mask.show{-webkit-text-security:none}
+.ng #lfSec.pin-mask{letter-spacing:6px}
+.ng [aria-invalid=true]{border-color:#c74957}
+.ng .error{color:#b3293f;font-size:12px;margin:-6px 0 var(--gap);line-height:1.4}
+[data-theme=dark] .ng .error{color:#e596a4}
+.ng .error:empty{display:none}
+.ng .lg-caps{display:block;margin-top:5px;color:#b45309;font-size:12px;font-weight:700}
+.ng #lerr:empty{display:none}
+.ng #lerr .alert{margin:0 0 var(--gap);padding:8px 12px;border-radius:12px;font-size:12.5px}
+
+/* التسجيل: الرقم القومي والموبايل جنباً إلى جنب */
+.ng #rf{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+.ng #rf>*{grid-column:1/-1}
+.ng #rf>label:has([name=nationalId]),.ng #rf>label:has([name=mobile]){grid-column:auto}
+.ng .lg-note,.ng .note{margin:0 0 var(--gap);padding:8px 11px;border-radius:12px;background:var(--pl);color:var(--ink);font-size:12px;line-height:1.5}
+
+/* تذكّرني */
+.ng .lf-rem{display:flex;align-items:center;gap:8px;margin:0 0 var(--gap);font-size:13px;font-weight:400;color:var(--s);min-height:28px}
+.ng input[type=checkbox]{accent-color:var(--p2);width:18px;height:18px;margin:0}
+.ng #rememberNote{display:block;margin:-6px 0 var(--gap);font-size:11px}
+.ng #rememberNote[hidden],.ng [hidden]{display:none!important}
+
+/* ── الأزرار ── */
+.ng .primary{width:100%;height:calc(var(--fx) + 4px);border-radius:14px;color:#fff;font-size:16px;gap:10px;background:linear-gradient(115deg,#6c37ac,#472074);box-shadow:0 8px 20px rgba(91,45,145,.3);transition:transform .1s,filter .15s}
+.ng .primary svg{color:#ffd27b;width:18px;height:18px}
+.ng .primary:hover{filter:brightness(1.08)}.ng .primary:active{transform:scale(.985)}
+.ng .primary:disabled{opacity:.6;cursor:wait}
+.ng .help{width:100%;min-height:36px;margin-top:6px;font-size:13px;color:var(--s)}
+.ng .help strong{color:var(--p);font-family:inherit}
+.ng .help svg{width:16px;height:16px}
+.ng .lf-help{margin:0}
+.ng .lg-lo{display:block;text-align:center;font-size:11px;color:var(--s);margin-top:8px}
+
+/* ── «مرحباً بعودتك» ── */
+.ng .lg-me{text-align:center;margin-bottom:var(--gap)}
+.ng .lg-av{width:clamp(48px,8dvh,64px);height:clamp(48px,8dvh,64px);margin:0 auto 6px;border-radius:50%;overflow:hidden;background:var(--pl);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--gold)}
+.ng .lg-av img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.ng .lg-me h2{font-size:clamp(16px,2.6dvh,19px);color:var(--p);background:none;padding:0}
+.ng .lg-me p{font-size:12px;color:var(--s);margin-top:2px}
+.ng .lg-pin input{text-align:center;font-size:20px}
+
+/* ── فئات أخرى ── */
+.ng .other{display:flex;align-items:center;gap:12px;width:100%;margin-top:var(--gap);padding:10px 14px;text-align:right;justify-content:flex-start;box-shadow:none}
+.ng .other b{font-size:13px;display:block}
+.ng .other>svg{margin-inline-start:auto;width:16px;height:16px;color:#897e9b}
+.ng .teal{background:#e2f6f2;color:#00746d}
+[data-theme=dark] .ng .teal{background:#1c3633;color:#7fd7cc}
+
+/* ── التذييل ── */
+.ng .gate-byline{flex:none;display:flex;justify-content:center;align-items:center;gap:10px;padding:6px 0 clamp(6px,1.4dvh,12px);font-size:11px;line-height:1.5;color:var(--s);white-space:nowrap}
+.ng .gate-byline strong{color:var(--p);font-family:Alexandria,Cairo,sans-serif}
+.ng .gate-byline span+span{border-inline-start:1px solid var(--line);padding-inline-start:10px}
+.ng .gate-byline bdi{font-weight:600}
+
+/* ── ارتفاعات قصيرة: ضغط تدريجي بدل التمرير ── */
+@media (max-height:700px){
+  .ng-brand p{display:none}
+  .ng .intro p{display:none}
+  .ng .mark{width:34px;height:34px}
+  .ng .gate-byline{padding-block:2px 4px}
+}
+@media (max-height:560px){
+  .ng{--fx:38px;--gap:6px}
+  .ng .lg-av,.ng .mark{display:none}
+  .ng label.f>span{font-size:12px;margin-bottom:2px}
+  .ng .help{min-height:28px;margin-top:2px}
+  .ng .lf-rem{min-height:22px}
+}
+
+/* ── سطح المكتب والتابلت: لوحتان جنباً إلى جنب ── */
+@media (min-width:900px),(min-width:600px) and (max-height:600px){
+  #app>.ng{flex-direction:row}
+  .ng-brand{flex:0 0 42%;flex-direction:column;justify-content:center;text-align:center;gap:14px;padding:32px;
+    background:radial-gradient(70% 50% at 85% 8%,rgba(240,180,60,.22),transparent 60%),radial-gradient(70% 60% at 10% 100%,rgba(124,75,182,.5),transparent 60%),linear-gradient(160deg,#341558,#4a207b 55%,#6a37a8)}
+  .ng-brand img{width:clamp(88px,16dvh,130px)}
+  .ng-brand h1{font-size:clamp(28px,5dvh,38px)}
+  .ng-brand p{display:block;font-size:15px;max-width:300px;margin-inline:auto}
+  .ng-pane{padding:0 32px}
+  .ng-bar{top:clamp(12px,2.5dvh,22px);left:24px}
+  .ng-bar button{background:var(--card);color:var(--ink);border-color:var(--line);backdrop-filter:none}
+  main.ng-main{max-width:440px}
+  .ng article{padding:clamp(18px,3.4dvh,32px)}
+}
+@media (min-width:900px) and (min-height:561px){.ng-brand p{display:block}}
+@media (max-width:360px){.ng-pane{padding-inline:10px}.ng-bar button span{display:none}}
+@media (prefers-reduced-motion:reduce){.ng *{transition:none!important}}
+@media (min-width:600px) and (max-height:600px){.ng-pane{padding-top:52px}.ng-bar{left:auto;right:auto;inset-inline-end:auto;left:16px;top:10px}}

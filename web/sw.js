@@ -1,9 +1,9 @@
 // خدمة العمل (PWA): واجهة المنصة تفتح بسرعة وتشتغل بنت ضعيف.
 // القاعدة: لا تخزين لأي طلب للخادم (erp-api / أي POST) — البيانات دائماً حية من الخادم.
 // ملفات الواجهة: الشبكة أولاً ثم النسخة المحفوظة (علشان التحديثات توصل فوراً)؛ الخطوط والصور: المحفوظ أولاً.
-const VERSION = 'nekaba-v285';
+const VERSION = 'nekaba-v286';
 // حزمة الإدارة js/admin.js?v=… ليست في SHELL عمداً: لا يُنزّلها جهاز عضو أبداً؛ تُحفظ هنا عند أول تحميل لها (الشبكة أولاً) فتعمل بعدها دون إنترنت.
-const SHELL = ['/', '/index.html', '/app.css', '/dark.css', '/js/theme.js', '/js/app.js', '/js/config.js', '/js/medical.js', '/js/birthday.js', '/fonts/alexandria.woff2', '/fonts/el-messiri.woff2', '/js/social.js', '/js/natid.js', '/js/splash.js', '/js/drafts.js', '/js/sw-reg.js', '/img/av/man.webp', '/img/av/woman.webp', '/img/av/boy.webp', '/img/av/girl.webp', '/img/av/oldman.webp', '/img/av/oldwoman.webp', '/img/medical/art-m.webp', '/img/medical/art-f.webp', '/img/medical/art-hosp.webp', '/img/medical/art-pharm.webp', '/img/nekaba-wordmark.svg', '/img/brand-light.webp', '/img/brand-dark.webp', '/manifest.webmanifest',
+const SHELL = ['/', '/index.html', '/app.css', '/dark.css', '/gate.css', '/js/theme.js', '/js/app.js', '/js/config.js', '/js/medical.js', '/js/birthday.js', '/fonts/alexandria.woff2', '/fonts/el-messiri.woff2', '/js/social.js', '/js/natid.js', '/js/splash.js', '/js/drafts.js', '/js/sw-reg.js', '/img/av/man.webp', '/img/av/woman.webp', '/img/av/boy.webp', '/img/av/girl.webp', '/img/av/oldman.webp', '/img/av/oldwoman.webp', '/img/medical/art-m.webp', '/img/medical/art-f.webp', '/img/medical/art-hosp.webp', '/img/medical/art-pharm.webp', '/img/nekaba-wordmark.svg', '/img/brand-light.webp', '/img/brand-dark.webp', '/manifest.webmanifest',
   '/img/logo-union.png', '/img/icon-192.png', '/img/icon-512.png'];
 
 self.addEventListener('install', e => {

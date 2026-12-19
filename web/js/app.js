@@ -736,23 +736,21 @@ function loginView() {
   const sub = t !== 'emp';
   const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'موظف بالشركة؟ ادخل برقمك الوظيفي دون تسجيل جديد.' :
     t === 'guest' ? 'لغير أعضاء النقابة فقط لحضور الفعاليات' : c.s;
-  return `<div class="nk-gate"><header><nav><div class="logo"><img alt="" src="img/logo-union.png">نقابتي</div>
-    <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}${isAdm?'دخول الأعضاء':'دخول الإدارة'}</button>
-    <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></nav></header>
-    <div class="hero">${gateSignal}<div class="wrap"><div class="gate-word" aria-hidden="true">نقابتي</div><h1>أهلًا بك</h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
-    <main><div><article>${quick ? loginQuickView(quick) : `<div class="row intro"><div><h2>${mark(isAdm?'shield':'id')}${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
+  return `<div class="ng"><div class="ng-brand"><img alt="" src="img/logo-union.png"><div><h1>نقابتي</h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
+    <div class="ng-pane"><div class="ng-bar"><button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}<span>${isAdm?'دخول الأعضاء':'دخول الإدارة'}</span></button>
+    <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></div>
+    <main class="ng-main"><article>${quick ? loginQuickView(quick) : `<div class="row intro"><span class="mark">${icon(isAdm?'shield':'id')}</span><div><h2>${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
     ${body}`}${lastLogoutNote()}</article>
     ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other')}
-    </div>
-    <footer class="gate-byline"><span>إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer>
     </main>
+    <footer class="gate-byline"><span>إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
     <template id="gateOther"><div class="note">موظف بالمصرية للاتصالات؟ ادخل برقمك الوظيفي من الصفحة الرئيسية دون إنشاء حساب زائر.<br>${bt('emp','العودة لدخول الموظفين '+icon('go'))}</div>${other}</template>
   </div>`;
 }
 function gateAction(k) {
-  const gate = $('.nk-gate'); if (!gate) return;
+  const gate = $('.ng'); if (!gate) return;
   if (['emp','retiree','outsource','guest'].includes(k)) {
     closeModal();
     if (k === 'emp' && $('#lfMob') && (S.lgTab || 'emp') === 'emp') { $('#lfId').focus(); return; }
