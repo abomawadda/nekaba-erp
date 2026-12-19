@@ -2,7 +2,7 @@
    وضع نهاري/ليلي، وشاشة واحدة بلا تمرير على الجوال والتابلت وسطح المكتب. (.nk-gate القديم يبقى لنافذة «الفئات الأخرى» فقط) */
 .ng{--p:#532787;--p2:#7a34c0;--pl:#f1eafb;--gold:#f0b43c;--s:#6b6580;
   --glass:rgba(255,255,255,.84);--glass-b:rgba(255,255,255,.7);--fld:#fbfaff;--fld-b:#d9cfea;
-  --fx:clamp(42px,5.5dvh,52px);--gap:clamp(8px,1.7dvh,18px);--tab:36px;
+  --fx:clamp(42px,5dvh,52px);--gap:clamp(8px,1.45dvh,16px);--tab:35px;
   color:var(--ink);font:14px/1.6 'IBM Plex Sans Arabic',Tajawal,Cairo,system-ui,sans-serif;box-sizing:border-box}
 .ng *,.ng *::before,.ng *::after{box-sizing:border-box}
 [data-theme=dark] .ng{--p:#d9b8ff;--p2:#a56be0;--pl:#2e2340;--s:#bdb5cc;--glass:rgba(30,22,46,.82);--glass-b:rgba(255,255,255,.08);--fld:#1a1328;--fld-b:#4a3d63}
@@ -38,22 +38,22 @@ html:not([data-theme=dark]) .ng-theme .t-sun,[data-theme=dark] .ng-theme .t-moon
 [data-theme=dark] .ng-theme .t-moon{color:#3a2600}
 
 /* ── الهيدر: الشعار + نقابتي + السلوجان ── */
-.ng-brand{position:relative;z-index:1;flex:none;text-align:center;color:#fff;padding:calc(env(safe-area-inset-top) + clamp(10px,2.2dvh,28px)) 16px clamp(12px,2dvh,24px);display:flex;flex-direction:column;align-items:center}
-.ng-logo{width:clamp(74px,11dvh,120px);aspect-ratio:1;margin:0 auto clamp(6px,1.2dvh,12px);border-radius:50%;padding:4px;background:linear-gradient(145deg,#ffe3a1,#c8922c 60%,#f6d88b);box-shadow:0 0 0 5px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.35),0 0 38px rgba(240,180,60,.3)}
+.ng-brand{position:relative;z-index:1;flex:none;text-align:center;color:#fff;padding:calc(env(safe-area-inset-top) + clamp(8px,1.9dvh,24px)) 16px clamp(10px,1.7dvh,20px);display:flex;flex-direction:column;align-items:center}
+.ng-logo{width:clamp(74px,10.2dvh,118px);aspect-ratio:1;margin:0 auto clamp(5px,1dvh,10px);border-radius:50%;padding:4px;background:linear-gradient(145deg,#ffe3a1,#c8922c 60%,#f6d88b);box-shadow:0 0 0 5px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.35),0 0 38px rgba(240,180,60,.3)}
 .ng-logo img{display:block;width:100%;height:100%;border-radius:50%;background:#fff;object-fit:cover}
-.ng-brand h1{font-family:'Baloo Bhaijaan 2',Alexandria,Cairo,sans-serif;font-weight:800;font-size:clamp(44px,6.8dvh,70px);line-height:1.3;padding:0 4px 2px;letter-spacing:0;margin:0;
+.ng-brand h1{font-family:'Baloo Bhaijaan 2',Alexandria,Cairo,sans-serif;font-weight:800;font-size:clamp(42px,6.3dvh,68px);line-height:1.28;padding:0 4px 2px;letter-spacing:0;margin:0;
   background:linear-gradient(180deg,#fff7e0 10%,#f3d489 60%,#d9a948);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(30,5,60,.45))}
 .ng-slogan,.ng-slogan2{font-family:Cairo,Tajawal,sans-serif;letter-spacing:0}
-.ng-slogan{font-size:clamp(14.5px,2.2dvh,18.5px);line-height:1.5;font-weight:700;color:#f6d482;margin-top:clamp(2px,.45dvh,6px)}
-.ng-slogan2{font-size:clamp(13px,1.95dvh,16px);line-height:1.5;font-weight:500;color:rgba(255,255,255,.93);margin-top:2px}
-.ng-brand .ng-org{display:flex;flex-direction:column;align-items:center;white-space:nowrap;font-family:Cairo,Tajawal,sans-serif;font-weight:600;font-size:clamp(11.5px,3.25vw,14.5px);line-height:1.5;color:rgba(235,222,255,.92);margin-top:clamp(5px,.9dvh,10px);letter-spacing:0}
-.ng-brand .ng-org::before{content:"";display:block;width:64px;height:1px;margin-bottom:clamp(4px,.75dvh,8px);background:linear-gradient(90deg,transparent,rgba(243,205,124,.7),transparent)}
+.ng-slogan{font-size:clamp(14.5px,2.1dvh,18.5px);line-height:1.48;font-weight:700;color:#f6d482;margin-top:clamp(2px,.4dvh,6px)}
+.ng-slogan2{font-size:clamp(13px,1.85dvh,16px);line-height:1.48;font-weight:500;color:rgba(255,255,255,.93);margin-top:2px}
+.ng-brand .ng-org{display:flex;flex-direction:column;align-items:center;white-space:nowrap;font-family:Cairo,Tajawal,sans-serif;font-weight:600;font-size:clamp(11.5px,3.25vw,14.5px);line-height:1.48;color:rgba(235,222,255,.92);margin-top:clamp(4px,.8dvh,9px);letter-spacing:0}
+.ng-brand .ng-org::before{content:"";display:block;width:64px;height:1px;margin-bottom:clamp(4px,.7dvh,8px);background:linear-gradient(90deg,transparent,rgba(243,205,124,.7),transparent)}
 
 /* ── اللوحة ── */
 .ng-pane{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 14px env(safe-area-inset-bottom)}
-main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var(--tab) * .72) 0 clamp(6px,1.4dvh,14px)}
+main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var(--tab) * .7) 0 clamp(4px,1.2dvh,12px)}
 .ng article{position:relative;background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--glass-b);border-radius:26px;
-  box-shadow:0 14px 40px rgba(46,16,86,.2),inset 0 1px 0 rgba(255,255,255,.7);padding:calc(var(--tab) * .75 + clamp(12px,2.2dvh,22px)) clamp(16px,4.4vw,24px) clamp(16px,2.8dvh,28px)}
+  box-shadow:0 14px 40px rgba(46,16,86,.2),inset 0 1px 0 rgba(255,255,255,.7);padding:calc(var(--tab) * .72 + clamp(10px,1.8dvh,20px)) clamp(16px,4.4vw,24px) clamp(14px,2.4dvh,24px)}
 [data-theme=dark] .ng article{box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
 .ng article:not(:has(.intro)){padding-top:clamp(16px,2.8dvh,26px)}
 
@@ -147,7 +147,7 @@ main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var
 .ng .other>svg{margin-inline-start:auto;width:17px;height:17px;color:var(--p)}
 
 /* ── التذييل ── */
-.ng .gate-byline{flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:clamp(4px,1dvh,8px) 0 clamp(6px,1.3dvh,12px);font-size:11.5px;line-height:1.35;color:var(--s);text-align:center;white-space:nowrap}
+.ng .gate-byline{position:relative;z-index:3;flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:clamp(4px,1dvh,8px) 0 max(8px,env(safe-area-inset-bottom));font-size:11.5px;line-height:1.35;color:var(--s);text-align:center;white-space:nowrap}
 .ng .gate-byline strong{color:var(--p);font-family:'El Messiri',Cairo,serif;font-size:13.5px}
 .ng .gate-byline .ng-ver{font-size:11px;opacity:.9}
 .ng .gate-byline bdi{font-weight:600}
@@ -161,7 +161,7 @@ main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var
 @media (prefers-reduced-motion:reduce){.ng *{animation:none!important;transition:none!important}}
 
 /* ── ارتفاعات قصيرة: ضغط تدريجي متناسق بلا تكدس أو تمرير ── */
-@media (max-height:800px){.ng-slogan2{display:none}.ng .intro p{display:none}}
+@media (max-height:830px){.ng-slogan2{display:none}.ng .intro p{display:none}}
 @media (max-width:899px) and (min-height:881px) and (max-height:960px){
   .ng{--fx:45px;--gap:10px}
   .ng-logo{width:92px;margin-bottom:8px}
@@ -183,16 +183,16 @@ main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var
   .ng .gate-byline{padding-block:5px 7px}
 }
 @media (max-width:899px) and (max-height:780px){
-  .ng{--fx:40px;--gap:6px;--tab:32px}
-  .ng-logo{width:72px;padding:3px;margin-bottom:4px}
-  .ng-brand{padding-bottom:10px}
-  .ng-brand h1{font-size:clamp(38px,5.6dvh,46px);line-height:1.24}
-  .ng-slogan{line-height:1.45;margin-top:2px}
-  .ng-brand .ng-org{margin-top:4px}
-  .ng-brand .ng-org::before{margin-bottom:4px;width:48px}
-  .ng article{padding-bottom:12px}
-  .ng .other{margin-top:8px;padding-block:6px}.ng .other .mark{width:34px;height:34px}
-  .ng .gate-byline{padding-block:3px 5px}
+  .ng{--fx:38px;--gap:5px;--tab:31px}
+  .ng-logo{width:64px;padding:3px;margin-bottom:4px}
+  .ng-brand{padding-top:calc(env(safe-area-inset-top) + 8px);padding-bottom:8px}
+  .ng-brand h1{font-size:clamp(34px,5.2dvh,44px);line-height:1.22}
+  .ng-slogan{line-height:1.42;margin-top:2px}
+  .ng-brand .ng-org{margin-top:3px}
+  .ng-brand .ng-org::before{margin-bottom:3px;width:48px}
+  .ng article{padding-bottom:10px}
+  .ng .other{margin-top:7px;padding-block:6px}.ng .other .mark{width:34px;height:34px}
+  .ng .gate-byline{padding-block:3px 6px}
 }
 @media (max-height:700px){
   .ng{--fx:36px;--gap:4px;--tab:29px}
