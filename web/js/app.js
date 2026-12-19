@@ -761,7 +761,7 @@ function loginView() {
     ${flash ? '<div class="lg-flash" role="alert">' + icon('info') + '<span>' + esc(flash) + '</span></div>' : ''}${body}`}${lastLogoutNote()}</article>
     ${isAdm && !quick ? bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other') : ''}
     </main>
-    <footer class="gate-byline"><span class="ng-by">إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
+    <footer class="gate-byline"><span class="ng-rights">جميع الحقوق محفوظة</span><span class="ng-by"><strong>${esc(C.AUTHOR)}</strong></span><span class="ng-ver">الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
     <template id="gateOther"><div class="note">موظف بالمصرية للاتصالات؟ ادخل برقمك الوظيفي من الصفحة الرئيسية دون إنشاء حساب زائر.<br>${bt('emp','العودة لدخول الموظفين '+icon('go'))}</div>${other}</template>
   </div>`;
 }

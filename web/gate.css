@@ -146,9 +146,9 @@ main.ng-main{width:100%;max-width:440px;margin:clamp(4px,1.4dvh,18px) auto auto;
 .ng .other>svg{margin-inline-start:auto;width:17px;height:17px;color:var(--p)}
 
 /* ── التذييل ── */
-.ng .gate-byline{flex:none;display:flex;justify-content:center;align-items:center;gap:10px;padding:clamp(6px,1.4dvh,12px) 0 clamp(6px,1.4dvh,12px);font-size:12px;line-height:1.5;color:var(--s);white-space:nowrap}
-.ng .gate-byline strong{color:var(--p);font-family:'El Messiri',Cairo,serif;font-size:14px}
-.ng .gate-byline span+span{border-inline-start:1px solid var(--fld-b);padding-inline-start:10px}
+.ng .gate-byline{flex:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:clamp(4px,1dvh,8px) 0 clamp(6px,1.2dvh,10px);font-size:11.5px;line-height:1.35;color:var(--s);text-align:center;white-space:nowrap}
+.ng .gate-byline strong{color:var(--p);font-family:'El Messiri',Cairo,serif;font-size:13.5px}
+.ng .gate-byline .ng-ver{font-size:11px;opacity:.9}
 .ng .gate-byline bdi{font-weight:600}
 
 @keyframes ngUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -182,14 +182,14 @@ main.ng-main{width:100%;max-width:440px;margin:clamp(4px,1.4dvh,18px) auto auto;
   .ng .gate-byline{padding-block:4px 6px}
 }
 @media (max-height:700px){
-  .ng{--fx:39px;--gap:5px;--tab:30px}
-  .ng-logo{width:58px;padding:3px;margin-bottom:3px}
-  .ng-brand h1{font-size:34px;line-height:1.1;margin-top:0}
-  .ng-brand{padding-bottom:8px}.ng-brand .ng-org{margin-top:2px}
-  .ng-slogan{font-size:12.5px;line-height:1.4;margin-top:2px}
-  .ng article{padding-bottom:10px}
-  .ng .other{margin-top:8px;padding-block:6px}.ng .other .mark{width:32px;height:32px}
-  .ng .gate-byline{padding-block:3px 4px}
+  .ng{--fx:36px;--gap:4px;--tab:29px}
+  .ng-logo{width:52px;padding:3px;margin-bottom:2px}
+  .ng-brand h1{font-size:32px;line-height:1.08;margin-top:0}
+  .ng-brand{padding-bottom:6px}.ng-brand .ng-org{margin-top:1px}
+  .ng-slogan{font-size:12px;line-height:1.35;margin-top:1px}
+  .ng article{padding-bottom:8px}
+  .ng .other{margin-top:6px;padding-block:5px}.ng .other .mark{width:30px;height:30px}
+  .ng .gate-byline{padding-block:2px 4px;gap:1px;font-size:10.5px;line-height:1.25}.ng .gate-byline .ng-by strong{font-size:12px;padding:0 10px 1px}
 }
 @media (max-height:600px){
   .ng{--fx:38px;--gap:5px;--tab:30px}
@@ -226,13 +226,13 @@ main.ng-main{width:100%;max-width:440px;margin:clamp(4px,1.4dvh,18px) auto auto;
   .ng-pane{padding:44px 20px 0}
 }
 
-.ng .gate-byline .ng-by strong{display:inline-block;margin-inline-start:4px;padding:1px 11px 2px;border-radius:999px;font-size:13px;font-weight:700;color:#4a2a00;background:linear-gradient(135deg,#ffe3a1,#f0b43c);box-shadow:0 2px 8px rgba(240,180,60,.35);white-space:nowrap}
+.ng .gate-byline .ng-by strong{display:inline-block;margin:1px 0;padding:1px 12px 2px;border-radius:999px;font-size:13px;font-weight:700;color:#4a2a00;background:linear-gradient(135deg,#ffe3a1,#f0b43c);box-shadow:0 2px 8px rgba(240,180,60,.35);white-space:nowrap}
 @media (min-width:640px) and (max-height:560px){
-  .ng{--fx:34px;--gap:4px;--tab:26px}
-  .ng-pane{padding-top:40px}
-  .ng article{padding-bottom:8px}
-  .ng .other{margin-top:5px;padding-block:3px}.ng .other .mark{width:28px;height:28px}
-  .ng .help{min-height:20px}.ng .gate-byline{padding-block:1px}
+  .ng{--fx:33px;--gap:3px;--tab:26px}
+  .ng-pane{padding-top:38px}
+  .ng article{padding-bottom:6px}
+  .ng .other{margin-top:4px;padding-block:3px}.ng .other .mark{width:28px;height:28px}
+  .ng .help{min-height:18px}.ng .gate-byline{padding-block:2px 3px;gap:1px;font-size:10.5px}.ng .gate-byline .ng-by strong{font-size:12px;padding:0 10px 1px}
 }
 @media (min-width:900px),(min-width:640px) and (max-height:560px){
   .ng-theme i{color:var(--ink)}
