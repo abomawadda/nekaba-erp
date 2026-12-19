@@ -2,7 +2,7 @@
    وضع نهاري/ليلي، وشاشة واحدة بلا تمرير على الجوال والتابلت وسطح المكتب. (.nk-gate القديم يبقى لنافذة «الفئات الأخرى» فقط) */
 .ng{--p:#532787;--p2:#7a34c0;--pl:#f1eafb;--gold:#f0b43c;--s:#6b6580;
   --glass:rgba(255,255,255,.84);--glass-b:rgba(255,255,255,.7);--fld:#fbfaff;--fld-b:#d9cfea;
-  --fx:clamp(38px,5.2dvh,48px);--gap:clamp(5px,1.15dvh,12px);--tab:34px;
+  --fx:clamp(38px,4.9dvh,48px);--gap:clamp(5px,1dvh,12px);--tab:34px;
   color:var(--ink);font:14px/1.6 'IBM Plex Sans Arabic',Tajawal,Cairo,system-ui,sans-serif;box-sizing:border-box}
 .ng *,.ng *::before,.ng *::after{box-sizing:border-box}
 [data-theme=dark] .ng{--p:#d9b8ff;--p2:#a56be0;--pl:#2e2340;--s:#bdb5cc;--glass:rgba(30,22,46,.82);--glass-b:rgba(255,255,255,.08);--fld:#1a1328;--fld-b:#4a3d63}
@@ -38,15 +38,15 @@ html:not([data-theme=dark]) .ng-theme .t-sun,[data-theme=dark] .ng-theme .t-moon
 [data-theme=dark] .ng-theme .t-moon{color:#3a2600}
 
 /* ── الهيدر: الشعار + نقابتي + السلوجان ── */
-.ng-brand{position:relative;z-index:1;flex:none;text-align:center;color:#fff;padding:calc(env(safe-area-inset-top) + clamp(8px,2dvh,20px)) 16px clamp(10px,2.2dvh,22px)}
-.ng-logo{width:clamp(50px,9.6dvh,96px);aspect-ratio:1;margin:0 auto clamp(4px,1dvh,10px);border-radius:50%;padding:4px;background:linear-gradient(145deg,#ffe3a1,#c8922c 60%,#f6d88b);box-shadow:0 0 0 5px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.35),0 0 38px rgba(240,180,60,.3)}
+.ng-brand{position:relative;z-index:1;flex:none;text-align:center;color:#fff;padding:calc(env(safe-area-inset-top) + clamp(8px,1.7dvh,18px)) 16px clamp(8px,1.8dvh,20px)}
+.ng-logo{width:clamp(50px,8.8dvh,92px);aspect-ratio:1;margin:0 auto clamp(4px,1dvh,10px);border-radius:50%;padding:4px;background:linear-gradient(145deg,#ffe3a1,#c8922c 60%,#f6d88b);box-shadow:0 0 0 5px rgba(255,255,255,.1),0 8px 28px rgba(0,0,0,.35),0 0 38px rgba(240,180,60,.3)}
 .ng-logo img{display:block;width:100%;height:100%;border-radius:50%;background:#fff;object-fit:cover}
-.ng-brand h1{font-family:Lalezar,'Reem Kufi',Cairo,sans-serif;font-weight:400;font-size:clamp(32px,6.4dvh,60px);line-height:1.12;letter-spacing:0;
+.ng-brand h1{font-family:Lemonada,Cairo,sans-serif;font-weight:700;font-size:clamp(28px,5.2dvh,52px);line-height:1.2;letter-spacing:0;
   background:linear-gradient(180deg,#fff7e0 10%,#f3d489 60%,#d9a948);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(30,5,60,.45))}
-.ng-slogan,.ng-slogan2{font-family:Tajawal,'IBM Plex Sans Arabic',sans-serif;font-size:clamp(13px,2.2dvh,18px);line-height:1.55;font-weight:700}
+.ng-slogan,.ng-slogan2{font-family:Cairo,Tajawal,sans-serif;font-size:clamp(13px,2.2dvh,18px);line-height:1.55;font-weight:700}
 .ng-slogan{color:#f3cd7c}
 .ng-slogan2{color:#fff;font-weight:500;opacity:.95}
-.ng-brand p{display:none;font-size:13px;color:#e6d7fb;margin-top:8px}
+.ng-brand .ng-org{display:block;white-space:nowrap;font-family:Cairo,Tajawal,sans-serif;font-weight:600;font-size:clamp(11px,3.3vw,14px);color:#e6d7fb;margin-top:clamp(2px,.8dvh,7px);letter-spacing:0}
 
 /* ── اللوحة ── */
 .ng-pane{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:0 14px env(safe-area-inset-bottom)}
@@ -160,11 +160,21 @@ main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var
 
 /* ── ارتفاعات قصيرة: ضغط تدريجي بدل التمرير ── */
 @media (max-height:800px){.ng-slogan2{display:none}.ng .intro p{display:none}}
+@media (max-width:899px) and (max-height:780px){
+  .ng{--fx:40px;--gap:6px;--tab:32px}
+  .ng-logo{width:56px;padding:3px;margin-bottom:4px}
+  .ng-brand{padding-bottom:10px}.ng-brand .ng-org{margin-top:2px}
+  .ng-brand h1{font-size:32px}
+  .ng article{padding-bottom:12px}
+  .ng .other{margin-top:8px;padding-block:6px}.ng .other .mark{width:36px;height:36px}
+  .ng .gate-byline{padding-block:4px 6px}
+}
 @media (max-height:700px){
   .ng{--fx:38px;--gap:5px;--tab:30px}
   .ng-logo{width:46px;padding:3px;margin-bottom:2px}
-  .ng-brand h1{font-size:30px}
-  .ng-brand{padding-bottom:10px}
+  .ng-brand h1{font-size:26px}
+  .ng-brand{padding-bottom:8px}.ng-brand .ng-org{margin-top:0}
+  .ng-slogan{font-size:12.5px;line-height:1.4}
   .ng article{padding-bottom:10px}
   .ng .other{margin-top:6px;padding-block:5px}.ng .other .mark{width:34px;height:34px}
   .ng .gate-byline{padding-block:3px 5px}
@@ -190,7 +200,7 @@ main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var
   .ng-logo{width:clamp(96px,19dvh,150px)}
   .ng-brand h1{font-size:clamp(52px,10dvh,92px)}
   .ng-slogan,.ng-slogan2{font-size:clamp(17px,3dvh,26px)}
-  .ng-brand p{display:block}
+  .ng-brand .ng-org{font-size:clamp(14px,1.6vw,18px)}
   .ng-pane{padding:0 32px}
   .ng-bar{left:24px;top:clamp(12px,2.5dvh,22px)}
   .ng-bar .admin,.ng-theme{background:var(--card);color:var(--ink);border-color:var(--fld-b);backdrop-filter:none}
@@ -199,7 +209,7 @@ main.ng-main{width:100%;max-width:440px;margin:auto;min-width:0;padding:calc(var
 }
 @media (min-width:900px) and (max-height:760px){.ng-slogan2{display:block}}
 @media (min-width:640px) and (max-height:560px){
-  .ng-brand{padding:12px}.ng-logo{width:70px}.ng-brand h1{font-size:44px}.ng-slogan,.ng-slogan2{font-size:14px}.ng-brand p{display:none}
+  .ng-brand{padding:12px}.ng-logo{width:70px}.ng-brand h1{font-size:44px}.ng-slogan,.ng-slogan2{font-size:14px}.ng-brand .ng-org{font-size:12px}
   .ng-pane{padding:44px 20px 0}
 }
 
