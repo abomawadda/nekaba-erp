@@ -736,7 +736,7 @@ function loginView() {
   const sub = t !== 'emp';
   const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'موظف بالشركة؟ ادخل برقمك الوظيفي دون تسجيل جديد.' :
     t === 'guest' ? 'لغير أعضاء النقابة فقط لحضور الفعاليات' : c.s;
-  return `<div class="ng"><div class="ng-brand"><img alt="" src="img/logo-union.png"><div><h1>نقابتي</h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
+  return `<div class="ng"><div class="ng-brand"><img alt="" src="img/logo-union.png"><div><h1>نقابتي</h1><div class="ng-slogan">نقابتك… أقرب مما تتخيّل</div><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
     <div class="ng-pane"><div class="ng-bar"><button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}<span>${isAdm?'دخول الأعضاء':'دخول الإدارة'}</span></button>
     <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></div>
     <main class="ng-main"><article>${quick ? loginQuickView(quick) : `<div class="row intro"><span class="mark">${icon(isAdm?'shield':'id')}</span><div><h2>${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
@@ -745,7 +745,7 @@ function loginView() {
     ${body}`}${lastLogoutNote()}</article>
     ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other')}
     </main>
-    <footer class="gate-byline"><span>إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
+    <footer class="gate-byline"><span class="ng-by">إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
     <template id="gateOther"><div class="note">موظف بالمصرية للاتصالات؟ ادخل برقمك الوظيفي من الصفحة الرئيسية دون إنشاء حساب زائر.<br>${bt('emp','العودة لدخول الموظفين '+icon('go'))}</div>${other}</template>
   </div>`;
 }
