@@ -14,33 +14,25 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   const p = await page(vp);
   await p.goto(BASE); await p.waitForSelector('#lfId', { timeout: 20000 });
   ok(`شاشة الدخول [${vp.width}]`, await p.isVisible('#lfId'));
-  ok('واجهة الدخول فقط', !await p.locator('.nk-gate .public, #gateMenu, [data-gate=services]').count());
+  ok('واجهة الدخول فقط', !await p.locator('.ng .public, #gateMenu, [data-gate=services]').count());
   await p.evaluate(() => document.fonts.ready);
   for (const [width, height] of [[320,480], [320,568], [360,585], [568,320], [375,667], [390,844], [1366,768]]) {
     await p.setViewportSize({width,height});
-    ok(`احتواء الدخول ${width}×${height}`, await p.$eval('#app>.nk-gate', gate => {
-      const title = gate.querySelector('.hero p');
-      if (innerHeight >= 551) {
-        const word = gate.querySelector('.gate-word').getBoundingClientRect();
-        if (!word.width || Math.abs(word.left + word.width / 2 - innerWidth / 2) > 2 ||
-            !gate.querySelector('.gate-signal').getBoundingClientRect().width) return false;
+    // التصميم الحالي: الهوية ثابتة أعلى الشاشة واللوحة (.ng-pane) تتمرّر داخلياً في الشاشات القصيرة
+    ok(`احتواء الدخول ${width}×${height}`, await p.$eval('#app>.ng', gate => {
+      const org = gate.querySelector('.ng-org'), pane = gate.querySelector('.ng-pane');
+      if (innerWidth < 900) {
+        const word = gate.querySelector('.ng-brand h1').getBoundingClientRect();
+        if (!word.width || Math.abs(word.left + word.width / 2 - innerWidth / 2) > 2) return false;
       }
-      const credit = gate.querySelector('.gate-byline');
-      if (innerWidth === 360 && innerHeight === 585) {
-        const fields = [...gate.querySelectorAll('#lf .f')].filter(el => el.offsetHeight);
-        if (innerHeight - credit.getBoundingClientRect().bottom > 16 ||
-            fields[1].getBoundingClientRect().top - fields[0].getBoundingClientRect().bottom < 4) return false;
-      }
-      if (!title.offsetHeight || title.scrollWidth > title.clientWidth + 1 ||
-          title.offsetHeight > parseFloat(getComputedStyle(title).lineHeight) + 1 ||
-          !credit.offsetHeight || credit.getBoundingClientRect().bottom > innerHeight ||
-          !credit.textContent.includes(window.ERP_CONFIG.APP_VERSION)) return false;
-      const buttons = [...gate.querySelectorAll('input:not([type=hidden]), button')].filter(el => el.getClientRects().length);
-      return gate.scrollHeight <= gate.clientHeight + 1 && gate.scrollWidth <= gate.clientWidth + 1 &&
-        buttons.every(el => {
-          const r = el.getBoundingClientRect();
-          return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
-        });
+      if (!org.offsetHeight || org.scrollWidth > org.clientWidth + 1) return false;
+      if (gate.scrollHeight > gate.clientHeight + 1 || gate.scrollWidth > gate.clientWidth + 1 || pane.scrollWidth > pane.clientWidth + 1) return false;
+      pane.scrollTop = 1e6;
+      const credit = gate.querySelector('.gate-byline'), btn = gate.querySelector('#lfBtn').getBoundingClientRect(), cr = credit.getBoundingClientRect();
+      const ok = credit.offsetHeight && cr.bottom <= innerHeight + 1 && credit.textContent.includes(window.ERP_CONFIG.APP_VERSION) &&
+        btn.top >= 0 && btn.bottom <= innerHeight && btn.left >= 0 && btn.right <= innerWidth;
+      pane.scrollTop = 0;
+      return !!ok;
     }));
   }
   await p.setViewportSize(vp);
@@ -53,6 +45,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 800 }]) {
   for (const k of ['retiree', 'outsource', 'guest', 'adm']) {
     if (k === 'adm') await p.click('[data-lg=adm]');
     else {
+      await p.click('[data-lg=adm]');   // المعاشات والتعهيد والزوار من شاشة الإدارة (b389fbb)
       await p.click('[data-gate=other]');
       await p.click(`#modal [data-gate=${k}]`);
       await p.click('[data-lgm=register]');
