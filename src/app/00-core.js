@@ -257,6 +257,19 @@ const can = p => !!(S.me && S.me.perms && p in S.me.perms);
 // المسئول المختص (دور «قسم» فقط مثل مسئول حجز الأجهزة): تطبيق العضو وحده + صفحات قسمه، بلا لوحة الإدارة ولا تبديل
 const isOfficer = () => S.kind === 'staff' && !!(S.me && S.me.app === 'section' && S.me.profile && S.me.profile.person);
 const isStaff = () => S.kind === 'staff' && S.viewAs !== 'member' && !isOfficer();
+// المعاشات والمستقيلون: تطبيق محدود (استفاداتهم السابقة + الأنشطة والرحلات والعمرة والحج + الرعاية الطبية + الأخبار والمناسبات + المجلس)
+const RET_STATES = ['معاش', 'استقالة'];
+const myState = () => (((S.me && S.me.profile) || {}).person || {}).member_state || '';
+const isRetMember = () => S.kind === 'member' && !isStaff() && !isOfficer() && RET_STATES.includes(myState());
+const RET_ROUTES = ['#/home', '#/services', '#/more', '#/myrequests', '#/medical', '#/trips', '#/trip/', '#/mytrips', '#/summer', '#/season/', '#/umrah', '#/council', '#/occasions', '#/news', '#/notifications', '#/calendar',
+  '#/card', '#/profile', '#/family', '#/history', '#/mybenefits', '#/wallet', '#/tickets', '#/help', '#/account', '#/myretire', '#/myboard', '#/boardreport', '#/boardvote', '#/login'];
+const retAllowed = h => RET_ROUTES.some(x => h.startsWith(x));
+const RET_SVC = ['medical', 'trips', 'mytrips', 'summer', 'umrah', 'council'];
+const RET_EXTRA = [{ i: '🤝', b: 'استفاداتي السابقة', s: 'كل ما قدمته لك النقابة', href: '#/mybenefits' }, { i: '📰', b: 'الأخبار', s: 'آخر أخبار النقابة', href: '#/news' }, { i: '🎈', b: 'المناسبات والتهاني', s: 'أفراح الزملاء وأحزانهم', href: '#/occasions' }];
+const RET_QUICK = [['heart', 'الرعاية الطبية', '#/medical', 'الدليل وبطاقتك الطبية'], ['bus', 'الأنشطة والرحلات', '#/trips', 'احجز لك ولأسرتك'], ['gift', 'استفاداتي السابقة', '#/mybenefits', 'كل ما قدمته لك النقابة'],
+  ['news', 'الأخبار', '#/news', 'آخر أخبار النقابة'], ['cal', 'المناسبات', '#/occasions', 'أفراح الزملاء وأحزانهم'], ['hall', 'المجلس', '#/council', 'تعرّف على مجلس الإدارة']];
+// تحويل المستخدم لبوابته الصحيحة بعد الدخول (معاش ⇒ بوابة المعاشات، عامل ⇒ بوابة الأعضاء)
+function lgBounce(tab, msg, id) { logout(false, null, 'manual'); S.lgTab = tab; S.lgMode = 'login'; S.lgFlash = msg; S.lgPrefill = id || null; render(); }
 const hasMemberProfile = () => !!(S.me && S.me.profile && S.me.profile.person);
 
 // ───────── النوافذ المؤسسية والتقويم العربي المخصص (ERP Modal & Custom Calendar) ─────────
@@ -704,6 +717,7 @@ function loginView() {
   if (!S.lgTab && lgSaved()) S.lgTab = 'quick';
   const quick = S.lgTab === 'quick' && lgSaved();
   const t = !S.lgTab || ['pick','quick'].includes(S.lgTab) ? 'emp' : S.lgTab;
+  const flash = S.lgFlash; S.lgFlash = '';
   const mode = S.lgMode || 'login', isAdm = t === 'adm';
   const employee = t === 'emp' || (t === 'retiree' && mode === 'login');
   const c = t !== 'retiree' ? ENTRY[t] : { ...ENTRY.retiree, id: employee ? ENTRY.emp.id : ENTRY.guest.id, ph: employee ? ENTRY.emp.ph : ENTRY.guest.ph };
@@ -736,23 +750,23 @@ function loginView() {
   const sub = t !== 'emp';
   const intro = isAdm ? 'للمشرفين المصرّح لهم فقط' : !sub ? 'موظف بالشركة؟ ادخل برقمك الوظيفي دون تسجيل جديد.' :
     t === 'guest' ? 'لغير أعضاء النقابة فقط لحضور الفعاليات' : c.s;
-  return `<div class="nk-gate"><header><nav><div class="logo"><img alt="" src="img/logo-union.png">نقابتي</div>
-    <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}">${icon('shield')}${isAdm?'دخول الأعضاء':'دخول الإدارة'}</button>
-    <button type="button" class="gate-theme" data-theme-btn aria-label="تغيير المظهر" title="تغيير المظهر">${window.nkTheme ? nkTheme.icon() : '🌓'}</button></nav></header>
-    <div class="hero">${gateSignal}<div class="wrap"><div class="gate-word" aria-hidden="true">نقابتي</div><h1>أهلًا بك</h1><p>${esc(C.ORG_FULL || C.ORG_NAME)}</p></div></div>
-    <main><div><article>${quick ? loginQuickView(quick) : `<div class="row intro"><div><h2>${mark(isAdm?'shield':'id')}${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
+  return `<div class="ng"><div class="ng-bg" aria-hidden="true"><svg viewBox="0 0 400 300" preserveAspectRatio="none" fill="none"><path d="M-10 190C70 120 130 210 210 150S340 60 410 110" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/><path d="M-10 215C80 150 150 240 230 175S350 90 410 140" stroke="rgba(255,255,255,.14)" stroke-width="1"/><path d="M-10 120C60 70 140 140 220 90S350 30 410 70L410 0L-10 0Z" fill="rgba(255,255,255,.05)"/></svg>${[[12,22],[28,8],[84,16],[92,40],[6,48],[70,6],[50,30]].map(([x,y])=>`<i style="left:${x}%;top:${y}%"></i>`).join('')}</div>
+    <div class="ng-bar"><button type="button" class="ng-theme" data-ngtheme aria-label="تبديل الوضع الليلي والنهاري" title="الوضع الليلي / النهاري"><i class="t-moon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></i><i class="t-sun"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></i></button>
+    <button type="button" class="admin" data-lg="${isAdm?'pick':'adm'}" aria-label="${isAdm?'دخول الأعضاء':'دخول الإدارة'}" title="${isAdm?'دخول الأعضاء':'دخول الإدارة'}">${icon(isAdm?'people':'shield')}</button></div>
+    <div class="ng-brand"><div class="ng-logo"><img alt="النقابة العامة للعاملين بالاتصالات" src="img/logo-union.png"></div><h1>نقابتي</h1><div class="ng-slogan">نقابتك… أقرب مما تتخيّل</div><div class="ng-slogan2">معاك… في كل خطوة</div><p class="ng-org">النقابة العامة بالمصرية للاتصالات بالدقهلية</p></div>
+    <div class="ng-pane">
+    <main class="ng-main"><article>${quick ? loginQuickView(quick) : `<div class="row intro"><span class="mark">${icon(isAdm?'shield':'id')}</span><div><h2>${isAdm ? 'دخول الإدارة' : sub ? c.t : 'بوابة الأعضاء'}</h2><p>${intro}</p></div>
     ${sub ? '<button type="button" class="return" data-lg="pick" aria-label="عودة لدخول الموظفين">'+icon('x')+'</button>':''}</div>
     ${sub && !isAdm ? '<div class="modes">'+choices+'<button type="button" data-lgm="register">تسجيل جديد</button></div>':''}
-    ${body}`}${lastLogoutNote()}</article>
-    ${sub || quick ? '' : bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other')}
-    </div>
-    <footer class="gate-byline"><span>إعداد وتنفيذ <strong>${esc(C.AUTHOR)}</strong></span><span>الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer>
+    ${flash ? '<div class="lg-flash" role="alert">' + icon('info') + '<span>' + esc(flash) + '</span></div>' : ''}${body}`}${lastLogoutNote()}</article>
+    ${isAdm && !quick ? bt('other',mark('people','teal')+'<span><b>المعاشات والتعهيد والزوار</b></span>'+icon('left'),'other') : ''}
     </main>
+    <footer class="gate-byline"><span class="ng-rights">جميع الحقوق محفوظة</span><span class="ng-by"><strong>${esc(C.AUTHOR)}</strong></span><span class="ng-ver">الإصدار <bdi dir="ltr">${esc(C.APP_VERSION)}</bdi></span></footer></div>
     <template id="gateOther"><div class="note">موظف بالمصرية للاتصالات؟ ادخل برقمك الوظيفي من الصفحة الرئيسية دون إنشاء حساب زائر.<br>${bt('emp','العودة لدخول الموظفين '+icon('go'))}</div>${other}</template>
   </div>`;
 }
 function gateAction(k) {
-  const gate = $('.nk-gate'); if (!gate) return;
+  const gate = $('.ng'); if (!gate) return;
   if (['emp','retiree','outsource','guest'].includes(k)) {
     closeModal();
     if (k === 'emp' && $('#lfMob') && (S.lgTab || 'emp') === 'emp') { $('#lfId').focus(); return; }
@@ -800,6 +814,7 @@ function roleTip() {
 }
 function bindLogin() {
   const app = $('#app');
+  const thb = app.querySelector('[data-ngtheme]'); if (thb) thb.onclick = () => { const dark = document.documentElement.getAttribute('data-theme') === 'dark'; try { localStorage.setItem('nk-theme', dark ? 'light' : 'dark'); } catch (_) {} if (window.nkTheme) nkTheme.apply(); };
   try { localStorage.removeItem('erp_last_member'); } catch (_) {}
   app.querySelectorAll('[data-gate]').forEach(b => b.onclick = () => gateAction(b.dataset.gate));
   const rem = app.querySelector('[name=remember]');
@@ -878,8 +893,13 @@ function bindLogin() {
     S.viewAs = asMember ? 'member' : ''; S.lgTab = ''; setAdminLock(false); touchActivity(); try { if (asMember) localStorage.setItem('erp_view', 'member'); else localStorage.removeItem('erp_view'); } catch (_) {}
     let back = ''; try { back = sessionStorage.getItem('nk_back') || ''; sessionStorage.removeItem('nk_back'); } catch (_) {}
     location.hash = back && !S.mfaBlocked ? back : S.mfaBlocked ? '#/account' : asMember ? '#/home' : sk === 'staff' ? '#/dash' : kind === 'guest' ? '#/events' : '#/home'; await boot();
+    if (kind === 'member' && sk === 'member' && S.me) {
+      const st = myState(), isR = RET_STATES.includes(st), viaRet = t === 'retiree' || (q && !!(lgSaved() || {}).ret);
+      if (isR && !viaRet) return lgBounce('retiree', 'حسابك مسجّل «' + st + '». ادخل من بوابة المعاشات بنفس بياناتك.', id);
+      if (!isR && viaRet) return lgBounce('emp', 'حسابك مسجّل كعضو عامل. ادخل من بوابة الأعضاء.', id);
+    }
     if (asMember && !S.mfaBlocked) setTimeout(roleTip, 900);
-    try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
+    try { if (kind === 'member' && remember) { const pn = (S.me && S.me.profile && S.me.profile.person && S.me.profile.person.full_name) || ''; const pp = (S.me.profile || {}).person || {}; localStorage.setItem(LG_KEY, JSON.stringify({ ret: isRetMember(), id, mobile, name: pn.split(' ').slice(0, 2).join(' '), av: typeof avSrc === 'function' ? avSrc(pp.gender, pp.birth_date || (typeof birthFromNid === 'function' ? birthFromNid(pp.national_id) : null)) : '' })); } else if (kind === 'member') localStorage.removeItem(LG_KEY); } catch (_) {}
   };
 }
 

@@ -51,6 +51,6 @@ begin
   end loop;
   return sent;
 end $$;
-revoke all on function activities.books_notify_packed() from public, anon, authenticated;
+revoke all on all functions in schema activities from public, anon, authenticated;
 select cron.schedule('books-personal-pickup','*/5 * * * *','select activities.books_notify_packed()')
 where not exists(select 1 from cron.job where jobname='books-personal-pickup');

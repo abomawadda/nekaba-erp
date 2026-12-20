@@ -172,6 +172,7 @@ async function render() {
   document.body.classList.toggle('member-app', !isStaff());
   if (!isStaff() && (h.startsWith('#/dash') || h === '#/')) { location.hash = '#/home'; return; }
   if (isOfficer() && !officerAllowed(h)) { location.hash = '#/home'; return; }
+  if (isRetMember() && !retAllowed(h)) { location.hash = '#/home'; return; }
   if (h.startsWith('#/dash')) { const r = await admRoute('dash', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/users')) { const r = await admRoute('users', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/audit')) { const r = await admRoute('audit', h, app); if (!r) return; ({ title, body } = r); }
