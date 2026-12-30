@@ -4884,6 +4884,7 @@ span[data-pp],span[data-ppj]{cursor:pointer}
 .pj-how ol{list-style:none;counter-reset:pj;margin:0;padding:0;display:grid;gap:9px}
 .pj-how li{counter-increment:pj;display:flex;align-items:center;gap:10px;font-size:13px}
 .pj-how li:before{content:counter(pj);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--pj-pale);color:var(--pj-green);font-weight:700}
+.pj .pj-phones .pj-mail{flex-basis:100%;font-size:13px}
 .pj .pj-phones .pj-share{background:#1f8f55;color:#fff}
 #pjError{color:var(--bad)}
 .pj-entry{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:14px;border-radius:15px;background:#124c48;color:white;text-decoration:none;font-size:12px;margin-block:10px}.pj-entry b{color:#ffde94;font-size:14px}

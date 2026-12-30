@@ -2,7 +2,7 @@ function pjPreview(o){
   openModal('<h3>معاينة الإعلان</h3>'+Pilgrimage.view(o,true),()=>Pilgrimage.bind($('#modal'),[o]));
 }
 function pjEdit(o={}){
-  const a=Pilgrimage.read(o)||{pct:'',months:12,prices:[['رباعي أو خماسي',''],['ثلاثي',''],['ثنائي','']]};
+  const a=Pilgrimage.read(o)||{pct:25,months:12,prices:[['رباعي أو خماسي',''],['ثلاثي',''],['ثنائي','']]};
   const oldDate=a.depart&&!/^\d{4}-/.test(a.depart)?a.depart:'';
   const field=(key,label,type='text',attrs='required')=>{
     const value=esc(key==='depart'&&oldDate?'':(a[key]??o[key]??''));
@@ -16,7 +16,7 @@ function pjEdit(o={}){
     <form id="pjForm">
       <label class="f"><span>نوع الرحلة</span><select class="input" name="category">${options(['عمرة','حج'],o.category||'عمرة',false)}</select></label>
       ${field('title','عنوان الإعلان')}${field('supplier','الجهة المتعاونة')}${field('summary','نبذة والفئة المستفيدة')}
-      ${field('contact','أرقام الحجز مفصولة بمسافات','text','required dir="ltr"')}
+      ${field('contact','أرقام الحجز مفصولة بمسافات','text','required dir="ltr"')}${field('email','البريد الإلكتروني للتواصل (اختياري)','email','dir="ltr" maxlength="120"')}
       <h4>المواعيد والبرنامج</h4>
       <div class="grid2">${field('depart','تاريخ السفر','date','readonly')}${field('back','العودة','date','readonly')}</div>
       ${field('depart_label','الموعد الهجري كما في الإعلان (اختياري)','text','maxlength="40" placeholder="مثال: 20 شعبان 1448 هـ"')}
