@@ -1473,6 +1473,10 @@
 :where(:root[data-theme=dark]) .hn-meta strong{background:#271d38;color:#c5a9df}
 :where(:root[data-theme=dark]) .hn-meta small{color:#ebd4b0;background:#463c24}
 :where(:root[data-theme=dark]) .wg-brand span{background:#4d4328;color:#eed7bf}
+:where(:root[data-theme=dark]) .pj-tags .pill.bad{background:#341b1b;color:#e49a9a}
+:where(:root[data-theme=dark]) .pj-tags .pill.warn{background:#3c331f;color:#e9cca9}
+:where(:root[data-theme=dark]) .pj-back{color:#cbb4e5}
+:where(:root[data-theme=dark]) .pj-ended{background:#341b1b;color:#e6a3a3}
 :where(:root[data-theme=dark]) .pj-ledger span:nth-child(2){background:#203e32;color:#bdeee2}
 :where(:root[data-theme=dark]) .pj-ledger span:nth-child(2) b{color:#bdeee2}
 :where(:root[data-theme=dark]) #tcAdmin .pj-banner .btn{color:#cfb5e8;background:#1d1526}

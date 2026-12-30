@@ -79,7 +79,11 @@ const catalog=readFileSync(new URL('../supabase/migrations/20261217_271_telecom_
 const MOCK = {
   DEV_NET_LIST:{success:true,catalog},
   DEV_PJ_MINE:{success:true,items:[]},
-  DEV_OFFERS:{success:true,items:[{id:U(211),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة تجريبية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',46950],['ثنائي',59250]],days:15,depart:'27 ديسمبر',includes:'الطيران'})}]},
+  DEV_OFFERS:{success:true,items:[
+    {id:U(213),pj_open:false,pj_ended_at:'2026-12-30T10:00:00Z',category:'عمرة',status:'الطلب مقفول',title:'عمرة منتهية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',40000]],days:15,depart:'2026-12-27',includes:'الطيران'})},
+    {id:U(212),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة بفندقين',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:null,months:12,depart:'2099-01-28',depart_label:'20 شعبان 1448 هـ',days:'شهر كامل',includes:'الطيران',
+      hotels:[{name:'فندق أ',access:'الوصول للحرم بالباص'},{name:'فندق ب',access:'900 متر مشي للحرم'}],prices:[['فندق أ — رباعي',45500,0,'رباعي'],['فندق أ — ثنائي',54900,0,'ثنائي'],['فندق ب — رباعي',50400,1,'رباعي']]})},
+    {id:U(211),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة تجريبية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',46950],['ثنائي',59250]],days:15,depart:'27 ديسمبر',includes:'الطيران'})}]},
   LOGIN_MEMBER: { success: true, token: TOKEN, kind: 'member' },
   GET_ME: ME,
   GET_LISTS: { success: true, lists: { relation: L('زوج', 'زوجة', 'ابن', 'ابنة'), marital_status: L('أعزب', 'متزوج'), blood_type: L('A+', 'O+'),
@@ -257,6 +261,17 @@ for (const theme of ['light', 'dark']) try {
   await p.click('[data-net-tab="home"]');
   ok('الحفاظ على اختيار الإنترنت المنزلي', (await p.innerText('#netSummary')).includes('1991.50'));
   await p.goto(BASE+'#/umrah');
+  await p.waitForSelector('.pj-tile');
+  ok('قائمة الرحلات: المفتوحة أولاً ثم المنتهية',(await p.$$eval('.pj-tile',e=>e.map(x=>x.classList.contains('ended')))).join()==='false,false,true');
+  ok('حالة انتهى الحجز',(await p.innerText('.pj-tile.ended')).includes('انتهى الحجز'));
+  await p.click('.pj-tile.ended'); await p.waitForSelector('.pj-ended');
+  ok('لا حجز على رحلة منتهية',await p.locator('.pj-book').count()===0 && await p.locator('.pj-count').count()===0);
+  await p.goto(BASE+'#/umrah/'+U(212)); await p.waitForSelector('.pj-hotel >> nth=1');
+  await p.click('.pj-hotel >> nth=1 >> [data-pj]');
+  const umr=await p.innerText('.pj-result');
+  ok('اختيار الفندق الثاني بسعره',umr.includes('فندق ب — رباعي')&&umr.includes('50,400')&&umr.includes('4,200'));
+  ok('المقدم غير المعلن لا يُفترض له رقم',umr.includes('تؤكده الجمعية')&&!(await p.innerText('.pj')).includes('null'));
+  await p.goto(BASE+'#/umrah/'+U(211)); await p.waitForSelector('.pj-count input');
   await p.fill('.pj-count input','٢');
   ok('تقسيط العمرة لفردين',(await p.innerText('.pj-result')).includes('5,868.75'));
   await p.click('.pj-book');
