@@ -322,7 +322,7 @@ async function render() {
     const [o,mine] = await Promise.all([call('DEV_OFFERS'),call('DEV_PJ_MINE')]);
     S.pjMineError=mine.success?'':(mine.message||'تعذّر تحميل حجوزاتك');
     S.pjMine=mine.success?mine.items:[];
-    S.devOffers = o.success ? o.items : []; body = Pilgrimage.mine()+devicesView();
+    S.devOffers = o.success ? o.items : []; body = Pilgrimage.page(h.split('/')[2]) || Pilgrimage.mine()+devicesView();
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
