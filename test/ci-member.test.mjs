@@ -93,6 +93,16 @@ const MOCK = {
     eligible: true, myBooking: null, max_companions: 3, meeting_points: [], hold_hours: 48, support_amount: 100, no_fund: false, open_to_retired: false,
     booking_open: D(-5), books_term: '', created_at: D(-10), created_by: 'admin', decision_id: null, whatsapp_link: null, roll_closed_at: null, roll_closed_by: null } },
   GRT_MY: { success: true, items: [] },
+  // الرعاية الاجتماعية: منحة الشركة (GRT_CO_*) ومنحة النقابة
+  GRT_TYPES: { success: true, eligibleToday: true, isBoardMember: false, items: [
+    { code: 'MARRIAGE', name: 'منحة زواج', active: true, deadline_days: 180, relations: ['العضو', 'ابن', 'ابنة'], rates: [{ relation: null, amount: 300 }] },
+    { code: 'DEATH', name: 'منحة وفاة', active: true, deadline_days: 180, relations: ['العضو', 'أب', 'أم', 'زوج', 'زوجة', 'ابن', 'ابنة'], rates: [{ relation: null, amount: 300 }] }] },
+  GRT_REQ_DOCS: { success: true, docs: ['شيت مفردات مرتب حديث للعضو', 'صورة البطاقة الشخصية للعضو'] },
+  GRT_CO_INFO: { success: true, eligible: true, workplace: 'المنصورة', items: [], kin: { child: { name: 'زوجة تجريبية', job: '999902' } },
+    contacts: [{ id: U(401), name: 'مسئول تجريبي', job: 'الرعاية الاجتماعية', place: 'المنصورة', mine: true, phone: '0500000000', email: 'care@example.com', address: 'شارع تجريبي' }],
+    types: [{ code: 'MARRIAGE', title: 'منحة الشركة للزواج', amount: 5000, relations: ['العضو', 'ابن', 'ابنة'], rules: ['تُصرف مرة واحدة فقط'], docs: [{ n: 'صورة قسيمة الزواج' }, { n: 'صورة من شيت مرتب حديث' }] },
+      { code: 'DEATH', title: 'منحة الشركة للوفاة', amount: 7000, relations: ['أب', 'أم', 'زوج', 'زوجة', 'ابن', 'ابنة'], rules: ['تُصرف مرة واحدة فقط'], docs: [{ n: 'صورة شهادة الوفاة' }, { n: 'صورة شهادة ميلاد الموظف أو الموظفة', r: ['أم'] }] }] },
+  GRT_CO_APPLY: { success: false, message: 'سبق تقديم طلب منحة الشركة لنفس الواقعة' },
   NEWS_LIST: { success: true, canManage: false, items: [
     { category: 'تهنئة', title: 'تهنئة تجريبية', active: true },
     { category: 'قرار', title: 'خبر تجريبي', body: 'تفاصيل القرار', published_at: D(), pinned: true, active: true }
@@ -270,6 +280,9 @@ for (const theme of ['light', 'dark']) try {
     ['14-board-money', '#/myboard/money', 'مجلس الإدارة: مستحقاتي', 'المستحقات حسب السنة'],
     ['15-board-elections', '#/myboard/elections', 'مجلس الإدارة: الانتخابات', 'نتيجة الانتخابات'],
     ['16-board-members', '#/myboard/board', 'مجلس الإدارة: التشكيل', 'رئيس تجريبي'],
+    ['17-care', '#/grants', 'الرعاية الاجتماعية', 'تقديم طلب صرف للشركة'],
+    ['18-care-company', '#/grants/company', 'الرعاية: طلب الشركة', 'إنشاء طلب الشركة'],
+    ['19-care-union', '#/grants/union', 'الرعاية: طلب النقابة', 'تقديم الطلب للنقابة'],
   ];
   for (const [file, hash, name, expect] of screens) {
     await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(300); await settle(p);
@@ -284,6 +297,23 @@ for (const theme of ['light', 'dark']) try {
       }
     }
   }
+  // الرعاية الاجتماعية: المبلغ والمستندات يتبعان الحالة المختارة، وطلب الابن يعرض الزوجة الموظفة ويلزم الإقرار
+  await p.evaluate(() => { location.hash = '#/grants'; }); await p.waitForSelector('.sc-tot'); await settle(p);
+  const total = async () => (await p.textContent('.sc-tot b')).trim().split(/\s/)[0];
+  ok(`[${theme}] الرعاية: إجمالي الزواج ٥٣٠٠`, (await total()) === '٥٣٠٠');
+  await p.click('[data-sckind=DEATH]'); await p.waitForSelector('[data-screl="أم"]'); await p.click('[data-screl="أم"]'); await p.waitForSelector('[data-screl="أم"][aria-pressed=true]');
+  ok(`[${theme}] الرعاية: وفاة الأم ٧٣٠٠ وتلزم شهادة ميلاد الموظف`, (await total()) === '٧٣٠٠' && (await p.textContent('.sc-docs')).includes('ميلاد الموظف'));
+  await p.click('[data-screl="أب"]'); await p.waitForSelector('[data-screl="أب"][aria-pressed=true]');
+  ok(`[${theme}] الرعاية: وفاة الأب بلا شهادة ميلاد`, !(await p.textContent('.sc-docs')).includes('ميلاد الموظف'));
+  await p.click('[data-sckind=MARRIAGE]'); await p.waitForSelector('[data-screl="ابن"]'); await p.click('[data-screl="ابن"]'); await p.waitForSelector('[data-screl="ابن"][aria-pressed=true]');
+  await p.click('a[href="#/grants/company"]'); await p.waitForSelector('#scf');
+  ok(`[${theme}] الرعاية: الزوجة الموظفة تظهر مع الإقرار`, (await p.textContent('.sc-co')).includes('999902') && await p.isVisible('[name=agree]'));
+  await p.fill('#scf [name=event_date]', D(-3));
+  const apply = p.waitForRequest(q => (q.postData() || '').includes('GRT_CO_APPLY'), { timeout: 5000 }).then(q => JSON.parse(q.postData()).payload).catch(() => null);
+  await p.click('#scf [type=submit]'); const ap = await apply;
+  ok(`[${theme}] الرعاية: الطلب يُرسل بفرد الأسرة، ورفض الخادم يظهر`, !!ap && ap.relation === 'ابن' && ap.family_member_id === FAMILY[1].id && ap.agree === false
+    && await p.waitForSelector('#ferr .alert.bad', { timeout: 5000 }).then(() => true).catch(() => false));
+  ok(`[${theme}] الرعاية: بلا خروج أفقي عن الشاشة`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   // تحديث تنفيذ قرار مكلّف به عضو المجلس: النافذة تفتح والحفظ يستدعي BOARD_DEC_EXEC
   await p.evaluate(() => { location.hash = '#/myboard/decisions'; }); await p.waitForTimeout(300); await settle(p);
   await p.click('[data-mbexec]'); await p.waitForSelector('#mbExF', { timeout: 5000 });

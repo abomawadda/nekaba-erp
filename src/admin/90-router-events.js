@@ -20,6 +20,7 @@ ADM.bind.bindPage = function ({ gridOnly, app, on, pr, pid, swapForm, sumCall, g
   if (prF) prF.onsubmit = S.promoSubmit = async e => { e.preventDefault(); const f = formData(e.target); if (S.promoAdm.round) f.id = S.promoAdm.round.id;
     const r = await call('PROMO_ROUND_SAVE', f); if (!r.success) return toast(r.message, true); toast('تم الحفظ'); render(); };
   bindBoardRep();
+  bindCompanyAdmin(app);
   bindFair();
   bindRetire();
   bindUsage();
@@ -2762,6 +2763,7 @@ ADM.routes['dvbadmin'] = async (h, app) => {
 ADM.routes['grantsadmin'] = async (h, app) => {
   let title = APP_NAME, body = '';
     title = 'طلبات المنح'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    if (h.startsWith('#/grantsadmin/company')) { if (!await companyAdmLoad()) return; return { title: 'منحة الشركة', body: companyAdminView() }; }
     const [t, l] = await Promise.all([call('GRT_TYPES'), call('GRT_LIST', S.grtF || {})]);
     if (!l.success) return toast(l.message, true);
     S.grtTypes = t.success ? t.items : []; S.grtList = l.items; S.grtCounts = l.counts || {}; body = grantsAdminView();

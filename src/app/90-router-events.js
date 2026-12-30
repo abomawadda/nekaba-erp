@@ -326,9 +326,8 @@ async function render() {
   }
   else if (h.startsWith('#/grantsadmin')) { const r = await admRoute('grantsadmin', h, app); if (!r) return; ({ title, body } = r); }
   else if (h.startsWith('#/grants')) {
-    title = 'الدعم النقدي'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
-    const [t, m] = await Promise.all([call('GRT_TYPES'), call('GRT_MY')]);
-    S.grtTypes = t.success ? t.items : []; S.grtElig = t.eligibleToday; S.grtIsBoard = !!(t.success && t.isBoardMember); S.grtMy = m.success ? m.items : []; body = grantsView();
+    title = h.startsWith('#/grants/company') ? 'طلب صرف للشركة' : h.startsWith('#/grants/union') ? 'طلب صرف للنقابة' : 'الرعاية الاجتماعية'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
+    body = await Care.route(h);
   }
   else if (h.startsWith('#/summer')) {
     title = 'المصايف'; S.quiet || (app.innerHTML = shell(title, '<div class="spin"></div>'));
@@ -596,10 +595,11 @@ function bindPage(gridOnly) {
       else if (d.who !== 'self') p.family_member_id = d.who;
       const r = await busy(gaf.querySelector('[type=submit]'), () => call('GRT_APPLY', p));
       if (!r.success) { $('#ferr').innerHTML = `<div class="alert bad">${esc(r.message)}</div>`; return; }
-      toast('اتقدّم الطلب ✓ رقم ' + r.request.req_no); render(); };
+      toast('اتقدّم الطلب ✓ رقم ' + r.request.req_no); S.coAt = 0; location.hash = '#/grants'; };
   }
+  Care.bind(app);
   app.querySelectorAll('[data-gst]').forEach(b => b.onclick = () => { S.grtF = { status: b.dataset.gst || undefined }; render(); });
-  const grtDo = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) return toast(r.message, true); toast(msg); render(); };
+  const grtDo = async (b, action, extra, msg) => { const r = await busy(b, () => call(action, extra)); if (!r.success) return toast(r.message, true); S.coAt = 0; toast(msg); render(); };
   on('grtCancel', async b => {
     const ok = await uiConfirm({ title: 'إلغاء طلب المنحة', msg: 'هل تود إلغاء طلب المنحة المقدّم؟', tone: 'bad', okText: 'إلغاء الطلب' });
     if (ok) grtDo(b, 'GRT_CANCEL_MY', { requestId: b.dataset.id }, 'اتلغى الطلب');
