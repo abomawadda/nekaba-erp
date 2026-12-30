@@ -320,23 +320,24 @@ function calcGrantRate(t, rel, isBoard) {
   if (pick('')) return { amount: +pick('').amount, label: 'الفئة الافتراضية باللائحة' };
   return t.amount ? { amount: +t.amount, label: 'اللائحة المعتمدة' } : null;
 }
-function grantsView() {
-  const types = S.grtTypes || [], my = S.grtMy || [], fam = (S.me.profile && S.me.profile.family) || [];
+// نموذج طلب منحة النقابة (#/grants/union) — pre: { type, rel } الحالة المختارة في صفحة الرعاية الاجتماعية
+function grantsView(pre = {}) {
+  const types = (S.grtTypes || []).filter(t => t.active !== false), fam = (S.me.profile && S.me.profile.family) || [], rel = pre.rel || 'العضو';
+  const pick = fam.find(f => f.relation === rel), other = rel !== 'العضو' && !pick;
   return `${S.grtElig === false ? '<div class="alert warn">المنح لأعضاء النقابة العامة النشطين.</div>' : ''}
   ${S.grtIsBoard ? '<div class="alert ok" style="margin-bottom:10px">🏛️ <b>عضو مجلس إدارة:</b> تُطبَّق عليك فئة أعضاء مجلس الإدارة تلقائياً.</div>' : ''}
-  <div class="card"><h2>📝 تقديم طلب منحة</h2><form id="gaf">
+  <div class="card"><h2>📝 طلب صرف منحة من النقابة</h2><form id="gaf">
     <div class="grid2">
-      <label class="f"><span>نوع المنحة</span><select class="input" name="type">${types.map(t => `<option value="${t.code}">${esc(t.name)}</option>`).join('')}</select></label>
+      <label class="f"><span>نوع المنحة</span><select class="input" name="type">${types.map(t => `<option value="${t.code}" ${t.code === pre.type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
       <label class="f"><span>تاريخ الواقعة</span><input class="input" type="date" name="event_date" required></label>
     </div>
     <label class="f"><span>المستفيد / صاحب الواقعة</span><select class="input" name="who"><option value="self" data-rel="العضو">أنا (العضو نفسه)</option>
-      ${fam.map(f => `<option value="${f.id}" data-rel="${esc(f.relation)}">${esc(f.full_name)} (${esc(f.relation)})</option>`).join('')}<option value="other">شخص آخر من الأسرة (اكتب اسمه وصلته)</option></select></label>
-    <div class="grid2" id="gother" hidden><input class="input" name="subject_name" placeholder="الاسم بالكامل"><select class="input" name="subject_relation">${options(['أب', 'أم', 'زوج', 'زوجة', 'ابن', 'ابنة'], '', false)}</select></div>
+      ${fam.map(f => `<option value="${f.id}" data-rel="${esc(f.relation)}" ${pick && f.id === pick.id ? 'selected' : ''}>${esc(f.full_name)} (${esc(f.relation)})</option>`).join('')}<option value="other" ${other ? 'selected' : ''}>شخص آخر من الأسرة (اكتب اسمه وصلته)</option></select></label>
+    <div class="grid2" id="gother" hidden><input class="input" name="subject_name" placeholder="الاسم بالكامل"><select class="input" name="subject_relation">${options(['أب', 'أم', 'زوج', 'زوجة', 'ابن', 'ابنة'], other ? rel : '', false)}</select></div>
     <div id="grtAmtBox" style="margin:8px 0"></div>
     <div id="gdocs"></div>
     <label class="f" style="margin-top:6px"><span>ملاحظات</span><input class="input" name="notes" placeholder="أي تفاصيل إضافية (اختياري)"></label>
-    <div id="ferr"></div><button class="btn gold block" type="submit">تقديم طلب المنحة</button></form></div>
-  <h3 style="margin:14px 4px 6px">طلباتي السابقة</h3>${my.map(g => grantCard(g, false)).join('') || '<div class="card empty">لا طلبات</div>'}`;
+    <div id="ferr"></div><button class="btn gold block" type="submit">تقديم الطلب للنقابة</button></form></div>`;
 }
 
 // ───────── الأجهزة (خدمة إعلان وحجز فقط — التقسيط والسداد مع المورد) ─────────

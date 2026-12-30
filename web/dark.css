@@ -1488,6 +1488,44 @@
 :where(:root[data-theme=dark]) .pj-print table tr:nth-child(even) td{background:#1e2d2a}
 :where(:root[data-theme=dark]) .pj-print h2{color:#baeee6}
 :where(:root[data-theme=dark]) .pj-print p{color:#becac7}
+:where(:root[data-theme=dark]) .sc-two header{color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-two .u header{color:#bd9ee4}
+:where(:root[data-theme=dark]) .sc-two li{color:#bac4d1}
+:where(:root[data-theme=dark]) .sc-two li .sc-i{color:#adebdf}
+:where(:root[data-theme=dark]) .sc-two .u li .sc-i{color:#b193d3}
+:where(:root[data-theme=dark]) .sc-acc>summary{color:#cbb4e5}
+:where(:root[data-theme=dark]) .sc-acc>summary>.sc-i{color:#b193d3}
+:where(:root[data-theme=dark]) .sc-cnt{background:#241b34;color:#bd9ee4}
+:where(:root[data-theme=dark]) .sc-rules .sc-i{color:#adebdf}
+:where(:root[data-theme=dark]) .sc-note{background:#352d1b;border:1px solid #615537;color:#eeddbc}
+:where(:root[data-theme=dark]) .sc-steps li{color:#bac4d1}
+:where(:root[data-theme=dark]) .sc-steps li::before{background:#1f3c36;color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-docs li{border-bottom:1px solid #392a4b}
+:where(:root[data-theme=dark]) .sc-docs em{background:#1e2733;color:#bac4d1}
+:where(:root[data-theme=dark]) .sc-docs em.f{background:#1f3c36;color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-docs em.u{background:#241b34;color:#bd9ee4}
+:where(:root[data-theme=dark]) .sc-ct{background:#1f172c;border:1px solid #3c2c4e}
+:where(:root[data-theme=dark]) .sc-ct.mine{border-color:#407266;background:#19302a}
+:where(:root[data-theme=dark]) .sc-ctl .sc-i{color:#b193d3}
+:where(:root[data-theme=dark]) .sc-more>summary{color:#b193d3}
+:where(:root[data-theme=dark]) .sc-btns a.off{background:#2a2534;color:#bfbbc6}
+:where(:root[data-theme=dark]) .sc-req header>i{background:#1f3c36;color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-meta{color:#bac4d1}
+:where(:root[data-theme=dark]) .sc-meta strong{color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-line li::before{background:#382b47}
+:where(:root[data-theme=dark]) .sc-line li+li::after{background:#382b47}
+:where(:root[data-theme=dark]) .sc-prog i{background:#2c203a}
+:where(:root[data-theme=dark]) .sc-tick label{border-bottom:1px solid #392a4b}
+:where(:root[data-theme=dark]) .sc-self .sc-i{color:#a6e9dc}
+:where(:root[data-theme=dark]) .sc-yn input:checked+span{background:#1f3c36;color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-a4 .sc-mast b{color:#dac9f0}
+:where(:root[data-theme=dark]) .sc-a4 .sc-mast small{color:#bac4d1}
+:where(:root[data-theme=dark]) .sc-a4 .sc-mast>div:last-child{border:1px solid #36485d}
+:where(:root[data-theme=dark]) .sc-a4 .sc-stub{color:#c2ccdb}
+:where(:root[data-theme=dark]) .sc-kpi b{color:#cbb4e5}
+:where(:root[data-theme=dark]) .sc-kpi em{color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-adt{background:#1f172c}
+:where(:root[data-theme=dark]) .sc-adt strong{color:#b7ede3}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
