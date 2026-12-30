@@ -81,7 +81,7 @@ const MOCK = {
   DEV_PJ_MINE:{success:true,items:[]},
   DEV_OFFERS:{success:true,items:[
     {id:U(213),pj_open:false,pj_ended_at:'2026-12-30T10:00:00Z',category:'عمرة',status:'الطلب مقفول',title:'عمرة منتهية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',40000]],days:15,depart:'2026-12-27',includes:'الطيران'})},
-    {id:U(212),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة بفندقين',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:null,months:12,depart:'2099-01-28',depart_label:'20 شعبان 1448 هـ',days:'شهر كامل',includes:'الطيران',
+    {id:U(212),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة بفندقين',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:null,email:'trips@example.com',months:12,depart:'2099-01-28',depart_label:'20 شعبان 1448 هـ',days:'شهر كامل',includes:'الطيران',
       hotels:[{name:'فندق أ',access:'الوصول للحرم بالباص'},{name:'فندق ب',access:'900 متر مشي للحرم'}],prices:[['فندق أ — رباعي',45500,0,'رباعي'],['فندق أ — ثنائي',54900,0,'ثنائي'],['فندق ب — رباعي',50400,1,'رباعي']]})},
     {id:U(211),pj_open:true,category:'عمرة',status:'الطلب مقفول',title:'عمرة تجريبية',supplier:'جهة اختبار',notes:JSON.stringify({pilgrimage:1,pct:25,months:12,prices:[['رباعي',46950],['ثنائي',59250]],days:15,depart:'27 ديسمبر',includes:'الطيران'})}]},
   LOGIN_MEMBER: { success: true, token: TOKEN, kind: 'member' },
@@ -271,6 +271,7 @@ for (const theme of ['light', 'dark']) try {
   const umr=await p.innerText('.pj-result');
   ok('اختيار الفندق الثاني بسعره',umr.includes('فندق ب — رباعي')&&umr.includes('50,400')&&umr.includes('4,200'));
   ok('المقدم غير المعلن لا يُفترض له رقم',umr.includes('تؤكده الجمعية')&&!(await p.innerText('.pj')).includes('null'));
+  ok('بريد التواصل في صفحة الرحلة',(await p.getAttribute('.pj-mail','href')).startsWith('mailto:trips@example.com'));
   await p.goto(BASE+'#/umrah/'+U(211)); await p.waitForSelector('.pj-count input');
   await p.fill('.pj-count input','٢');
   ok('تقسيط العمرة لفردين',(await p.innerText('.pj-result')).includes('5,868.75'));

@@ -23,6 +23,7 @@ const Pilgrimage = (() => {
     pay:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/>',
     clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     call:'<path d="M6.5 3.5h3l1.5 4-2 1.6a12 12 0 0 0 5.9 5.9l1.6-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z"/>',
+    mail:'<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/>',
     share:'<path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>'};
   const svg=k=>`<svg class="pj-i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
   const route=t=>/باص|حافل/.test(t)?'bus':/متر|مشي/.test(t)?'walk':'pin';
@@ -145,7 +146,7 @@ const Pilgrimage = (() => {
     const a=read(o);
     return [`🕋 ${o.title}`,`السفر: ${when(a)}`,a.flight&&'الطيران: '+a.flight,
       ...hotels(a).map(h=>`\n${h.name?`🏨 ${h.name}${h.access?` (${h.access})`:''}\n`:''}${h.rooms.map(x=>`• ${x.name}: ${x.price.toLocaleString('en-US')} جنيه`).join('\n')}`),
-      `\nالسعر للفرد، بالتقسيط على ${a.months} شهر بدون فوائد`,o.contact&&'للاستفسار: '+o.contact,
+      `\nالسعر للفرد، بالتقسيط على ${a.months} شهر بدون فوائد`,o.contact&&'للاستفسار والحجز: '+o.contact,a.email&&'البريد: '+a.email,
       `الحجز من تطبيق ${APP_NAME}: ${location.origin}/#/umrah/${o.id}`].filter(Boolean).join('\n');
   }
   function view(o,preview=false){
@@ -171,9 +172,9 @@ const Pilgrimage = (() => {
       ${a.includes.trim()?`<h4>السعر يشمل</h4><div class="pj-list">${a.includes.split('\n').filter(Boolean).map(x=>`<span>✓ ${esc(x)}</span>`).join('')}</div>`:''}
       </section>
       ${ended?'':`<section class="pj-how"><h3>خطوات الحجز</h3><ol><li>اختر الفندق والغرفة وعدد المسافرين</li><li>راجع التكلفة وأرسل الطلب</li><li>اللجنة تؤكد الحجز ويصلك إشعار</li><li>تابع المقدم والأقساط من نفس الصفحة</li></ol></section>`}
-      <section><h3>الشروط والاستفسار</h3><p style="white-space:pre-line">${esc(a.terms)}</p>
+      <section><h3>الشروط والتواصل للحجز</h3><p style="white-space:pre-line">${esc(a.terms)}</p>
       <p>تنظيم ${esc(o.supplier)}</p>
-      <div class="pj-phones">${phones.map(t=>`<a href="tel:${t}">${svg('call')}<bdi>${t}</bdi></a>`).join('')}${ended||preview===true?'':`<a class="pj-share" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(o))}">${svg('share')}مشاركة واتساب</a>`}</div></section>
+      <div class="pj-phones">${phones.map(t=>`<a href="tel:${t}">${svg('call')}<bdi>${t}</bdi></a>`).join('')}${a.email?`<a class="pj-mail" href="mailto:${esc(a.email)}?subject=${encodeURIComponent('استفسار عن '+o.title)}">${svg('mail')}<bdi dir="ltr">${esc(a.email)}</bdi></a>`:''}${ended||preview===true?'':`<a class="pj-share" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(o))}">${svg('share')}مشاركة واتساب</a>`}</div></section>
     </article>`;
   }
   // صفحة رحلة واحدة: #/umrah/<id>
