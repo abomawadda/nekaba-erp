@@ -59,7 +59,7 @@ const Care = (() => {
   function two(un, co) {
     const li = (ic, t) => `<li>${svg(ic)}<span>${t}</span></li>`;
     return `<div class="sc-two"><article class="f"><header>${svg('firm')}<b>منحة الشركة</b></header>
-        ${co ? `<strong>${amt(co.amount)} <em>جنيه</em></strong><ul>${li('pay', 'تُصرف على المرتب')}${li('once', 'مرة واحدة فقط')}${li('doc', 'بطلب لقسم الرعاية الاجتماعية بالسنترال')}</ul>` : '<p class="muted">غير متاحة حالياً لهذه الحالة</p>'}</article>
+        ${co ? `<strong>${amt(co.amount)} <em>جنيه</em></strong><ul>${li('pay', 'تُصرف على المرتب')}${li('once', 'مرة واحدة فقط')}${li('doc', `بطلب لقسم الرعاية الاجتماعية${myOffice() && myOffice().place ? ` — ${esc(myOffice().place)}` : ' بالسنترال'}`)}</ul>` : '<p class="muted">غير متاحة حالياً لهذه الحالة</p>'}</article>
       <article class="u"><header>${svg('union')}<b>منحة النقابة</b></header>
         ${un ? `<strong>${amt(un.amount)} <em>جنيه</em></strong><ul>${li('check', un.ok ? 'عضويتك بالنقابة سارية' : 'لأعضاء النقابة العامة المشتركين فقط')}${un.t.deadline_days ? li('clock', `خلال ${amt(un.t.deadline_days)} يوماً من الواقعة`) : ''}${li('send', 'الطلب والمتابعة من التطبيق')}</ul>` : '<p class="muted">لا تشمل هذه الحالة</p>'}</article></div>`;
   }
@@ -69,7 +69,7 @@ const Care = (() => {
   }
   const rulesCard = co => !co ? '' : `<details class="sc-acc" open><summary>${svg('once')}<b>شروط صرف منحة الشركة</b></summary>
     <ul class="sc-rules">${(co.rules || []).map(r => `<li>${svg('check')}<span>${esc(r)}</span></li>`).join('')}</ul>${kinAlert()}
-    <ol class="sc-steps"><li>املأ الطلب هنا</li><li>اطبعه وجهّز المستندات</li><li>سلّمه لقسم الرعاية بالسنترال</li><li>تُصرف على المرتب</li></ol></details>`;
+    <ol class="sc-steps"><li>املأ الطلب هنا</li><li>اطبعه وجهّز المستندات</li><li>${myOffice() ? 'سلّمه لمسئول منطقتك' : 'سلّمه لقسم الرعاية بالسنترال'}</li><li>تُصرف على المرتب</li></ol></details>`;
   function docsCard(un) {
     const D = docsList(un), both = D.filter(d => d.co && d.un).length; if (!D.length) return '';
     return `<details class="sc-acc" open><summary>${svg('doc')}<b>المستندات المطلوبة</b><span class="sc-cnt">${amt(D.length)}</span></summary>
@@ -78,6 +78,9 @@ const Care = (() => {
       <button type="button" class="btn sm sec" data-act="scShareDocs">${svg('send')} أرسل القائمة لنفسك</button></details>`;
   }
   const areas = c => c.places || [];
+  // مكتب التسليم الفعلي: مسئول منطقة الموظف (لا سنترال عمله)
+  const office = wp => [...(info().contacts || []), ...((S.coAdm || {}).contacts || [])].find(c => c.active !== false && areas(c).includes(wp));
+  const myOffice = () => (info().contacts || []).find(c => c.mine);
   function contactCard(c, msg) {
     const tel = n => String(n || '').replace(/[^\d+]/g, ''), subj = encodeURIComponent('طلب صرف منحة الشركة — الرعاية الاجتماعية'), txt = msg ? encodeURIComponent(msg(c)) : '';
     return `<div class="sc-ct${c.mine ? ' mine' : ''}"><div class="sc-cth"><b>${esc(c.name)}</b>${c.job ? `<small>${esc(c.job)}</small>` : ''}<span class="pill${c.mine ? ' ok' : ''}">${c.mine ? 'مسئول سنترالك · ' : ''}${esc(c.place || (areas(c).length ? areas(c).join('، ') : c.mine ? info().workplace : 'كل السنترالات'))}</span></div>
@@ -112,6 +115,7 @@ const Care = (() => {
       ${q.co_job || q.co_name ? `<p class="sc-hint">الموظف الآخر: ${esc([q.co_name, q.co_job && 'رقم ' + q.co_job].filter(Boolean).join(' — '))} — تُصرف لأحدكما فقط.</p>` : ''}
       ${prep ? `<div class="sc-prog"><b>المستندات الجاهزة ${amt(ready)} من ${amt(need.length)}</b><i><s style="width:${need.length ? Math.round(ready * 100 / need.length) : 100}%"></s></i></div>
         <div class="sc-tick">${D.map((d, i) => `<label><input type="checkbox" data-sctick="${q.id}" value="${i}" ${d.ready ? 'checked' : ''}><span>${esc(d.name)}${d.opt ? ' <small>إن وُجد</small>' : ''}</span></label>`).join('')}</div>` : ''}
+      ${prep && !admin && myOffice() && myOffice().address ? `<p class="sc-hint">مكان التسليم: <b>${esc(myOffice().address)}</b></p>` : ''}
       <div class="sc-acts">${LIVE.includes(q.status) ? b('print', 'print', 'طباعة الطلب') : ''}${LIVE.includes(q.status) && !admin && (info().contacts || []).length ? b('send', 'chat', 'مراسلة المسئول') : ''}
         ${prep ? b('submit', 'send', admin ? 'قُدّم للشركة' : 'قدّمته للشركة', '') : ''}${q.status === 'مقدَّم للشركة' ? b('paid', 'pay', 'اتصرف على المرتب', '') + b('reject', 'doc', 'اترفض') : ''}
         ${LIVE.includes(q.status) ? `<button type="button" class="linkbtn sc-x" data-scact="cancel" data-id="${q.id}">إلغاء الطلب</button>` : ''}</div></article>`;
@@ -149,7 +153,7 @@ const Care = (() => {
             <label class="sc-agree"><input type="checkbox" name="agree" ${F.agree ? 'checked' : ''}><span>أقر بأنه لم يتقدم ولن يتقدم لصرف نفس المنحة عن هذه الواقعة.</span></label></div></fieldset>` : ''}
         <details class="sc-more"><summary>هتحتاج ${amt(D.filter(d => !d.opt).length)} مستندات</summary><ul class="sc-docs">${D.map(d => `<li><span>${esc(d.n)}</span>${d.opt ? '<i><em>إن وُجد</em></i>' : ''}</li>`).join('')}</ul></details>
         <div id="ferr"></div><button class="btn block sc-submit" type="submit">إنشاء طلب الشركة</button>
-        <p class="sc-hint">الطلب بيتجهّز للطباعة والتوقيع، والتسليم يدوياً لقسم الرعاية الاجتماعية بالسنترال.</p></form></div>`;
+        <p class="sc-hint">الطلب بيتجهّز للطباعة والتوقيع، والتسليم يدوياً ${myOffice() && myOffice().address ? `في: ${esc(myOffice().address)}` : 'لقسم الرعاية الاجتماعية بالسنترال'}.</p></form></div>`;
   }
   // طلب النقابة: نفس النموذج الحالي مع تعبئة الحالة المختارة
   function unionForm(code) {
@@ -159,12 +163,12 @@ const Care = (() => {
 
   // ── نموذج A4 للشركة (بلا ترويسة النقابة: مقدَّم من الموظف لجهة عمله) ──
   function printHTML(q) {
-    const own = !q.person || q.person.job_id === me().job_id, p = { ...(q.person || {}), ...(own ? me() : {}) }, f = p.gender === 'أنثى', mar = q.type_code === 'MARRIAGE', self = q.subject_relation === 'العضو', wp = (q.person || {}).workplace || p.workplace;
+    const own = !q.person || q.person.job_id === me().job_id, p = { ...(q.person || {}), ...(own ? me() : {}) }, f = p.gender === 'أنثى', mar = q.type_code === 'MARRIAGE', self = q.subject_relation === 'العضو', wp = (q.person || {}).workplace || p.workplace, of = office(wp), area = of && of.place ? ` — ${esc(of.place)}` : '';
     const what = mar ? (self ? 'زواجي' : `زواج ${q.subject_relation === 'ابن' ? 'ابني' : 'ابنتي'}`) : `وفاة ${KIND.DEATH.rel[q.subject_relation] || esc(q.subject_relation)}`;
     const blank = '<span class="sc-dots"></span>', sig = (t, s) => `<div class="ed-sig"><div class="ed-sig-hd">${t}</div><div class="ed-sig-bd"><div class="ed-sig-nm">${s || ''}</div><div class="ed-sig-ln">التوقيع: ....................</div></div></div>`;
     return `<div class="erp-doc ed-mod compact-a4 sc-a4" data-doctitle="طلب صرف منحة ${mar ? 'زواج' : 'وفاة'} — ${esc(q.req_no)}"><div class="ed-inner"><div class="ed-body">
-      <div class="sc-mast"><div><b>طلب صرف منحة ${mar ? 'زواج' : 'وفاة'} على المرتب</b><small>الشركة المصرية للاتصالات — قسم الرعاية الاجتماعية${wp ? ` · سنترال ${esc(wp)}` : ''}</small></div><div><span>رقم المتابعة</span><b>${esc(q.req_no)}</b><span>${dt(String(q.created_at || '').slice(0, 10))}</span></div></div>
-      <div class="ed-box"><b>السيد الأستاذ / مسئول الرعاية الاجتماعية</b><div>تحية طيبة وبعد،،</div><div>مقدمه لسيادتكم ${f ? 'الموظفة' : 'الموظف'} / <b>${esc(p.full_name || '')}</b>، أرجو التفضل بالموافقة على صرف المنحة المقررة من الشركة بمناسبة <b>${what}</b>${self ? '' : ` / <b>${esc(q.subject_name)}</b>`}${mar && q.partner_name ? ` ${self ? 'من' : 'على'} / <b>${esc(q.partner_name)}</b>` : ''} بتاريخ ${dt(q.event_date)}، ومرفق طيه المستندات المبيّنة أدناه. وتفضلوا بقبول فائق الاحترام.</div></div>
+      <div class="sc-mast"><div><b>طلب صرف منحة ${mar ? 'زواج' : 'وفاة'} على المرتب</b><small>الشركة المصرية للاتصالات — قسم الرعاية الاجتماعية${area}</small></div><div><span>رقم المتابعة</span><b>${esc(q.req_no)}</b><span>${dt(String(q.created_at || '').slice(0, 10))}</span></div></div>
+      <div class="ed-box"><b>السيد الأستاذ / مسئول الرعاية الاجتماعية${area}</b><div>تحية طيبة وبعد،،</div><div>مقدمه لسيادتكم ${f ? 'الموظفة' : 'الموظف'} / <b>${esc(p.full_name || '')}</b>، أرجو التفضل بالموافقة على صرف المنحة المقررة من الشركة بمناسبة <b>${what}</b>${self ? '' : ` / <b>${esc(q.subject_name)}</b>`}${mar && q.partner_name ? ` ${self ? 'من' : 'على'} / <b>${esc(q.partner_name)}</b>` : ''} بتاريخ ${dt(q.event_date)}، ومرفق طيه المستندات المبيّنة أدناه. وتفضلوا بقبول فائق الاحترام.</div></div>
       ${edMoney(q.amount, 'قيمة المنحة المقررة')}
       ${edGrid([[6, 'اسم الموظف', `<b>${esc(p.full_name || '')}</b>`], [3, 'الرقم الوظيفي', esc(p.job_id || '') || blank], [3, 'الرقم القومي', own && me().national_id ? `<span dir="ltr">${esc(me().national_id)}</span>` : blank],
         [4, 'الوظيفة', esc(p.job_title || '') || blank], [4, 'جهة العمل', esc(wp || '') || blank], [4, 'رقم الموبايل', p.phone ? `<span dir="ltr">${esc(p.phone)}</span>` : blank],
