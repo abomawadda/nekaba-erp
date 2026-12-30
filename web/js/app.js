@@ -12,7 +12,7 @@ try { S.token = localStorage.getItem('erp_token') || sessionStorage.getItem('erp
 // ADM.routes[key](h, app) ⇒ { title, body } لفروع المُوجّه الإدارية، وADM.bind.<fn>({...}) لربط عناصر الشاشات الإدارية.
 // تُحمَّل مرة واحدة لمن له دور إداري (needsAdmin) أو عند فتح شاشة إدارية، ثم يحفظها الـ service worker.
 const ADM = { routes: {}, bind: {}, ready: false };
-const ADMIN_VER = '1373417d7b55';   // بصمة web/js/admin.js — يملؤها build_app.py
+const ADMIN_VER = '7d1bc372b41d';   // بصمة web/js/admin.js — يملؤها build_app.py
 // صلاحيات العضو العادي (MEMBER / NON_MEMBER / FORMER_MEMBER): من لا يملك غيرها لا يحتاج حزمة الإدارة
 const MEMBER_PERMS = new Set(['profile.self.view', 'profile.self.edit', 'activities.book.self', 'grants.request']);
 const needsAdmin = () => S.kind === 'staff' || !!(S.me && ((S.me.app && S.me.app !== 'member') || Object.keys(S.me.perms || {}).some(p => !MEMBER_PERMS.has(p))));
@@ -1021,7 +1021,7 @@ function navModel() {
   return [
     ...(sec.length ? [[secTitle(), sec]] : []),
     ['الرئيسية', [['#/home', '🏠', 'الرئيسية', true], ['#/myrequests', '📋', 'طلباتي ومتابعتها', true], ['#/medical', '🩺', 'الرعاية الطبية', true], ['#/occasions', '🎈', 'المناسبات والتهاني', true], ['#/calendar', '📅', 'التقويم', true], ['#/notifications', '🔔', 'الإشعارات', true]]],
-    ['خدماتي', [['#/telecom','📶','الإنترنت والموبايل',true], ['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'الدعم النقدي', true], ['#/devices', '📱', 'حجز الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'المجلس', true], ['#/mypromo', '📈', 'الترقيات', true]]],
+    ['خدماتي', [['#/telecom','📶','الإنترنت والموبايل',true], ['#/trips', '🚌', 'الرحلات والفعاليات', true], ['#/mytrips', '🎫', 'حجوزاتي', true], ['#/summer', '🏖️', 'المصايف', true], ['#/grants', '🎁', 'الرعاية الاجتماعية', true], ['#/devices', '📱', 'حجز الأجهزة', true], ['#/umrah', '🕋', 'العمرة والحج', true], ['#/council', '🏛️', 'المجلس', true], ['#/mypromo', '📈', 'الترقيات', true]]],
     ['ملفي', [['#/card', '💳', 'بطاقة العضوية', true], ['#/wallet', '👛', 'محفظة مزاياي', true], ['#/profile', '🪪', 'ملفي وأسرتي', true], ['#/family', '👨‍👩‍👧', 'أسرتي', true], ['#/history', '🕓', 'سجلي مع النقابة', true], ['#/mybenefits', '🤝', 'النقابة جنبك', true]]],
     ['مجلس الإدارة', [['#/myboard', '🏛️', 'مجلس الإدارة', isBoardToday()], ['#/council/inbox', '📥', 'رسائل الأعضاء', isBoardToday()], ['#/boardvote', '🗳️', 'التصويت الإلكتروني', isBoardToday()], ['#/boardreport', '📊', 'التقرير الشهري للمجلس', isBoardToday()]]],
     ['الإدارة', [['#/netadmin','📶','إدارة الإنترنت والموبايل',can('telecom.manage') && !isOfficer()], ['#/board', '🏛️', 'المجلس', gov && S.kind !== 'staff'], ['#/finance', '💰', 'المالية', fin && S.kind !== 'staff'], ['#/reports', '📈', 'التقارير', can('reports.view') && S.kind !== 'staff'], ['#/news', '📰', 'الأخبار', can('news.manage') && S.kind !== 'staff']]],
@@ -1403,7 +1403,7 @@ const parseAnyDate = v => { v = String(v || '').trim().replace(/[٠-٩]/g, d => 
 // ───────── تطبيق العضو ─────────
 const MEMBER_SERVICES = [
   { i: '📶', b: 'الإنترنت والموبايل', s: 'الإنترنت المنزلي وWE Gold وWE Business', href: '#/telecom', key: 'telecom' },
-  { i: '🎁', b: 'الدعم النقدي', s: 'زواج ووفاة — من الشركة والنقابة', href: '#/grants', key: 'grants' },
+  { i: '🎁', b: 'الرعاية الاجتماعية', s: 'زواج ووفاة — من الشركة والنقابة', href: '#/grants', key: 'grants' },
   { i: '🩺', b: 'الرعاية الطبية', s: 'الدليل الطبي وبطاقتك الطبية والأقرب إليك', href: '#/medical', key: 'medical' },
   { i: '🚌', b: 'الأنشطة والرحلات', s: 'احجز لك ولأسرتك', href: '#/trips', key: 'trips' },
   { i: '🎫', b: 'حجوزاتي', s: 'متابعة الحجز والسداد', href: '#/mytrips', key: 'mytrips' },
@@ -1475,7 +1475,7 @@ async function promoCardPNG() {
 // اختصارات الرئيسية، مع إبقاء قائمة الخدمات الكاملة مستقلة.
 const HOME_QUICK = [
   ['hall','المجلس','#/council','تعرّف على مجلس الإدارة وراسله'],
-  ['gift','الدعم النقدي','#/grants','زواج ووفاة — من الشركة والنقابة'],
+  ['gift','الرعاية الاجتماعية','#/grants','زواج ووفاة — من الشركة والنقابة'],
   ['heart','الرعاية الطبية','#/medical','الدليل وبطاقتك الطبية'],
   ['bus','الرحلات','#/trips','احجز لك ولأسرتك'],
   ['wifi','الإنترنت والموبايل','#/telecom','الإنترنت المنزلي وWE Gold وWE Business'],
@@ -3499,18 +3499,20 @@ const Care = (() => {
       <ul class="sc-docs">${D.map(d => `<li><span>${esc(d.n)}${d.sub ? `<small>للنقابة: ${esc(d.sub)}</small>` : ''}</span><i>${d.co ? `<em class="f">الشركة${d.opt ? ' · إن وُجد' : ''}</em>` : ''}${d.un ? '<em class="u">النقابة</em>' : ''}</i></li>`).join('')}</ul>
       <button type="button" class="btn sm sec" data-act="scShareDocs">${svg('send')} أرسل القائمة لنفسك</button></details>`;
   }
+  const areas = c => c.places || [];
   function contactCard(c, msg) {
     const tel = n => String(n || '').replace(/[^\d+]/g, ''), subj = encodeURIComponent('طلب صرف منحة الشركة — الرعاية الاجتماعية'), txt = msg ? encodeURIComponent(msg(c)) : '';
-    return `<div class="sc-ct${c.mine ? ' mine' : ''}"><div class="sc-cth"><b>${esc(c.name)}</b>${c.job ? `<small>${esc(c.job)}</small>` : ''}<span class="pill${c.mine ? ' ok' : ''}">${c.mine ? 'سنترالك · ' + esc(c.place) : esc(c.place || 'كل السنترالات')}</span></div>
+    return `<div class="sc-ct${c.mine ? ' mine' : ''}"><div class="sc-cth"><b>${esc(c.name)}</b>${c.job ? `<small>${esc(c.job)}</small>` : ''}<span class="pill${c.mine ? ' ok' : ''}">${c.mine ? 'مسئول سنترالك · ' : ''}${esc(c.place || (areas(c).length ? areas(c).join('، ') : c.mine ? info().workplace : 'كل السنترالات'))}</span></div>
+      ${c.place && areas(c).length ? `<div class="sc-ctl">${svg('firm')}<span>${esc(areas(c).join('، '))}</span></div>` : ''}
       ${c.address ? `<a class="sc-ctl" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}">${svg('pin')}<span>${esc(c.address)}</span></a>` : ''}
       ${c.hours ? `<div class="sc-ctl">${svg('clock')}<span>${esc(c.hours)}</span></div>` : ''}${c.email ? `<a class="sc-ctl" href="mailto:${esc(c.email)}?subject=${subj}${txt ? '&body=' + txt : ''}">${svg('mail')}<span dir="ltr">${esc(c.email)}</span></a>` : ''}
       ${c.notes ? `<p class="muted">${esc(c.notes)}</p>` : ''}
       ${c.phone || c.phone2 || c.whatsapp ? `<div class="sc-cta">${[c.phone, c.phone2].filter(Boolean).map(n => `<a class="btn sm sec" href="tel:${esc(tel(n))}">${svg('call')}<bdi dir="ltr">${esc(n)}</bdi></a>`).join('')}${c.whatsapp ? `<a class="btn sm sc-wa" target="_blank" rel="noopener" href="https://wa.me/${wa(c.whatsapp)}${txt ? '?text=' + txt : ''}">${svg('chat')}واتساب</a>` : ''}</div>` : ''}</div>`;
   }
   function contactsCard() {
-    const L = info().contacts || [], near = L.filter(c => c.mine || !c.place), far = L.filter(c => !c.mine && c.place), top = near.length ? near : far.slice(0, 2), rest = L.filter(c => !top.includes(c));
+    const L = info().contacts || [], near = L.some(c => c.mine) ? L.filter(c => c.mine || (!areas(c).length && !c.place)) : L.filter(c => !areas(c).length), far = L.filter(c => !near.includes(c)), top = near.length ? near : far.slice(0, 2), rest = L.filter(c => !top.includes(c));
     return `<details class="sc-acc wide" open><summary>${svg('call')}<b>المسئولون عن الصرف بالشركة</b></summary>
-      ${L.length ? `<div class="sc-cts">${top.map(c => contactCard(c)).join('')}</div>${rest.length ? `<details class="sc-more"><summary>باقي السنترالات (${amt(rest.length)})</summary><div class="sc-cts">${rest.map(c => contactCard(c)).join('')}</div></details>` : ''}`
+      ${L.length ? `<div class="sc-cts">${top.map(c => contactCard(c)).join('')}</div>${rest.length ? `<details class="sc-more"><summary>باقي المناطق (${amt(rest.length)})</summary><div class="sc-cts">${rest.map(c => contactCard(c)).join('')}</div></details>` : ''}`
         : `<p class="sc-hint">سلّم طلبك لقسم الرعاية الاجتماعية${info().workplace ? ` بسنترال ${esc(info().workplace)}` : ' بالسنترال التابع له'}. أسماء المسئولين وأرقامهم تظهر هنا فور تسجيلها.</p>`}</details>`;
   }
   function applyBtns(un, co) {
@@ -3612,7 +3614,7 @@ const Care = (() => {
 
   const byId = id => [...coItems(), ...((S.coAdm || {}).items || [])].find(x => x.id === id);
   const put = q => [info(), S.coAdm || {}].forEach(o => { if (o.items) o.items = o.items.map(x => x.id === q.id ? q : x); });
-  const message = q => c => [`السلام عليكم أ/ ${c.name}`, `مقدّم الطلب: ${me().full_name || ''} — رقم وظيفي ${me().job_id || ''}`, `الموضوع: طلب صرف ${q.type_name} رقم ${q.req_no}`,
+  const message = q => c => [`السلام عليكم ${/^(ال)?[أا]ستاذ|^(ال)?(مهندس|دكتور)|^\S{1,2}\s*\//.test(c.name) ? c.name : 'أ/ ' + c.name}`, `مقدّم الطلب: ${me().full_name || ''} — رقم وظيفي ${me().job_id || ''}`, `الموضوع: طلب صرف ${q.type_name} رقم ${q.req_no}`,
     `الحالة: ${q.subject_relation === 'العضو' ? 'زواج الموظف' : `${q.subject_name} (${q.subject_relation})`} بتاريخ ${fmtDate(q.event_date)}`, q.status === 'جاهز للتقديم' ? 'المستندات كاملة وجاهزة للتسليم.' : '', 'برجاء الإفادة بموعد ومكان التسليم، ولكم جزيل الشكر.'].filter(Boolean).join('\n');
   async function setStatus(b, q, status, extra, msg) {
     const r = await busy(b, () => call('GRT_CO_STATUS', { id: q.id, status, ...extra })); if (!r.success) { toast(r.message, true); return false; }

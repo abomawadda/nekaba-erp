@@ -8,9 +8,9 @@ function companyAdminView() {
   return `<div class="sc-adm">${grtAdmTabs('company')}
     <div class="sc-kpi">${kpi('قيد التجهيز', prep.length, 'لسه ما اتقدمش')}${kpi('قُدّم للشركة', sent.length, Care.amt(sum(sent)) + ' جنيه')}${kpi('صُرف على المرتب', paid.length, Care.amt(sum(paid)) + ' جنيه')}</div>
     <div class="card"><div class="row" style="align-items:center"><h2 style="margin:0;flex:1">📇 المسئولون عن الصرف وبيانات التواصل</h2><button class="btn sm" type="button" data-coed="">+ إضافة مسئول</button></div>
-      <p class="muted" style="margin:6px 0 10px">تظهر للموظف في صفحة الرعاية الاجتماعية، ومسئول سنتراله يظهر له أولاً.</p>
-      ${C.map(c => `<div class="sc-adc${c.active ? '' : ' off'}"><div><b>${esc(c.name)}</b>${c.job ? ` <small>${esc(c.job)}</small>` : ''} <span class="pill">${esc(c.place || 'كل السنترالات')}</span>${c.active ? '' : ' <span class="pill bad">مخفي</span>'}
-          <div class="muted">${[c.phone, c.phone2, c.whatsapp && 'واتساب ' + c.whatsapp, c.email].filter(Boolean).map(x => `<bdi>${esc(x)}</bdi>`).join(' · ')}${c.address ? `<br>📍 ${esc(c.address)}` : ''}${c.hours ? ` · 🕘 ${esc(c.hours)}` : ''}</div></div>
+      <p class="muted" style="margin:6px 0 10px">تظهر للموظف في صفحة الرعاية الاجتماعية، ومسئول منطقته يظهر له أولاً بعد تحديد السنترالات التابعة له.</p>
+      ${C.map(c => `<div class="sc-adc${c.active ? '' : ' off'}"><div><b>${esc(c.name)}</b>${c.job ? ` <small>${esc(c.job)}</small>` : ''} <span class="pill">${esc(c.place || ((c.places || []).length ? 'سنترالات محددة' : 'كل السنترالات'))}</span>${c.active ? '' : ' <span class="pill bad">مخفي</span>'}
+          <div class="muted">${[c.phone, c.phone2, c.whatsapp && 'واتساب ' + c.whatsapp, c.email].filter(Boolean).map(x => `<bdi>${esc(x)}</bdi>`).join(' · ')}${c.address ? `<br>📍 ${esc(c.address)}` : ''}${c.hours ? ` · 🕘 ${esc(c.hours)}` : ''}<br>🏢 ${(c.places || []).length ? esc(c.places.join('، ')) : 'يظهر لكل الموظفين — لم تُحدَّد سنترالات'}</div></div>
         <button class="btn sm sec" type="button" data-coed="${c.id}">تعديل</button><button class="btn sm bad" type="button" data-codel="${c.id}" aria-label="حذف ${esc(c.name)}">🗑️</button></div>`).join('') || '<div class="empty">لا مسئولين مسجّلين بعد — أضف أول مسئول ليظهر للموظفين.</div>'}</div>
     <div class="card"><h2>⚖️ المبالغ والشروط والمستندات</h2><div class="sc-types">${T.map(t => `<div class="sc-adt"><div class="row" style="align-items:center"><b style="flex:1">${esc(t.title)}</b>${t.active ? '' : '<span class="pill bad">موقوفة</span>'}${A.canEdit ? `<button class="btn sm sec" type="button" data-cotype="${t.code}">تعديل</button>` : ''}</div>
         <strong>${Care.amt(t.amount)} جنيه</strong><ul>${(t.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul><small class="muted">${numAr((t.docs || []).length)} مستندات · آخر تعديل ${dt(String(t.updated_at || '').slice(0, 10))}</small></div>`).join('')}</div></div>
@@ -22,7 +22,9 @@ function coContactForm(c) {
   c = c || {}; const P = (S.coAdm || {}).places || [], fld = (n, l, a = '') => `<label class="f"><span>${l}</span><input class="input" name="${n}" value="${esc(c[n] || '')}" ${a}></label>`;
   return `<h3>${c.id ? 'تعديل بيانات مسئول' : 'إضافة مسئول عن الصرف'}</h3><form id="cocf">
     <div class="grid2">${fld('name', 'الاسم *', 'required')}${fld('job', 'الصفة / الوظيفة', 'placeholder="رئيس قسم الرعاية الاجتماعية"')}</div>
-    <label class="f"><span>السنترال المسئول عنه</span><select class="input" name="place"><option value="">كل السنترالات</option>${[...new Set([...P, ...(c.place ? [c.place] : [])])].map(p => `<option ${p === c.place ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+    ${fld('place', 'المنطقة', 'placeholder="مثال: الدقهلية الأولى"')}
+    <fieldset class="sc-pls"><legend>السنترالات التابعة له</legend><p class="muted">علّم سنترالاته ليظهر لموظفيها أولاً. لو سبتها فاضية يظهر للجميع.</p>
+      <div class="sc-rl">${[...new Set([...P, ...(c.places || [])])].map(p => `<label><input type="checkbox" data-cpl value="${esc(p)}" ${(c.places || []).includes(p) ? 'checked' : ''}> ${esc(p)}</label>`).join('')}</div></fieldset>
     <div class="grid2">${fld('phone', 'رقم الهاتف', 'inputmode="tel" dir="ltr"')}${fld('phone2', 'رقم آخر / داخلي', 'inputmode="tel" dir="ltr"')}</div>
     <div class="grid2">${fld('whatsapp', 'واتساب', 'inputmode="tel" dir="ltr"')}${fld('email', 'البريد الإلكتروني', 'type="email" dir="ltr"')}</div>
     ${fld('address', 'العنوان', 'placeholder="المبنى والدور والشارع"')}
@@ -56,7 +58,7 @@ function bindCompanyAdmin(app) {
     S.coAt = 0; closeModal(); toast(ok); render(); };
   app.querySelectorAll('[data-cof]').forEach(b => b.onclick = () => { S.coF = b.dataset.cof; softRender(); });
   app.querySelectorAll('[data-coed]').forEach(b => b.onclick = () => { const c = (A.contacts || []).find(x => x.id === b.dataset.coed);
-    openModal(coContactForm(c), m => { const f = m.querySelector('#cocf'); f.onsubmit = e => { e.preventDefault(); save(f, 'GRT_CO_CONTACT_SAVE', { ...formData(f), id: c ? c.id : undefined }, 'اتحفظت البيانات ✓'); }; }); });
+    openModal(coContactForm(c), m => { const f = m.querySelector('#cocf'); f.onsubmit = e => { e.preventDefault(); save(f, 'GRT_CO_CONTACT_SAVE', { ...formData(f), places: [...f.querySelectorAll('[data-cpl]:checked')].map(x => x.value), id: c ? c.id : undefined }, 'اتحفظت البيانات ✓'); }; }); });
   app.querySelectorAll('[data-codel]').forEach(b => b.onclick = async () => { const c = (A.contacts || []).find(x => x.id === b.dataset.codel);
     if (!await uiConfirm({ title: 'حذف مسئول', msg: `حذف بيانات «${c.name}»؟ لو عايز تخفيه مؤقتاً استخدم «تعديل» وشيل علامة «ظاهر للموظفين».`, tone: 'bad', okText: 'حذف' })) return;
     const r = await busy(b, () => call('GRT_CO_CONTACT_DEL', { id: c.id })); if (!r.success) return toast(r.message, true); S.coAt = 0; toast('اتحذف'); render(); });
