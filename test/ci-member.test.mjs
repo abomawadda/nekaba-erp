@@ -99,7 +99,7 @@ const MOCK = {
     { code: 'DEATH', name: 'منحة وفاة', active: true, deadline_days: 180, relations: ['العضو', 'أب', 'أم', 'زوج', 'زوجة', 'ابن', 'ابنة'], rates: [{ relation: null, amount: 300 }] }] },
   GRT_REQ_DOCS: { success: true, docs: ['شيت مفردات مرتب حديث للعضو', 'صورة البطاقة الشخصية للعضو'] },
   GRT_CO_INFO: { success: true, eligible: true, workplace: 'المنصورة', items: [], kin: { child: { name: 'زوجة تجريبية', job: '999902' } },
-    contacts: [{ id: U(401), name: 'مسئول تجريبي', job: 'الرعاية الاجتماعية', place: 'المنصورة', mine: true, phone: '0500000000', email: 'care@example.com', address: 'شارع تجريبي' }],
+    contacts: [{ id: U(401), name: 'مسئول تجريبي', job: 'الرعاية الاجتماعية', place: 'منطقة تجريبية', places: ['المنصورة'], mine: true, phone: '0500000000', email: 'care@example.com', address: 'شارع تجريبي' }],
     types: [{ code: 'MARRIAGE', title: 'منحة الشركة للزواج', amount: 5000, relations: ['العضو', 'ابن', 'ابنة'], rules: ['تُصرف مرة واحدة فقط'], docs: [{ n: 'صورة قسيمة الزواج' }, { n: 'صورة من شيت مرتب حديث' }] },
       { code: 'DEATH', title: 'منحة الشركة للوفاة', amount: 7000, relations: ['أب', 'أم', 'زوج', 'زوجة', 'ابن', 'ابنة'], rules: ['تُصرف مرة واحدة فقط'], docs: [{ n: 'صورة شهادة الوفاة' }, { n: 'صورة شهادة ميلاد الموظف أو الموظفة', r: ['أم'] }] }] },
   GRT_CO_APPLY: { success: false, message: 'سبق تقديم طلب منحة الشركة لنفس الواقعة' },
@@ -199,7 +199,7 @@ for (const theme of ['light', 'dark']) try {
   await noJunk(p, `[${theme}] الرئيسية`); await shot(p, theme, '03-home');
   const quick = await p.textContent('.hm-quick');
   ok('خدمات العضو والدرجة الوظيفية', await p.locator('.hm-quick > *').count() === 8 &&
-    ['الرعاية الطبية', 'الدعم النقدي', 'الإنترنت والموبايل'].every(label => quick.includes(label)) && (await p.innerText('.hm-job')).includes(PERSON.grade));
+    ['الرعاية الطبية', 'الرعاية الاجتماعية', 'الإنترنت والموبايل'].every(label => quick.includes(label)) && (await p.innerText('.hm-job')).includes(PERSON.grade));
   ok('نوع النقابة وحالة الدعم من ملف العضو', (await p.innerText('.hm-union')).includes(PERSON.union_org) &&
     await p.innerText('.hm-tags .hm-number + b') === (ME.profile.eligibleToday ? 'مستحق للدعم' : 'غير مستحق للدعم'));
   ok('استبعاد التهاني من موجز الأخبار', await p.locator('[data-hnews]').count() === 1);

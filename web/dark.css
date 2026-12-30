@@ -1526,6 +1526,7 @@
 :where(:root[data-theme=dark]) .sc-kpi em{color:#b7ede3}
 :where(:root[data-theme=dark]) .sc-adt{background:#1f172c}
 :where(:root[data-theme=dark]) .sc-adt strong{color:#b7ede3}
+:where(:root[data-theme=dark]) .sc-pls legend{color:#bac4d1}
 
 :where(:root[data-theme=dark]) img[src$=".png"]:not([src*=logo]){filter:brightness(.92)}
 :where(:root[data-theme=dark]) img[src*="logo-union"]{background:#fff!important;border-radius:50%;box-shadow:0 0 0 2px rgba(249,178,36,.55),0 4px 16px rgba(0,0,0,.45)}
