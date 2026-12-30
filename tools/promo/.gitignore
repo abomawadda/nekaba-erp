@@ -1,0 +1,8 @@
+node_modules/
+fr/
+*.png
+*.wav
+*.mp4
+*.woff2
+timeline.json
+package-lock.json

@@ -1,0 +1,76 @@
+<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><style>
+@font-face{font-family:Alex;src:url(alexandria.woff2);font-weight:100 900}@font-face{font-family:Mess;src:url(el-messiri.woff2);font-weight:400 700}
+html,#bg{overflow:hidden}*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Alex,'Liberation Sans',Arial,sans-serif;color:#fff;background:#1b0740}
+#bg,#gl,#ui{position:absolute;inset:0}#gl canvas{display:block;width:1080px;height:1920px}
+#rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,#ffffff0b 0 7deg,transparent 7deg 20deg);border-radius:50%;-webkit-mask:radial-gradient(circle,#000 5%,transparent 62%);mask:radial-gradient(circle,#000 5%,transparent 62%)}
+#cap{position:absolute;top:96px;left:56px;right:56px;text-align:center;font-weight:800;font-size:66px;line-height:1.42;text-shadow:0 5px 26px #14033a99;text-wrap:balance}#cap b{color:#ffc94d}
+#note{position:absolute;bottom:52px;left:0;right:0;text-align:center;font-size:25px;opacity:.72}
+#bar{position:absolute;bottom:26px;right:90px;left:90px;height:7px;border-radius:9px;background:#ffffff2b}#bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffe08a,#f2a81d)}
+#end{position:absolute;inset:0;text-align:center}#end h1{font:700 128px Mess;margin:0;position:absolute;top:500px;left:0;right:0;color:#ffd36b;text-shadow:0 8px 34px #14033a}#end p{position:absolute;top:690px;left:0;right:0;margin:0;font-size:44px;font-weight:600}
+#qr{position:absolute;top:800px;left:50%;width:350px;margin-left:-175px;background:#fff;border-radius:38px;padding:20px;box-shadow:0 22px 60px #0d022c80}#qr img{display:block;width:100%}#url{position:absolute;top:1172px;left:0;right:0;font-size:42px;font-weight:700;color:#ffd36b;direction:ltr}
+</style><div id=bg><div id=rays></div></div><div id=gl></div><div id=ui><div id=cap></div><div id=end><h1>نقابتي</h1><p>نقابتك معاك في كل خطوة</p><div id=qr><img src=qr.png></div><div id=url>nekaba-erp.vercel.app</div></div><div id=note>عرض توضيحي ببيانات تجريبية</div><div id=bar><i></i></div></div>
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three'; import { stage } from './base.js'; import { cast } from './cast.js'; import { phone, coin, rings, kaaba, plane, medic, pill, question } from './kit.js';
+const TL = await (await fetch('timeline.json')).json(), $ = q => document.querySelector(q), W = 1080, H = 1920;
+await Promise.all(['600 28px Alex', '800 66px Alex', '700 120px Mess'].map(f => document.fonts.load(f, 'نقابتي 9')));
+const names = ['home_0', 'grants_0', 'grants_1', 'umrah_0', 'umrah_1', 'umrah_2', 'medical_0', 'login_0', 'login_1', 'login_2', 'login_3'], img = {};
+await Promise.all(names.map(n => new Promise(r => { const i = new Image(); i.onload = r; i.src = `s_${n}.png`; img[n] = i; })));
+const { r, s, c } = stage(W, H), A = cast(), P = phone(img); s.add(P.g); for (const k in A) s.add(A[k].g);
+const tx = await new T.TextureLoader().loadAsync('logo.png'); const CO = coin(tx, .6), RI = rings(), KA = kaaba(), PL = plane(), ME = medic(), P1 = pill(), P2 = pill(), QQ = [0, 1, 2, 3, 4].map(question); s.add(CO, RI, KA, PL, ME, P1, P2, ...QQ);
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), E = x => { x = cl(x); return x * x * (3 - 2 * x); }, OUT = x => { x = cl(x); return 1 - (1 - x) ** 3; }, BK = x => { x = cl(x); const k = 1.6; return 1 + (k + 1) * (x - 1) ** 3 + k * (x - 1) ** 2; }, L = (a, b, x) => a + (b - a) * x;
+// مفاتيح: [[وقت، قيمة]...] بانسياب ناعم
+const K = (t, k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const x = E((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])), a = k[i - 1][1], b = k[i][1]; return Array.isArray(a) ? a.map((v, j) => L(v, b[j], x)) : L(a, b, x); } return k.at(-1)[1]; };
+const sad = (x => [x.t0, x.t1])(TL.caps.find(x => x.h.includes('وفاة'))), st = TL.scenes.map(x => x.start), TOT = TL.total, COL = [['#6b34c4', '#2a0c5c', '#16052f'], ['#7a3fd8', '#3a1378', '#1c0742'], ['#8a3fb8', '#45126e', '#210740'], ['#1f8a78', '#0e4a48', '#06242a'], ['#3b63cf', '#1f2f7d', '#0f1442'], ['#7a3fd8', '#3a1378', '#1c0742'], ['#7434c9', '#33106a', '#180539']];
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mixc = (a, b, x) => { const p = hex(a), q = hex(b); return `rgb(${p.map((v, i) => Math.round(L(v, q[i], x)))})`; };
+const put = (o, x, y, z, sc = 1, ry = 0) => { o.position.set(x, y, z); o.scale.setScalar(Math.max(.0001, sc)); o.rotation.y = ry; o.visible = sc > .002; };
+const idle = { r: [0, 0, -.16, -.18], l: [0, 0, .16, -.18] }, think = { r: [-.75, 0, .42, -2.05], l: [-.35, 0, .12, -1.35, 0, -.75] };
+const lerpPose = (a, b, x) => { const f = k => [0, 1, 2, 3, 4, 5].map(i => L(a[k][i] || 0, b[k][i] || 0, x)); return { r: f('r'), l: f('l') }; };
+const point = (side, t) => side > 0 ? { r: [-.35, 0, -1.75 - .06 * Math.sin(t * 5), -.25], l: [-.1, 0, .2, -.5] } : { l: [-.35, 0, 1.75 + .06 * Math.sin(t * 5), -.25], r: [-.1, 0, -.2, -.5] };
+const wave = (t, k = 0) => ({ l: [0, 0, 2.55 + .28 * Math.sin(t * 9 + k), 0, 0, .25], r: idle.r }), explain = t => ({ r: [-.55 + .16 * Math.sin(t * 3.1), 0, -.28, -1.15 + .25 * Math.sin(t * 2.7)], l: [-.45 + .14 * Math.sin(t * 2.6 + 1), 0, .28, -1.1 + .2 * Math.sin(t * 3.3 + 2)] });
+const env = t => { const i = t * TL.fps_env; return TL.env[Math.floor(i)] || 0; };
+window.renderAt = t => {
+  let n = 0; while (n < 6 && t >= st[n + 1]) n++; const u = t - st[n], D = (st[n + 1] ?? TOT) - st[n], q = u / D, inn = BK(u / .75), out = 1 - E((u - D + .38) / .38), cam = { p: [0, 2.3, 10.2], l: [0, 2.13, 0] }; const talk = env(t);
+  const prev = COL[Math.max(0, n - 1)], cur = COL[n], m = E(u / .8), g = [0, 1, 2].map(i => mixc(prev[i], cur[i], m)); $('#bg').style.background = `radial-gradient(circle at 50% 46%,${g[0]},${g[1]} 58%,${g[2]})`; $('#rays').style.transform = `rotate(${t * 4}deg)`;
+  for (const o of [P.g, CO, RI, KA, PL, ME, P1, P2, ...QQ]) o.visible = false; for (const k in A) { A[k].g.visible = false; A[k].head.rotation.y = 0; A[k].g.rotation.set(0, 0, 0); A[k].smile.scale.y = 1; A[k].brows.forEach((w, i) => w.rotation.z = Math.PI / 2 - .12 * (i ? 1 : -1)); A[k].face(t, 0, k.length); A[k].pose(idle); }
+  const show = (k, x, z, sc, ry) => { put(A[k].g, x, 0, z, sc, ry); return A[k]; }, say = a => a.face(t, talk, 5), tap = (at, len = .6) => { const p = (u - at) / len; return p >= 0 && p <= 1 ? p : -1; };
+  if (n === 0) {
+    const a = show('sara', 0, 0, 1.18, .1 * Math.sin(t * .8)); say(a); a.pose(lerpPose(think, explain(t), E((u - 2.1) / .5))); a.head.rotation.y = .22 * Math.sin(t * 1.4); if (u > D - .5) a.head.rotation.x -= .4 * E((u - D + .5) / .4);
+    QQ.forEach((o, i) => { const an = [-.98, .98, -.92, 1.0, 9][i], y = [3.2, 3.0, 2.0, 1.85, 9][i]; put(o, an, y + .1 * Math.sin(t * 2 + i), -.3, [1, .85, .62, .7, .8][i] * BK((u - .25 - i * .22) / .5) * out, .5 * Math.sin(t * 1.5 + i)); });
+    cam.p = [0, L(2.25, 2.15, q), L(9.2, 7.9, E(q))]; cam.l = [0, 1.95, 0];
+  }
+  if (n === 1) {
+    const f = OUT(u / 1.1); put(P.g, 0, L(7.5, 2.22, BK(u / 1.1)), 0, .9, L(9.6, 0, f) + .16 * Math.sin(u * 1.1)); P.g.rotation.x = .04 * Math.sin(t * 1.2);
+    P.draw({ a: 'home_0', y: K(u, [[1.4, 0], [D * .55, 520], [D * .8, 678], [D, 678]]), head: 108 });
+    const mv = E(u / .7), a = show('sara', L(0, .88, mv), L(0, 1.25, mv), L(1.18, .64, mv), -.38 * mv); say(a); a.pose(lerpPose(idle, point(1, t), E((u - .5) / .4))); a.head.rotation.y = -.25 * mv;
+    const b = show('ahmed', -.9, 1.2, .62 * BK((u - .9) / .5), .32); b.pose(wave(t)); cam.p = [L(.5, -.25, E(q)), 2.4, L(9.4, 10.2, E(u / 1))];
+  }
+  if (n === 2) {
+    put(P.g, L(0, -.27, E(u / .6)), 2.22, 0, .9, K(u, [[0, 0], [.7, .3], [D - .4, .12], [D, 0]])); const at = D - 1.0, tp = tap(at);
+    const d0 = sad[0] - st[2] - .1, d1 = sad[1] - st[2], tq = tap(d0), mx = E((u - d0 - .22) / .2); P.draw({ a: mx >= 1 ? 'grants_1' : 'grants_0', b: 'grants_1', mix: mx < 1 ? mx : 0, y: K(u, [[d1 + .05, 0], [L(d1, D, .3), 1850], [L(d1, D, .52), 1850], [L(d1, D, .7), 2102]]), head: 108, tap: tq >= 0 ? [230, 342, tq] : tp >= 0 ? [390, 3188, tp] : 0 });
+    const a = show('sara', .88, 1.25, .645, -.37); say(a); a.pose(point(1, t)); a.head.rotation.y = -.2; put(RI, -.86, .95 + .07 * Math.sin(t * 2), 1.35, .8 * inn * (1 - E((t - sad[0] + .35) / .3)), .5 * Math.sin(t * 1.4)); if (t > sad[0] - .1 && t < sad[1]) { a.smile.scale.y = .25; a.head.rotation.x += .12 * E((t - sad[0]) / .4) * (1 - E((t - sad[1] + .4) / .4)); a.brows.forEach((w, i) => w.rotation.z = Math.PI / 2 + (i ? -.34 : .34)); }; cam.p = [L(.45, -.2, q), 2.4, L(10.2, 9.7, q)];
+  }
+  if (n === 3) {
+    put(P.g, L(-.27, .27, E(u / .6)), 2.22, 0, .9, K(u, [[0, 0], [.7, -.3], [D - .4, -.12], [D, 0]])); const t1 = D * .36, t2 = D * .6, p1 = tap(t1), p2 = tap(t2), a1 = E((u - t1 - .2) / .2), a2 = E((u - t2 - .2) / .2);
+    P.draw({ a: a2 > 0 ? 'umrah_1' : 'umrah_0', b: a2 > 0 ? 'umrah_2' : 'umrah_1', mix: a2 > 0 ? a2 : a1, y: K(u, [[D * .14, 0], [D * .3, 900], [D * .46, 900], [D * .56, 1300], [D * .68, 1300], [D * .78, 1480]]), head: 108, tap: p1 >= 0 ? [390, 1604, p1] : p2 >= 0 ? [288, 2070, p2] : 0 });
+    const a = show('sara', L(-1.9, -.88, E(u / .6)), 1.25, .64, .36); say(a); a.pose(point(-1, t)); a.head.rotation.y = .2; put(KA, .82, .42 + .03 * Math.sin(t * 1.8), 1.0, .5 * inn * out, -.5 + .25 * Math.sin(t * .7));
+    const an = q * 5.4 + 2.6; put(PL, 1.25 * Math.cos(an), 3.55 + .35 * Math.sin(an * 1.3), 1.5 * Math.sin(an), .62 * inn * out, -an - Math.PI / 2 + Math.PI); PL.rotation.x = .55; cam.p = [L(-.45, .2, q), 2.4, L(10.2, 9.7, q)];
+  }
+  if (n === 4) {
+    put(P.g, L(.27, -.27, E(u / .6)), 2.22, 0, .9, K(u, [[0, 0], [.7, .3], [D - .4, .12], [D, 0]])); const tp = tap(D * .72); P.draw({ a: 'medical_0', y: K(u, [[D * .2, 0], [D * .4, 420], [D * .55, 420], [D * .66, 60]]), head: 108, tap: tp >= 0 ? [647, 598, tp] : 0 });
+    const h = show('hajj', L(1.9, .9, E((u - .2) / .6)), 1.2, .63, -.42); h.pose({ r: [-.55, 0, .1, -1.5, 0, .3], l: [0, 0, .16, -.2] }); h.head.rotation.y = -.3; h.head.rotation.x += .1 * Math.max(0, Math.sin(t * 4)); const a = show('sara', -.89, 1.25, .635, .36); say(a); a.pose(point(-1, t)); a.head.rotation.y = .2; put(ME, 1.02, 2.35 + .07 * Math.sin(t * 2), .9, .7 * inn * out, t * 1.3); put(P1, -1.05, 2.5 + .06 * Math.sin(t * 2.4), 1.1, .9 * BK((u - .3) / .5) * out, t); P1.rotation.z = .6 + t * .6; put(P2, 1.0, 3.45 + .06 * Math.sin(t * 2.1), .8, .8 * BK((u - .45) / .5) * out, t); P2.rotation.z = -.5 - t * .5; cam.p = [L(.45, -.2, q), 2.4, L(10.2, 9.7, q)];
+  }
+  if (n === 5) {
+    put(P.g, L(-.27, -.12, E(u / .6)), 2.22, 0, .9, K(u, [[0, 0], [.7, .16], [D, -.1]])); const ts = [.3, .45, .58].map(x => x * D), tb = D * .78, k = ts.filter(x => u > x + .15).length, pv = Math.max(0, k - 1), hm = E((u - tb - .35) / .3); let tp = 0; ts.forEach((x, i) => { const v = tap(x, .5); if (v >= 0) tp = [390, [808, 966, 1124][i], v]; }); const v = tap(tb, .5); if (v >= 0) tp = [390, 1306, v];
+    P.draw(hm > 0 ? { a: 'login_3', b: 'home_0', mix: hm, tap: tp } : { a: 'login_' + pv, b: 'login_' + k, mix: k ? E((u - ts[k - 1] - .15) / .15) : 0, tap: tp }); const a = show('sara', L(1.9, .9, E(u / .6)), 1.3, .62, -.34); say(a); a.pose(u > tb ? wave(t) : point(1, t)); a.head.rotation.y = -.18; cam.p = [L(-.3, .25, q), 2.4, L(10, 9.3, E(q))];
+  }
+  if (n === 6) {
+    put(P.g, -.12, L(2.22, 8, E(u / .55)), 0, .9, E(u / .5) * 3); P.draw({ a: 'home_0', y: 0, head: 108 }); put(CO, 0, 3.98, .4, .92 * inn, .9 * Math.sin(t * 1.6));
+    [['ahmed', -.84], ['sara', 0], ['hajj', .84]].forEach(([k, x], i) => { const a = show(k, x, 1.0 + (i === 1 ? .3 : 0), .6 * BK((u - .15 - i * .12) / .5), -.18 * Math.sign(x)); a.pose(wave(t, i * 1.3)); a.g.position.y = .05 * Math.abs(Math.sin(t * 4.5 + i)); if (k === 'sara') say(a); }); cam.p = [0, 2.35, L(9.7, 10.4, E(u / 1.5))];
+  }
+  c.position.set(...cam.p); c.lookAt(...cam.l); r.render(s, c);
+  const cp = TL.caps.find(x => t >= x.t0 && t < x.t1), el = $('#cap'); if (cp && n < 6) { const a = BK((t - cp.t0) / .32), z = 1 - E((t - cp.t1 + .15) / .15); el.innerHTML = cp.h; el.style.opacity = cl(a * 1.4) * z; el.style.transform = `translateY(${(1 - a) * 34}px) scale(${L(.9, 1, a)})`; } else el.style.opacity = 0;
+  const e = $('#end'); e.style.display = n === 6 ? 'block' : 'none'; if (n === 6) [['h1', .35], ['p', .7], ['#qr', .95], ['#url', 1.25]].forEach(([k, d]) => { const x = BK((u - d) / .5), o = e.querySelector(k); o.style.opacity = cl(x); o.style.transform = `translateY(${(1 - x) * 40}px)`; }); $('#note').style.opacity = n > 0 && n < 6 ? .72 : 0; $('#bar i').style.width = 100 * t / TOT + '%';
+};
+const q0 = new URLSearchParams(location.search); if (q0.get('t')) window.renderAt(+q0.get('t')); window.ok = [TOT];
+</script></html>
