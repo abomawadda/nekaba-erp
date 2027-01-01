@@ -1,0 +1,2 @@
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage(); await p.goto('http://127.0.0.1:8788/web/index.html'); await p.evaluate(()=>window.ready); const r=await p.evaluate(()=>window.api.capCheck()); const w=r.map(x=>+x[1].split(' ')[1]);console.log('max',Math.max(...w)); r.forEach(x=>console.log(x[0],x[1],x[2])); await b.close();
